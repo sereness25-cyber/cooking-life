@@ -7,3 +7,17 @@
 - 状態は `S`、画面は `go(screen)`/`render()`、ポップアップは `openSheet(key, title, build, opt)`（`uikit.js`）。
 - ユーザーの絵をそのまま使う。スマホ縦で使いやすく。数値は仮でよいが、決まっていない仕様は決めつけない。
 - ユーザーのメールアドレスは外部サービスに送らない。
+
+## Unity 版（`unity/`）
+- Unity 6（6000.0.58f2）。IMGUI だけで描く（シーン・プレハブなし。▶ で `App.Boot` が自動起動）。**縦画面**、座標は横 540×縦 960 以上（`Ui.cs`）。
+- C# は `unity/Assets/CookingLife/`、画像・フォント・版は `unity/Assets/Resources/CookingLife/`。この2か所だけが自動更新の対象。
+- 画像はブラウザ版から書き出す：`node tools/export-unity-assets.js`（`img/<組>/<名前>.png`、スプライトは `img/spr/`）。読むときは `Img.Get("hub2","p_kitchen")`／`Img.Spr("名前")`。
+- Unity の文字に絵文字は使わない。MonoBehaviour のフィールド初期化で PlayerPrefs を使わない。Windows だけの API は使わない。
+- **push する前に毎回**：
+  1. `unity/Assets/Resources/CookingLife/version.txt` の版を上げる
+  2. README の「Unity 版でできているところ」を直す
+  3. `python3 tools/make-manifest.py "日本語のひとこと説明"`
+  4. `dotnet build tools/unity-check`（なければ `apt-get install -y dotnet-sdk-8.0`）でエラーがないこと
+  5. `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit` → `git push origin main`
+  6. 報告：「バージョン○○で、Unity を開くと自動で更新されます」
+- 自動更新：`Editor/Updater.cs` が `raw.githubusercontent.com/sereness25-cyber/cooking-life/main/unity/update-manifest.json` を見て、sha1 がちがうファイルだけ取ってくる。リポジトリが非公開のときは、メニュー「CookingLife → GitHub の鍵を設定」で鍵（読み取り専用トークン）が必要。

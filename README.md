@@ -17,3 +17,18 @@
 主なファイル：料理の物理・評価 `sim.js`、描画 `draw.js` `spriteuse.js`、キッチン操作 `ui.js`、各画面 `screens.js`、
 部位・解体 `parts.js`、牧場・養殖 `ranch.js`、食品工場 `factory*.js`、市場 `market.js`、会社経営 `corp.js`、人事 `hr.js`、
 UIの共通部品（ポップアップ・タブ）`uikit.js`、デバッグ `debug.js`。
+
+## Unity 版（`unity/`、作りかけ）
+
+ブラウザ版を Unity（Unity 6）に移している途中です。スマホ縦画面。
+
+### はじめの1回だけ
+1. GitHub Desktop でこのリポジトリを手元に持ってくる（Clone）
+2. Unity Hub →「Add」→「Add project from disk」→ 持ってきたフォルダの中の **`unity`** フォルダを選ぶ
+3. 開いたら ▶ を押すと遊べる
+
+そのあとは、Unity を開くたび（と、Unity にもどってきたとき）に新しい版がないか自動で調べて、「更新する」を押すだけで最新になります。
+メニュー「CookingLife → 最新に 更新する」でも調べられます。
+
+### Unity 版でできているところ
+- 0.1.0：タイトル（スタート環境 A〜D をえらぶ・続きから）、行き先画面（ブラウザ版と同じ絵）、セーブ、一日を終える。ほかの画面は「準備中」
