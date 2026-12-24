@@ -44,7 +44,13 @@ namespace CookingLife
             { if (sel.Count == B.pieces.Count) sel.Clear(); else foreach (var p in B.pieces) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 48), "分割して成形", 14, false, mix != null && mix.form == "paste")) ShapeSheet(mix);
             y += 54;
-            if (B.pool.w > .5)
+            if (B.pool.w > .5 && B.pieces.Any(p => p.ing == "kome") && B.pool.comp.Keys.All(k => k == "water"))
+            {
+                var rk = B.pieces.First(p => p.ing == "kome");
+                Ui.Text(new Rect(x, y, w - 130, 36), $"米：研ぎ {Math.Min(3, rk.rinsed):0.0}/3（円を描くと研げる）", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+                if (Ui.Button(new Rect(x + w - 124, y, 124, 36), "研ぎ汁を捨てる", 12)) { B.pool = new Pool(); State.Save(); Toast("研ぎ汁を捨てた"); }
+            }
+            else if (B.pool.w > .5)
                 Ui.Text(new Rect(x, y, w, 20), $"底にたまっている液体 {Math.Round(B.pool.w, 1)}g（混ぜると一つになる）", 12, Ui.Muted, TextAnchor.MiddleCenter, false);
         }
 
@@ -71,6 +77,7 @@ namespace CookingLife
                 ("→フライパン", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPanAny(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }),
             };
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.bowl.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
+            acts.Add(("→鍋", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }));
             acts.Add(("→まな板", () => {
                 var bad = ss.Where(q => q.form == "liquid").ToList();
                 if (bad.Count > 0) Toast("液体はまな板に置けません");

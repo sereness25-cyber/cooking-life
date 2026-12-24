@@ -33,6 +33,15 @@ namespace CookingLife
         public Pool pool = new Pool();
     }
 
+    /// <summary>鍋。boilMode = water（ゆでる・煮る）／oil（揚げる）／dry（から焼き・炒る）</summary>
+    public class PotState
+    {
+        public List<Piece> pieces = new List<Piece>();
+        public double T = 22, oil, lastStir, maxT = 22, scorch; public int heat; public bool lid, steamer;
+        public string oilType = "oil", boilMode = "";
+        public Pool pool = new Pool();
+    }
+
     public static class Cook
     {
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
@@ -97,6 +106,14 @@ namespace CookingLife
             }
             // やわらかくなる
             if (pr.softTime > 0 && p.core > 78) p.soft += dt * ((p.core - 78) / 22) / pr.softTime;
+            if (p.ing == "pasta" && mode == "boil" && p.core > 85)
+            {
+                double dryW = G(p.comp, "pasta"); if (dryW == 0) dryW = p.w;
+                double target = dryW * (1 + 1.25 * Math.Min(p.soft, 1.4));
+                double add = Math.Max(0, (target - p.w) * Math.Min(1, .03 * dt));
+                p.w += add; p.water0 += add;
+                p.dims[1] = p.dims[2] = Math.Max(p.dims[1], 22 * Math.Sqrt(dryW / 100) * (1 + .5 * Math.Min(1, p.soft)));
+            }
             if (p.ing == "rice" && mode == "pan") p.crisp = Clamp(p.crisp + dt * Math.Max(0, sB - 150) * .00008, 0, 1);
             if (p.coat > 0 && mode == "fry" && sB > 140) p.crisp = Clamp(p.crisp + dt * .006 * (sB - 140) / 40, 0, 1.3);
             if (mode == "fry" && sB > 150) p.crisp = Clamp(p.crisp + dt * .002, 0, 1.3);
@@ -172,10 +189,171 @@ namespace CookingLife
             foreach (var p in State.S.bowl.pieces) p.core += (22 - p.core) * Clamp(.0004 * dt, 0, 1);
         }
 
+        public static PotState Pot => State.S.pot;
+        static double Lerp(double a, double b, double t) => a + (b - a) * t;
+        static double Bell(double x, double lo, double hi) { if (x >= lo && x <= hi) return 1; double tol = Math.Max(hi - lo, Math.Max(Math.Abs(lo) * .5, 1e-3)) * .8; return Clamp(1 - (x < lo ? lo - x : x - hi) / tol, 0, 1); }
+        static double NativeUmami(Piece p) { double u = 0; foreach (var kv in p.comp) { var I = Db.I(kv.Key); if (I != null && !I.IsSeason) u += kv.Value * I.taste[4]; } return u; }
+
+        /// <summary>煮汁と具のあいだで味が行き来する（ブラウザ版 exchange）</summary>
+        static void Exchange(Pool pool, List<Piece> pieces, double dt, double T)
+        {
+            if (pool.w <= 1 || pieces.Count == 0) return;
+            foreach (var p in pieces)
+            {
+                double th = Thick(p);
+                double k = Clamp(.0022 * dt * (T > 70 ? 2.5 : 1) * (8 / th), 0, .4);
+                var keys = new List<string>(pool.comp.Keys); foreach (var kk in p.comp.Keys) if (!pool.comp.ContainsKey(kk)) keys.Add(kk);
+                foreach (var s in keys)
+                {
+                    var I = Db.I(s); if (I == null || !I.sol || s == p.ing) continue;
+                    double cb = G(pool.comp, s) / pool.w, cp = G(p.comp, s) / p.w;
+                    double mv = (cb - cp) * k * Math.Min(p.w, pool.w);
+                    if (mv > 0) mv = Math.Min(mv, G(pool.comp, s)); else mv = Math.Max(mv, -G(p.comp, s));
+                    pool.comp[s] = G(pool.comp, s) - mv; p.comp[s] = G(p.comp, s) + mv;
+                }
+                if (T > 70)
+                {
+                    double nat = NativeUmami(p);
+                    if (p.ex < .45 && nat > 0)
+                    {
+                        double fr = Math.Min(.45 - p.ex, .0009 * dt * (8 / th));
+                        double outv = nat * fr; p.ex += fr;
+                        p.ext[4] -= outv; pool.ext[4] += outv * 1.15; p.ext[6] -= outv * .4; pool.ext[6] += outv * .5; pool.ext[7] += outv * .2;
+                    }
+                }
+            }
+        }
+
+        /// <summary>鍋（ブラウザ版 potStep ＋ せいろ）</summary>
+        public static string PotStep(double dt)
+        {
+            var Q = Pot; var pool = Q.pool; string msg = null;
+            double pW = Q.pieces.Sum(p => p.w);
+            if (Q.steamer && pool.water >= 15)
+            {
+                Q.boilMode = "water";
+                double m0 = pool.w / 1000 + .5;
+                Q.T += (Q.heat * .10 / m0 - (Q.T - 22) * .0012) * dt; if (Q.T > 100) Q.T = 100;
+                if (Q.T >= 99.3 && Q.heat > 0) { double ev = Math.Min(pool.water - 1, Q.heat * .05 * dt * (Q.lid ? .4 : 1)); if (ev > 0) { pool.water -= ev; pool.w -= ev; } }
+                double steamT = Q.T >= 97 ? (Q.lid ? 100 : 92) : Q.T * .8;
+                foreach (var p in Q.pieces) HeatPiece(p, steamT, steamT, "steam", dt);
+                pool.T = Q.T; Q.maxT = Math.Max(Q.maxT, Q.T);
+                return null;
+            }
+            Q.boilMode = pool.water > 15 ? "water" : Q.oil > 120 ? "oil" : "dry";
+            if (Q.boilMode == "water")
+            {
+                double m = (pool.w + pW * .8) / 1000 + .4;
+                Q.T += (Q.heat * .10 / m - (Q.T - 22) * .0012 * (Q.lid ? .5 : 1)) * dt;
+                if (Q.T > 100) Q.T = 100;
+                if (Q.T >= 99.3 && Q.heat > 0) { double ev = Math.Min(pool.water - 1, Q.heat * .06 * dt * (Q.lid ? .25 : 1)); if (ev > 0) { pool.water -= ev; pool.w -= ev; } }
+                if (Q.T > 90) pool.boil += dt;
+                double sub = Clamp(pool.water / (pW * .9 + 1), 0, 1);
+                foreach (var p in Q.pieces)
+                {
+                    double Tt = sub >= 1 ? Q.T : (Q.lid ? Math.Min(Q.T, 98) : Lerp(30, Q.T, sub));
+                    HeatPiece(p, Q.T, Tt, "boil", dt);
+                    if (p.ing == "potato" && p.soft > 1.9 && !p.hist.ContainsKey("crumble")) { p.hist["crumble"] = 1; msg = "じゃがいもが煮崩れてきた"; }
+                    if (p.ing == "potato" && p.soft > 1.5) { double m2 = Math.Min(p.w * .002 * dt, p.w * .3); p.w -= m2; p.comp["potato"] = G(p.comp, "potato") * (p.w / (p.w + m2)); pool.comp["potato"] = G(pool.comp, "potato") + m2; pool.w += m2; }
+                }
+                Exchange(pool, Q.pieces, dt, Q.T);
+                double thickR = G(pool.comp, "curry") / Math.Max(1, pool.w) + G(pool.comp, "flour") / Math.Max(1, pool.w) * 1.5;
+                if (thickR > .045 && Q.heat > 4 && State.S.kt - Q.lastStir > 25) { pool.ext[3] += dt * .0015 * pool.w * (Q.heat - 4) / 6; Q.scorch += dt; }
+                pool.T = Q.T;
+            }
+            else if (Q.boilMode == "oil")
+            {
+                double m = Q.oil / 1000 * .5 + .3;
+                double load = 0;
+                foreach (var p in Q.pieces) load += (Q.T - p.core) * p.w * .00004 * (p.moist > .5 ? 1.4 : 1);
+                Q.T += (Q.heat * .11 / m - (Q.T - 22) * .0015 - load / m) * dt;
+                Q.T = Math.Min(Q.T, 290);
+                if (Q.T > 230) msg = "揚げ油が発煙している！火を弱めて";
+                foreach (var p in Q.pieces)
+                {
+                    HeatPiece(p, Q.T * .97, Q.T * .97, "fry", dt);
+                    double a = Math.Min(Q.oil * .2, p.w * .0006 * dt * (p.coat > 0 ? 1.6 : 1) * (Q.T < 150 ? 1.8 : 1));
+                    if (a > 0) { Q.oil -= a; p.comp[Q.oilType] = G(p.comp, Q.oilType) + a; p.w += a; }
+                }
+                pool.T = Q.T;
+            }
+            else
+            {
+                Q.T += ((22 + Q.heat * 24) - Q.T) * Math.Min(1, .02 * dt);
+                foreach (var p in Q.pieces)
+                {
+                    HeatPiece(p, Q.T * .85, Q.lid && (p.ing == "rice" || p.ing == "kome") ? Math.Max(30, p.core * .95) : 30, "pan", dt);
+                    if (Q.oil > .3) { double a = Math.Min(Q.oil, p.w * .0004 * dt); Q.oil -= a; p.comp[Q.oilType] = G(p.comp, Q.oilType) + a; p.w += a; }
+                }
+                pool.T = Q.T;
+            }
+            Q.maxT = Math.Max(Q.maxT, Q.T);
+            return msg;
+        }
+
+        /// <summary>米を炊く・蒸らす（ブラウザ版 riceStep）</summary>
+        public static string RiceStep(double dt)
+        {
+            var Q = Pot; string msg = null;
+            foreach (var p in Q.pieces)
+            {
+                if (p.ing == "kome")
+                {
+                    if (Q.pool.water > 0 && Q.T > 55) { double a = Math.Min(Q.pool.water, dt * Clamp((Q.T - 50) / 50, 0, 1) * .0028 * p.dry); Q.pool.water -= a; Q.pool.w -= a; p.w += a; p.absorb += a; p.water0 += a; }
+                    if (p.core >= 90) p.cookR += dt / 420 * (p.absorb / p.dry > .7 ? 1 : .35);
+                    if (p.cookR >= 1 && Q.pool.water < 6)
+                    {
+                        double ratio = p.absorb / p.dry;
+                        p.riceQ = Bell(ratio, 1.05, 1.45) * (p.rinsed >= 2.5 ? 1 : .82) * (p.brB > 1.1 ? .6 : 1);
+                        p.ing = "rice"; p.comp = new Dictionary<string, double> { ["rice"] = p.w }; p.form = "grain"; p.moist = 1; p.cooked = true; p.maxCore = Math.Max(p.maxCore, 95);
+                        msg = $"ご飯が炊けた（水加減 {ratio.ToString("0.00", CultureInfo.InvariantCulture)}倍・{(p.riceQ > .85 ? "ふっくら" : ratio < 1.05 ? "芯が残り気味" : ratio > 1.45 ? "やわらかすぎ" : "まずまず")}）";
+                    }
+                }
+                else if (p.ing == "rice" && p.cooked && Q.heat == 0 && Q.lid && p.core > 45)
+                {
+                    p.murashi += dt;
+                    if (p.murashi > 420 && !p.murashiDone) { p.murashiDone = true; p.riceQ = Math.Min(1.1, (p.riceQ ?? .8) + .1); msg = "蒸らし完了。ご飯がつやつやに"; }
+                }
+            }
+            return msg;
+        }
+
+        public static void PotStir(double drev)
+        {
+            var Q = Pot; Q.lastStir = State.S.kt;
+            foreach (var p in Q.pieces)
+            {
+                p.x += (Rand() - .5) * 20 * drev; p.y += (Rand() - .5) * 20 * drev;
+                double r = Math.Sqrt(p.x * p.x + p.y * p.y); if (r > 85) { p.x *= 85 / r; p.y *= 85 / r; }
+                if (p.soft > 1.6) p.w *= 1 - drev * .01;
+            }
+        }
+
+        /// <summary>鍋に入れる（ブラウザ版 addPieceTo('pot')）</summary>
+        public static void AddToPot(Piece p)
+        {
+            var Q = Pot;
+            if (p.form == "liquid" && !(G(p.comp, "egg") > p.w * .2) && p.look == "mix") { AddPool(Q.pool, PieceToPool(p)); return; }
+            if (Q.pool.water > 15) { double m = Q.pool.w + 400; Q.T = (Q.T * m + p.core * p.w * .8) / (m + p.w * .8); }
+            else if (Q.oil > 120) Q.T -= p.w * Math.Max(0, Q.T - p.core) / (Q.oil * 2.2);
+            Place(Q.pieces, p, 92);
+            Q.pieces.Add(p);
+        }
+
+        /// <summary>動いている間に出たお知らせ（同じ文はしばらく出さない）</summary>
+        public static string Notice;
+        static readonly Dictionary<string, double> noticeAt = new Dictionary<string, double>();
+        static void Note(string m, double gap = 120)
+        {
+            if (m == null) return; var t = State.S.kt;
+            if (noticeAt.TryGetValue(m, out var t0) && t - t0 < gap) return;
+            noticeAt[m] = t; Notice = m;
+        }
+
         public static void Simulate(double dt)
         {
             var S = State.S; S.kt += dt;
-            PanStep(dt); IdleStep(dt);
+            PanStep(dt); Note(PotStep(dt)); Note(RiceStep(dt), 1); IdleStep(dt);
             if ((int)Math.Floor(S.minF) != S.min) S.minF = S.min;   // ほかの所で時刻が変わったとき
             S.minF += dt / 60; S.min = (int)Math.Floor(S.minF);
             if (Pan.shake > 0) Pan.shake = Math.Max(0, Pan.shake - dt * 2);
@@ -267,6 +445,8 @@ namespace CookingLife
         public static string BowlMix(double drev, double speed, bool kn)
         {
             var B = Bowl; string msg = null;
+            var kome = B.pieces.Where(p => p.ing == "kome").ToList();
+            if (kome.Count > 0 && B.pool.w > 1 && B.pool.comp.Keys.All(k => k == "water")) { foreach (var p in kome) p.rinsed += drev * 1.2; return null; }
             Piece mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
             bool Mergeable(Piece p) => p != mix && !p.shaped && p.form != "egg" && !IsChoco(p) && (p.form == "liquid" || p.form == "paste" || (p.pile && p.dims.Max() < 8));
             var merg = B.pieces.Where(Mergeable).ToList();
@@ -441,6 +621,18 @@ namespace CookingLife
                 }
                 else DistributeTo(P.pieces, id, g, P.pool);
             }
+            else if (st == "pot")
+            {
+                var Q = Pot;
+                if (isFat && Q.pool.water < 15) { Q.oil += g; Q.oilType = id == "butter" ? "oil" : id; if (id == "butter") { Q.oil -= g; AddPool(Q.pool, new Pool { comp = { ["butter"] = g }, w = g, water = 0, T = 22 }); } }
+                else if (I.form == "coat" && Q.pool.water < 15 && Q.pieces.Count > 0) DistributeTo(Q.pieces, id, g, Q.pool);
+                else
+                {
+                    if (id == "water" && Q.oil > 50) { if (!I.free) S.InvAdd(id, g, 2, 100); return "高温の油に水は危険！入れるのをやめた"; }
+                    AddPool(Q.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
+                    if (id == "water") { double m = Q.pool.w; Q.T = (Q.T * (m - g) + 18 * g) / m; }
+                }
+            }
             else if (st == "bowl") AddPool(Bowl.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
             else
             {
@@ -448,7 +640,7 @@ namespace CookingLife
                 if (I.form == "liquid" && id == "water") return "水はボウルか鍋へ";
                 DistributeTo(boardTargets, id, g, null);
             }
-            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : "まな板")}" + (extra != null ? "　" + extra : "");
+            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : "まな板")}" + (extra != null ? "　" + extra : "");
         }
 
         // ================= ようすの言葉 =================
@@ -476,6 +668,16 @@ namespace CookingLife
             return p;
         }
         public static string PanJson(PanState P) => $"{{\"T\":{N(P.T)},\"maxT\":{N(P.maxT)},\"burnt\":{N(P.burnt)},\"heat\":{P.heat},\"lid\":{(P.lid ? "true" : "false")},\"fats\":{D(P.fats)},\"pool\":{PoolJson(P.pool)},\"pieces\":[{string.Join(",", P.pieces.Select(Kitchen.ToJson))}]}}";
+        public static string PotJson(PotState Q) => $"{{\"T\":{N(Q.T)},\"oil\":{N(Q.oil)},\"lastStir\":{N(Q.lastStir)},\"maxT\":{N(Q.maxT)},\"scorch\":{N(Q.scorch)},\"heat\":{Q.heat},\"lid\":{(Q.lid ? "true" : "false")},\"steamer\":{(Q.steamer ? "true" : "false")},\"oilType\":\"{Q.oilType}\",\"boilMode\":\"{Q.boilMode}\",\"pool\":{PoolJson(Q.pool)},\"pieces\":[{string.Join(",", Q.pieces.Select(Kitchen.ToJson))}]}}";
+        public static PotState PotFrom(object o)
+        {
+            var Q = new PotState(); if (J.O(o) == null) return Q;
+            Q.T = J.D(o, "T", 22); Q.oil = J.D(o, "oil"); Q.lastStir = J.D(o, "lastStir"); Q.maxT = J.D(o, "maxT", 22); Q.scorch = J.D(o, "scorch"); Q.heat = J.I(o, "heat");
+            Q.lid = J.B(o, "lid"); Q.steamer = J.B(o, "steamer"); Q.oilType = J.S(o, "oilType", "oil"); Q.boilMode = J.S(o, "boilMode", "");
+            if (J.O(J.G(o, "pool")) != null) Q.pool = PoolFrom(J.G(o, "pool"));
+            foreach (var x in J.L(J.G(o, "pieces"))) Q.pieces.Add(Kitchen.FromJson(x));
+            return Q;
+        }
         public static string BowlJson(BowlState B) => $"{{\"pool\":{PoolJson(B.pool)},\"pieces\":[{string.Join(",", B.pieces.Select(Kitchen.ToJson))}]}}";
         public static BowlState BowlFrom(object o)
         {

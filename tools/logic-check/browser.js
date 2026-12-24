@@ -3,7 +3,7 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
-  await p.goto('file://' + path.join(__dirname, '../../cooking-life.html')); await p.waitForTimeout(3000);
+  await p.goto('file://' + path.join(__dirname, '../../cooking-life.html')); await p.waitForFunction(() => typeof newGame === 'function', null, { timeout: 60000, polling: 300 });
   const r = await p.evaluate(() => {
     newGame('home'); const out = { offers: {}, weather: {}, pantry: S.inv.map(l => [l.id, l.amt, l.q, l.fresh, l.loc]) };
     for (const day of [1, 2, 37, 75, 100]) for (const dishes of [0, 5]) {
@@ -86,6 +86,33 @@ const { chromium } = require('playwright');
       log.push(bsnap());
       out.bowl[name] = log;
     }
+    // 鍋
+    const qp = p => [p.ing, p.form, R(p.w), R(p.core), R(p.maxCore), R(p.soft), R(p.moist), R(p.brB), R(p.brT), R(p.coat || 0), R(p.crisp || 0), R(p.ex || 0), R(p.absorb || 0), R(p.cookR || 0), p.riceQ == null ? 'null' : R(p.riceQ), R(p.rinsed || 0), p.ext.map(R).join(','), Object.keys(p.comp).sort().map(k => k + ':' + R(p.comp[k])).join(' ')].join('/');
+    const qsnap = () => { const Q = K().pot; return [Q.pieces.map(qp).join('|'), [R(Q.T), R(Q.pool.w), R(Q.pool.water), R(Q.oil), Q.boilMode, R(Q.scorch), Q.pool.ext.map(R).join(','), Object.keys(Q.pool.comp).sort().map(k => k + ':' + R(Q.pool.comp[k])).join(' ')].join('/')].join('#'); };
+    const run = n => { for (let i = 0; i < n; i++) { potStep(.25); riceStep(.25); K().t += .25; } };
+    out.pot = {};
+    const seas = (id, g) => { invAdd(id, 2000, 2, 100); addSeasoning(id, g, 'pot', false); };
+    // じゃがいも
+    S.kitchen = freshKitchen(); K().t = 0; let Q = K().pot; Q.heat = 10; seas('water', 1000); seas('salt', 10); run(1200);
+    for (const p of makePieces('potato', 150, 3, 90)) addPieceTo('pot', p);
+    let L = [qsnap()]; run(1200); L.push(qsnap()); run(1200); L.push(qsnap()); out.pot.potato = L;
+    // パスタ
+    S.kitchen = freshKitchen(); K().t = 0; Q = K().pot; Q.heat = 10; seas('water', 1000); seas('salt', 10); run(1200);
+    for (const p of makePieces('pasta', 100, 3, 90)) addPieceTo('pot', p);
+    L = [qsnap()]; run(800); L.push(qsnap()); run(800); L.push(qsnap()); out.pot.pasta = L;
+    // 揚げる
+    S.kitchen = freshKitchen(); K().t = 0; Q = K().pot; Q.heat = 7; seas('oil', 500); run(1600);
+    for (const p of makePieces('chicken', 100, 3, 90)) addPieceTo('pot', p);
+    seas('katakuri', 10);
+    L = [qsnap()]; run(300); L.push(qsnap()); run(300); L.push(qsnap()); out.pot.fry = L;
+    // ご飯（ボウルで研いでから炊く）
+    S.kitchen = freshKitchen(); K().t = 0;
+    for (const p of makePieces('kome', 150, 3, 90)) addPieceTo('bowl', p);
+    invAdd('water', 2000, 2, 100); addSeasoning('water', 300, 'bowl', false);
+    for (let i = 0; i < 30; i++) bowlMix(.1, .2, 0, 10);
+    const kp = K().bowl.pieces.find(p => p.ing === 'kome'); K().bowl.pool = newPool(); K().bowl.pieces = [];
+    addPieceTo('pot', kp); Q = K().pot; seas('water', 200); Q.lid = true; Q.heat = 7;
+    L = [qsnap()]; run(2000); L.push(qsnap()); run(2000); L.push(qsnap()); Q.heat = 0; run(2000); L.push(qsnap()); out.pot.rice = L;
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

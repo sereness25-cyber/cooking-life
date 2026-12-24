@@ -178,6 +178,38 @@ class Program
             }
             Console.WriteLine($"ボウルで混ぜる手順 {nb} 通りをくらべました");
         }
+        // 鍋
+        {
+            string R(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string Cs(System.Collections.Generic.Dictionary<string, double> c) => string.Join(" ", c.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + ":" + R(c[k])));
+            string QP(Piece p) => string.Join("/", new[] { p.ing, p.form, R(p.w), R(p.core), R(p.maxCore), R(p.soft), R(p.moist), R(p.brB), R(p.brT), R(p.coat), R(p.crisp), R(p.ex), R(p.absorb), R(p.cookR), p.riceQ == null ? "null" : R(p.riceQ.Value), R(p.rinsed), string.Join(",", p.ext.Select(R)), Cs(p.comp) });
+            string QS() { var Q = S.pot; return string.Join("|", Q.pieces.Select(QP)) + "#" + string.Join("/", new[] { R(Q.T), R(Q.pool.w), R(Q.pool.water), R(Q.oil), Q.boilMode, R(Q.scorch), string.Join(",", Q.pool.ext.Select(R)), Cs(Q.pool.comp) }); }
+            void Run(int n) { for (int i = 0; i < n; i++) { Cook.PotStep(.25); Cook.RiceStep(.25); S.kt += .25; } }
+            void Seas(string id, double g) { S.InvAdd(id, 2000, 2, 100); Cook.AddSeasoning(id, g, "pot", null); }
+            var potExp = J.G(exp, "pot"); int nq = 0;
+            void Cmp(string name, int i, string got) { var w = J.L(J.G(potExp, name)); Eq($"鍋 {name} #{i}", got, w.Count > i ? J.Str(w[i]) : "(なし)"); nq++; }
+            void Fresh() { S.pot = new PotState(); S.bowl = new BowlState(); S.kt = 0; }
+            Fresh(); S.pot.heat = 10; Seas("water", 1000); Seas("salt", 10); Run(1200);
+            foreach (var p in Kitchen.MakePieces("potato", 150, 3, 90)) Cook.AddToPot(p);
+            Cmp("potato", 0, QS()); Run(1200); Cmp("potato", 1, QS()); Run(1200); Cmp("potato", 2, QS());
+            Fresh(); S.pot.heat = 10; Seas("water", 1000); Seas("salt", 10); Run(1200);
+            foreach (var p in Kitchen.MakePieces("pasta", 100, 3, 90)) Cook.AddToPot(p);
+            Cmp("pasta", 0, QS()); Run(800); Cmp("pasta", 1, QS()); Run(800); Cmp("pasta", 2, QS());
+            Fresh(); S.pot.heat = 7; Seas("oil", 500); Run(1600);
+            foreach (var p in Kitchen.MakePieces("chicken", 100, 3, 90)) Cook.AddToPot(p);
+            Seas("katakuri", 10);
+            Cmp("fry", 0, QS()); Run(300); Cmp("fry", 1, QS()); Run(300); Cmp("fry", 2, QS());
+            Fresh();
+            foreach (var p in Kitchen.MakePieces("kome", 150, 3, 90)) Cook.AddToBowl(p);
+            S.InvAdd("water", 2000, 2, 100); Cook.AddSeasoning("water", 300, "bowl", null);
+            for (int i = 0; i < 30; i++) Cook.BowlMix(.1, .2, false);
+            var kp = S.bowl.pieces.First(p => p.ing == "kome"); S.bowl = new BowlState();
+            Cook.AddToPot(kp); Seas("water", 200); S.pot.lid = true; S.pot.heat = 7;
+            Cmp("rice", 0, QS()); Run(2000); Cmp("rice", 1, QS()); Run(2000); Cmp("rice", 2, QS()); S.pot.heat = 0; Run(2000); Cmp("rice", 3, QS());
+            var back = Cook.PotFrom(Json.Parse(Cook.PotJson(S.pot))); var keepQ = S.pot; string a1 = QS(); S.pot = back; string a2 = QS(); S.pot = keepQ;
+            Eq("鍋 セーブして読みもどし", a2, a1);
+            Console.WriteLine($"鍋の様子 {nq} 回分をくらべました");
+        }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
     }

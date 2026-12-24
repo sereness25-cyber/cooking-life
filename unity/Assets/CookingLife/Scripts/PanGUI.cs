@@ -23,6 +23,7 @@ namespace CookingLife
             double g = dtr * cookSpeed; int n = Math.Max(1, (int)Math.Ceiling(g / .25));
             for (int i = 0; i < n; i++) Cook.Simulate(g / n);
             saveAcc += dtr; if (saveAcc > 5) { saveAcc = 0; State.Save(); }
+            if (Cook.Notice != null) { Toast(Cook.Notice); Cook.Notice = null; }
         }
 
         List<Piece> PanSelected() => State.S.pan.pieces.Where(p => sel.Contains(p.id)).ToList();
@@ -107,6 +108,7 @@ namespace CookingLife
                     sel.Clear(); if (bad.Count < ss.Count) Toast("まな板へ移した");
                 }),
                 ("→ボウル", () => { foreach (var q in ss) { S.pan.pieces.Remove(q); q.rot = 0; Cook.AddToBowl(q); } sel.Clear(); Toast("ボウルへ移した"); }),
+                ("→鍋", () => { foreach (var q in ss) { S.pan.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }),
                 ("保存", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.board.AddRange(ss); StoreSel(ss); }),
                 ("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })),
             };
@@ -119,7 +121,7 @@ namespace CookingLife
         void SeasonSheet(string st)
         {
             string q = "";
-            Sheet(st == "pan" ? "調味料（フライパンへ）" : "調味料（まな板の選んだ食材へ）", area =>
+            Sheet(st == "pan" ? "調味料（フライパンへ）" : st == "bowl" ? "調味料（ボウルへ）" : st == "pot" ? "調味料・水・油（鍋へ）" : "調味料（まな板の選んだ食材へ）", area =>
             {
                 var S = State.S; float x = area.x, w = area.width, y = 0;
                 q = Field(new Rect(x, y, w, 40), q, "さがす（しょうゆ・しお…）"); y += 48;
@@ -134,6 +136,9 @@ namespace CookingLife
                     Ui.Text(new Rect(r.x + 56, r.y + 4, w - 56 - 216, 26), I.name, I.name.Length > 7 ? 12 : 14, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 56, r.y + 30, w - 56 - 216, 22), have, 11, Ui.Muted, TextAnchor.MiddleLeft, false);
                     var amts = new (string l, double g)[] { ("少々", I.tsp * .2), (I.spoonName ?? "小さじ1", I.tsp), (I.spoonName != null ? "x3" : "大さじ1", I.tsp * 3) };
+                    // 水・油は たくさん入れることがあるので、多めのボタン
+                    if (I.id == "water") amts = new[] { ("100ml", 100.0), ("300ml", 300.0), ("1L", 1000.0) };
+                    else if (I.form == "oil" && st != "bowl") amts = new[] { ("大さじ1", I.tsp * 3), ("100ml", 100.0), ("500ml", 500.0) };
                     for (int k = 0; k < 3; k++)
                         if (Ui.Button(new Rect(r.xMax - 212 + k * 70, r.y + 9, 66, 40), amts[k].l, amts[k].l.Length > 3 ? 11 : 13))
                         {
