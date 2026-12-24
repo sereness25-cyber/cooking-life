@@ -1,13 +1,15 @@
 // ゲームのデータ（食材・店・レシピ・スタート環境）。Resources/CookingLife/data/game.json から読む
 // game.json はブラウザ版から tools/export-unity-data.js で書き出したもの（ブラウザ版と同じ数値）
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace CookingLife
 {
     public class Ing
     {
-        public string id, name, cat, unit, kind, store, col, liq, spr, form, spoonName, prof, license;
+        public string id, name, cat, unit, kind, store, col, liq, spr, form, spoonName, prof, license, look, skin, ckCol, green;
+        public double[] dims = { 50, 50, 50 }; public bool raw, wholeFish; public double peel, slice, hard = 1;   // peel = 皮の割合（0 なら皮むき不要）
         public int shelf, price, buyQty, tier; public double unitW, tsp, water; public bool free;
         public List<string> shops = new List<string>();
         public double[] taste = new double[8];
@@ -29,7 +31,10 @@ namespace CookingLife
         public string id, name, tag, desc; public int money, upkeep, rentFee; public bool rest;
         public List<(string id, double amt)> pantry = new List<(string, double)>();
         public List<string> tools = new List<string>();   // 最初から持っている設備（はかり・温度計など）
+        public string knife = "santoku"; public double sharp = 80; public List<string> knives = new List<string>();
     }
+
+    public class Knife { public string id, name, note; public double wear = 1, peel = 1; public int price; }
 
     public static class Db
     {
@@ -39,6 +44,27 @@ namespace CookingLife
         public static readonly List<Recipe> Recipes = new List<Recipe>();
         public static readonly List<Env> Envs = new List<Env>();
         public static readonly Dictionary<string, double> Cap = new Dictionary<string, double>();
+        // 絵の対応（ブラウザ版の ING_SPR / CUT_SPR / CHUNK_ING）
+        public static readonly Dictionary<string, string> IngSpr = new Dictionary<string, string>();
+        public static readonly Dictionary<string, Dictionary<string, string>> CutSpr = new Dictionary<string, Dictionary<string, string>>();
+        public static readonly Dictionary<string, string> ChunkIng = new Dictionary<string, string>();
+        public static readonly Dictionary<string, List<string>> Chunks = new Dictionary<string, List<string>>();
+        public static readonly Dictionary<string, int[]> SprBox = new Dictionary<string, int[]>();      // 透明でない部分 x,y,w,h と絵全体の w,h（左上が原点）
+        public static readonly Dictionary<string, int[]> SprStraight = new Dictionary<string, int[]>(); // まっすぐにした絵がある（w,h）
+        public static readonly List<Knife> Knives = new List<Knife>();
+        public static readonly Dictionary<string, Dictionary<int, string>> Unlocks = new Dictionary<string, Dictionary<int, string>>();
+        public static readonly Dictionary<string, string> SkillName = new Dictionary<string, string>();
+        public static int[] XpT = { 0, 60, 180, 400, 800, 1500, 2500, 4000, 6000, 9000 };
+        /// <summary>「k_carrot_0, k_carrot_1…」のような、切ったかけらの絵の一覧</summary>
+        public static List<string> ChunkKeys(string prefix)
+        {
+            if (!Chunks.TryGetValue(prefix, out var l)) Chunks[prefix] = l = SprBox.Keys.Where(k => k.StartsWith(prefix + "_")).OrderBy(k => k, System.StringComparer.Ordinal).ToList();
+            return l;
+        }
+        public static bool HasSpr(string k) => k != null && SprBox.ContainsKey(k);
+        public static Knife KnifeOf(string id) { foreach (var k in Knives) if (k.id == id) return k; return Knives.Count > 0 ? Knives[0] : new Knife { id = "santoku", name = "三徳包丁", wear = 1, peel = 1 }; }
+        /// <summary>経験値 → レベル（ブラウザ版の lvl と同じ）</summary>
+        public static int Lvl(double xp) { int l = 1; for (int i = 1; i < XpT.Length; i++) if (xp >= XpT[i]) l = i + 1; return l; }
         public static bool Loaded;
 
         public static void Load()
@@ -53,11 +79,13 @@ namespace CookingLife
                 {
                     id = J.S(x, "id"), name = J.S(x, "name"), cat = J.S(x, "cat"), unit = J.S(x, "unit", "g"), kind = J.S(x, "kind", "solid"),
                     store = J.S(x, "store", "fridge"), col = J.S(x, "col", "#cccccc"), liq = J.S(x, "liq", null), spr = J.S(x, "spr", null),
-                    form = J.S(x, "form", null), spoonName = J.S(x, "spoonName", null), prof = J.S(x, "prof", "none"), license = J.S(x, "license", null),
+                    form = J.S(x, "form", null), spoonName = J.S(x, "spoonName", null), prof = J.S(x, "prof", "none"), license = J.S(x, "license", null), look = J.S(x, "look", "generic"), skin = J.S(x, "skin", null), ckCol = J.S(x, "ckCol", null), green = J.S(x, "green", null),
+                    raw = J.B(x, "raw"), wholeFish = J.B(x, "wholeFish"), peel = J.D(x, "peel"), slice = J.D(x, "slice"), hard = J.D(x, "hard", 1),
                     shelf = J.I(x, "shelf", 7), price = J.I(x, "price", 100), buyQty = J.I(x, "buyQty", 100), tier = J.I(x, "tier"),
                     unitW = J.D(x, "unitW", 1), tsp = J.D(x, "tsp", 5), water = J.D(x, "water", .7), free = J.B(x, "free"),
                 };
                 foreach (var s in J.L(J.G(x, "shops"))) I.shops.Add(J.Str(s));
+                var dm = J.L(J.G(x, "dims")); if (dm.Count >= 3) I.dims = new[] { (double)dm[0], (double)dm[1], (double)dm[2] };
                 var t = J.L(J.G(x, "taste")); for (int i = 0; i < 8 && i < t.Count; i++) I.taste[i] = t[i] is double d ? d : 0;
                 Ing[I.id] = I; IngList.Add(I);
             }
@@ -77,7 +105,28 @@ namespace CookingLife
                 var e = new Env { id = J.S(x, "id"), name = J.S(x, "name"), tag = J.S(x, "tag"), desc = J.S(x, "desc"), money = J.I(x, "money"), upkeep = J.I(x, "upkeep"), rentFee = J.I(x, "rentFee"), rest = J.B(x, "rest") };
                 foreach (var p in J.L(J.G(x, "pantry"))) { var pl = J.L(p); if (pl.Count >= 2) e.pantry.Add((J.Str(pl[0]), pl[1] is double d ? d : 0)); }
                 foreach (var t in J.L(J.G(x, "tools"))) e.tools.Add(J.Str(t));
+                e.knife = J.S(x, "knife", "santoku"); e.sharp = J.D(x, "sharp", 80);
+                foreach (var t in J.L(J.G(x, "knives"))) e.knives.Add(J.Str(t));
                 Envs.Add(e);
+            }
+            var sp = J.G(o, "spr");
+            if (J.O(J.G(sp, "ing")) != null) foreach (var kv in J.O(J.G(sp, "ing"))) IngSpr[kv.Key] = J.Str(kv.Value);
+            if (J.O(J.G(sp, "chunk")) != null) foreach (var kv in J.O(J.G(sp, "chunk"))) ChunkIng[kv.Key] = J.Str(kv.Value);
+            if (J.O(J.G(sp, "cut")) != null) foreach (var kv in J.O(J.G(sp, "cut"))) { var m = new Dictionary<string, string>(); foreach (var c in J.O(kv.Value)) m[c.Key] = J.Str(c.Value); CutSpr[kv.Key] = m; }
+            foreach (var x in J.L(J.G(o, "knives"))) Knives.Add(new Knife { id = J.S(x, "id"), name = J.S(x, "name"), note = J.S(x, "note"), wear = J.D(x, "wear", 1), peel = J.D(x, "peel", 1), price = J.I(x, "price") });
+            foreach (var x in J.L(J.G(o, "skills")))
+            {
+                var id = J.S(x, "id"); SkillName[id] = J.S(x, "name"); var u = new Dictionary<int, string>();
+                if (J.O(J.G(x, "unlocks")) != null) foreach (var kv in J.O(J.G(x, "unlocks"))) if (int.TryParse(kv.Key, out var lv)) u[lv] = J.Str(kv.Value);
+                Unlocks[id] = u;
+            }
+            var xt = J.L(J.G(o, "xpT")); if (xt.Count > 0) XpT = xt.Select(v => (int)(double)v).ToArray();
+            var mt = Resources.Load<TextAsset>("CookingLife/data/sprmeta");
+            if (mt != null)
+            {
+                var mo = Json.Parse(mt.text);
+                if (J.O(J.G(mo, "box")) != null) foreach (var kv in J.O(J.G(mo, "box"))) SprBox[kv.Key] = J.L(kv.Value).Select(v => (int)(double)v).ToArray();
+                if (J.O(J.G(mo, "st")) != null) foreach (var kv in J.O(J.G(mo, "st"))) SprStraight[kv.Key] = J.L(kv.Value).Select(v => (int)(double)v).ToArray();
             }
             var cap = J.O(J.G(o, "cap"));
             if (cap != null) foreach (var kv in cap) Cap[kv.Key] = kv.Value is double d ? d : 0;

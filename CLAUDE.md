@@ -13,6 +13,8 @@
 - C# は `unity/Assets/CookingLife/`、画像・フォント・版は `unity/Assets/Resources/CookingLife/`。この2か所だけが自動更新の対象。
 - 画像はブラウザ版から書き出す：`node tools/export-unity-assets.js`（`img/<組>/<名前>.png`、スプライトは `img/spr/`）。読むときは `Img.Get("hub2","p_kitchen")`／`Img.Spr("名前")`。
 - データ（食材・店・レシピ・スタート環境）は `sh build.sh` のあと `node tools/export-unity-data.js` で `Resources/CookingLife/data/game.json` に書き出す（ブラウザ版を Playwright で開いて取り出すので、上書きされた後の値になる）。Unity 側は `Db.cs` が読む。
+- スプライトの四角（sprBox）とまっすぐにした絵（sprStraight）は `python3 tools/sprite-meta.py` で前もって作る（`data/sprmeta.json`・`img/spr_st/`）。まな板の食材の描き方は `KitchenGUI.DrawSpr`（ブラウザ版 drawSpriteTinted と同じ大きさの決め方）。
+- キッチンのピースと切る計算は `Kitchen.cs`（ブラウザ版 sim.js / ui.js の boardCut / spriteuse.js の pieceSprite）。
 - 計算をブラウザ版から移したら `node tools/logic-check/browser.js` → `dotnet run --project tools/logic-check` で同じ答えになるか確かめる（JS の Math.round は C# では `MidpointRounding.AwayFromZero`）。
 - 画面は `App` の partial（`ShopGUI.cs` `InvGUI.cs` …）。共通部品：`TopBar` `Tab` `Field` `Sheet`（下から出るポップアップ）`Ask`（確認）`Toast` `Scroll(view, draw)` `IngIcon`。
 - Unity の文字に絵文字は使わない。MonoBehaviour のフィールド初期化で PlayerPrefs を使わない。Windows だけの API は使わない。

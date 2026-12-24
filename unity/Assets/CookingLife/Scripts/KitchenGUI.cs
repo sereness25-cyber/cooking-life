@@ -1,0 +1,378 @@
+// キッチン画面（いまはまな板）。ブラウザ版のキッチンの「まな板」と同じ遊び方
+//  包丁：食材の端から端までなぞると、そこで切れる（縦になぞると縦に、横になぞると横に）。積み重なった小さいものはなぞるたびに細かくなる
+//  皮むき：食材の上をこする　　移動：食材をつかんで動かす　　タップ：選ぶ（選んだものに 洗う・まとめる・保存・捨てる）
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace CookingLife
+{
+    public partial class App
+    {
+        string boardMode = "knife";
+        readonly HashSet<int> sel = new HashSet<int>();
+        // なぞっている最中
+        bool ptrOn, ptrMoved; string ptrKind; Vector2 ptrStart, ptrLast; float ptrT0; Piece ptrHit; Vector2 ptrOff;
+        Rect boardR; float bs = 1;   // まな板の場所と、1mm が何ピクセルか
+
+        static readonly (string id, string name)[] Stations = { ("board", "まな板"), ("bowl", "ボウル"), ("pan", "フライパン"), ("pot", "鍋"), ("oven", "オーブン"), ("plate", "盛り付け") };
+
+        List<Piece> Selected() => State.S.board.Where(p => sel.Contains(p.id)).ToList();
+        Vector2 ToPx(double x, double y) => new Vector2(boardR.center.x + (float)x * bs, boardR.center.y + (float)y * bs);
+        Vector2 ToMM(Vector2 px) => new Vector2((px.x - boardR.center.x) / bs, (px.y - boardR.center.y) / bs);
+        static float Now => Time.realtimeSinceStartup * 1000f;
+
+        void KitchenGUI()
+        {
+            var S = State.S; if (S == null) { Go("title"); return; }
+            sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
+            float y = TopBar("キッチン");
+            float x = 8, w = Ui.W - 16;
+            // 場所の切りかえ（まな板だけできている）
+            float tw = (w - 5 * 4) / 6;
+            for (int i = 0; i < Stations.Length; i++)
+            {
+                var r = new Rect(x + i * (tw + 4), y + 6, tw, 34);
+                if (Tab(r, Stations[i].name, Stations[i].id == "board", Stations[i].name.Length > 4 ? 11 : 13) && Stations[i].id != "board")
+                    Toast($"{Stations[i].name}は Unity 版ではまだ準備中です（つぎに作ります）");
+            }
+            y += 46;
+            string help = boardMode == "knife" ? "食材の端から端までなぞって切る・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
+            Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            y += 24;
+            // まな板（ブラウザ版と同じ 470×292 の絵に、440×290mm の場所）
+            bs = Mathf.Min((Ui.W - 4) / 470f, (Ui.H * .40f) / 292f);
+            float bw = 470 * bs, bh = 292 * bs;
+            boardR = new Rect((Ui.W - bw) / 2, y, bw, bh);
+            BoardDraw();
+            BoardInput();
+            y = boardR.yMax + 6;
+            // 包丁の情報
+            var kn = Db.KnifeOf(S.knife);
+            Ui.Text(new Rect(x, y, w, 20), $"{kn.name}・切れ味 {Math.Round(S.sharp)}%　包丁技術 Lv{Kitchen.KnifeLv}" + (S.boardDirty ? "　<color=#e45a3d>まな板が汚れています</color>" : ""), 12, Ui.Muted, TextAnchor.MiddleCenter, false);
+            y += 24;
+            // 道具のボタン
+            float b3 = (w - 12) / 3;
+            if (Tab(new Rect(x, y, b3, 42), "包丁", boardMode == "knife", 16)) { boardMode = "knife"; sel.Clear(); }
+            if (Tab(new Rect(x + b3 + 6, y, b3, 42), "皮むき", boardMode == "peel", 16)) { boardMode = "peel"; sel.Clear(); }
+            if (Tab(new Rect(x + (b3 + 6) * 2, y, b3, 42), "移動", boardMode == "move", 16)) { boardMode = "move"; sel.Clear(); }
+            y += 50;
+            // 選んでいるもの
+            var ss = Selected();
+            float selH = 112;
+            var sr = new Rect(x, y, w, selH);
+            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+            if (ss.Count == 0) Ui.Text(sr, "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
+            else SelPanel(sr, ss);
+            y += selH + 8;
+            // 下のボタン
+            float b2 = (w - 8) / 3;
+            if (Ui.Button(new Rect(x, y, b2, 52), "食材を出す", 16, true)) DrawerSheet();
+            if (Ui.Button(new Rect(x + b2 + 4, y, b2, 52), S.board.Count > 0 && sel.Count == S.board.Count ? "選択を解除" : "全選択", 14, false, S.board.Count > 0))
+            { if (sel.Count == S.board.Count) sel.Clear(); else foreach (var p in S.board) sel.Add(p.id); }
+            if (Ui.Button(new Rect(x + (b2 + 4) * 2, y, b2, 52), "まな板を洗う", 14, S.boardDirty))
+            { S.boardDirty = false; S.debris.Clear(); State.Save(); Toast("まな板を洗って、皮などのくずを捨てた"); }
+        }
+
+        void SelPanel(Rect r, List<Piece> ss)
+        {
+            var S = State.S; var p = ss[0];
+            string info;
+            if (ss.Count == 1)
+            {
+                var I = p.I; var cs = Kitchen.CutStyle(p);
+                info = $"<b>{Kitchen.PieceName(p)}</b>  {Math.Round(p.w, 1)}g" + (p.pile ? $"  {p.n:N0}個" : "") + (cs != "" ? $"  <color=#f2b552>{cs}</color>" : "");
+                var tags = new List<string>();
+                if (p.peel != null) tags.Add(p.peel >= 1 ? "<color=#7cc483>皮むき済</color>" : $"<color=#f2b552>皮 {Math.Round((1 - p.peel.Value) * 100)}%残</color>");
+                if (Kitchen.WashCats.Contains(I?.cat)) tags.Add(p.washed ? "<color=#7cc483>洗浄済</color>" : "未洗浄");
+                if (p.contam) tags.Add("<color=#e45a3d>交差汚染（生肉を切ったまな板）</color>");
+                if (p.frozen) tags.Add("<color=#9cc3d8>冷凍</color>");
+                if (p.pile && p.var > .25) tags.Add("大きさがバラバラ");
+                if (tags.Count > 0) info += "\n" + string.Join("・", tags);
+            }
+            else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
+            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 50), info, 14, Ui.Ink);
+            // できること
+            var acts = new List<(string label, Action act, bool hot)>();
+            if (ss.Any(q => !q.washed && Kitchen.WashCats.Contains(q.I?.cat))) acts.Add(("洗う", () => { foreach (var q in ss) { q.washed = true; q.contam = false; } Toast("食材を洗った"); }, false));
+            if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss); sel.Clear(); if (g != null) sel.Add(g.id); }, false));
+            if (ss.Count == 1 && (p.pile || p.form == "paste" || p.form == "grain") && p.w >= 2) acts.Add(("分ける", () => SplitSheet(p), false));
+            acts.Add(("保存", () => StoreSel(ss), false));
+            acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.board.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); }), true));
+            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
+            for (int i = 0; i < acts.Count; i++)
+                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, 15)) { acts[i].act(); State.Save(); }
+        }
+
+        /// <summary>保存：手をつけていない食材は在庫にもどす。切ったものなどは「下ごしらえ済み」として冷蔵庫へ（ブラウザ版 storeSel）</summary>
+        void StoreSel(List<Piece> ss)
+        {
+            var S = State.S;
+            foreach (var p in ss)
+            {
+                var I = p.I;
+                bool pristine = !p.cut && p.maxCore < 30 && p.comp.Count == 1 && p.look != "mix" && (p.peel == null || p.peel == 0);
+                if (pristine && I != null) S.InvAdd(p.ing, I.ByWeight ? p.w : 1, p.q, p.fresh);
+                else S.inv.Add(new Lot { uid = Kitchen.NewId(), id = p.ing, amt = 1, q = p.q, fresh = Math.Min(p.fresh, 100), loc = "fridge", day = S.day, dish = p, dishName = Kitchen.PieceName(p) + (p.cut ? "（" + Kitchen.CutStyle(p) + "）" : "") });
+                S.board.Remove(p);
+            }
+            sel.Clear(); State.Save(); Toast("冷蔵庫・食材棚へ保存した");
+        }
+
+        void SplitSheet(Piece p)
+        {
+            int max = (int)Math.Floor(p.w); float v = Mathf.Round(max / 2f);
+            Sheet($"{Kitchen.PieceName(p)}を分ける", area =>
+            {
+                float x = area.x, w = area.width, y = 0;
+                Ui.Text(new Rect(x, y, w, 24), $"全体 {Math.Round(p.w, 1)}g。取り分ける量を決めてください。", 14, Ui.Muted); y += 30;
+                v = Mathf.Round(GUI.HorizontalSlider(new Rect(x, y + 10, w, 30), v, 1, Math.Max(1, max - 1))); y += 40;
+                Ui.Text(new Rect(x, y, w, 40), v + "g", 26, Ui.Gold2, TextAnchor.MiddleCenter, false); y += 48;
+                if (Ui.Button(new Rect(x, y, w, 50), "分ける", 17, true))
+                {
+                    double f = v / p.w; var a = p.Clone(); a.Scale(f); p.Scale(1 - f);
+                    if (p.pile) { a.n = Math.Max(1, (int)Math.Round(p.n * f)); p.n = Math.Max(1, p.n - a.n); }
+                    double k = Math.Sqrt(f); a.fw = p.fw * k; a.fh = p.fh * k; double k2 = Math.Sqrt(1 - f); p.fw *= k2; p.fh *= k2;
+                    a.x = Math.Min(200, p.x + p.fw / 2 + a.fw / 2 + 6); State.S.board.Add(a);
+                    State.Save(); CloseSheet();
+                }
+                return y + 56;
+            });
+        }
+
+        // ---------------- 食材を出す ----------------
+        void DrawerSheet()
+        {
+            Sheet("食材を出す（まな板へ）", area =>
+            {
+                var S = State.S;
+                float x = area.x, w = area.width, y = 0;
+                var lots = S.inv.Where(l => l.dish != null || (Db.I(l.id) != null && !Db.I(l.id).IsSeason)).OrderBy(l => l.dish != null ? 1 : 0).ThenBy(l => Db.I(l.id)?.cat).ToList();
+                if (lots.Count == 0) { Ui.Text(new Rect(x, 10, w, 60), "出せる食材がありません。\n食材ショップで買ってきましょう。", 15, Ui.Muted, TextAnchor.UpperCenter); return 80; }
+                int cols = 3; float cw = (w - (cols - 1) * 8) / cols, ch = 118;
+                for (int i = 0; i < lots.Count; i++)
+                {
+                    var l = lots[i]; var I = Db.I(l.id);
+                    var r = new Rect(x + (i % cols) * (cw + 8), y + (i / cols) * (ch + 8), cw, ch);
+                    Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .6f), 1.2f);
+                    IngIcon(new Rect(r.x + (cw - 60) / 2, r.y + 6, 60, 52), l.id);
+                    Ui.Text(new Rect(r.x + 4, r.y + 60, cw - 8, 22), l.Name, l.Name.Length > 7 ? 11 : 13, Ui.Ink, TextAnchor.MiddleCenter, false);
+                    string amt = l.dish != null ? $"{Math.Round(l.dish.w)}g" : $"{Math.Round(l.amt)}{I.unit}";
+                    Ui.Text(new Rect(r.x + 4, r.y + 82, cw - 8, 18), $"{amt}・<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>鮮{Math.Round(l.fresh)}</color>{(l.loc == "freezer" ? "・冷凍" : "")}", 11, Ui.Muted, TextAnchor.MiddleCenter, false);
+                    Ui.Text(new Rect(r.x + 4, r.y + 98, cw - 8, 16), Stars(l.q), 11, Ui.Accent, TextAnchor.MiddleCenter, false);
+                    if (Ui.Hit(r)) TakeLot(l);
+                }
+                return y + ((lots.Count + cols - 1) / cols) * (ch + 8);
+            });
+        }
+
+        void TakeLot(Lot l)
+        {
+            var S = State.S;
+            if (l.dish != null)
+            {
+                var p = l.dish; p.id = Kitchen.NewId(); p.fresh = l.fresh; S.inv.Remove(l);
+                p.x = 0; p.y = 0; S.board.Add(p); State.Save(); CloseSheet(); Toast($"{l.dishName}を取り出した"); return;
+            }
+            var I = Db.I(l.id);
+            if (!I.ByWeight) { var m = Kitchen.TakeToBoard(l.id, 1); State.Save(); CloseSheet(); if (m != null) Toast(m); return; }
+            int max = (int)Math.Round(S.InvAmt(l.id));
+            float v = Math.Min(max, I.buyQty <= 100 ? I.buyQty : I.id == "pasta" ? 100 : I.id == "rice" ? 200 : I.buyQty);
+            Sheet($"{I.name}を取り出す", area =>
+            {
+                float x = area.x, w = area.width, y = 0;
+                Ui.Text(new Rect(x, y, w, 24), $"在庫 {max}{I.unit}　→ まな板へ", 14, Ui.Muted); y += 30;
+                v = Mathf.Round(GUI.HorizontalSlider(new Rect(x, y + 10, w, 30), v, 1, Math.Max(1, max))); y += 40;
+                Ui.Text(new Rect(x, y, w, 40), v + I.unit, 28, Ui.Gold2, TextAnchor.MiddleCenter, false); y += 46;
+                var pres = new[] { 10, 50, 100, 150, 200, 300 }.Where(n => n <= max).ToList();
+                int cnt = pres.Count + 1; float bw = (w - (cnt - 1) * 6) / cnt;
+                for (int i = 0; i < cnt; i++)
+                {
+                    int val = i < pres.Count ? pres[i] : max;
+                    if (Ui.Button(new Rect(x + i * (bw + 6), y, bw, 40), i < pres.Count ? val.ToString() : "全部", 14)) v = val;
+                }
+                y += 50;
+                if (Ui.Button(new Rect(x, y, w, 52), "取り出す", 18, true)) { var m = Kitchen.TakeToBoard(l.id, v); State.Save(); CloseSheet(); if (m != null) Toast(m); }
+                return y + 58;
+            });
+        }
+
+        // ---------------- まな板を描く ----------------
+        void BoardDraw()
+        {
+            var S = State.S;
+            // テーブル
+            Ui.Fill(new Rect(0, boardR.y - 4, Ui.W, boardR.height + 8), Ui.Hex("#3a2716"));
+            var bg = Img.Get("kitchen", "o_board");
+            var c = boardR.center;
+            var br = new Rect(c.x - 235 * bs, c.y - 146 * bs, 470 * bs, 292 * bs);
+            if (bg != null) { var o = GUI.color; GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(new Rect(br.x, br.y + 8, br.width, br.height), bg); GUI.color = o; GUI.DrawTexture(br, bg); }
+            else Ui.Box(br, Ui.Hex("#d9b98a"), Ui.Hex("#8a6a48"), 3);
+            if (S.boardDirty)
+            {
+                var R = new System.Random(5);
+                for (int i = 0; i < 9; i++)
+                {
+                    float ex = (float)(R.NextDouble() - .5) * 360 * bs, ey = (float)(R.NextDouble() - .5) * 220 * bs, rw = 30 * bs * (float)R.NextDouble() + 8, rh = 18 * bs * (float)R.NextDouble() + 6;
+                    Ui.Fill(new Rect(c.x + ex - rw, c.y + ey - rh, rw * 2, rh * 2), new Color(.63f, .16f, .2f, .12f));
+                }
+            }
+            foreach (var d in S.debris) DrawSpr(new Kitchen.Spr { key = d.key }, null, ToPx(d.x, d.y), (float)d.w * bs, (float)d.w * bs * .6f, false);
+            foreach (var p in S.board) DrawPiece(p);
+            // 選んでいるものの枠
+            foreach (var p in S.board) if (sel.Contains(p.id))
+            {
+                var pc = ToPx(p.x, p.y); float w = (float)p.fw * bs + 8, h = (float)p.fh * bs + 8;
+                var r = new Rect(pc.x - w / 2, pc.y - h / 2, w, h);
+                Ui.Fill(new Rect(r.x, r.y, r.width, 2), Ui.Accent); Ui.Fill(new Rect(r.x, r.yMax - 2, r.width, 2), Ui.Accent);
+                Ui.Fill(new Rect(r.x, r.y, 2, r.height), Ui.Accent); Ui.Fill(new Rect(r.xMax - 2, r.y, 2, r.height), Ui.Accent);
+            }
+            // 包丁の線
+            if (ptrOn && ptrKind == "knife" && ptrMoved) Line(ptrStart, ptrLast, 3, new Color(1, 1, 1, .8f));
+            if (S.board.Count == 0) Ui.Text(boardR, "下の「食材を出す」で、まな板に食材を置きます", 15, new Color(.2f, .12f, .05f, .8f), TextAnchor.MiddleCenter, true, false);
+        }
+
+        static void Line(Vector2 a, Vector2 b, float width, Color col)
+        {
+            var d = b - a; float len = d.magnitude; if (len < 1) return;
+            var m = GUI.matrix; float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            GUIUtility.RotateAroundPivot(ang, a);
+            Ui.Fill(new Rect(a.x, a.y - width / 2, len, width), col);
+            GUI.matrix = m;
+        }
+
+        void DrawPiece(Piece p)
+        {
+            var I = p.I; var pc = ToPx(p.x, p.y);
+            float w = Mathf.Max(3, (float)p.fw * bs), h = Mathf.Max(3, (float)p.fh * bs);
+            var sp = Kitchen.PieceSprite(p);
+            if (sp != null && Db.HasSpr(sp.key))
+            {
+                // ブラウザ版 spriteDraw → drawSpriteTinted と同じ大きさの決め方
+                double fm = sp.pile ? 1.15 : sp.clip ? 1 : 1.08;
+                if (p.cut && sp.src == null && !sp.pile && !sp.clip && I != null && Db.IngSpr.TryGetValue(p.ing, out var wk) && Db.SprStraight.TryGetValue(wk, out var st0))
+                    fm *= Math.Max(1, Math.Min(1.5, (I.dims[0] * 1.08 / ((double)st0[0] / st0[1])) / I.dims[1]));
+                bool longOpt = !p.cut && !p.pile && !sp.pile && !sp.clip && sp.src == null;
+                bool straight = !p.pile && !sp.pile && !sp.clip && Math.Max(p.fw, p.fh) / Math.Max(1, Math.Min(p.fw, p.fh)) > 1.8 && (!p.cut || sp.src != null);
+                if (DrawSpr(sp, p, pc, w, h, straight, longOpt, (float)fm)) return;
+            }
+            // 絵がないもの：色の四角
+            var col = Ui.Hex(I?.col ?? "#cccccc");
+            Ui.Fill(new Rect(pc.x - w / 2 + 2, pc.y - h / 2 + 3, w, h), new Color(0, 0, 0, .28f));
+            Ui.Fill(new Rect(pc.x - w / 2, pc.y - h / 2, w, h), col);
+        }
+
+        /// <summary>スプライトを描く（ブラウザ版 drawSpriteTinted と同じ大きさ・切り出し）</summary>
+        bool DrawSpr(Kitchen.Spr sp, Piece p, Vector2 c, float w, float h, bool straight, bool longOpt = false, float fitMul = 1.08f)
+        {
+            Texture2D tex = null; int[] box; float tw, th; bool rot90 = false;
+            if (straight && Db.SprStraight.TryGetValue(sp.key, out var st) && (tex = Img.Get("spr_st", sp.key)) != null)
+            {
+                box = new[] { 0, 0, st[0], st[1] }; tw = st[0]; th = st[1];
+                if (h > w && sp.src == null) { rot90 = true; var t0 = w; w = h; h = t0; }
+            }
+            else
+            {
+                straight = false; tex = Img.Spr(sp.key); if (tex == null) return false;
+                var b = Db.SprBox[sp.key]; tw = b[4]; th = b[5];
+                box = sp.half >= 0 ? new[] { 0, 0, b[4], b[5] } : new[] { b[0], b[1], b[2], b[3] };
+            }
+            float sx = box[0], sy = box[1], sw = box[2], sh = box[3];
+            if (sp.src != null) { sx = box[0] + box[2] * (float)sp.src[0]; sy = box[1] + box[3] * (float)sp.src[1]; sw = Mathf.Max(1, box[2] * (float)(sp.src[2] - sp.src[0])); sh = Mathf.Max(1, box[3] * (float)(sp.src[3] - sp.src[1])); }
+            if (sp.half >= 0) { sw = tw / 2; sx = sp.half == 1 ? tw / 2 : 0; }
+            float dw, dh;
+            if (straight)
+            {
+                float arF = tw / th;
+                if (sp.src != null) { float fx = Mathf.Max(.02f, (float)(sp.src[2] - sp.src[0])), fy = (float)(sp.src[3] - sp.src[1]); dw = w; dh = (w / fx) / arF * fy; }
+                else { dw = w * fitMul; dh = dw / arF; }
+            }
+            else if (sp.src != null || sp.clip) { dw = w; dh = h; }
+            else
+            {
+                float ar = sw / sh; dw = w * fitMul; dh = dw / ar; if (dh > h * fitMul) { dh = h * fitMul; dw = dh * ar; }
+                if (longOpt) { float L = Mathf.Max(w, h) * fitMul * .88f, m = Mathf.Max(dw, dh); if (m < L) { float k = L / m; dw *= k; dh *= k; } }
+            }
+            // 画像の左上原点 → Unity の UV（左下原点）
+            var uv = new Rect(sx / tw, 1 - (sy + sh) / th, sw / tw, sh / th);
+            if (sp.flip) uv = new Rect(uv.xMax, uv.y, -uv.width, uv.height);
+            var m0 = GUI.matrix;
+            if (rot90) GUIUtility.RotateAroundPivot(90, c);
+            var dst = new Rect(c.x - dw / 2, c.y - dh / 2, dw, dh);
+            var o = GUI.color;
+            GUI.color = new Color(0, 0, 0, .35f);
+            GUI.DrawTextureWithTexCoords(new Rect(dst.x + Mathf.Min(4, 1 + dw * .015f) * .5f, dst.y + Mathf.Min(5, 1 + dw * .015f), dst.width, dst.height), tex, uv);
+            GUI.color = o;
+            GUI.DrawTextureWithTexCoords(dst, tex, uv);
+            if (sp.over != null && Db.HasSpr(sp.over))
+            {
+                var ot = Img.Spr(sp.over); var ob = Db.SprBox[sp.over];
+                if (ot != null) { GUI.color = new Color(1, 1, 1, (float)sp.overA); GUI.DrawTextureWithTexCoords(dst, ot, new Rect((float)ob[0] / ob[4], 1 - (float)(ob[1] + ob[3]) / ob[5], (float)ob[2] / ob[4], (float)ob[3] / ob[5])); GUI.color = o; }
+            }
+            GUI.matrix = m0;
+            return true;
+        }
+
+        // ---------------- まな板をさわる ----------------
+        Piece PieceAt(Vector2 px)
+        {
+            var mm = ToMM(px); var L = State.S.board;
+            double pad = Math.Max(4, 14 / bs);
+            for (int i = L.Count - 1; i >= 0; i--)
+            {
+                var p = L[i];
+                if (Math.Abs(mm.x - p.x) <= p.fw / 2 + pad && Math.Abs(mm.y - p.y) <= p.fh / 2 + pad) return p;
+            }
+            return null;
+        }
+
+        void BoardInput()
+        {
+            var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
+            var S = State.S;
+            if (e.type == EventType.MouseDown && boardR.Contains(e.mousePosition))
+            {
+                ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PieceAt(e.mousePosition);
+                ptrKind = boardMode == "knife" ? "knife" : boardMode == "peel" ? (ptrHit != null ? "peel" : "none") : (ptrHit != null ? "drag" : "none");
+                if (ptrKind == "drag") { var mm = ToMM(e.mousePosition); ptrOff = new Vector2((float)ptrHit.x - mm.x, (float)ptrHit.y - mm.y); }
+                e.Use(); return;
+            }
+            if (!ptrOn) return;
+            if (e.type == EventType.MouseDrag)
+            {
+                var d = e.mousePosition - ptrLast;
+                if ((e.mousePosition - ptrStart).magnitude > 8) ptrMoved = true;
+                if (ptrKind == "drag" && ptrMoved)
+                {
+                    var mm = ToMM(e.mousePosition); var p = ptrHit;
+                    p.x = Math.Max(-220 + p.fw / 2, Math.Min(220 - p.fw / 2, mm.x + ptrOff.x)); p.y = Math.Max(-145 + p.fh / 2, Math.Min(145 - p.fh / 2, mm.y + ptrOff.y));
+                }
+                else if (ptrKind == "peel" && ptrHit != null)
+                {
+                    if (ptrHit.peel == null) { Toast($"{ptrHit.I.name}は皮むき不要"); ptrKind = "none"; }
+                    else { var m = Kitchen.Peel(ptrHit, d.magnitude / bs); if (m != null) Toast(m); }
+                }
+                ptrLast = e.mousePosition; e.Use(); return;
+            }
+            if (e.type == EventType.MouseUp)
+            {
+                ptrOn = false; float dt = Now - ptrT0; ptrLast = e.mousePosition;
+                if (!ptrMoved && dt < 450)
+                {
+                    if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear();
+                }
+                else if (ptrKind == "knife")
+                {
+                    var a = ToMM(ptrStart); var b = ToMM(ptrLast);
+                    double len = (b - a).magnitude;
+                    int n = Kitchen.BoardCut(a.x, a.y, b.x, b.y, len / Math.Max(1, dt), out var msg);
+                    if (msg != null) Toast(msg);
+                    if (n > 0) sel.Clear();
+                }
+                State.Save();
+                e.Use();
+            }
+        }
+    }
+}

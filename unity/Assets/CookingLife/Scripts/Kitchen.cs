@@ -1,0 +1,366 @@
+// キッチンの食材（ピース）と、まな板の上でのしごと（置く・切る・皮をむく・まとめる）
+// ブラウザ版 sim.js の basePiece / makePieces / splitPiece / chopPile / gatherPieces / cutStyle、
+// ui.js の takeIng / boardCut / 皮むき、spriteuse.js の pieceSprite（まな板で使う分）と同じ考え
+// 大きさの単位は mm。まな板は横 440 × 縦 290（中心が 0,0）
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace CookingLife
+{
+    public class Piece
+    {
+        public int id, seed, n = 1, q = 2, cuts, ax, ay = 1;
+        public string ing, form = "solid", look, name;
+        public double w, fresh = 100, fw, fh, x, y, rot, var, core = 5, maxCore = 5;
+        public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
+        public double[] dims = { 50, 50, 50 };
+        public double[] src;           // 切ったとき、元の絵のどこか（0〜1 の左,上,右,下）。null は全体
+        public bool pile, washed, cut, ringish, peeledAtCut, contam, section, gutted, filleted, shaped, wrap, frozen;
+        public string ringAxis;
+        public Dictionary<string, double> comp = new Dictionary<string, double>();   // 中身（食材 → g）
+
+        public Ing I => Db.I(ing);
+        public Piece Clone()
+        {
+            var c = (Piece)MemberwiseClone();
+            c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp);
+            c.id = Kitchen.NewId(); c.seed = Kitchen.Rng.Next(1, 1000000000);
+            return c;
+        }
+        public void Scale(double f) { w *= f; foreach (var k in comp.Keys.ToList()) comp[k] *= f; }
+    }
+
+    public static class Kitchen
+    {
+        public static readonly Random Rng = new Random();
+        public static int NewId() => ++State.S.uidc;
+        static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
+        static double Rand() => Rng.NextDouble();
+        public static List<Piece> Board => State.S.board;
+
+        public static readonly string[] RingLooks = { "onion", "carrot", "tomato", "negi" };
+
+        // ================= ピースを作る =================
+        public static Piece BasePiece(string id, double g, int q, double fresh)
+        {
+            var I = Db.I(id);
+            double c = I.store == "fridge" ? 5 : 20;
+            var p = new Piece
+            {
+                id = NewId(), ing = id, seed = Rng.Next(1, 1000000000), w = g, q = q, fresh = fresh, dims = (double[])I.dims.Clone(),
+                fw = I.dims[0], fh = I.dims[1], core = c, maxCore = c, peel = I.peel > 0 ? 0 : (double?)null
+            };
+            p.comp[id] = g;
+            return p;
+        }
+
+        public static List<Piece> MakePieces(string id, double g, int q, double fresh)
+        {
+            var I = Db.I(id); var o = new List<Piece>();
+            if (id == "pork" && I.slice > 0)
+            {
+                int n = Math.Max(1, (int)Math.Round(g / I.slice, MidpointRounding.AwayFromZero));
+                for (int i = 0; i < n; i++) { var pp = BasePiece(id, g / n, q, fresh); double k = Math.Sqrt((g / n) / I.slice); pp.dims = new[] { 180 * k, 40, 3 }; pp.fw = pp.dims[0]; pp.fh = 40; o.Add(pp); }
+                return o;
+            }
+            var p = BasePiece(id, g, q, fresh);
+            double defW = I.unit == "g" ? (I.buyQty > 0 ? I.buyQty : 100) : (I.unitW > 0 ? I.unitW : 100);
+            if (id == "rice" || id == "kome") { p.core = p.maxCore = id == "rice" ? 60 : p.core; p.form = "grain"; p.pile = true; p.n = (int)Math.Round(g * (id == "rice" ? 45 : 50)); p.dims = new double[] { 5, 3, 3 }; double a = Math.Sqrt(g * 1000 / (id == "rice" ? 22 : 20)); p.fw = a * 1.15; p.fh = a * .87; }
+            else if (I.kind == "paste") { p.form = "paste"; double k = Math.Pow(g / defW, 1 / 3.0); p.dims = I.dims.Select(d => d * k).ToArray(); p.fw = p.dims[0]; p.fh = p.dims[1]; }
+            else if (id == "egg") { p.form = "egg"; p.washed = true; }
+            else if (id == "pasta") { double k = Math.Sqrt(g / 100); p.dims = new[] { 250, 22 * k, 22 * k }; p.fw = 250; p.fh = 22 * k; p.washed = true; }
+            else if (I.raw) { double k = Math.Sqrt(g / defW); p.dims = new[] { I.dims[0] * k, I.dims[1] * k, I.dims[2] }; p.fw = p.dims[0]; p.fh = p.dims[1]; p.washed = true; }
+            else { double k = Math.Pow(g / defW, 1 / 3.0); p.dims = I.dims.Select(d => d * k).ToArray(); p.fw = p.dims[0]; p.fh = p.dims[1]; }
+            if (I.IsSeason) p.washed = true;
+            // ブラウザ版の pieceHook
+            if (I.look == "clam") { p.pile = true; p.n = Math.Max(1, (int)Math.Round(g / 9)); p.dims = new double[] { 34, 28, 16 }; double a = Math.Sqrt(p.n * 34 * 28 * 1.3); p.fw = a * 1.1; p.fh = a * .9; p.washed = false; }
+            if (I.wholeFish) { p.gutted = false; p.filleted = false; p.washed = false; }
+            if (id == "gyozakawa" || id == "harumakikawa") { p.wrap = true; p.washed = true; }
+            if (id == "ikura" || id == "tobiko") { p.pile = true; p.n = (int)Math.Round(g * 4); p.dims = new double[] { 5, 5, 5 }; double a = Math.Sqrt(g * 1000 / 8); p.fw = a; p.fh = a; }
+            if (id == "tofu") p.washed = true;
+            if (id == "ara") p.look = "ara";
+            o.Add(p);
+            return o;
+        }
+
+        /// <summary>在庫から出してまな板に置く（ブラウザ版 takeIng）。個・本などは1つずつ、g は指定の量</summary>
+        public static string TakeToBoard(string id, double amt)
+        {
+            var S = State.S; var I = Db.I(id);
+            bool frozen = S.inv.Any(l => l.id == id && l.frozen);
+            var t = S.InvTake(id, amt); if (t.got <= 0) return null;
+            var ps = new List<Piece>();
+            if (I.ByWeight) ps.AddRange(MakePieces(id, t.got, (int)Math.Round(t.q), t.fresh));
+            else for (int i = 0; i < (int)Math.Round(t.got); i++) ps.AddRange(MakePieces(id, I.unitW * (.9 + Rand() * .2), (int)Math.Round(t.q), t.fresh));
+            foreach (var p in ps) { if (frozen) { p.core = -5; p.frozen = true; } if (p.form == "liquid") continue; Place(p); Board.Add(p); }
+            return $"{I.name}{(I.ByWeight ? " " + Math.Round(t.got) + I.unit : " " + Math.Round(t.got) + I.unit)}をまな板へ";
+        }
+
+        /// <summary>ほかのピースとなるべく重ならない場所に置く（ブラウザ版 placePiece）</summary>
+        static void Place(Piece p)
+        {
+            double bx = 0, by = 0, bd = -1e9;
+            for (int t = 0; t < 40; t++)
+            {
+                double x = (Rand() - .5) * Math.Max(0, 420 - p.fw), y = (Rand() - .5) * Math.Max(0, 270 - p.fh);
+                double d = 1e9; foreach (var q in Board) d = Math.Min(d, Math.Sqrt((q.x - x) * (q.x - x) + (q.y - y) * (q.y - y)) - (Math.Max(q.fw, q.fh) + Math.Max(p.fw, p.fh)) / 2);
+                if (d > bd) { bd = d; bx = x; by = y; }
+            }
+            p.x = bx; p.y = by; p.rot = 0;
+        }
+
+        // ================= 名前・切り方 =================
+        public static string PieceName(Piece p)
+        {
+            if (p.name != null) return p.name;
+            if (p.form == "egg") return "卵（殻付き）";
+            return p.I?.name ?? "食材";
+        }
+
+        public static string CutStyle(Piece p)
+        {
+            var I = p.I;
+            if (p.form == "liquid" || p.form == "grain" || p.look == "mix") return "";
+            if (!p.cut) return p.form == "paste" ? "" : (p.ing == "pork" ? "薄切り" : "丸ごと");
+            var d = p.dims.OrderBy(v => v).ToArray(); double a = d[0], b = d[1], c = d[2];
+            if (c <= 6.5) return "みじん切り";
+            if (a <= 3.6 && b <= 6) return "千切り";
+            if (a <= 7 && b >= 16) return RingLooks.Contains(I?.look) && p.ringish ? "輪切り" : "薄切り";
+            if (a <= 7) return "細切り";
+            if (c / a <= 1.9) return a >= 26 ? "大きめの角切り" : "角切り";
+            return "ぶつ切り";
+        }
+
+        // ================= 切る =================
+        public static Piece[] Split(Piece p, char axis, double f)
+        {
+            f = Clamp(f, .03, .97);
+            int idx = Board.IndexOf(p); if (idx < 0) return null;
+            int di = axis == 'x' ? p.ax : p.ay;
+            double span = axis == 'x' ? p.fw : p.fh;
+            if (span * f < 1.2 || span * (1 - f) < 1.2) return null;
+            Piece A = p.Clone(), B = p.Clone();
+            A.Scale(f); B.Scale(1 - f);
+            A.dims[di] = p.dims[di] * f; B.dims[di] = p.dims[di] * (1 - f);
+            var sr = p.src ?? new double[] { 0, 0, 1, 1 };
+            if (axis == 'x') { double m = sr[0] + (sr[2] - sr[0]) * f; A.src = new[] { sr[0], sr[1], m, sr[3] }; B.src = new[] { m, sr[1], sr[2], sr[3] }; }
+            else { double m = sr[1] + (sr[3] - sr[1]) * f; A.src = new[] { sr[0], sr[1], sr[2], m }; B.src = new[] { sr[0], m, sr[2], sr[3] }; }
+            A.peeledAtCut = B.peeledAtCut = (p.peel ?? 0) >= .85;
+            const double gap = 2.5;
+            if (axis == 'x') { A.fw = p.fw * f; B.fw = p.fw * (1 - f); double left = p.x - p.fw / 2; A.x = left + A.fw / 2 - gap; B.x = left + A.fw + B.fw / 2 + gap; }
+            else { A.fh = p.fh * f; B.fh = p.fh * (1 - f); double top = p.y - p.fh / 2; A.y = top + A.fh / 2 - gap; B.y = top + A.fh + B.fh / 2 + gap; }
+            foreach (var q in new[] { A, B })
+            {
+                q.cut = true; q.cuts = p.cuts + 1;
+                if (p.maxCore > 42 && (p.I?.raw ?? false)) q.section = true;
+                if (!p.cut && RingLooks.Contains(p.I?.look)) q.ringish = axis == 'x' ? (p.dims[p.ax] >= p.dims[p.ay]) : (p.dims[p.ay] > p.dims[p.ax]);
+                else q.ringish = p.ringish && p.ringAxis == axis.ToString();
+                q.ringAxis = p.ringAxis ?? axis.ToString();
+            }
+            Board.RemoveAt(idx); Board.InsertRange(idx, new[] { A, B });
+            return new[] { A, B };
+        }
+
+        public static bool ChopPile(Piece p)
+        {
+            int i = 0; for (int k = 1; k < 3; k++) if (p.dims[k] > p.dims[i]) i = k;
+            if (p.dims[i] < 1.6) return false;
+            const double f = .62; p.dims[i] = Math.Max(1.4, p.dims[i] * f); p.n = (int)Math.Round(p.n / f);
+            p.var = Clamp(p.var + .015 + Rand() * .02 - KnifeLv * .003, 0, 1); p.cut = true; p.cuts++;
+            return true;
+        }
+
+        public static int KnifeLv => Db.Lvl(State.S.Skill("knife"));
+
+        /// <summary>まな板の上をなぞって切る（ブラウザ版 boardCut）。始点・終点は mm、speed は mm/ミリ秒。切れた数を返す</summary>
+        public static int BoardCut(double x0, double y0, double x1, double y1, double speed, out string msg)
+        {
+            msg = null; var S = State.S;
+            double len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)); if (len < 15) return 0;
+            bool vertical = Math.Abs(x1 - x0) < Math.Abs(y1 - y0);
+            int n = 0; var parts = new List<Piece>();
+            double shaky = (1 - KnifeLv / 10.0) * (speed > 1.6 ? 1.6 : 1);
+            foreach (var p in Board.ToList())
+            {
+                if (p.form == "liquid" || (p.form == "paste" && !p.shaped) || p.wrap) continue;
+                double L = p.x - p.fw / 2, R = p.x + p.fw / 2, T = p.y - p.fh / 2, Bo = p.y + p.fh / 2;
+                if ((p.I?.wholeFish ?? false) && !p.filleted && !p.pile)
+                {
+                    bool inX = Math.Max(x0, x1) > L && Math.Min(x0, x1) < R && Math.Max(y0, y1) > T && Math.Min(y0, y1) < Bo;
+                    if (!inX) continue;
+                    msg = "丸ごとの魚は、さばく画面で下ろします（Unity 版はまだ準備中）"; continue;
+                }
+                if (p.pile || p.form == "grain")
+                {
+                    bool hit = false;
+                    for (int i = 0; i <= 24; i++) { double t = i / 24.0, xx = x0 + (x1 - x0) * t, yy = y0 + (y1 - y0) * t; if (xx > L && xx < R && yy > T && yy < Bo) { hit = true; break; } }
+                    if (hit && p.form != "grain" && ChopPile(p)) n++;
+                    continue;
+                }
+                if (vertical)
+                {
+                    if (Math.Min(y0, y1) > T + p.fh * .2 || Math.Max(y0, y1) < Bo - p.fh * .2) continue;
+                    double t = (p.y - y0) / ((y1 - y0) == 0 ? 1e-6 : (y1 - y0)); double cx = x0 + (x1 - x0) * Clamp(t, 0, 1);
+                    if (cx <= L + .8 || cx >= R - .8) continue;
+                    cx += (Rand() - .5) * 3 * shaky;
+                    if (p.ing == "cabbage" && !p.cut) p.dims[2] = 3;
+                    var r = Split(p, 'x', (cx - L) / p.fw); if (r != null) { n++; parts.AddRange(r); }
+                }
+                else
+                {
+                    if (Math.Min(x0, x1) > L + p.fw * .2 || Math.Max(x0, x1) < R - p.fw * .2) continue;
+                    double t = (p.x - x0) / ((x1 - x0) == 0 ? 1e-6 : (x1 - x0)); double cy = y0 + (y1 - y0) * Clamp(t, 0, 1);
+                    if (cy <= T + .8 || cy >= Bo - .8) continue;
+                    cy += (Rand() - .5) * 3 * shaky;
+                    if (p.ing == "cabbage" && !p.cut) p.dims[2] = 3;
+                    var r = Split(p, 'y', (cy - T) / p.fh); if (r != null) { n++; parts.AddRange(r); }
+                }
+            }
+            if (n == 0) return 0;
+            var kn = Db.KnifeOf(S.knife);
+            S.sharp = Math.Max(5, S.sharp - .12 * n * kn.wear * (parts.Count > 0 ? (parts[0].I?.hard ?? 1) : 1));
+            if (S.sharp < 35)
+            {
+                foreach (var q in parts) q.var = Clamp(q.var + .08, 0, 1);
+                msg = "切れ味が悪く断面がつぶれる。包丁を研ごう";
+            }
+            if (speed > 2.2 && KnifeLv < 4 && Rand() < .15) msg = "勢いが良すぎて危ない！";
+            // 生の肉・魚を切ったら、まな板が汚れる。汚れたまな板で切った野菜は菌がつく
+            foreach (var q in parts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
+            foreach (var q in parts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
+            var lvUp = S.AddXP("knife", n); if (lvUp != null) msg = lvUp;
+            if (Board.Count > 30)
+            {
+                foreach (var g in Board.Where(q => !q.pile && q.w < 14 && q.form == "solid").GroupBy(q => q.ing).ToList())
+                    if (g.Count() > 4) Gather(g.ToList());
+            }
+            return n;
+        }
+
+        // ================= 皮をむく =================
+        /// <summary>食材の上をこすった長さ（mm）ぶん皮がむける。むき終わったら名前を返す</summary>
+        public static string Peel(Piece p, double distMM)
+        {
+            var I = p.I; if (p.peel == null) return null;
+            double perim = Math.PI * (p.fw + p.fh) / 2;
+            double before = p.peel.Value; p.peel = Clamp(before + distMM / (perim * 1.6) * Db.KnifeOf(State.S.knife).peel, 0, 1);
+            double dp = p.peel.Value - before;
+            if (dp > 0) { double loss = (I.peel > 0 ? I.peel : .05) * dp * (1.35 - KnifeLv * .04); p.Scale(1 - loss); State.S.AddXP("knife", dp * 3); }
+            if (before < 1 && p.peel >= 1)
+            {
+                string sk = p.ing == "onion" || p.ing == "garlic" ? "p_onion_skin" : p.ing == "potato" ? "p_potato_skin" : null;
+                if (sk != null) State.S.debris.Add(new Debris { key = sk, x = Clamp(p.x + p.fw * .9, -190, 190), y = Clamp(p.y + 20, -120, 120), w = 90 });
+                return $"{I.name}の皮をむいた";
+            }
+            return null;
+        }
+
+        // ================= まとめる・洗う =================
+        public static Piece Gather(List<Piece> list)
+        {
+            if (list.Count < 2) return null;
+            double W = list.Sum(p => p.w); if (W <= 0) W = 1;
+            var g = list[0].Clone();
+            g.comp = new Dictionary<string, double>(); g.w = 0;
+            foreach (var p in list) { foreach (var kv in p.comp) g.comp[kv.Key] = (g.comp.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value; g.w += p.w; g.contam |= p.contam; }
+            g.q = (int)Math.Round(list.Sum(p => p.q * p.w) / W); g.fresh = list.Min(p => p.fresh); g.washed = list.All(p => p.washed); g.peel = null;
+            g.core = list.Sum(p => p.core * p.w) / W; g.maxCore = list.Min(p => p.maxCore);
+            g.pile = true; g.n = list.Sum(p => p.n);
+            g.dims = new double[3]; for (int i = 0; i < 3; i++) g.dims[i] = list.Sum(p => p.dims[i] * p.w) / W;
+            var sizes = list.Select(p => p.w / Math.Max(1, p.n)).ToList(); double mean = sizes.Average();
+            double sd = Math.Sqrt(sizes.Sum(s => (s - mean) * (s - mean)) / sizes.Count);
+            g.var = Clamp(Math.Max(list.Max(p => p.var), sd / (mean == 0 ? 1 : mean) * .8), 0, 1);
+            double area = list.Sum(p => p.fw * p.fh) * .75;
+            g.fw = Math.Sqrt(area) * 1.15; g.fh = Math.Sqrt(area) * .87;
+            g.x = list.Average(p => p.x); g.y = list.Average(p => p.y);
+            g.cut = list.Any(p => p.cut); g.ringish = list[0].ringish; g.section = list.Any(p => p.section); g.src = null;
+            int at = list.Select(p => Board.IndexOf(p)).Where(i => i >= 0).DefaultIfEmpty(Board.Count).Min();
+            foreach (var p in list) Board.Remove(p);
+            Board.Add(g);
+            return g;
+        }
+
+        public static readonly string[] WashCats = { "野菜", "香味野菜", "ハーブ", "果物", "キノコ" };
+
+        // ================= 絵をえらぶ（ブラウザ版 pieceSprite のまな板で使う分） =================
+        public class Spr { public string key; public double[] src; public bool pile, flip, clip; public int half = -1; public string over; public double overA; }
+
+        public static Spr PieceSprite(Piece p)
+        {
+            var I = p.I; if (I == null) return null;
+            string IngSpr(string id) => Db.IngSpr.TryGetValue(id, out var k) ? k : null;
+            if (p.ing == "asari") return new Spr { key = p.maxCore > 68 ? "n_asari_open" : "n_asari", pile = true };
+            if (p.ing == "carrot" && !p.cut && (p.peel ?? 0) >= .85) return new Spr { key = "n_carrot_peeled" };
+            if (p.form == "liquid") return null;
+            if (p.pile && p.n > 1)
+            {
+                if (I.wholeFish || p.look == "fillet") return new Spr { key = "f_flake" };
+                if (Db.CutSpr.TryGetValue(p.ing, out var m)) { var st = CutStyle(p); if (m.TryGetValue(st, out var k2) || m.TryGetValue("*", out k2)) return new Spr { key = k2, pile = true }; }
+                return null;
+            }
+            if (p.ing == "egg" && p.form == "egg") return new Spr { key = p.cut ? "egg_boiled" : "n_egg_brown" };
+            if (p.ing == "pasta") return new Spr { key = "noodle_raw" };
+            if (I.wholeFish && p.gutted) return new Spr { key = p.cut ? "f_cuts" : "f_gutted" };
+            if (p.cut && !p.section && Db.CutSpr.TryGetValue(p.ing, out var cm) && cm.TryGetValue("*", out var star)) return new Spr { key = star };
+            if (p.cut && !p.section)
+            {
+                double fmn = Math.Min(p.fw, p.fh), fmx = Math.Max(p.fw, p.fh); bool thin = fmn <= 9 || fmx / fmn > 2.6;
+                bool peeled = (p.peel ?? 0) >= .85 || p.peeledAtCut;
+                string whole = p.ing == "onion" && peeled ? "p_onion" : p.ing == "potato" && peeled ? "p_potato" : IngSpr(p.ing);
+                if (p.ing == "onion" && peeled && p.cuts == 1 && !thin) return new Spr { key = "p_onion_half", flip = p.src != null && p.src[0] > .3 };
+                if (p.ing == "potato" && peeled && p.cuts == 1 && !thin) return new Spr { key = "p_potato_half", half = p.src != null && p.src[0] > .3 ? 1 : 0 };
+                if (thin && Db.HasSpr(whole) && p.src != null) return new Spr { key = whole, src = p.src };
+                if (Db.ChunkIng.TryGetValue(p.ing, out var ck)) { var ks = Db.ChunkKeys(ck); if (ks.Count > 0) return new Spr { key = ks[Math.Abs(p.seed) % ks.Count] }; }
+                if (Db.HasSpr(whole) && p.src != null) return new Spr { key = whole, src = p.src };
+                return null;
+            }
+            if (I.wholeFish && (p.ing == "tai" || p.ing == "ayu")) return new Spr { key = "mackerel" };
+            if (p.ing == "rice") return null;
+            if (p.ing == "pork") return new Spr { key = "porkbelly" };
+            if (p.ing == "shrimp" && (p.peel ?? 0) > .5) return null;
+            if (p.peel != null && p.peel > .05 && (p.ing == "onion" || p.ing == "potato")) return new Spr { key = IngSpr(p.ing), over = p.ing == "onion" ? "p_onion" : "p_potato", overA = Clamp(p.peel.Value, 0, 1) };
+            var k = IngSpr(p.ing); return Db.HasSpr(k) ? new Spr { key = k } : null;
+        }
+
+        // ================= セーブ用 =================
+        static string N(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+        static string Q(string s) => s == null ? "null" : "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        static string B(bool b) => b ? "true" : "false";
+        static string A(double[] a) => a == null ? "null" : "[" + string.Join(",", a.Select(N)) + "]";
+
+        public static string ToJson(Piece p)
+        {
+            var sb = new StringBuilder("{");
+            sb.Append($"\"id\":{p.id},\"seed\":{p.seed},\"n\":{p.n},\"q\":{p.q},\"cuts\":{p.cuts},\"ax\":{p.ax},\"ay\":{p.ay},");
+            sb.Append($"\"ing\":{Q(p.ing)},\"form\":{Q(p.form)},\"look\":{Q(p.look)},\"name\":{Q(p.name)},\"ringAxis\":{Q(p.ringAxis)},");
+            sb.Append($"\"w\":{N(p.w)},\"fresh\":{N(p.fresh)},\"fw\":{N(p.fw)},\"fh\":{N(p.fh)},\"x\":{N(p.x)},\"y\":{N(p.y)},\"rot\":{N(p.rot)},\"var\":{N(p.var)},\"core\":{N(p.core)},\"maxCore\":{N(p.maxCore)},");
+            sb.Append($"\"peel\":{(p.peel == null ? "null" : N(p.peel.Value))},\"dims\":{A(p.dims)},\"src\":{A(p.src)},");
+            sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
+            sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
+            return sb.ToString();
+        }
+
+        public static Piece FromJson(object o)
+        {
+            double[] Arr(string k) { var l = J.G(o, k) as List<object>; return l == null ? null : l.Select(v => v is double d ? d : 0).ToArray(); }
+            var p = new Piece
+            {
+                id = J.I(o, "id"), seed = J.I(o, "seed", 1), n = J.I(o, "n", 1), q = J.I(o, "q", 2), cuts = J.I(o, "cuts"), ax = J.I(o, "ax"), ay = J.I(o, "ay", 1),
+                ing = J.S(o, "ing"), form = J.S(o, "form", "solid"), look = J.S(o, "look", null), name = J.S(o, "name", null), ringAxis = J.S(o, "ringAxis", null),
+                w = J.D(o, "w"), fresh = J.D(o, "fresh", 100), fw = J.D(o, "fw"), fh = J.D(o, "fh"), x = J.D(o, "x"), y = J.D(o, "y"), rot = J.D(o, "rot"), var = J.D(o, "var"),
+                core = J.D(o, "core", 5), maxCore = J.D(o, "maxCore", 5), peel = J.G(o, "peel") is double pv ? pv : (double?)null,
+                dims = Arr("dims") ?? new double[] { 50, 50, 50 }, src = Arr("src"),
+                pile = J.B(o, "pile"), washed = J.B(o, "washed"), cut = J.B(o, "cut"), ringish = J.B(o, "ringish"), peeledAtCut = J.B(o, "peeledAtCut"), contam = J.B(o, "contam"),
+                section = J.B(o, "section"), gutted = J.B(o, "gutted"), filleted = J.B(o, "filleted"), shaped = J.B(o, "shaped"), wrap = J.B(o, "wrap"), frozen = J.B(o, "frozen"),
+            };
+            if (J.O(J.G(o, "comp")) != null) foreach (var kv in J.O(J.G(o, "comp"))) p.comp[kv.Key] = kv.Value is double d ? d : 0;
+            return p;
+        }
+    }
+
+    /// <summary>まな板の上の皮などのくず</summary>
+    public class Debris { public string key; public double x, y, w; }
+}

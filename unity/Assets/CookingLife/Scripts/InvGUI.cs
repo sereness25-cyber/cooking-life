@@ -35,7 +35,7 @@ namespace CookingLife
             var nq = Field(new Rect(x, y, w, 38), invQ, "食材名で探す");
             if (nq != invQ) { invQ = nq; scroll = Vector2.zero; }
             y += 46;
-            var lots = S.inv.Where(l => l.loc == invLoc).Where(l => { var I = Db.I(l.id); return I != null && Match(invQ, I.name, I.cat, I.id); })
+            var lots = S.inv.Where(l => l.loc == invLoc).Where(l => { var I = Db.I(l.id); return I != null && Match(invQ, l.Name, I.cat, I.id); })
                             .OrderBy(l => l.fresh).ToList();
             Scroll(new Rect(0, y, Ui.W, Ui.H - y), () =>
             {
@@ -58,7 +58,7 @@ namespace CookingLife
 
         static Color FreshCol(double f) => f < 25 ? Ui.Hot : f < 55 ? Ui.Accent : Ui.Ok;
 
-        static string Amount(Lot l, Ing I) => I.ByWeight ? $"{Math.Round(l.amt)}{I.unit}" : $"{Math.Round(l.amt, 1)}{I.unit}（約{Math.Round(I.Grams(l.amt))}g）";
+        static string Amount(Lot l, Ing I) => l.dish != null ? $"下ごしらえ済み {Math.Round(l.dish.w)}g" : I.ByWeight ? $"{Math.Round(l.amt)}{I.unit}" : $"{Math.Round(l.amt, 1)}{I.unit}（約{Math.Round(I.Grams(l.amt))}g）";
 
         void LotRow(Rect r, Lot l)
         {
@@ -66,7 +66,7 @@ namespace CookingLife
             Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
             IngIcon(new Rect(r.x + 8, r.y + 8, 50, 50), l.id);
             float tx = r.x + 66, tw = r.width - 66 - 110;
-            Ui.Text(new Rect(tx, r.y + 6, tw, 26), I.name + (l.frozen ? "  <size=11><color=#9cc3d8>冷凍</color></size>" : ""), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(tx, r.y + 6, tw, 26), l.Name + (l.frozen ? "  <size=11><color=#9cc3d8>冷凍</color></size>" : ""), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(tx, r.y + 34, tw, 26), $"{Amount(l, I)}・<color=#f2b552>{Stars(l.q)}</color>", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             // 鮮度
             var fb = new Rect(r.xMax - 102, r.y + 40, 90, 8);
@@ -78,13 +78,13 @@ namespace CookingLife
         void LotSheet(Lot l)
         {
             var I = Db.I(l.id);
-            Sheet(I.name, area =>
+            Sheet(l.Name, area =>
             {
                 var S = State.S;
                 if (!S.inv.Contains(l)) { CloseSheet(); return 0; }
                 float x = area.x, w = area.width, y = 0;
                 IngIcon(new Rect(x, y, 96, 96), l.id);
-                string info = $"{I.cat}\n量　{Amount(l, I)}\n品質　<color=#f2b552>{Stars(l.q)}</color>\n鮮度　<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>{Math.Round(l.fresh)}</color>\n保存場所　{State.LocName(l.loc)}（向いているのは{State.LocName(I.store)}）";
+                string info = $"{(l.dish != null ? "下ごしらえした食材（3日ほどで傷みます）" : I.cat)}\n量　{Amount(l, I)}\n品質　<color=#f2b552>{Stars(l.q)}</color>\n鮮度　<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>{Math.Round(l.fresh)}</color>\n保存場所　{State.LocName(l.loc)}（向いているのは{State.LocName(I.store)}）";
                 Ui.Text(new Rect(x + 110, y, w - 110, 130), info, 14, Ui.Ink);
                 y += 136;
                 Ui.Text(new Rect(x, y, w, 24), "保存場所を移す", 15, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
@@ -98,17 +98,17 @@ namespace CookingLife
                         bool thaw = l.frozen && id != "freezer";
                         l.loc = id; if (thaw) l.frozen = false;
                         // 同じ場所に同じものがあればまとめる
-                        var same = S.inv.FirstOrDefault(o => o != l && o.id == l.id && o.q == l.q && o.loc == l.loc && o.frozen == l.frozen && Math.Abs(o.fresh - l.fresh) < 3);
+                        var same = l.dish != null ? null : S.inv.FirstOrDefault(o => o != l && o.dish == null && o.id == l.id && o.q == l.q && o.loc == l.loc && o.frozen == l.frozen && Math.Abs(o.fresh - l.fresh) < 3);
                         if (same != null) { same.fresh = (same.fresh * same.amt + l.fresh * l.amt) / (same.amt + l.amt); same.amt += l.amt; S.inv.Remove(l); }
                         State.Save(); CloseSheet();
-                        Toast(thaw ? $"{I.name}を解凍して{name}へ移しました（食感が少し落ちます）" : $"{I.name}を{name}へ移しました");
+                        Toast(thaw ? $"{l.Name}を解凍して{name}へ移しました（食感が少し落ちます）" : $"{l.Name}を{name}へ移しました");
                     }
                 }
                 y += 58;
                 if (l.loc == "room" && I.store == "fridge") { Ui.Text(new Rect(x, y, w, 40), "常温に置くと、冷蔵の約3.5倍の速さで鮮度が落ちます。", 13, Ui.Hot); y += 30; }
                 y += 8;
                 if (Ui.Button(new Rect(x, y, w, 48), "廃棄する", 15))
-                    Ask($"{I.name}を廃棄しますか？", "廃棄", () => { S.inv.Remove(l); S.waste++; State.Save(); CloseSheet(); Toast($"{I.name}を廃棄しました"); });
+                    Ask($"{l.Name}を廃棄しますか？", "廃棄", () => { S.inv.Remove(l); S.waste++; State.Save(); CloseSheet(); Toast($"{l.Name}を廃棄しました"); });
                 return y + 56;
             });
         }

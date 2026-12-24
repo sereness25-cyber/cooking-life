@@ -149,13 +149,14 @@ namespace CookingLife
             Ui.Begin();
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             Ui.Block = askText != null || sheetDraw != null;
-            if (!Ui.Block) DragScroll();
+            if (!Ui.Block && screen != "kitchen") DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
             switch (screen)
             {
                 case "title": Scroll(TitleGUI); break;
                 case "hub": Scroll(HubGUI); break;
                 case "shop": ShopGUI(); break;
                 case "inv": InvGUI(); break;
+                case "kitchen": KitchenGUI(); break;
                 default: SoonGUI(); break;
             }
             Ui.Block = askText != null;
@@ -326,6 +327,7 @@ namespace CookingLife
             var S = State.S;
             if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店舗を利用可能";
             if (c.id == "inv") c.desc = $"保存・冷凍（{S.inv.Count}品）";
+            if (c.id == "kitchen") c.desc = S.board.Count > 0 ? "まな板に食材があります" : "まな板で食材を切る";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
             Ui.Cover(ir, Img.Get("hub2", "p_" + c.id));
@@ -340,7 +342,7 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)

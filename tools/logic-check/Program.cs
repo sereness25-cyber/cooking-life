@@ -6,6 +6,7 @@ using CookingLife;
 
 class Program
 {
+    // ブラウザ版の JSON は true/false を bool で、数を double で持つ
     static int bad = 0;
     static void Eq(string what, object a, object b) { if (!Equals(a, b)) { if (bad++ < 15) Console.WriteLine($"ちがう {what}: Unity={a} ブラウザ={b}"); } }
     static int Main()
@@ -55,6 +56,49 @@ class Program
         S = State.S; S.inv.Clear(); S.InvAdd("egg", 6, 2, 90); S.InvAdd("egg", 6, 2, 60);
         var t = S.InvTake("egg", 8);
         Eq("使う量", t.got, 8.0); Eq("古いほうから使う（残り）", Math.Round(S.inv.Single().fresh), 90.0); Eq("残り", S.inv.Single().amt, 4.0);
+        // 切る
+        int nc = 0;
+        foreach (var kv in J.O(J.G(exp, "cuts")))
+        {
+            var id = kv.Key; var I = Db.I(id); S.board.Clear();
+            double g = I.unit == "g" ? (I.buyQty > 0 ? I.buyQty : 100) : I.unitW;
+            foreach (var pp in Kitchen.MakePieces(id, g, 3, 90)) { pp.x = 0; pp.y = 0; S.board.Add(pp); }
+            var p = S.board[0];
+            var sp0 = Kitchen.PieceSprite(p);
+            Eq("置いたときの絵 " + id, sp0?.key, J.G(kv.Value, "first") as string);
+            if (!p.pile && p.form == "solid")
+            {
+                var r1 = Kitchen.Split(p, 'x', .5);
+                if (r1 != null) { Kitchen.Split(r1[0], 'y', .3); var r3 = Kitchen.Split(r1[1], 'x', .2); if (r3 != null) Kitchen.Split(r3[1], 'x', .1); }
+                var small = S.board.Where(q => q.w < g * .3).ToList();
+                if (small.Count >= 2) Kitchen.Gather(small.Take(2).ToList());
+            }
+            var want = J.L(J.G(kv.Value, "pieces"));
+            Eq("切ったあとの数 " + id, S.board.Count, want.Count);
+            string R(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string Arr(double[] a) => a == null ? "null" : string.Join(",", a.Select(R));
+            string ArrJ(object o) => o is System.Collections.Generic.List<object> l ? string.Join(",", l.Select(v => R((double)v))) : "null";
+            for (int i = 0; i < Math.Min(want.Count, S.board.Count); i++)
+            {
+                var q = S.board[i]; var w = J.L(want[i]); var sp = Kitchen.PieceSprite(q);
+                string chunk = Db.ChunkIng.TryGetValue(q.ing, out var ck) && sp != null && sp.key.StartsWith(ck + "_") ? "*" : sp == null ? "*" : sp.key + (sp.src != null ? "@src" : "");
+                if ((string)w[12] != "*" && chunk == "*" && sp == null) chunk = "(なし)";
+                string mine = $"{q.ing} w{R(q.w)} dims{Arr(q.dims)} f{R(q.fw)}x{R(q.fh)} at{R(q.x)},{R(q.y)} {Kitchen.CutStyle(q)} ring{q.ringish} src{Arr(q.src)} pile{q.pile} n{q.n} spr{chunk}";
+                string theirs = $"{J.Str(w[0])} w{R((double)w[1])} dims{ArrJ(w[2])} f{R((double)w[3])}x{R((double)w[4])} at{R((double)w[5])},{R((double)w[6])} {J.Str(w[7])} ring{((bool)w[8])} src{ArrJ(w[9])} pile{((bool)w[10])} n{J.Str(w[11])} spr{J.Str(w[12])}";
+                Eq($"切ったピース {id}#{i}", mine, theirs); nc++;
+            }
+        }
+        Console.WriteLine($"切ったピース {nc} 個をくらべました");
+        // まな板と下ごしらえ済みの保存も、セーブ→読みこみで変わらない
+        S.board.Clear(); foreach (var pp in Kitchen.MakePieces("onion", 200, 3, 90)) S.board.Add(pp);
+        Kitchen.Split(S.board[0], 'x', .4); S.board[0].peel = .5; S.debris.Add(new Debris { key = "p_onion_skin", x = 10, y = 20, w = 90 });
+        S.inv.Add(new Lot { uid = 999, id = "carrot", amt = 1, q = 3, fresh = 80, loc = "fridge", day = 1, dish = S.board[1].Clone(), dishName = "にんじん（角切り）" });
+        S.AddXP("knife", 70); S.sharp = 77.5;
+        var b1 = string.Join("|", S.board.Select(Kitchen.ToJson)) + S.debris.Count + Kitchen.ToJson(S.inv.Last().dish) + S.Skill("knife") + S.sharp;
+        State.Save(); State.Load(); S = State.S;
+        var b2 = string.Join("|", S.board.Select(Kitchen.ToJson)) + S.debris.Count + (S.inv.LastOrDefault(l => l.dish != null) is Lot dl ? Kitchen.ToJson(dl.dish) : "") + S.Skill("knife") + S.sharp;
+        Eq("まな板のセーブ→読みこみ", b2, b1);
+        Eq("包丁 Lv", Db.Lvl(S.Skill("knife")), 2);
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
     }

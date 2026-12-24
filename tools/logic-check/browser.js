@@ -22,6 +22,24 @@ const { chromium } = require('playwright');
     for (let i = 0; i < 3; i++) decayDay();
     out.decay = S.inv.map(l => [l.id, Math.round(l.fresh * 1000) / 1000, l.loc]);
     out.storage = { room: storageUse('room'), fridge: storageUse('fridge'), freezer: storageUse('freezer') };
+    // 切る（まな板）：決まった位置で切って、できたピースをくらべる
+    const R = v => Math.round(v * 1000) / 1000;
+    out.cuts = {};
+    for (const id of ['onion', 'carrot', 'negi', 'potato', 'cabbage', 'beef', 'chicken', 'kyuri', 'tomato', 'garlic', 'mince', 'pork', 'rice', 'egg', 'salmon']) {
+      if (!ING[id]) continue;
+      K().board.pieces = [];
+      const g = ING[id].unit === 'g' ? (ING[id].buyQty || 100) : ING[id].unitW;
+      const ps = makePieces(id, g, 3, 90); for (const p of ps) { p.x = 0; p.y = 0; K().board.pieces.push(p); }
+      const p = K().board.pieces[0];
+      const sp0 = pieceSprite(p);
+      if (!p.pile && p.form === 'solid') {
+        const r1 = splitPiece('board', p, 'x', .5);
+        if (r1) { splitPiece('board', r1[0], 'y', .3); const r3 = splitPiece('board', r1[1], 'x', .2); if (r3) splitPiece('board', r3[1], 'x', .1); }
+        const L = K().board.pieces; const small = L.filter(q => q.w < g * .3);
+        if (small.length >= 2) { const gg = gatherPieces('board', small.slice(0, 2)); }
+      }
+      out.cuts[id] = { first: sp0 ? sp0.key : null, pieces: K().board.pieces.map(q => { const sp = pieceSprite(q); return [q.ing, R(q.w), q.dims.map(R), R(q.fw), R(q.fh), R(q.x), R(q.y), cutStyle(q), !!q.ringish, q.src ? q.src.map(R) : null, q.pile, q.n, sp && !(CHUNK_ING[q.ing] && sp.key.startsWith(CHUNK_ING[q.ing] + '_')) ? sp.key + (sp.src ? '@src' : '') : '*']; }) };
+    }
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();
