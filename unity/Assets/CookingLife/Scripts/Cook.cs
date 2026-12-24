@@ -42,6 +42,20 @@ namespace CookingLife
         public Pool pool = new Pool();
     }
 
+    /// <summary>皿。type = flat（平皿）／deep（深皿）／bowl（茶碗）。sauces = 描いたソースの線、specks = こしょうなどの粒</summary>
+    public class PlateState
+    {
+        public List<Piece> pieces = new List<Piece>();
+        public Pool pool = new Pool();
+        public Pool sauceP;   // 描いたソースの中身
+        public string type = "flat";
+        public List<Sauce> sauces = new List<Sauce>();
+        public List<Speck> specks = new List<Speck>();
+        public double[] poolPos = { 0, 0 };
+    }
+    public class Sauce { public double[] c; public double w; public List<double[]> pts = new List<double[]>(); }
+    public class Speck { public double x, y, r; public string c; }
+
     public static class Cook
     {
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
@@ -350,10 +364,125 @@ namespace CookingLife
             noticeAt[m] = t; Notice = m;
         }
 
+        // ================= 皿 =================
+        public static PlateState Plate => State.S.plate;
+        public static double PlateInner(string type) => type == "deep" ? 92 : type == "bowl" ? 58 : 118;
+
+        /// <summary>皿の上でさめていく（ブラウザ版 plateStep）</summary>
+        public static void PlateStep(double dt)
+        {
+            var L = Plate;
+            foreach (var p in L.pieces) p.core += (24 - p.core) * Clamp(.0016 * dt * (10 / Thick(p)), 0, 1);
+            if (L.pool.w > 0) L.pool.T += (24 - L.pool.T) * Clamp(.0009 * dt * (L.type == "deep" ? .8 : 1.3), 0, 1);
+        }
+
+        public static double DishTemp(PlateState L)
+        {
+            double a = 0, w = 0; foreach (var p in L.pieces) { a += p.core * p.w; w += p.w; }
+            if (L.pool.w > 1) { a += L.pool.T * L.pool.w; w += L.pool.w; }
+            return w > 0 ? a / w : 22;
+        }
+
+        public static Pool SplitPool(Pool pl, double f)
+        {
+            var o = new Pool();
+            foreach (var k in pl.comp.Keys.ToList()) { o.comp[k] = pl.comp[k] * f; pl.comp[k] *= 1 - f; }
+            for (int d = 0; d < 8; d++) { o.ext[d] = pl.ext[d] * f; pl.ext[d] *= 1 - f; }
+            o.w = pl.w * f; o.water = pl.water * f; pl.w -= o.w; pl.water -= o.water; o.T = pl.T; o.boil = pl.boil; return o;
+        }
+
+        public static void AddToPlate(Piece p)
+        {
+            p.rot = 0;
+            Place(Plate.pieces, p, PlateInner(Plate.type) * .85); p.rot = 0;
+            Plate.pieces.Add(p);
+        }
+
+        /// <summary>フライパンから皿に盛る（list が空なら全部）。全部盛ったら煮汁と油の一部も</summary>
+        public static void PanToPlate(List<Piece> list)
+        {
+            var P = Pan; var L = Plate;
+            if (list == null || list.Count == 0) list = P.pieces.ToList();
+            foreach (var p in list) { P.pieces.Remove(p); AddToPlate(p); }
+            if (P.pieces.Count == 0)
+            {
+                if (P.pool.w > .5) { AddPool(L.pool, P.pool); P.pool = new Pool(); }
+                double oil = P.Oil;
+                if (oil > .5) { double take = oil * .3; foreach (var k in P.fats.Keys.ToList()) { double sh = P.fats[k] / oil * take; P.fats[k] -= sh; L.pool.comp[k] = G(L.pool.comp, k) + sh; L.pool.w += sh; } }
+            }
+        }
+
+        /// <summary>鍋から盛る（ブラウザ版 ladleModal）。g グラム、withPool = 汁も一緒に</summary>
+        public static void Ladle(double g, bool withPool)
+        {
+            var Q = Pot; var L = Plate;
+            double tot = Q.pool.w + Q.pieces.Sum(p => p.w);
+            double bas = withPool ? tot : tot - Q.pool.w; double f = Clamp(g / Math.Max(1, bas), 0, 1);
+            if (withPool && Q.pool.w > 0) AddPool(L.pool, SplitPool(Q.pool, f));
+            foreach (var p in Q.pieces.OrderByDescending(q => q.w).ToList())
+            {
+                if (f >= .999) { Q.pieces.Remove(p); AddToPlate(p); continue; }
+                if (p.pile || p.w > 40)
+                {
+                    var q = p.Clone(); q.id = Kitchen.NewId(); q.Scale(f); p.Scale(1 - f);
+                    if (p.pile) { q.n = Math.Max(1, (int)Math.Round(p.n * f, MidpointRounding.AwayFromZero)); p.n = Math.Max(1, p.n - q.n); }
+                    double k1 = Math.Sqrt(f); if (p.pile) { q.fw *= k1; q.fh *= k1; } else q.dims = (double[])p.dims.Clone();
+                    AddToPlate(q); if (p.w < .5) Q.pieces.Remove(p);
+                }
+                else if (Rand() < f) { Q.pieces.Remove(p); AddToPlate(p); }
+            }
+        }
+
+        /// <summary>揚げ物を油から引き上げて皿へ</summary>
+        public static void LiftFried(List<Piece> list)
+        {
+            if (list == null || list.Count == 0) list = Pot.pieces.ToList();
+            foreach (var p in list) { Pot.pieces.Remove(p); AddToPlate(p); }
+        }
+
+        // ---- ソースを描く（ブラウザ版 sauceSources / startSauce / moveSauce）
+        public class SauceSrc { public string id, name, inv; public Func<Pool> pool; public Piece piece; }
+        public static List<SauceSrc> SauceSources()
+        {
+            var S = State.S; var o = new List<SauceSrc>();
+            if (Pan.pool.w > 1) o.Add(new SauceSrc { id = "pan", name = $"フライパンのソース（{Math.Round(Pan.pool.w)}g）", pool = () => Pan.pool });
+            if (Pot.pool.w > 1 && Pot.pool.water / Pot.pool.w < .97) o.Add(new SauceSrc { id = "pot", name = $"鍋の汁（{Math.Round(Pot.pool.w)}g）", pool = () => Pot.pool });
+            var bm = Bowl.pieces.FirstOrDefault(p => p.look == "mix" && p.form == "liquid"); if (bm != null) o.Add(new SauceSrc { id = "bowl", name = $"ボウルの{Kitchen.PieceName(bm)}（{Math.Round(bm.w)}g）", piece = bm });
+            foreach (var id in new[] { "ketchup", "soy", "oliveoil", "mirin" }) if (Db.I(id) != null && S.InvAmt(id) > 0) o.Add(new SauceSrc { id = "inv:" + id, name = $"{Db.I(id).name}（在庫{Math.Round(S.InvAmt(id))}g）", inv = id });
+            return o;
+        }
+        static double[] Hx3(string h) { var c = h ?? "#cccccc"; if (c.StartsWith("#")) c = c.Substring(1); if (c.Length == 3) c = "" + c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; int v = Convert.ToInt32(c.Substring(0, 6), 16); return new double[] { (v >> 16) & 255, (v >> 8) & 255, v & 255 }; }
+        public static double[] CompColD(Dictionary<string, double> comp)
+        {
+            double r = 0, g = 0, b = 0, ws = 0;
+            foreach (var kv in comp)
+            {
+                var I = Db.I(kv.Key); if (I == null) continue;
+                double st = kv.Key == "water" ? .04 : kv.Key == "salt" || kv.Key == "sugar" ? .05 : (kv.Key == "oil" || kv.Key == "oliveoil") ? .25 : I.IsSeason ? 2.5 : 1;
+                var c = Hx3(I.liq ?? I.col); double w = kv.Value * st; r += c[0] * w; g += c[1] * w; b += c[2] * w; ws += w;
+            }
+            return ws > 0 ? new[] { r / ws, g / ws, b / ws } : new double[] { 200, 200, 200 };
+        }
+        public static Sauce StartSauce(SauceSrc src, double mx, double my)
+        {
+            var col = src.inv != null ? Hx3(Db.I(src.inv).liq ?? Db.I(src.inv).col) : src.piece != null ? CompColD(src.piece.comp) : CompColD(src.pool().comp);
+            var sc = new Sauce { c = col, w = src.inv == "oliveoil" ? 3 : 5 }; sc.pts.Add(new[] { mx, my }); Plate.sauces.Add(sc); return sc;
+        }
+        /// <summary>線をのばす。使った量（g）を返す。0 なら材料が足りない</summary>
+        public static double MoveSauce(Sauce sc, SauceSrc src, double mx, double my)
+        {
+            var lp = sc.pts[sc.pts.Count - 1]; double d = Math.Sqrt((mx - lp[0]) * (mx - lp[0]) + (my - lp[1]) * (my - lp[1])); if (d < 2) return 0;
+            double g = d * .055; var L = Plate; Pool take;
+            if (src.inv != null) { if (State.S.InvAmt(src.inv) < g) return 0; State.S.InvTake(src.inv, g); take = new Pool { comp = { [src.inv] = g }, w = g, water = g * Db.I(src.inv).water, T = 22 }; }
+            else if (src.piece != null) { if (src.piece.w < g) return 0; double f = g / src.piece.w; var q = src.piece.Clone(); q.Scale(f); src.piece.Scale(1 - f); take = PieceToPool(q); }
+            else { var pl = src.pool(); if (pl.w < g) return 0; take = SplitPool(pl, g / pl.w); }
+            if (L.sauceP == null) L.sauceP = new Pool(); AddPool(L.sauceP, take); sc.pts.Add(new[] { mx, my }); return g;
+        }
+
         public static void Simulate(double dt)
         {
             var S = State.S; S.kt += dt;
-            PanStep(dt); Note(PotStep(dt)); Note(RiceStep(dt), 1); IdleStep(dt);
+            PanStep(dt); Note(PotStep(dt)); Note(RiceStep(dt), 1); PlateStep(dt); IdleStep(dt);
             if ((int)Math.Floor(S.minF) != S.min) S.minF = S.min;   // ほかの所で時刻が変わったとき
             S.minF += dt / 60; S.min = (int)Math.Floor(S.minF);
             if (Pan.shake > 0) Pan.shake = Math.Max(0, Pan.shake - dt * 2);
@@ -633,6 +762,15 @@ namespace CookingLife
                     if (id == "water") { double m = Q.pool.w; Q.T = (Q.T * (m - g) + 18 * g) / m; }
                 }
             }
+            else if (st == "plate")
+            {
+                var L = Plate;
+                if (L.pieces.Count == 0 && L.pool.w < 1 && S.InvAmt(id) >= 0) { if (!I.free) S.InvAdd(id, g, 2, 100); return "皿が空です"; }
+                if (L.pool.w > 1 && (I.form == "liquid" || I.form == "paste")) AddPool(L.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
+                else if (L.pieces.Count > 0) DistributeTo(L.pieces, id, g, L.pool.w > 1 ? L.pool : null);
+                else AddPool(L.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
+                if (id == "pepper" || id == "chili" || id == "parsley") { var R = new Random(Kitchen.Rng.Next()); for (int i = 0; i < Math.Min(60, g * 25); i++) L.specks.Add(new Speck { x = (R.NextDouble() - .5) * 140, y = (R.NextDouble() - .5) * 140, r = .5 + R.NextDouble() * .6, c = id == "chili" ? "#b8231a" : "#2f2a25" }); }
+            }
             else if (st == "bowl") AddPool(Bowl.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
             else
             {
@@ -640,7 +778,7 @@ namespace CookingLife
                 if (I.form == "liquid" && id == "water") return "水はボウルか鍋へ";
                 DistributeTo(boardTargets, id, g, null);
             }
-            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : "まな板")}" + (extra != null ? "　" + extra : "");
+            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : st == "plate" ? "皿" : "まな板")}" + (extra != null ? "　" + extra : "");
         }
 
         // ================= ようすの言葉 =================
@@ -677,6 +815,24 @@ namespace CookingLife
             if (J.O(J.G(o, "pool")) != null) Q.pool = PoolFrom(J.G(o, "pool"));
             foreach (var x in J.L(J.G(o, "pieces"))) Q.pieces.Add(Kitchen.FromJson(x));
             return Q;
+        }
+        public static string PlateJson(PlateState L)
+        {
+            string Sc(Sauce c) => $"{{\"c\":[{string.Join(",", c.c.Select(N))}],\"w\":{N(c.w)},\"pts\":[{string.Join(",", c.pts.Select(q => "[" + N(q[0]) + "," + N(q[1]) + "]"))}]}}";
+            string Sp(Speck k) => $"{{\"x\":{N(k.x)},\"y\":{N(k.y)},\"r\":{N(k.r)},\"c\":\"{k.c}\"}}";
+            return $"{{\"type\":\"{L.type}\",\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
+        }
+        public static PlateState PlateFrom(object o)
+        {
+            var L = new PlateState(); if (J.O(o) == null) return L;
+            L.type = J.S(o, "type", "flat");
+            var pp = J.L(J.G(o, "poolPos")); if (pp.Count == 2) L.poolPos = new[] { (double)pp[0], (double)pp[1] };
+            if (J.O(J.G(o, "pool")) != null) L.pool = PoolFrom(J.G(o, "pool"));
+            if (J.O(J.G(o, "sauceP")) != null) L.sauceP = PoolFrom(J.G(o, "sauceP"));
+            foreach (var x in J.L(J.G(o, "sauces"))) { var c = new Sauce { c = J.L(J.G(x, "c")).Select(v => (double)v).ToArray(), w = J.D(x, "w", 5) }; foreach (var q in J.L(J.G(x, "pts"))) { var a = J.L(q); c.pts.Add(new[] { (double)a[0], (double)a[1] }); } L.sauces.Add(c); }
+            foreach (var x in J.L(J.G(o, "specks"))) L.specks.Add(new Speck { x = J.D(x, "x"), y = J.D(x, "y"), r = J.D(x, "r"), c = J.S(x, "c", "#2f2a25") });
+            foreach (var x in J.L(J.G(o, "pieces"))) L.pieces.Add(Kitchen.FromJson(x));
+            return L;
         }
         public static string BowlJson(BowlState B) => $"{{\"pool\":{PoolJson(B.pool)},\"pieces\":[{string.Join(",", B.pieces.Select(Kitchen.ToJson))}]}}";
         public static BowlState BowlFrom(object o)

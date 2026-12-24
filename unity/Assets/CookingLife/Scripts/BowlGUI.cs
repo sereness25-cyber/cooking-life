@@ -78,6 +78,7 @@ namespace CookingLife
             };
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.bowl.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
             acts.Add(("→鍋", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }));
+            acts.Add(("→皿", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); Cook.AddToPlate(q); } GoPlate("皿へ移した"); }));
             acts.Add(("→まな板", () => {
                 var bad = ss.Where(q => q.form == "liquid").ToList();
                 if (bad.Count > 0) Toast("液体はまな板に置けません");

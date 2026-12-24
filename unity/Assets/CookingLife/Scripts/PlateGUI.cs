@@ -1,0 +1,209 @@
+// 盛り付けの画面（ブラウザ版のキッチンの「盛り付け」と同じ遊び方）
+//  配置：食材をつかんで動かす・タップで選ぶ（平皿は汁だまりもつかんで動かせる）
+//  ソース：皿の上をなぞると、えらんだソース（フライパンの煮汁・鍋の汁・ボウルのたれ・ケチャップ…）で線を描く
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace CookingLife
+{
+    public partial class App
+    {
+        Rect plateR; float ls = 1; Vector2 plateC;
+        string plateMode = "move"; string sauceSrcId; Sauce curSauce; Cook.SauceSrc curSrc; double sauceUsed;
+
+        List<Piece> PlateSelected() => State.S.plate.pieces.Where(p => sel.Contains(p.id)).ToList();
+        Vector2 PlatePx(double x, double y) => new Vector2(plateC.x + (float)x * ls, plateC.y + (float)y * ls);
+        Vector2 PlateMM(Vector2 px) => (px - plateC) / ls;
+        static readonly (string id, string name)[] PlateTypes = { ("flat", "平皿"), ("deep", "深皿"), ("bowl", "茶碗") };
+
+        /// <summary>ほかの場所から皿へ移したあと、盛り付けへ切りかえる</summary>
+        void GoPlate(string msg) { station = "plate"; sel.Clear(); ptrOn = false; State.Save(); Toast(msg); }
+
+        void PlateGUI(float x, float y, float w)
+        {
+            var S = State.S; var L = S.plate;
+            sel.RemoveWhere(id => !L.pieces.Any(p => p.id == id));
+            // 皿の種類
+            float t3 = 70;
+            for (int i = 0; i < PlateTypes.Length; i++)
+                if (Tab(new Rect(x + i * (t3 + 4), y, t3, 34), PlateTypes[i].name, L.type == PlateTypes[i].id, 14)) { L.type = PlateTypes[i].id; State.Save(); }
+            double W = L.pieces.Sum(p => p.w) + L.pool.w + (L.sauceP?.w ?? 0);
+            Ui.Text(new Rect(x + 3 * (t3 + 4) + 4, y, w - 3 * (t3 + 4) - 4, 34), W > 0 ? $"{Math.Round(W)}g・{Math.Round(Cook.DishTemp(L))}℃" : "空", 15, Ui.Gold2, TextAnchor.MiddleRight);
+            y += 40;
+            // 配置／ソース
+            if (Tab(new Rect(x, y, 80, 34), "配置", plateMode == "move", 14)) plateMode = "move";
+            if (Tab(new Rect(x + 84, y, 80, 34), "ソース", plateMode == "sauce", 14)) plateMode = "sauce";
+            if (plateMode == "sauce")
+            {
+                var srcs = Cook.SauceSources(); var src = srcs.FirstOrDefault(q => q.id == sauceSrcId) ?? srcs.FirstOrDefault();
+                string lab = src != null ? src.name : "ソースになるものがありません";
+                if (Ui.Button(new Rect(x + 170, y, w - 170, 34), lab + (srcs.Count > 1 ? "（タップで切りかえ）" : ""), 11, false, srcs.Count > 1) && srcs.Count > 1)
+                { int i = srcs.IndexOf(src); sauceSrcId = srcs[(i + 1) % srcs.Count].id; }
+                else if (src != null) sauceSrcId = src.id;
+            }
+            else Ui.Text(new Rect(x + 170, y, w - 170, 34), L.type == "flat" && L.pool.w > 1 ? "食材や汁だまりをつかんで動かす" : "食材をつかんで動かす・タップで選ぶ", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            y += 40;
+            float areaH = Ui.H * .36f;
+            ls = Mathf.Min(Ui.W - 16, areaH) / 2 / 148f;
+            plateR = new Rect(0, y, Ui.W, areaH);
+            plateC = plateR.center;
+            PlateDraw();
+            PlateInput();
+            y = plateR.yMax + 6;
+            var ss = PlateSelected();
+            float selH = 100;
+            var sr = new Rect(x, y, w, selH);
+            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+            if (ss.Count == 0) Ui.Text(sr, L.pieces.Count == 0 && L.pool.w <= 1 ? "フライパン・鍋の「皿に盛る」や、各場所の「→皿」で盛り付けます" : "食材をタップすると、回す・まとめるなどができます", 13, Ui.Muted, TextAnchor.MiddleCenter);
+            else PlateSelPanel(sr, ss);
+            y += selH + 8;
+            float b3 = (w - 12) / 3;
+            if (Ui.Button(new Rect(x, y, b3, 50), "調味料", 16, true)) SeasonSheet("plate");
+            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
+                Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
+            Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！（次の版）", 13, false, false);
+        }
+
+        void PlateSelPanel(Rect r, List<Piece> ss)
+        {
+            var S = State.S; var p = ss[0]; string info;
+            if (ss.Count == 1) info = $"<b>{Kitchen.PieceName(p)}</b>  {Math.Round(p.w, 1)}g  <color=#f2b552>{Cook.DoneText(p)}</color>  {Math.Round(p.core)}℃";
+            else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
+            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 44), info, 13, Ui.Ink);
+            var acts = new List<(string label, Action act)>
+            {
+                ("左に回す", () => { foreach (var q in ss) q.rot -= Math.PI / 12; }),
+                ("右に回す", () => { foreach (var q in ss) q.rot += Math.PI / 12; }),
+            };
+            if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.plate.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
+            acts.Add(("→まな板", () => { foreach (var q in ss.Where(q => q.form != "liquid")) { S.plate.pieces.Remove(q); q.rot = 0; q.x = (Kitchen.Rng.NextDouble() - .5) * 200; q.y = (Kitchen.Rng.NextDouble() - .5) * 120; S.board.Add(q); } sel.Clear(); }));
+            acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.plate.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })));
+            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
+            for (int i = 0; i < acts.Count; i++)
+                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 48, bw, 40), acts[i].label, 13)) { acts[i].act(); State.Save(); }
+        }
+
+        /// <summary>鍋から盛る量をえらぶ</summary>
+        void LadleSheet()
+        {
+            var Q = State.S.pot; double tot = Q.pool.w + Q.pieces.Sum(p => p.w);
+            if (tot < 2) { Toast("鍋が空です"); return; }
+            if (Q.boilMode == "oil") { Cook.LiftFried(PotSelected()); GoPlate("揚げ物を油から引き上げた"); return; }
+            float g = (float)Math.Round(Math.Min(tot, 320)); bool withPool = !(Q.pool.water / Math.Max(1, Q.pool.w) > .5 && Q.pool.w > tot * .5 && Q.pieces.Any(p => p.ing == "pasta"));
+            Sheet("鍋から盛り付ける", area =>
+            {
+                float x = area.x, w = area.width, y = 0;
+                Ui.Text(new Rect(x, y, w, 24), $"鍋の中身 {Math.Round(tot)}g（汁 {Math.Round(Q.pool.w)}g・具 {Math.Round(tot - Q.pool.w)}g）", 13, Ui.Muted); y += 30;
+                g = Mathf.Round(GUI.HorizontalSlider(new Rect(x, y + 10, w, 30), g, 10, (float)Math.Max(10, Math.Round(tot)))); y += 40;
+                Ui.Text(new Rect(x, y, w, 40), g + "g", 26, Ui.Gold2, TextAnchor.MiddleCenter, false); y += 46;
+                if (Tab(new Rect(x, y, w, 40), withPool ? "汁も一緒に盛る：する" : "汁も一緒に盛る：しない（具だけ）", withPool, 13)) withPool = !withPool;
+                y += 50;
+                if (Ui.Button(new Rect(x, y, w, 52), "盛る", 18, true)) { Cook.Ladle(g, withPool); CloseSheet(); GoPlate($"鍋から{g}g盛った"); }
+                return y + 58;
+            });
+        }
+
+        void PlateDraw()
+        {
+            var L = State.S.plate;
+            var wood = Img.Get("kitchen", "k_wood");
+            if (wood != null) GUI.DrawTextureWithTexCoords(plateR, wood, new Rect(0, 0, 1, plateR.height / plateR.width * wood.width / wood.height));
+            else Ui.Fill(plateR, Ui.Hex("#3a2416"));
+            string key = L.type == "deep" ? "o_deep" : L.type == "bowl" ? "o_chawan" : "o_plate"; float outer = L.type == "deep" ? 128 : L.type == "bowl" ? 72 : 140;
+            float inner = (float)Cook.PlateInner(L.type);
+            var im = Img.Get("kitchen", key);
+            if (im != null)
+            {
+                float pw = 2 * outer * ls * 1.02f, ph = pw * im.height / im.width; var dst = new Rect(plateC.x - pw / 2, plateC.y - ph / 2, pw, ph);
+                var o = GUI.color; GUI.color = new Color(0, 0, 0, .4f); GUI.DrawTexture(new Rect(dst.x, dst.y + 8, dst.width, dst.height), im); GUI.color = o;
+                GUI.DrawTexture(dst, im);
+            }
+            else Ellipse(plateC, outer * ls, outer * ls, Color.white);
+            if (L.pool.w > 1)
+            {
+                var c = CompCol(L.pool.comp); double thickish = (L.pool.w - L.pool.water) / L.pool.w;
+                float r = Mathf.Min(inner * .96f, Mathf.Sqrt((float)L.pool.w * 1000 / (L.type == "flat" ? 6 : 14) / Mathf.PI));
+                var pc = L.type == "flat" ? PlatePx(L.poolPos[0], L.poolPos[1]) : plateC;
+                c.a = Mathf.Clamp(.35f + (float)thickish * 3, .35f, .95f);
+                Ellipse(pc, r * ls, r * ls * .96f, c);
+                Ellipse(pc + new Vector2(-r * .3f, -r * .35f) * ls, r * .35f * ls, r * .1f * ls, new Color(1, 1, 1, .18f));
+            }
+            foreach (var sc in L.sauces)
+            {
+                var col = Rgb(sc.c, .92f); float sw = (float)sc.w * ls;
+                for (int i = 0; i < sc.pts.Count; i++)
+                {
+                    var a = PlatePx(sc.pts[i][0], sc.pts[i][1]);
+                    Ellipse(a, sw / 2, sw / 2, col);
+                    if (i > 0) Line(PlatePx(sc.pts[i - 1][0], sc.pts[i - 1][1]), a, sw, col);
+                }
+            }
+            var m0 = GUI.matrix;
+            foreach (var p in L.pieces)
+            {
+                var pc = PlatePx(p.x, p.y);
+                GUI.matrix = m0; if (Math.Abs(p.rot) > .001) GUIUtility.RotateAroundPivot((float)(p.rot * 180 / Math.PI), pc);
+                DrawCooked(p, pc, ls);
+                if (sel.Contains(p.id))
+                {
+                    float w = (float)p.fw * ls + 10, h = (float)p.fh * ls + 10; var r = new Rect(pc.x - w / 2, pc.y - h / 2, w, h);
+                    Ui.Fill(new Rect(r.x, r.y, r.width, 2), Ui.Accent); Ui.Fill(new Rect(r.x, r.yMax - 2, r.width, 2), Ui.Accent);
+                    Ui.Fill(new Rect(r.x, r.y, 2, r.height), Ui.Accent); Ui.Fill(new Rect(r.xMax - 2, r.y, 2, r.height), Ui.Accent);
+                }
+            }
+            GUI.matrix = m0;
+            foreach (var sp in L.specks) { float rr = Mathf.Max(.7f, (float)sp.r * ls); Ellipse(PlatePx(sp.x, sp.y), rr, rr, Ui.Hex(sp.c)); }
+            if (Cook.DishTemp(L) > 55 && (L.pieces.Count > 0 || L.pool.w > 1))
+            {
+                float tt = Time.realtimeSinceStartup;
+                for (int i = 0; i < 3; i++) { float ph = (tt * .5f + i / 3f) % 1f; Ellipse(new Vector2(plateC.x + Mathf.Sin(ph * 5 + i * 2) * 40 * ls, plateC.y - 20 - ph * 70 * ls), (6 + ph * 14) * ls, (6 + ph * 14) * ls, new Color(1, 1, 1, (1 - ph) * .2f)); }
+            }
+        }
+
+        Piece PlatePieceAt(Vector2 px)
+        {
+            var mm = PlateMM(px); var Lp = State.S.plate.pieces; double pad = Math.Max(4, 12 / ls);
+            for (int i = Lp.Count - 1; i >= 0; i--) { var p = Lp[i]; if (Math.Abs(mm.x - p.x) <= p.fw / 2 + pad && Math.Abs(mm.y - p.y) <= p.fh / 2 + pad) return p; }
+            return null;
+        }
+
+        void PlateInput()
+        {
+            var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
+            var L = State.S.plate;
+            if (e.type == EventType.MouseDown && plateR.Contains(e.mousePosition))
+            {
+                ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PlatePieceAt(e.mousePosition);
+                var mm = PlateMM(e.mousePosition);
+                if (plateMode == "sauce")
+                {
+                    var srcs = Cook.SauceSources(); curSrc = srcs.FirstOrDefault(q => q.id == sauceSrcId) ?? srcs.FirstOrDefault();
+                    if (curSrc == null) { Toast("ソースになるもの（煮汁・ケチャップ等）がありません"); ptrKind = "none"; }
+                    else { ptrKind = "sauce"; sauceSrcId = curSrc.id; curSauce = Cook.StartSauce(curSrc, mm.x, mm.y); sauceUsed = 0; }
+                }
+                else ptrKind = ptrHit != null ? "drag" : (L.pool.w > 1 && L.type == "flat" ? "pooldrag" : "none");
+                if (ptrHit != null) ptrOff = new Vector2((float)ptrHit.x - mm.x, (float)ptrHit.y - mm.y);
+                e.Use(); return;
+            }
+            if (!ptrOn) return;
+            if (e.type == EventType.MouseDrag)
+            {
+                if ((e.mousePosition - ptrStart).magnitude > 8) ptrMoved = true;
+                var mm = PlateMM(e.mousePosition);
+                if (ptrKind == "drag" && ptrMoved) { var p = ptrHit; p.x = mm.x + ptrOff.x; p.y = mm.y + ptrOff.y; double r = Math.Sqrt(p.x * p.x + p.y * p.y); if (r > 150) { p.x *= 150 / r; p.y *= 150 / r; } }
+                else if (ptrKind == "pooldrag" && ptrMoved) { double r = Math.Sqrt(mm.x * mm.x + mm.y * mm.y); L.poolPos = r > 70 ? new[] { mm.x * 70 / r, mm.y * 70 / r } : new double[] { mm.x, mm.y }; }
+                else if (ptrKind == "sauce" && curSauce != null) sauceUsed += Cook.MoveSauce(curSauce, curSrc, mm.x, mm.y);
+                ptrLast = e.mousePosition; e.Use(); return;
+            }
+            if (e.type == EventType.MouseUp)
+            {
+                ptrOn = false; float dt = Now - ptrT0;
+                if (ptrKind == "sauce") { if (curSauce != null && curSauce.pts.Count < 2) L.sauces.Remove(curSauce); else if (sauceUsed > 0) Toast($"ソースをかけた（{Math.Round(sauceUsed, 1)}g）"); curSauce = null; }
+                else if (!ptrMoved && dt < 450) { if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear(); }
+                State.Save(); e.Use();
+            }
+        }
+    }
+}

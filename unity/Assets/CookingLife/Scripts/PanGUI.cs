@@ -75,9 +75,12 @@ namespace CookingLife
             { string m = null; foreach (var p in P.pieces) m = Cook.Flip(p) ?? m; if (m != null) Toast(m); State.Save(); }
             if (Tab(new Rect(x + (b4 + 6) * 3, y, b4, 44), P.lid ? "フタを取る" : "フタをする", P.lid, 13)) { P.lid = !P.lid; State.Save(); }
             y += 50;
-            if (Ui.Button(new Rect(x, y, b4 * 2 + 6, 44), P.pieces.Count > 0 && sel.Count == P.pieces.Count ? "選択を解除" : "全選択", 14, false, P.pieces.Count > 0))
+            float b3 = (w - 12) / 3;
+            if (Ui.Button(new Rect(x, y, b3, 44), P.pieces.Count > 0 && sel.Count == P.pieces.Count ? "選択を解除" : "全選択", 14, false, P.pieces.Count > 0))
             { if (sel.Count == P.pieces.Count) sel.Clear(); else foreach (var p in P.pieces) sel.Add(p.id); }
-            if (Ui.Button(new Rect(x + (b4 + 6) * 2, y, b4 * 2 + 6, 44), "フライパンを洗う", 14, false, P.pieces.Count == 0 && (P.Oil > 0 || P.pool.w > 0 || P.burnt > 0)))
+            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 44), sel.Count > 0 ? "選んだものを皿に盛る" : "皿に盛る", sel.Count > 0 ? 11 : 15, true, P.pieces.Count > 0 || P.pool.w > .5))
+            { Cook.PanToPlate(PanSelected()); GoPlate("皿に盛った"); return; }
+            if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), "フライパンを洗う", 13, false, P.pieces.Count == 0 && (P.Oil > 0 || P.pool.w > 0 || P.burnt > 0)))
             { P.fats.Clear(); P.pool = new Pool(); P.burnt = 0; State.Save(); Toast("フライパンを洗った"); }
         }
 

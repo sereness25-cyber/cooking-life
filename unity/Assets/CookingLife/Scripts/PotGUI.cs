@@ -60,12 +60,14 @@ namespace CookingLife
             if (Tab(new Rect(x + (b4 + 6) * 2, y, b4, 44), Q.lid ? "フタを取る" : "フタをする", Q.lid, 13)) { Q.lid = !Q.lid; State.Save(); }
             if (Tab(new Rect(x + (b4 + 6) * 3, y, b4, 44), Q.steamer ? "せいろを外す" : "せいろ", Q.steamer, 12)) { Q.steamer = !Q.steamer; Toast(Q.steamer ? "せいろをのせた。湯を沸かしてフタをすると蒸せる" : "せいろを外した"); State.Save(); }
             y += 50;
-            if (Ui.Button(new Rect(x, y, b4 * 2 + 6, 44), Q.pieces.Count > 0 && sel.Count == Q.pieces.Count ? "選択を解除" : "全選択", 14, false, Q.pieces.Count > 0))
+            float b3 = (w - 12) / 3;
+            if (Ui.Button(new Rect(x, y, b3, 44), Q.pieces.Count > 0 && sel.Count == Q.pieces.Count ? "選択を解除" : "全選択", 14, false, Q.pieces.Count > 0))
             { if (sel.Count == Q.pieces.Count) sel.Clear(); else foreach (var p in Q.pieces) sel.Add(p.id); }
+            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 44), Q.boilMode == "oil" ? "油から引き上げる" : "盛る（分量）", 13, true, Q.pieces.Count > 0 || Q.pool.w > 2)) LadleSheet();
             if (Q.pool.water > 15)
-            { if (Ui.Button(new Rect(x + (b4 + 6) * 2, y, b4 * 2 + 6, 44), "ザルで湯を切る", 14)) { var wv = Q.pool.w; Q.pool = new Pool(); State.Save(); Toast($"湯を切った（{Math.Round(wv)}ml）"); } }
+            { if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), "ザルで湯を切る", 13)) { var wv = Q.pool.w; Q.pool = new Pool(); State.Save(); Toast($"湯を切った（{Math.Round(wv)}ml）"); } }
             else if (Q.oil > 0 && Q.pieces.Count == 0)
-            { if (Ui.Button(new Rect(x + (b4 + 6) * 2, y, b4 * 2 + 6, 44), "油をあける", 14)) Ask("鍋の油を捨てますか？", "捨てる", () => { Q.oil = 0; Q.pool = new Pool(); State.Save(); Toast("油をあけた"); }); }
+            { if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), "油をあける", 13)) Ask("鍋の油を捨てますか？", "捨てる", () => { Q.oil = 0; Q.pool = new Pool(); State.Save(); Toast("油をあけた"); }); }
         }
 
         void PotSelPanel(Rect r, List<Piece> ss)

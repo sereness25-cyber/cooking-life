@@ -210,6 +210,23 @@ class Program
             Eq("鍋 セーブして読みもどし", a2, a1);
             Console.WriteLine($"鍋の様子 {nq} 回分をくらべました");
         }
+        // 皿
+        {
+            string R(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string LS() { var L = S.plate; return string.Join("|", L.pieces.Select(p => string.Join("/", p.ing, R(p.w), R(p.core), R(p.mxT), R(p.mxB)))) + "#" + R(L.pool.w) + "#" + R(L.pool.water) + "#" + R(L.pool.T) + "#" + string.Join(" ", L.pool.comp.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + ":" + R(L.pool.comp[k]))) + "#" + R(Cook.DishTemp(L)); }
+            var want = J.L(J.G(exp, "plate")); int wi = 0;
+            void C(string n) => Eq("皿 " + n, LS(), want.Count > wi ? J.Str(want[wi++]) : "(なし)");
+            S.pan = new PanState(); S.pot = new PotState(); S.plate = new PlateState(); S.kt = 0; S.panTool = "nonstick";
+            { var P = S.pan; P.heat = 7; for (int i = 0; i < 240; i++) Cook.PanStep(.25); P.fats["oil"] = 8; foreach (var p in Kitchen.MakePieces("beef", 200, 3, 90)) Cook.AddToPan(p); for (int i = 0; i < 400; i++) Cook.PanStep(.25); S.InvAdd("soy", 500, 2, 100); Cook.AddSeasoning("soy", 6, "pan", null); for (int i = 0; i < 40; i++) Cook.PanStep(.25); }
+            Cook.PanToPlate(null); C("フライパンから盛った直後"); for (int i = 0; i < 480; i++) Cook.PlateStep(.25); C("2分後");
+            S.pan = new PanState(); S.pot = new PotState(); S.plate = new PlateState(); S.kt = 0;
+            { var Q = S.pot; Q.heat = 10; S.InvAdd("water", 2000, 2, 100); Cook.AddSeasoning("water", 600, "pot", null); S.InvAdd("consomme", 100, 2, 100); Cook.AddSeasoning("consomme", 5, "pot", null); for (int i = 0; i < 1200; i++) Cook.PotStep(.25); foreach (var p in Kitchen.MakePieces("potato", 150, 3, 90)) Cook.AddToPot(p); for (int i = 0; i < 1600; i++) Cook.PotStep(.25);
+              S.plate.type = "deep"; double tot = Q.pool.w + Q.pieces.Sum(p => p.w); Cook.Ladle(tot, true); }
+            C("鍋から全部盛った直後"); for (int i = 0; i < 480; i++) Cook.PlateStep(.25); C("鍋 2分後");
+            var back = Cook.PlateFrom(Json.Parse(Cook.PlateJson(S.plate))); var keep = S.plate; string a1 = LS(); S.plate = back; string a2 = LS(); S.plate = keep;
+            Eq("皿 セーブして読みもどし", a2, a1);
+            Console.WriteLine("皿に盛る・さめる をくらべました");
+        }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
     }

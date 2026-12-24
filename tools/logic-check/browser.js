@@ -113,6 +113,17 @@ const { chromium } = require('playwright');
     const kp = K().bowl.pieces.find(p => p.ing === 'kome'); K().bowl.pool = newPool(); K().bowl.pieces = [];
     addPieceTo('pot', kp); Q = K().pot; seas('water', 200); Q.lid = true; Q.heat = 7;
     L = [qsnap()]; run(2000); L.push(qsnap()); run(2000); L.push(qsnap()); Q.heat = 0; run(2000); L.push(qsnap()); out.pot.rice = L;
+    // 皿：フライパン → 皿、鍋 → 皿（全部）、さめる
+    const lsnap = () => { const L = K().plate; return [L.pieces.map(p => [p.ing, R(p.w), R(p.core), R(p.mxT), R(p.mxB)].join('/')).join('|'), R(L.pool.w), R(L.pool.water), R(L.pool.T), Object.keys(L.pool.comp).sort().map(k => k + ':' + R(L.pool.comp[k])).join(' '), R(dishTemp(L))].join('#'); };
+    out.plate = [];
+    S.kitchen = freshKitchen(); K().t = 0; S.tools.pan = 'nonstick';
+    { const P = K().pan; P.heat = 7; for (let i = 0; i < 240; i++) panStep(.25); P.fats.oil = 8; for (const p of makePieces('beef', 200, 3, 90)) addPieceTo('pan', p); for (let i = 0; i < 400; i++) panStep(.25); invAdd('soy', 500, 2, 100); addSeasoning('soy', 6, 'pan', false); for (let i = 0; i < 40; i++) panStep(.25); }
+    panToPlate(); out.plate.push(lsnap()); for (let i = 0; i < 480; i++) plateStep(.25); out.plate.push(lsnap());
+    S.kitchen = freshKitchen(); K().t = 0;
+    { const Q = K().pot; Q.heat = 10; invAdd('water', 2000, 2, 100); addSeasoning('water', 600, 'pot', false); invAdd('consomme', 100, 2, 100); addSeasoning('consomme', 5, 'pot', false); for (let i = 0; i < 1200; i++) potStep(.25); for (const p of makePieces('potato', 150, 3, 90)) addPieceTo('pot', p); for (let i = 0; i < 1600; i++) potStep(.25);
+      const tot = Q.pool.w + Q.pieces.reduce((a, p) => a + p.w, 0); const g = tot; const L = K().plate; L.type = 'deep';
+      const f = 1; addPool(L.pool, splitPool(Q.pool, f)); for (const p of [...Q.pieces].sort((a, b2) => b2.w - a.w)) { Q.pieces.splice(Q.pieces.indexOf(p), 1); addPieceTo('plate', p); } }
+    out.plate.push(lsnap()); for (let i = 0; i < 480; i++) plateStep(.25); out.plate.push(lsnap());
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();
