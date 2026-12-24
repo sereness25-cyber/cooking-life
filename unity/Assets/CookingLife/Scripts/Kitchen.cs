@@ -21,16 +21,22 @@ namespace CookingLife
         public bool pile, washed, cut, ringish, peeledAtCut, contam, section, gutted, filleted, shaped, wrap, frozen;
         public string ringAxis;
         public Dictionary<string, double> comp = new Dictionary<string, double>();   // 中身（食材 → g）
+        // 火を通したときの状態（ブラウザ版と同じ名前）
+        public double water0, moist = 1, mxB = 5, mxT = 5, dryB, dryT, brB, brT, soft, coat, stir, glaze, crisp, stick, shell;   // brB/brT = 裏/表の焼き色、mxB/mxT = 裏/表の最高温度
+        public double[] ext = new double[8];   // 焼き色などで増えた味（甘・塩・酸・苦・うま・辛・コク・香り）
+        public Dictionary<string, double> hist = new Dictionary<string, double>();   // 加熱した時間（pan / boil など）
+        public bool cracked; public int flips;
 
         public Ing I => Db.I(ing);
         public Piece Clone()
         {
             var c = (Piece)MemberwiseClone();
             c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp);
+            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist);
             c.id = Kitchen.NewId(); c.seed = Kitchen.Rng.Next(1, 1000000000);
             return c;
         }
-        public void Scale(double f) { w *= f; foreach (var k in comp.Keys.ToList()) comp[k] *= f; }
+        public void Scale(double f) { w *= f; water0 *= f; coat *= f; foreach (var k in comp.Keys.ToList()) comp[k] *= f; for (int i = 0; i < 8; i++) ext[i] *= f; }
     }
 
     public static class Kitchen
@@ -51,7 +57,7 @@ namespace CookingLife
             var p = new Piece
             {
                 id = NewId(), ing = id, seed = Rng.Next(1, 1000000000), w = g, q = q, fresh = fresh, dims = (double[])I.dims.Clone(),
-                fw = I.dims[0], fh = I.dims[1], core = c, maxCore = c, peel = I.peel > 0 ? 0 : (double?)null
+                fw = I.dims[0], fh = I.dims[1], core = c, maxCore = c, mxB = c, mxT = c, peel = I.peel > 0 ? 0 : (double?)null, water0 = g * I.water, moist = 1
             };
             p.comp[id] = g;
             return p;
@@ -68,7 +74,7 @@ namespace CookingLife
             }
             var p = BasePiece(id, g, q, fresh);
             double defW = I.unit == "g" ? (I.buyQty > 0 ? I.buyQty : 100) : (I.unitW > 0 ? I.unitW : 100);
-            if (id == "rice" || id == "kome") { p.core = p.maxCore = id == "rice" ? 60 : p.core; p.form = "grain"; p.pile = true; p.n = (int)Math.Round(g * (id == "rice" ? 45 : 50)); p.dims = new double[] { 5, 3, 3 }; double a = Math.Sqrt(g * 1000 / (id == "rice" ? 22 : 20)); p.fw = a * 1.15; p.fh = a * .87; }
+            if (id == "rice" || id == "kome") { if (id == "rice") p.core = p.mxB = p.mxT = p.maxCore = 60; p.form = "grain"; p.pile = true; p.n = (int)Math.Round(g * (id == "rice" ? 45 : 50)); p.dims = new double[] { 5, 3, 3 }; double a = Math.Sqrt(g * 1000 / (id == "rice" ? 22 : 20)); p.fw = a * 1.15; p.fh = a * .87; }
             else if (I.kind == "paste") { p.form = "paste"; double k = Math.Pow(g / defW, 1 / 3.0); p.dims = I.dims.Select(d => d * k).ToArray(); p.fw = p.dims[0]; p.fh = p.dims[1]; }
             else if (id == "egg") { p.form = "egg"; p.washed = true; }
             else if (id == "pasta") { double k = Math.Sqrt(g / 100); p.dims = new[] { 250, 22 * k, 22 * k }; p.fw = 250; p.fh = 22 * k; p.washed = true; }
@@ -259,16 +265,40 @@ namespace CookingLife
         }
 
         // ================= まとめる・洗う =================
-        public static Piece Gather(List<Piece> list)
+        /// <summary>いくつかのピースを1つにまとめた中身（ブラウザ版 mergeInto）。keepIng なら同じ食材の山</summary>
+        public static Piece MergeInto(List<Piece> list, bool keepIng)
+        {
+            double W = list.Sum(p => p.w); if (W <= 0) W = 1;
+            var m = BasePiece(list[0].ing, 0, 2, 100);
+            m.comp = new Dictionary<string, double>(); m.w = 0; m.water0 = 0;
+            double Wavg(Func<Piece, double> f) => list.Sum(p => f(p) * p.w) / W;
+            foreach (var p in list)
+            {
+                foreach (var kv in p.comp) m.comp[kv.Key] = (m.comp.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+                for (int d = 0; d < 8; d++) m.ext[d] += p.ext[d];
+                m.w += p.w; m.water0 += p.water0; m.coat += p.coat; m.shell += p.shell; m.contam |= p.contam;
+                foreach (var h in p.hist) m.hist[h.Key] = Math.Max(m.hist.TryGetValue(h.Key, out var hv) ? hv : 0, h.Value);
+            }
+            m.moist = m.water0 > 0 ? list.Sum(p => p.moist * p.water0) / m.water0 : 1;
+            m.core = Wavg(p => p.core); m.brB = Wavg(p => p.brB); m.brT = Wavg(p => p.brT); m.soft = Wavg(p => p.soft); m.dryB = Wavg(p => p.dryB); m.dryT = Wavg(p => p.dryT);
+            m.stir = Wavg(p => p.stir); m.glaze = Wavg(p => p.glaze); m.crisp = Wavg(p => p.crisp); m.var = Wavg(p => p.var);
+            m.q = (int)Math.Round(Wavg(p => p.q), MidpointRounding.AwayFromZero);   // ブラウザ版は小数のまま。Unity は整数で持つ
+            m.maxCore = list.Min(p => p.maxCore); m.mxB = list.Min(p => p.mxB); m.mxT = list.Min(p => p.mxT);
+            m.fresh = list.Min(p => p.fresh); m.washed = list.All(p => p.washed); m.peel = null;
+            string dom = null; double dg = -1; foreach (var kv in m.comp) { var I = Db.I(kv.Key); if (I != null && !I.IsSeason && kv.Value > dg) { dg = kv.Value; dom = kv.Key; } }
+            m.ing = keepIng ? list[0].ing : (dom ?? list[0].ing);
+            m.x = list[0].x; m.y = list[0].y;
+            if (!keepIng) m.look = "mix";
+            return m;
+        }
+
+        public static Piece Gather(List<Piece> list) => Gather(list, Board);
+        public static Piece Gather(List<Piece> list, List<Piece> L)
         {
             if (list.Count < 2) return null;
-            double W = list.Sum(p => p.w); if (W <= 0) W = 1;
-            var g = list[0].Clone();
-            g.comp = new Dictionary<string, double>(); g.w = 0;
-            foreach (var p in list) { foreach (var kv in p.comp) g.comp[kv.Key] = (g.comp.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value; g.w += p.w; g.contam |= p.contam; }
-            g.q = (int)Math.Round(list.Sum(p => p.q * p.w) / W); g.fresh = list.Min(p => p.fresh); g.washed = list.All(p => p.washed); g.peel = null;
-            g.core = list.Sum(p => p.core * p.w) / W; g.maxCore = list.Min(p => p.maxCore);
+            var g = MergeInto(list, true);
             g.pile = true; g.n = list.Sum(p => p.n);
+            double W = list.Sum(p => p.w); if (W <= 0) W = 1;
             g.dims = new double[3]; for (int i = 0; i < 3; i++) g.dims[i] = list.Sum(p => p.dims[i] * p.w) / W;
             var sizes = list.Select(p => p.w / Math.Max(1, p.n)).ToList(); double mean = sizes.Average();
             double sd = Math.Sqrt(sizes.Sum(s => (s - mean) * (s - mean)) / sizes.Count);
@@ -276,23 +306,36 @@ namespace CookingLife
             double area = list.Sum(p => p.fw * p.fh) * .75;
             g.fw = Math.Sqrt(area) * 1.15; g.fh = Math.Sqrt(area) * .87;
             g.x = list.Average(p => p.x); g.y = list.Average(p => p.y);
-            g.cut = list.Any(p => p.cut); g.ringish = list[0].ringish; g.section = list.Any(p => p.section); g.src = null;
-            int at = list.Select(p => Board.IndexOf(p)).Where(i => i >= 0).DefaultIfEmpty(Board.Count).Min();
-            foreach (var p in list) Board.Remove(p);
-            Board.Add(g);
+            g.cut = list.Any(p => p.cut); g.ringish = list[0].ringish; g.section = list.Any(p => p.section);
+            foreach (var p in list) L.Remove(p);
+            L.Add(g);
             return g;
         }
 
         public static readonly string[] WashCats = { "野菜", "香味野菜", "ハーブ", "果物", "キノコ" };
 
         // ================= 絵をえらぶ（ブラウザ版 pieceSprite のまな板で使う分） =================
-        public class Spr { public string key; public double[] src; public bool pile, flip, clip; public int half = -1; public string over; public double overA; }
+        public class Spr { public string key; public double[] src; public bool pile, flip, clip; public int half = -1; public string over; public double overA; public bool done, egg, section; }
 
         public static Spr PieceSprite(Piece p)
         {
             var I = p.I; if (I == null) return null;
             string IngSpr(string id) => Db.IngSpr.TryGetValue(id, out var k) ? k : null;
-            if (p.ing == "asari") return new Spr { key = p.maxCore > 68 ? "n_asari_open" : "n_asari", pile = true };
+            // 卵・焼けたもの（ブラウザ版 pieceSprite の先頭と同じ）
+            bool set = p.mxB > 74 && p.maxCore > 62; double brw = Math.Max(p.brB, p.brT);
+            double H(string k) => p.hist.TryGetValue(k, out var v) ? v : 0; double C(string k) => p.comp.TryGetValue(k, out var v) ? v : 0;
+            if (p.ing == "egg" && p.form == "liquid" && p.look != "mix") return new Spr { key = p.stir > .9 && set ? "n_scrambled" : set ? "n_medamayaki" : "n_egg_rawcrack", egg = true };
+            if (p.look == "mix" && p.form == "liquid" && C("egg") > p.w * .35 && set) return new Spr { key = p.stir > .9 ? "n_scrambled" : "n_tamagoyaki", egg = true };
+            if (p.look == "mix" && p.form == "paste" && C("mince") > 0 && p.shaped && p.maxCore > 55 && brw > .25) return new Spr { key = "n_hamburg", done = true };
+            if (p.ing == "asari") return new Spr { key = p.maxCore > 68 ? "n_asari_open" : "n_asari", pile = true, done = true };
+            if (p.ing == "beef" && !p.cut && !p.section)
+            {
+                if (brw > .3 && (H("pan") + H("oven")) > 20) return new Spr { key = p.maxCore < 55 ? "n_beef_rare" : p.maxCore < 65 ? "n_beef_medium" : "n_beef_well", done = true };
+                if (p.maxCore < 40 && (C("salt") + C("pepper")) > .3) return new Spr { key = "n_beef_seasoned" };
+            }
+            if (p.ing == "salmon" && !p.cut && brw > .3) return new Spr { key = "n_salmon_grilled", done = true };
+            if (p.ing == "chicken" && H("fry") > 20 && brw > .2) return new Spr { key = "n_fried", done = true };
+            if (p.look == "mix" && p.form == "paste" && C("mince") > 0 && !p.pile) return new Spr { key = "mince", clip = true };
             if (p.ing == "carrot" && !p.cut && (p.peel ?? 0) >= .85) return new Spr { key = "n_carrot_peeled" };
             if (p.form == "liquid") return null;
             if (p.pile && p.n > 1)
@@ -326,7 +369,7 @@ namespace CookingLife
         }
 
         // ================= セーブ用 =================
-        static string N(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+        static string N(double v) => double.IsNaN(v) || double.IsInfinity(v) ? "0" : v.ToString("R", CultureInfo.InvariantCulture);
         static string Q(string s) => s == null ? "null" : "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         static string B(bool b) => b ? "true" : "false";
         static string A(double[] a) => a == null ? "null" : "[" + string.Join(",", a.Select(N)) + "]";
@@ -339,6 +382,8 @@ namespace CookingLife
             sb.Append($"\"w\":{N(p.w)},\"fresh\":{N(p.fresh)},\"fw\":{N(p.fw)},\"fh\":{N(p.fh)},\"x\":{N(p.x)},\"y\":{N(p.y)},\"rot\":{N(p.rot)},\"var\":{N(p.var)},\"core\":{N(p.core)},\"maxCore\":{N(p.maxCore)},");
             sb.Append($"\"peel\":{(p.peel == null ? "null" : N(p.peel.Value))},\"dims\":{A(p.dims)},\"src\":{A(p.src)},");
             sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
+            sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"ext\":{A(p.ext)},");
+            sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
         }
@@ -357,6 +402,11 @@ namespace CookingLife
                 section = J.B(o, "section"), gutted = J.B(o, "gutted"), filleted = J.B(o, "filleted"), shaped = J.B(o, "shaped"), wrap = J.B(o, "wrap"), frozen = J.B(o, "frozen"),
             };
             if (J.O(J.G(o, "comp")) != null) foreach (var kv in J.O(J.G(o, "comp"))) p.comp[kv.Key] = kv.Value is double d ? d : 0;
+            if (J.O(J.G(o, "hist")) != null) foreach (var kv in J.O(J.G(o, "hist"))) p.hist[kv.Key] = kv.Value is double d ? d : 0;
+            p.water0 = J.D(o, "water0", p.w * (p.I?.water ?? 0)); p.moist = J.D(o, "moist", 1); p.mxB = J.D(o, "mxB", p.core); p.mxT = J.D(o, "mxT", p.core);
+            p.dryB = J.D(o, "dryB"); p.dryT = J.D(o, "dryT"); p.brB = J.D(o, "brB"); p.brT = J.D(o, "brT"); p.soft = J.D(o, "soft"); p.coat = J.D(o, "coat");
+            p.stir = J.D(o, "stir"); p.glaze = J.D(o, "glaze"); p.crisp = J.D(o, "crisp"); p.stick = J.D(o, "stick"); p.shell = J.D(o, "shell"); p.cracked = J.B(o, "cracked"); p.flips = J.I(o, "flips");
+            var ex = Arr("ext"); if (ex != null && ex.Length == 8) p.ext = ex;
             return p;
         }
     }

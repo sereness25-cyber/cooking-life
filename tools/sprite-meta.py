@@ -8,6 +8,11 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "unity/Assets/Resources/CookingLife")
 SPR = os.path.join(RES, "img/spr"); ST = os.path.join(RES, "img/spr_st")
+SIL = os.path.join(RES, "img/spr_sil"); STSIL = os.path.join(RES, "img/spr_st_sil")
+os.makedirs(SIL, exist_ok=True); os.makedirs(STSIL, exist_ok=True)
+def sil(im, path):
+    # 色をつけるための「形だけ」の白い絵（ブラウザ版の source-atop の色づけを Unity でするため）
+    w = Image.new("RGBA", im.size, (255, 255, 255, 0)); w.putalpha(im.getchannel("A")); w.save(path, optimize=True)
 os.makedirs(ST, exist_ok=True)
 meta = {"box": {}, "st": {}}
 def bbox(im, th):
@@ -18,6 +23,7 @@ for f in sorted(os.listdir(SPR)):
     k = f[:-4]; im = Image.open(os.path.join(SPR, f)).convert("RGBA"); W, H = im.size
     b = bbox(im, 24) or (0, 0, W, H)
     meta["box"][k] = [b[0], b[1], b[2] - b[0], b[3] - b[1], W, H]
+    sil(im, os.path.join(SIL, f))
     # 細長さ（主成分）
     px = im.load(); n = mx = my = xx = yy = xy = 0
     for y in range(0, H, 2):
@@ -33,7 +39,7 @@ for f in sorted(os.listdir(SPR)):
     rot = cv.rotate(math.degrees(ang), resample=Image.BICUBIC)
     b2 = bbox(rot, 24)
     if not b2: continue
-    out = rot.crop(b2); out.save(os.path.join(ST, k + ".png"), optimize=True)
+    out = rot.crop(b2); out.save(os.path.join(ST, k + ".png"), optimize=True); sil(out, os.path.join(STSIL, k + ".png"))
     meta["st"][k] = [out.width, out.height]
 os.makedirs(os.path.join(RES, "data"), exist_ok=True)
 json.dump(meta, open(os.path.join(RES, "data/sprmeta.json"), "w"), separators=(",", ":"))

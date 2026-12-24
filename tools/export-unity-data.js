@@ -16,15 +16,16 @@ const ROOT = path.dirname(__dirname);
     const pick = (o, ks) => { const r = {}; for (const k of ks) if (o[k] !== undefined) r[k] = o[k]; return r; };
     const has = k => k && typeof SPRITE_MAP === 'object' && SPRITE_MAP[k] ? k : undefined;
     const ing = Object.values(ING).filter(I => !(S && S.custom && S.custom[I.id])).map(I => Object.assign(
-      pick(I, ['id', 'name', 'cat', 'unit', 'kind', 'store', 'shelf', 'price', 'buyQty', 'unitW', 'tier', 'shops', 'col', 'liq', 'free', 'taste', 'form', 'tsp', 'spoonName', 'water', 'prof', 'license', 'dims', 'raw', 'peel', 'look', 'slice', 'hard', 'skin', 'wholeFish', 'ckCol', 'green']),
+      pick(I, ['id', 'name', 'cat', 'unit', 'kind', 'store', 'shelf', 'price', 'buyQty', 'unitW', 'tier', 'shops', 'col', 'liq', 'free', 'taste', 'form', 'tsp', 'spoonName', 'water', 'prof', 'license', 'dims', 'raw', 'peel', 'look', 'slice', 'hard', 'skin', 'wholeFish', 'ckCol', 'green', 'brown', 'caramel', 'cookShift', 'aromaHeat', 'sol', 'fat']),
       { spr: has(ING_SPR[I.id]) }));
     const shops = Object.entries(SHOPS).map(([id, s]) => Object.assign({ id }, pick(s, ['name', 'desc', 'mul', 'q', 'fresh', 'need'])));
     const recipes = RECIPES.map(r => Object.assign(pick(r, ['id', 'name', 'genre']), { spr: has(typeof recipeSpr === 'function' ? recipeSpr(r.id) : null) }));
-    const envs = Object.entries(ENVS).map(([id, e]) => Object.assign({ id }, pick(e, ['name', 'tag', 'desc', 'money', 'upkeep', 'rest', 'rentFee', 'pantry']), { tools: Object.keys(e.tools || {}).filter(k => e.tools[k] === true), knife: e.tools.knife, knives: e.tools.knives, sharp: e.tools.sharp }));
+    const envs = Object.entries(ENVS).map(([id, e]) => Object.assign({ id }, pick(e, ['name', 'tag', 'desc', 'money', 'upkeep', 'rest', 'rentFee', 'pantry']), { tools: Object.keys(e.tools || {}).filter(k => e.tools[k] === true), knife: e.tools.knife, knives: e.tools.knives, sharp: e.tools.sharp, pan: e.tools.pan, pans: e.tools.pans }));
     const spr = { ing: ING_SPR, cut: CUT_SPR, chunk: CHUNK_ING };
     const knives = Object.entries(KNIVES).map(([id, k]) => Object.assign({ id }, pick(k, ['name', 'wear', 'peel', 'price', 'note'])));
     const skills = Object.entries(SKILLS).map(([id, k]) => ({ id, name: k.name, unlocks: k.unlocks || {} }));
-    return { ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
+    const prof = PROF; const pans = Object.entries(PANS).map(([id, k]) => Object.assign({ id }, pick(k, ['name', 'resp', 'cap', 'stick', 'hot', 'price', 'note'])));
+    return { prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
   });
   await b.close();
   if (errs.length) console.log('ページのエラー:', errs.slice(0, 3));

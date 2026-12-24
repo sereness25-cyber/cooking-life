@@ -11,6 +11,7 @@ namespace CookingLife
     public partial class App
     {
         string boardMode = "knife";
+        string station = "board";
         readonly HashSet<int> sel = new HashSet<int>();
         // なぞっている最中
         bool ptrOn, ptrMoved; string ptrKind; Vector2 ptrStart, ptrLast; float ptrT0; Piece ptrHit; Vector2 ptrOff;
@@ -26,18 +27,24 @@ namespace CookingLife
         void KitchenGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return; }
-            sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
             float y = TopBar("キッチン");
             float x = 8, w = Ui.W - 16;
-            // 場所の切りかえ（まな板だけできている）
+            // 場所の切りかえ（まな板・フライパンができている）
             float tw = (w - 5 * 4) / 6;
             for (int i = 0; i < Stations.Length; i++)
             {
                 var r = new Rect(x + i * (tw + 4), y + 6, tw, 34);
-                if (Tab(r, Stations[i].name, Stations[i].id == "board", Stations[i].name.Length > 4 ? 11 : 13) && Stations[i].id != "board")
-                    Toast($"{Stations[i].name}は Unity 版ではまだ準備中です（つぎに作ります）");
+                string id = Stations[i].id;
+                string label = Stations[i].name + (id == "pan" && S.pan.heat > 0 ? "*" : "");
+                if (Tab(r, label, id == station, Stations[i].name.Length > 4 ? 11 : 13))
+                {
+                    if (id == "board" || id == "pan") { if (station != id) { station = id; sel.Clear(); ptrOn = false; } }
+                    else Toast($"{Stations[i].name}は Unity 版ではまだ準備中です（つぎに作ります）");
+                }
             }
             y += 46;
+            if (station == "pan") { PanGUI(x, y, w); return; }
+            sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
             string help = boardMode == "knife" ? "食材の端から端までなぞって切る・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 24;
@@ -98,11 +105,12 @@ namespace CookingLife
             if (ss.Any(q => !q.washed && Kitchen.WashCats.Contains(q.I?.cat))) acts.Add(("洗う", () => { foreach (var q in ss) { q.washed = true; q.contam = false; } Toast("食材を洗った"); }, false));
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss); sel.Clear(); if (g != null) sel.Add(g.id); }, false));
             if (ss.Count == 1 && (p.pile || p.form == "paste" || p.form == "grain") && p.w >= 2) acts.Add(("分ける", () => SplitSheet(p), false));
+            if (ss.Any(q => q.form != "liquid" || q.cracked)) acts.Add(("→フライパン", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToPan(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }, false));
             acts.Add(("保存", () => StoreSel(ss), false));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.board.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); }), true));
             float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
             for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, 15)) { acts[i].act(); State.Save(); }
+                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, acts.Count > 5 ? 13 : 15)) { acts[i].act(); State.Save(); }
         }
 
         /// <summary>保存：手をつけていない食材は在庫にもどす。切ったものなどは「下ごしらえ済み」として冷蔵庫へ（ブラウザ版 storeSel）</summary>
@@ -264,12 +272,12 @@ namespace CookingLife
         }
 
         /// <summary>スプライトを描く（ブラウザ版 drawSpriteTinted と同じ大きさ・切り出し）</summary>
-        bool DrawSpr(Kitchen.Spr sp, Piece p, Vector2 c, float w, float h, bool straight, bool longOpt = false, float fitMul = 1.08f)
+        bool DrawSpr(Kitchen.Spr sp, Piece p, Vector2 c, float w, float h, bool straight, bool longOpt = false, float fitMul = 1.08f, List<Color> tints = null)
         {
-            Texture2D tex = null; int[] box; float tw, th; bool rot90 = false;
+            Texture2D tex = null; int[] box; float tw, th; bool rot90 = false; string silGroup = "spr_sil";
             if (straight && Db.SprStraight.TryGetValue(sp.key, out var st) && (tex = Img.Get("spr_st", sp.key)) != null)
             {
-                box = new[] { 0, 0, st[0], st[1] }; tw = st[0]; th = st[1];
+                box = new[] { 0, 0, st[0], st[1] }; tw = st[0]; th = st[1]; silGroup = "spr_st_sil";
                 if (h > w && sp.src == null) { rot90 = true; var t0 = w; w = h; h = t0; }
             }
             else
@@ -305,6 +313,13 @@ namespace CookingLife
             GUI.DrawTextureWithTexCoords(new Rect(dst.x + Mathf.Min(4, 1 + dw * .015f) * .5f, dst.y + Mathf.Min(5, 1 + dw * .015f), dst.width, dst.height), tex, uv);
             GUI.color = o;
             GUI.DrawTextureWithTexCoords(dst, tex, uv);
+            // 焼き色など：形だけの白い絵に色をつけて重ねる（ブラウザ版の source-atop と同じ見え方）
+            if (tints != null && tints.Count > 0)
+            {
+                var sil = Img.Get(silGroup, sp.key);
+                if (sil != null) foreach (var t in tints) { if (t.a <= .004f) continue; GUI.color = t; GUI.DrawTextureWithTexCoords(dst, sil, uv); }
+                GUI.color = o;
+            }
             if (sp.over != null && Db.HasSpr(sp.over))
             {
                 var ot = Img.Spr(sp.over); var ob = Db.SprBox[sp.over];

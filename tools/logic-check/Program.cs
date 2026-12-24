@@ -99,6 +99,51 @@ class Program
         var b2 = string.Join("|", S.board.Select(Kitchen.ToJson)) + S.debris.Count + (S.inv.LastOrDefault(l => l.dish != null) is Lot dl ? Kitchen.ToJson(dl.dish) : "") + S.Skill("knife") + S.sharp;
         Eq("まな板のセーブ→読みこみ", b2, b1);
         Eq("包丁 Lv", Db.Lvl(S.Skill("knife")), 2);
+        // フライパン
+        {
+            string R(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string Snap(Piece p) => string.Join("/", new[] { p.core, p.maxCore, p.brB, p.brT, p.mxB, p.mxT, p.w, p.moist, p.dryB, p.dryT, p.soft, p.glaze, p.stick }.Select(R)) + "/" + string.Join(",", p.ext.Select(R)) + "/" + string.Join(" ", p.comp.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + ":" + R(p.comp[k])));
+            string PanSnapOf(PanState P) => $"{R(P.T)}/{R(P.pool.w)}/{R(P.pool.water)}/{string.Join(" ", P.fats.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + ":" + R(P.fats[k])))}/{string.Join(",", P.pool.ext.Select(R))}/{R(P.burnt)}/{P.heat}/{P.lid}";
+            string PanSnap() { var P = Cook.Pan; return $"{R(P.T)}/{R(P.pool.w)}/{R(P.pool.water)}/{string.Join(" ", P.fats.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + ":" + R(P.fats[k])))}/{string.Join(",", P.pool.ext.Select(R))}/{R(P.burnt)}"; }
+            string SnapJ(object o) { var l = J.L(o); string Rv(object v) => R((double)v); return string.Join("/", l.Take(13).Select(Rv)) + "/" + string.Join(",", J.L(l[13]).Select(Rv)) + "/" + J.Str(l[14]); }
+            string PanJ(object o) { var l = J.L(o); return $"{R((double)l[0])}/{R((double)l[1])}/{R((double)l[2])}/{J.Str(l[3])}/{string.Join(",", J.L(l[4]).Select(v => R((double)v)))}/{R((double)l[5])}"; }
+            var scen = new (string name, string id, double g, string fat, double fg, int heat)[] { ("steak", "beef", 200, "oil", 8, 7), ("egg", "egg", 60, "butter", 10, 5), ("salmon", "salmon", 100, "nonstick", 0, 6), ("onion", "onion", 200, "oil", 12, 8) };
+            int np = 0;
+            foreach (var sc in scen)
+            {
+                var want = J.L(J.G(J.G(exp, "pan"), sc.name)); if (want.Count == 0) { Eq("フライパンの答えがない " + sc.name, 0, 1); continue; }
+                S.pan = new PanState(); S.panTool = "nonstick"; var P = S.pan; P.heat = sc.heat; S.board.Clear();
+                for (int i = 0; i < 240; i++) Cook.PanStep(.25);
+                if (sc.fg > 0) P.fats[sc.fat] = sc.fg;
+                for (int i = 0; i < 40; i++) Cook.PanStep(.25);
+                var ps = Kitchen.MakePieces(sc.id, sc.g, 3, 90);
+                if (sc.id == "egg") Cook.CrackEgg(ps[0], .3);
+                if (sc.id == "onion") { S.board.AddRange(ps); ps[0].x = 0; ps[0].y = 0; var cur = ps[0]; for (int k = 0; k < 8; k++) { var r = Kitchen.Split(cur, 'x', 1.0 / (9 - k)); cur = r[1]; } ps = S.board.ToList(); S.board.Clear(); }
+                foreach (var p in ps) Cook.AddToPan(p);
+                int wi = 0;
+                Eq($"{sc.name} 入れた直後のフライパン", PanSnap(), PanJ(want[wi++]));
+                void Check(string when)
+                {
+                    var pl = J.L(want[wi++]);
+                    Eq($"{sc.name} {when} の数", P.pieces.Count, pl.Count);
+                    for (int i = 0; i < Math.Min(pl.Count, P.pieces.Count); i++) { Eq($"{sc.name} {when} #{i}", Snap(P.pieces[i]), SnapJ(pl[i])); np++; }
+                    Eq($"{sc.name} {when} フライパン", PanSnap(), PanJ(want[wi++]));
+                }
+                for (int i = 0; i < 360; i++) Cook.PanStep(.25);
+                Check("90秒後");
+                foreach (var p in P.pieces) if (sc.id != "egg") Cook.Flip(p);
+                if (sc.name == "onion") P.lid = true;
+                for (int i = 0; i < 360; i++) Cook.PanStep(.25);
+                Check("裏返して90秒後");
+                if (sc.name == "steak") { S.InvAdd("soy", 500, 2, 100); S.InvAdd("sugar", 1000, 2, 100); Cook.AddSeasoning("soy", 6, "pan", null); Cook.AddSeasoning("sugar", 3, "pan", null); }
+                for (int i = 0; i < 200; i++) Cook.PanStep(.25);
+                Check("さらに50秒後");
+                { var back = Cook.PanFrom(Json.Parse(Cook.PanJson(P))); Eq($"{sc.name} セーブして読みもどしたフライパン", string.Join("|", back.pieces.Select(Snap)) + PanSnapOf(back), string.Join("|", P.pieces.Select(Snap)) + PanSnapOf(P)); }
+                var dn = J.L(want[wi++]);
+                for (int i = 0; i < Math.Min(dn.Count, P.pieces.Count); i++) Eq($"{sc.name} 焼け具合の言葉 #{i}", Cook.DoneText(P.pieces[i]), J.Str(dn[i]));
+            }
+            Console.WriteLine($"フライパンで焼いたピース {np} 回分をくらべました");
+        }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
     }

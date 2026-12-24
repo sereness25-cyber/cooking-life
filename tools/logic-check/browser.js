@@ -40,6 +40,33 @@ const { chromium } = require('playwright');
       }
       out.cuts[id] = { first: sp0 ? sp0.key : null, pieces: K().board.pieces.map(q => { const sp = pieceSprite(q); return [q.ing, R(q.w), q.dims.map(R), R(q.fw), R(q.fh), R(q.x), R(q.y), cutStyle(q), !!q.ringish, q.src ? q.src.map(R) : null, q.pile, q.n, sp && !(CHUNK_ING[q.ing] && sp.key.startsWith(CHUNK_ING[q.ing] + '_')) ? sp.key + (sp.src ? '@src' : '') : '*']; }) };
     }
+    // フライパン：決まった手順で焼いて、数値をくらべる
+    const snap = (p) => [R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.mxB), R(p.mxT), R(p.w), R(p.moist), R(p.dryB), R(p.dryT), R(p.soft), R(p.glaze), R(p.stick), p.ext.map(R), Object.keys(p.comp).sort().map(k => k + ':' + R(p.comp[k])).join(' ')];
+    const panSnap = () => { const P = K().pan; return [R(P.T), R(P.pool.w), R(P.pool.water), Object.keys(P.fats).sort().map(k => k + ':' + R(P.fats[k])).join(' '), P.pool.ext.map(R), R(P.burnt)]; };
+    out.pan = {};
+    const scen = { steak: ['beef', 200, 'oil', 8, 7], egg: ['egg', 60, 'butter', 10, 5], salmon: ['salmon', 100, 'nonstick', 0, 6], onion: ['onion', 200, 'oil', 12, 8] };
+    for (const [name, [id, g, fat, fg, heat]] of Object.entries(scen)) {
+      S.kitchen = freshKitchen(); S.tools.pan = 'nonstick'; const P = K().pan; P.heat = heat;
+      const log = [];
+      for (let i = 0; i < 240; i++) panStep(.25);
+      if (fg) P.fats[fat] = fg;
+      for (let i = 0; i < 40; i++) panStep(.25);
+      let ps = makePieces(id, g, 3, 90);
+      if (id === 'egg') crackEgg(ps[0], .3);
+      if (id === 'onion') { K().board.pieces = ps; ps[0].x = 0; ps[0].y = 0; let cur = ps[0]; for (let k = 0; k < 8; k++) { const r = splitPiece('board', cur, 'x', 1 / (9 - k)); cur = r[1]; } ps = K().board.pieces.slice(); K().board.pieces = []; }
+      for (const p of ps) addPieceTo('pan', p);
+      log.push(panSnap());
+      for (let i = 0; i < 360; i++) panStep(.25);
+      log.push(P.pieces.map(snap), panSnap());
+      for (const p of P.pieces) if (id !== 'egg') flipPiece(p);
+      if (name === 'onion') { P.lid = true; }
+      for (let i = 0; i < 360; i++) panStep(.25);
+      log.push(P.pieces.map(snap), panSnap());
+      if (name === 'steak') { invAdd('soy', 500, 2, 100); invAdd('sugar', 1000, 2, 100); addSeasoning('soy', 6, 'pan', false); addSeasoning('sugar', 3, 'pan', false); }
+      for (let i = 0; i < 200; i++) panStep(.25);
+      log.push(P.pieces.map(snap), panSnap(), P.pieces.map(p => doneText(p)));
+      out.pan[name] = log;
+    }
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();
