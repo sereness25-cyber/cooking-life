@@ -1,2 +1,5 @@
 tools/unity-check/bin/
 tools/unity-check/obj/
+tools/logic-check/bin/
+tools/logic-check/obj/
+tools/logic-check/expected.json

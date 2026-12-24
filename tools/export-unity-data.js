@@ -1,0 +1,34 @@
+// ブラウザ版のデータ（食材・店・レシピ）を、Unity 用の JSON に書き出す
+// 使い方: sh build.sh のあとに node tools/export-unity-data.js
+//   → unity/Assets/Resources/CookingLife/data/game.json
+// cooking-life.html を本物のブラウザ（Playwright）で開き、全部の追加が終わったあとのデータを取り出す
+const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.dirname(__dirname);
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + path.join(ROOT, 'cooking-life.html'));
+  await p.waitForFunction(() => typeof ING === 'object' && typeof RECIPES === 'object', null, { timeout: 30000, polling: 300 });
+  await p.waitForTimeout(1500);
+  const data = await p.evaluate(() => {
+    const pick = (o, ks) => { const r = {}; for (const k of ks) if (o[k] !== undefined) r[k] = o[k]; return r; };
+    const has = k => k && typeof SPRITE_MAP === 'object' && SPRITE_MAP[k] ? k : undefined;
+    const ing = Object.values(ING).filter(I => !(S && S.custom && S.custom[I.id])).map(I => Object.assign(
+      pick(I, ['id', 'name', 'cat', 'unit', 'kind', 'store', 'shelf', 'price', 'buyQty', 'unitW', 'tier', 'shops', 'col', 'liq', 'free', 'taste', 'form', 'tsp', 'spoonName', 'water', 'prof', 'license']),
+      { spr: has(ING_SPR[I.id]) }));
+    const shops = Object.entries(SHOPS).map(([id, s]) => Object.assign({ id }, pick(s, ['name', 'desc', 'mul', 'q', 'fresh', 'need'])));
+    const recipes = RECIPES.map(r => Object.assign(pick(r, ['id', 'name', 'genre']), { spr: has(typeof recipeSpr === 'function' ? recipeSpr(r.id) : null) }));
+    const envs = Object.entries(ENVS).map(([id, e]) => Object.assign({ id }, pick(e, ['name', 'tag', 'desc', 'money', 'upkeep', 'rest', 'rentFee', 'pantry']), { tools: Object.keys(e.tools || {}).filter(k => e.tools[k] === true) }));
+    return { ing, shops, recipes, envs, cap: CAP, tk: TK };
+  });
+  await b.close();
+  if (errs.length) console.log('ページのエラー:', errs.slice(0, 3));
+  const out = path.join(ROOT, 'unity/Assets/Resources/CookingLife/data');
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'game.json'), JSON.stringify(data));
+  const sprDir = path.join(ROOT, 'unity/Assets/Resources/CookingLife/img/spr');
+  const miss = [...data.ing, ...data.recipes].filter(x => x.spr && !fs.existsSync(path.join(sprDir, x.spr + '.png')));
+  console.log(`データを書き出しました：食材 ${data.ing.length}・店 ${data.shops.length}・レシピ ${data.recipes.length}（絵あり 食材 ${data.ing.filter(x => x.spr).length}）${miss.length ? ' 絵が見つからない: ' + miss.map(x => x.spr).join(',') : ''}`);
+})();

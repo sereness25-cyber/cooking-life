@@ -63,7 +63,12 @@ namespace CookingLife
         {
             var st = Lbl; st.fontSize = size; st.alignment = a; st.wordWrap = wrap; st.clipping = TextClipping.Clip;
             var c = col ?? Ink;
-            if (shadow) { st.normal.textColor = new Color(0, 0, 0, 0.75f * c.a); GUI.Label(new Rect(r.x + 1, r.y + 1.5f, r.width, r.height), s, st); }
+            if (shadow)
+            {
+                // 影は色の指定をはずして黒で描く
+                var sh = s.IndexOf("<color", System.StringComparison.Ordinal) >= 0 ? System.Text.RegularExpressions.Regex.Replace(s, "</?color[^>]*>", "") : s;
+                st.normal.textColor = new Color(0, 0, 0, 0.75f * c.a); GUI.Label(new Rect(r.x + 1, r.y + 1.5f, r.width, r.height), sh, st);
+            }
             st.normal.textColor = c;
             GUI.Label(r, s, st);
         }

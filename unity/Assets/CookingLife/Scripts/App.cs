@@ -1,6 +1,7 @@
 // 起動と画面の切りかえ
 // シーンに何も置かなくても、▶ を押すと自動で起動する。画面は縦（スマホ）
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace CookingLife
@@ -10,9 +11,13 @@ namespace CookingLife
         public static App I;
         public string screen = "title";
         Vector2 scroll;
-        float contentH;
+        float contentH, viewH = 960;
         // 確認の窓（null なら出ていない）
         string askText, askOk; Action askDo;
+        // 下から出るポップアップ（null なら出ていない）
+        string sheetTitle; Func<Rect, float> sheetDraw; Vector2 sheetScroll; float sheetH;
+        // 上に少し出るお知らせ
+        string toastMsg; float toastUntil;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -36,12 +41,17 @@ namespace CookingLife
                 cam.orthographic = true;
                 DontDestroyOnLoad(cam.gameObject);
             }
+            Db.Load();
             State.Load();
         }
 
-        public void Go(string s) { screen = s; scroll = Vector2.zero; }
+        public void Go(string s) { screen = s; scroll = Vector2.zero; sheetDraw = null; }
 
         public void Ask(string text, string ok, Action doIt) { askText = text; askOk = ok; askDo = doIt; }
+        public void Toast(string msg) { toastMsg = msg; toastUntil = Time.realtimeSinceStartup + 2.8f; }
+        /// <summary>下からポップアップを出す。draw は中身の場所を受け取って、使った高さを返す</summary>
+        public void Sheet(string title, Func<Rect, float> draw) { sheetTitle = title; sheetDraw = draw; sheetScroll = Vector2.zero; }
+        public void CloseSheet() { sheetDraw = null; }
 
         // ---- 指でなぞってスクロール（なぞったときはボタンを押したことにしない）----
         Vector2 downPos; bool dragging;
@@ -52,34 +62,134 @@ namespace CookingLife
             else if (e.type == EventType.MouseDrag)
             {
                 if (!dragging && (e.mousePosition - downPos).sqrMagnitude > 64) dragging = true;
-                if (dragging) { scroll.y = Mathf.Clamp(scroll.y - e.delta.y, 0, Mathf.Max(0, contentH - Ui.H)); e.Use(); }
+                if (dragging) { scroll.y = Mathf.Clamp(scroll.y - e.delta.y, 0, Mathf.Max(0, contentH - viewH)); e.Use(); }
             }
             else if (e.type == EventType.MouseUp && dragging) { dragging = false; GUIUtility.hotControl = 0; e.Use(); }
         }
 
         /// <summary>縦にスクロールする中身を描く（draw は高さを返す）</summary>
-        void Scroll(Func<float> draw)
+        void Scroll(Func<float> draw) => Scroll(new Rect(0, 0, Ui.W, Ui.H), draw);
+        /// <summary>view の中だけ縦にスクロールする（上下に固定の帯がある画面用）</summary>
+        void Scroll(Rect view, Func<float> draw)
         {
-            var view = new Rect(0, 0, Ui.W, Ui.H);
-            scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, Ui.W - 1, Mathf.Max(contentH, Ui.H)), false, false, GUIStyle.none, GUIStyle.none);
+            viewH = view.height;
+            scroll.y = Mathf.Clamp(scroll.y, 0, Mathf.Max(0, contentH - viewH));
+            scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, view.width - 1, Mathf.Max(contentH, view.height)), false, false, GUIStyle.none, GUIStyle.none);
             contentH = draw();
             GUI.EndScrollView();
+        }
+
+        /// <summary>画面の上の帯（もどる・題名・所持金）。下の端の y を返す</summary>
+        float TopBar(string title, string back = "hub")
+        {
+            var r = new Rect(0, 0, Ui.W, 58);
+            Ui.Grad(r, Ui.Hex("#3a2716"), Ui.Hex("#22160e"));
+            Ui.Fill(new Rect(0, r.yMax - 1.5f, Ui.W, 1.5f), Ui.Gold);
+            if (Ui.Button(new Rect(8, 9, 92, 40), "< もどる", 15)) Go(back);
+            Ui.Text(new Rect(108, 0, Ui.W - 216, 58), title, 21, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            if (State.S != null) Ui.Text(new Rect(Ui.W - 150, 0, 140, 58), State.Yen(State.S.money), 17, Ui.Accent, TextAnchor.MiddleRight, false);
+            return r.yMax;
+        }
+
+        /// <summary>横にならべる切りかえボタン。押されたら true</summary>
+        static bool Tab(Rect r, string label, bool on, int size = 14, bool enabled = true)
+        {
+            Ui.Fill(r, on ? Ui.Accent : new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .7f));
+            var ir = new Rect(r.x + 1.2f, r.y + 1.2f, r.width - 2.4f, r.height - 2.4f);
+            if (on) Ui.Grad(ir, Ui.Hex("#ffe2a0"), Ui.Hex("#de9330")); else Ui.Fill(ir, Ui.Hex("#2c1e13"));
+            Ui.Text(r, label, size, on ? Ui.Hex("#3a1d05") : enabled ? Ui.Ink : Ui.Muted, TextAnchor.MiddleCenter, false, !on);
+            return enabled && Ui.Hit(r);
+        }
+
+        /// <summary>品質の星（★の数）</summary>
+        static string Stars(int q) => new string('★', Mathf.Clamp(q, 0, 5));
+
+        /// <summary>食材の絵（なければ色の四角）</summary>
+        static void IngIcon(Rect r, string id)
+        {
+            Ui.Fill(r, new Color(1, 1, 1, .06f));
+            var t = Db.Icon(id);
+            if (t != null) { Ui.Fit(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), t); return; }
+            var I = Db.I(id); Ui.Fill(new Rect(r.x + 6, r.y + 6, r.width - 12, r.height - 12), Ui.Hex(I?.liq ?? I?.col ?? "#cccccc"));
+        }
+
+        /// <summary>ひらがな・カタカナを区別せずに探す（ブラウザ版の qHit と同じ考え）</summary>
+        static string Kana(string t)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in (t ?? "").ToLowerInvariant()) sb.Append(c >= '\u30a1' && c <= '\u30f6' ? (char)(c - 0x60) : c);
+            return sb.ToString();
+        }
+        static bool Match(string q, params string[] fields)
+        {
+            q = Kana(q.Trim()); if (q == "") return true;
+            foreach (var w in q.Split(new[] { ' ', '\u3000' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                bool hit = false; foreach (var f in fields) if (Kana(f).Contains(w)) { hit = true; break; }
+                if (!hit) return false;
+            }
+            return true;
+        }
+
+        static GUIStyle _field;
+        /// <summary>文字を入れる欄</summary>
+        static string Field(Rect r, string v, string placeholder)
+        {
+            if (_field == null) { _field = new GUIStyle(GUI.skin.textField) { font = Ui.Font, fontSize = 16, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 10, 4, 4) }; }
+            Ui.Box(r, Ui.Hex("#160e09"), Ui.Gold, 1.2f);
+            var st = _field; st.normal.textColor = st.focused.textColor = st.hover.textColor = Ui.Ink;
+            st.normal.background = st.focused.background = st.hover.background = null;
+            var nv = GUI.TextField(r, v ?? "", 40, st);
+            if (string.IsNullOrEmpty(nv)) Ui.Text(new Rect(r.x + 11, r.y, r.width - 20, r.height), placeholder, 14, Ui.Muted, TextAnchor.MiddleLeft, false, false);
+            return nv;
         }
 
         void OnGUI()
         {
             Ui.Begin();
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
-            Ui.Block = askText != null;
-            if (askText == null) DragScroll();
+            Ui.Block = askText != null || sheetDraw != null;
+            if (!Ui.Block) DragScroll();
             switch (screen)
             {
                 case "title": Scroll(TitleGUI); break;
                 case "hub": Scroll(HubGUI); break;
+                case "shop": ShopGUI(); break;
+                case "inv": InvGUI(); break;
                 default: SoonGUI(); break;
             }
+            Ui.Block = askText != null;
+            if (sheetDraw != null) SheetGUI();
             Ui.Block = false;
             if (askText != null) AskGUI();
+            if (toastMsg != null && Time.realtimeSinceStartup < toastUntil)
+            {
+                float w = Mathf.Min(500, Ui.W - 24), th = Ui.TextH(toastMsg, w - 28, 15) + 22;
+                var r = new Rect((Ui.W - w) / 2, 66, w, th);
+                Ui.Box(r, new Color(.1f, .06f, .03f, .95f), Ui.Accent, 1.5f);
+                Ui.Text(new Rect(r.x + 14, r.y + 11, w - 28, th - 22), toastMsg, 15, Ui.Ink, TextAnchor.MiddleCenter);
+            }
+        }
+
+        void SheetGUI()
+        {
+            var e = Event.current;
+            Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), new Color(0, 0, 0, .55f));
+            float maxH = Ui.H * .82f, h = Mathf.Min(maxH, sheetH + 70);
+            var r = new Rect(0, Ui.H - h, Ui.W, h);
+            // 外をさわったら閉じる
+            if (e.type == EventType.MouseDown && !r.Contains(e.mousePosition) && askText == null) { sheetDraw = null; e.Use(); return; }
+            Ui.Box(r, Ui.Bg2, Ui.Gold, 2);
+            Ui.Fill(new Rect(Ui.W / 2 - 30, r.y + 7, 60, 4), Ui.Muted);
+            Ui.Text(new Rect(16, r.y + 14, Ui.W - 110, 40), sheetTitle, 19, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            if (Ui.Button(new Rect(Ui.W - 92, r.y + 14, 80, 38), "閉じる", 14)) { sheetDraw = null; return; }
+            var view = new Rect(0, r.y + 60, Ui.W, h - 64);
+            var draw = sheetDraw;
+            // ポップアップの中も指でなぞってスクロール
+            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition) && sheetH > view.height) { sheetScroll.y = Mathf.Clamp(sheetScroll.y - e.delta.y, 0, sheetH - view.height); e.Use(); }
+            sheetScroll = GUI.BeginScrollView(view, sheetScroll, new Rect(0, 0, Ui.W - 1, Mathf.Max(sheetH, view.height)), false, false, GUIStyle.none, GUIStyle.none);
+            sheetH = draw(new Rect(16, 0, Ui.W - 32, 0)) + 10;
+            GUI.EndScrollView();
         }
 
         void AskGUI()
@@ -112,7 +222,7 @@ namespace CookingLife
             Ui.Fill(new Rect(x + w / 2 - 110, y, 220, 24), Ui.Bg);
             Ui.Text(new Rect(x, y, w, 24), lab, 14, Ui.Gold2, TextAnchor.MiddleCenter);
             y += 36;
-            foreach (var e in Env.All)
+            foreach (var e in Db.Envs)
             {
                 var r = new Rect(x, y, w, 96);
                 Ui.Box(r, Ui.Bg2, Ui.Gold, 1.5f);
@@ -178,7 +288,7 @@ namespace CookingLife
             }
             y += 58;
             float bw = (w - 8) / 2;
-            if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => { S.day++; S.min = 540; State.Save(); });
+            if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => { S.day++; S.min = 540; S.DecayDay(); State.Save(); Toast($"{S.day}日目の朝になりました。食材の鮮度が少し下がりました"); });
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "タイトルへ", 15)) Go("title");
             y += 52;
 
@@ -213,6 +323,9 @@ namespace CookingLife
 
         void BigCard(Rect r, (string id, string name, string desc) c)
         {
+            var S = State.S;
+            if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店舗を利用可能";
+            if (c.id == "inv") c.desc = $"保存・冷凍（{S.inv.Count}品）";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
             Ui.Cover(ir, Img.Get("hub2", "p_" + c.id));
@@ -221,7 +334,13 @@ namespace CookingLife
             if (ic != null) Ui.Fit(new Rect(ir.x + 6, ir.y + 8, 34, 34), ic);
             Ui.Text(new Rect(ir.x + 44, ir.y + 10, ir.width - 50, 30), c.name, 18, Ui.Gold2, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(ir.x + 10, ir.y + 48, ir.width * 0.62f, 56), c.desc, 12, Ui.Ink);
-            if (Ui.Hit(r)) Go("soon:" + c.id + ":" + c.name);
+            if (Ui.Hit(r)) Open(c.id, c.name);
+        }
+
+        /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
+        void Open(string id, string name)
+        {
+            if (id == "shop" || id == "inv") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)
@@ -236,7 +355,7 @@ namespace CookingLife
             if (ic != null) Ui.Fit(new Rect(ir.x + 4, ir.y + 4, 22, 22), ic);
             Ui.Text(new Rect(ir.x + 26, ir.y + 2, ir.width - 28, 28), c.name, c.name.Length > 5 ? 11 : 13, Ui.Gold2, TextAnchor.MiddleLeft, true);
             Ui.Text(new Rect(ir.x + 5, ir.y + 32, ir.width - 8, ir.height - ph_h - 34), c.desc, 10, Ui.Ink);
-            if (Ui.Hit(r)) Go("soon:" + c.id + ":" + c.name);
+            if (Ui.Hit(r)) Open(c.id, c.name);
         }
 
         // ================= まだ作っていない画面 =================

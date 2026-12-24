@@ -1,0 +1,116 @@
+// 冷蔵庫・在庫（ブラウザ版の renderInv と同じ中身）
+// 冷蔵庫・冷凍庫・常温棚を切りかえて見る。食材を押すと、場所の移動・廃棄ができる
+// （加工＝塩漬け・ピクルス・干物・燻製は、キッチンを作ったあとで入れる）
+using System;
+using System.Linq;
+using UnityEngine;
+
+namespace CookingLife
+{
+    public partial class App
+    {
+        string invLoc = "fridge", invQ = "";
+
+        void InvGUI()
+        {
+            var S = State.S; if (S == null) { Go("title"); return; }
+            float y = TopBar("冷蔵庫・在庫");
+            float x = 10, w = Ui.W - 20;
+            float tw = (w - 12) / 3;
+            for (int i = 0; i < 3; i++)
+            {
+                var (id, name, _) = State.Locs[i];
+                int n = S.inv.Count(l => l.loc == id);
+                if (Tab(new Rect(x + i * (tw + 6), y + 8, tw, 40), $"{name}（{n}）", invLoc == id, 15)) { invLoc = id; scroll = Vector2.zero; }
+            }
+            y += 56;
+            // 容量
+            double use = S.StorageUse(invLoc), cap = State.Cap(invLoc);
+            float k = (float)Math.Min(1, use / cap);
+            var bar = new Rect(x, y + 4, w - 130, 12);
+            Ui.Fill(bar, Ui.Hex("#160e09"));
+            Ui.Fill(new Rect(bar.x, bar.y, bar.width * k, bar.height), use > cap ? Ui.Hot : k > .8f ? Ui.Accent : Ui.Ok);
+            Ui.Text(new Rect(x + w - 124, y - 4, 124, 28), $"{use / 1000:0.0} / {cap / 1000:0}kg", 14, use > cap ? Ui.Hot : Ui.Muted, TextAnchor.MiddleRight, false);
+            y += 26;
+            var nq = Field(new Rect(x, y, w, 38), invQ, "食材名で探す");
+            if (nq != invQ) { invQ = nq; scroll = Vector2.zero; }
+            y += 46;
+            var lots = S.inv.Where(l => l.loc == invLoc).Where(l => { var I = Db.I(l.id); return I != null && Match(invQ, I.name, I.cat, I.id); })
+                            .OrderBy(l => l.fresh).ToList();
+            Scroll(new Rect(0, y, Ui.W, Ui.H - y), () =>
+            {
+                float yy = 2, rh = 72;
+                if (lots.Count == 0)
+                {
+                    Ui.Text(new Rect(x, 20, w, 60), S.inv.Any(l => l.loc == invLoc) ? "あてはまる食材がありません" : $"{State.LocName(invLoc)}は空です。\n食材ショップで買うと、ここに入ります。", 15, Ui.Muted, TextAnchor.UpperCenter);
+                    return 100;
+                }
+                foreach (var l in lots)
+                {
+                    var r = new Rect(x, yy, w, rh - 6);
+                    if (r.yMax >= scroll.y - 10 && r.y <= scroll.y + viewH + 10) LotRow(r, l);
+                    yy += rh;
+                }
+                Ui.Text(new Rect(x, yy + 4, w, 40), "鮮度は一日ごとに下がります。冷凍すると、ほぼ止まります。\n古いものから順に料理に使われます。", 12, Ui.Muted, TextAnchor.UpperCenter);
+                return yy + 60;
+            });
+        }
+
+        static Color FreshCol(double f) => f < 25 ? Ui.Hot : f < 55 ? Ui.Accent : Ui.Ok;
+
+        static string Amount(Lot l, Ing I) => I.ByWeight ? $"{Math.Round(l.amt)}{I.unit}" : $"{Math.Round(l.amt, 1)}{I.unit}（約{Math.Round(I.Grams(l.amt))}g）";
+
+        void LotRow(Rect r, Lot l)
+        {
+            var I = Db.I(l.id);
+            Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+            IngIcon(new Rect(r.x + 8, r.y + 8, 50, 50), l.id);
+            float tx = r.x + 66, tw = r.width - 66 - 110;
+            Ui.Text(new Rect(tx, r.y + 6, tw, 26), I.name + (l.frozen ? "  <size=11><color=#9cc3d8>冷凍</color></size>" : ""), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(tx, r.y + 34, tw, 26), $"{Amount(l, I)}・<color=#f2b552>{Stars(l.q)}</color>", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            // 鮮度
+            var fb = new Rect(r.xMax - 102, r.y + 40, 90, 8);
+            Ui.Fill(fb, Ui.Hex("#160e09")); Ui.Fill(new Rect(fb.x, fb.y, fb.width * (float)(l.fresh / 100), fb.height), FreshCol(l.fresh));
+            Ui.Text(new Rect(r.xMax - 110, r.y + 8, 98, 28), $"鮮度 {Math.Round(l.fresh)}", 13, FreshCol(l.fresh), TextAnchor.MiddleRight, false);
+            if (Ui.Hit(r)) LotSheet(l);
+        }
+
+        void LotSheet(Lot l)
+        {
+            var I = Db.I(l.id);
+            Sheet(I.name, area =>
+            {
+                var S = State.S;
+                if (!S.inv.Contains(l)) { CloseSheet(); return 0; }
+                float x = area.x, w = area.width, y = 0;
+                IngIcon(new Rect(x, y, 96, 96), l.id);
+                string info = $"{I.cat}\n量　{Amount(l, I)}\n品質　<color=#f2b552>{Stars(l.q)}</color>\n鮮度　<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>{Math.Round(l.fresh)}</color>\n保存場所　{State.LocName(l.loc)}（向いているのは{State.LocName(I.store)}）";
+                Ui.Text(new Rect(x + 110, y, w - 110, 130), info, 14, Ui.Ink);
+                y += 136;
+                Ui.Text(new Rect(x, y, w, 24), "保存場所を移す", 15, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
+                var others = State.Locs.Where(c => c.id != l.loc).ToList();
+                float bw = (w - 8) / 2;
+                for (int i = 0; i < others.Count; i++)
+                {
+                    var (id, name, sn) = others[i];
+                    if (Ui.Button(new Rect(x + i * (bw + 8), y, bw, 50), name + "へ", 16))
+                    {
+                        bool thaw = l.frozen && id != "freezer";
+                        l.loc = id; if (thaw) l.frozen = false;
+                        // 同じ場所に同じものがあればまとめる
+                        var same = S.inv.FirstOrDefault(o => o != l && o.id == l.id && o.q == l.q && o.loc == l.loc && o.frozen == l.frozen && Math.Abs(o.fresh - l.fresh) < 3);
+                        if (same != null) { same.fresh = (same.fresh * same.amt + l.fresh * l.amt) / (same.amt + l.amt); same.amt += l.amt; S.inv.Remove(l); }
+                        State.Save(); CloseSheet();
+                        Toast(thaw ? $"{I.name}を解凍して{name}へ移しました（食感が少し落ちます）" : $"{I.name}を{name}へ移しました");
+                    }
+                }
+                y += 58;
+                if (l.loc == "room" && I.store == "fridge") { Ui.Text(new Rect(x, y, w, 40), "常温に置くと、冷蔵の約3.5倍の速さで鮮度が落ちます。", 13, Ui.Hot); y += 30; }
+                y += 8;
+                if (Ui.Button(new Rect(x, y, w, 48), "廃棄する", 15))
+                    Ask($"{I.name}を廃棄しますか？", "廃棄", () => { S.inv.Remove(l); S.waste++; State.Save(); CloseSheet(); Toast($"{I.name}を廃棄しました"); });
+                return y + 56;
+            });
+        }
+    }
+}
