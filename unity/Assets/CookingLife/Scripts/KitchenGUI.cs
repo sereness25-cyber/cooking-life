@@ -38,12 +38,13 @@ namespace CookingLife
                 string label = Stations[i].name + (id == "pan" && S.pan.heat > 0 ? "*" : "");
                 if (Tab(r, label, id == station, Stations[i].name.Length > 4 ? 11 : 13))
                 {
-                    if (id == "board" || id == "pan") { if (station != id) { station = id; sel.Clear(); ptrOn = false; } }
+                    if (id == "board" || id == "pan" || id == "bowl") { if (station != id) { station = id; sel.Clear(); ptrOn = false; } }
                     else Toast($"{Stations[i].name}は Unity 版ではまだ準備中です（つぎに作ります）");
                 }
             }
             y += 46;
             if (station == "pan") { PanGUI(x, y, w); return; }
+            if (station == "bowl") { BowlGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
             string help = boardMode == "knife" ? "食材の端から端までなぞって切る・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
@@ -67,7 +68,7 @@ namespace CookingLife
             y += 50;
             // 選んでいるもの
             var ss = Selected();
-            float selH = 112;
+            float selH = 124;
             var sr = new Rect(x, y, w, selH);
             Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
             if (ss.Count == 0) Ui.Text(sr, "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
@@ -106,11 +107,18 @@ namespace CookingLife
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss); sel.Clear(); if (g != null) sel.Add(g.id); }, false));
             if (ss.Count == 1 && (p.pile || p.form == "paste" || p.form == "grain") && p.w >= 2) acts.Add(("分ける", () => SplitSheet(p), false));
             if (ss.Any(q => q.form != "liquid" || q.cracked)) acts.Add(("→フライパン", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToPan(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }, false));
+            acts.Add(("→ボウル", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToBowl(q); } sel.Clear(); Toast("ボウルへ移した"); }, false));
             acts.Add(("保存", () => StoreSel(ss), false));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.board.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); }), true));
-            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
+            // ボタンが多いときは2段にする
+            int rows = acts.Count > 4 ? 2 : 1, per = (acts.Count + rows - 1) / rows; float bh = rows == 2 ? 32 : 42;
             for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, acts.Count > 5 ? 13 : 15)) { acts[i].act(); State.Save(); }
+            {
+                int row = i / per, col = i % per; int inRow = Math.Min(per, acts.Count - row * per);
+                float bw = (r.width - 20 - (inRow - 1) * 6) / inRow;
+                var br = new Rect(r.x + 10 + col * (bw + 6), r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4, bw, bh);
+                if (Ui.Button(br, acts[i].label, rows == 2 ? 13 : 15)) { acts[i].act(); State.Save(); }
+            }
         }
 
         /// <summary>保存：手をつけていない食材は在庫にもどす。切ったものなどは「下ごしらえ済み」として冷蔵庫へ（ブラウザ版 storeSel）</summary>

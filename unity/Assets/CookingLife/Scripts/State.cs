@@ -43,6 +43,7 @@ namespace CookingLife
         public bool boardDirty;
         public List<Debris> debris = new List<Debris>();
         public PanState pan = new PanState();
+        public BowlState bowl = new BowlState();
         public string panTool = "nonstick"; public List<string> pans = new List<string> { "nonstick" };
         public double kt, minF = 540;   // キッチンの経過時間（秒）と、分の端数まで持った時刻
         public HashSet<string> tools = new HashSet<string>();   // 持っている設備・免許（ブラウザ版の S.tools のうち はい/いいえ のもの）
@@ -176,6 +177,7 @@ namespace CookingLife
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append($"\"knife\":{Q(S.knife)},\"sharp\":{N(S.sharp)},\"knives\":[{string.Join(",", S.knives.Select(Q))}],\"boardDirty\":{(S.boardDirty ? "true" : "false")},");
             sb.Append("\"board\":[").Append(string.Join(",", S.board.Select(Kitchen.ToJson))).Append("],");
+            sb.Append($"\"bowl\":{Cook.BowlJson(S.bowl)},");
             sb.Append($"\"pan\":{Cook.PanJson(S.pan)},\"panTool\":{Q(S.panTool)},\"pans\":[{string.Join(",", S.pans.Select(Q))}],\"kt\":{N(S.kt)},");
             sb.Append("\"debris\":[").Append(string.Join(",", S.debris.Select(d => $"{{\"key\":{Q(d.key)},\"x\":{N(d.x)},\"y\":{N(d.y)},\"w\":{N(d.w)}}}"))).Append("]}");
             PlayerPrefs.SetString(SaveKey, sb.ToString());
@@ -202,7 +204,7 @@ namespace CookingLife
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
             S.boardDirty = J.B(o, "boardDirty");
-            S.pan = Cook.PanFrom(J.G(o, "pan")); S.kt = J.D(o, "kt"); S.minF = S.min;
+            S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
             if (J.G(o, "pans") != null) S.pans = J.L(J.G(o, "pans")).Select(J.Str).ToList(); else if (env0.pans.Count > 0) S.pans = new List<string>(env0.pans);
             foreach (var x in J.L(J.G(o, "board"))) S.board.Add(Kitchen.FromJson(x));

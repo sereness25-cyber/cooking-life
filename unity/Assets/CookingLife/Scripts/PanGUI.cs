@@ -106,6 +106,7 @@ namespace CookingLife
                     foreach (var q in ss.Except(bad)) { S.pan.pieces.Remove(q); q.rot = 0; q.x = (Kitchen.Rng.NextDouble() - .5) * 200; q.y = (Kitchen.Rng.NextDouble() - .5) * 120; S.board.Add(q); }
                     sel.Clear(); if (bad.Count < ss.Count) Toast("まな板へ移した");
                 }),
+                ("→ボウル", () => { foreach (var q in ss) { S.pan.pieces.Remove(q); q.rot = 0; Cook.AddToBowl(q); } sel.Clear(); Toast("ボウルへ移した"); }),
                 ("保存", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.board.AddRange(ss); StoreSel(ss); }),
                 ("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })),
             };

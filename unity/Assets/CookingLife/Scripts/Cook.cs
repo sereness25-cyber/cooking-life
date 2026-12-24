@@ -26,6 +26,13 @@ namespace CookingLife
         public double Oil => fats.Values.Sum();
     }
 
+    /// <summary>ボウル</summary>
+    public class BowlState
+    {
+        public List<Piece> pieces = new List<Piece>();
+        public Pool pool = new Pool();
+    }
+
     public static class Cook
     {
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
@@ -162,6 +169,7 @@ namespace CookingLife
         public static void IdleStep(double dt)
         {
             foreach (var p in State.S.board) p.core += (22 - p.core) * Clamp(.0004 * dt, 0, 1);
+            foreach (var p in State.S.bowl.pieces) p.core += (22 - p.core) * Clamp(.0004 * dt, 0, 1);
         }
 
         public static void Simulate(double dt)
@@ -187,18 +195,158 @@ namespace CookingLife
             var P = Pan; var tool = Db.PanOf(State.S.panTool);
             P.T -= p.w * Math.Max(0, P.T - p.core) / (tool.cap * 1000) * 1.2;
             if (p.form == "liquid") { double th = G(p.comp, "egg") > 0 ? (p.look == "mix" ? 7 : 9) : 6; double d = Clamp(Math.Sqrt(4 * p.w * 1000 / th / Math.PI), 60, 225); p.fw = p.fh = d; p.dims = new[] { d, d, th }; }
-            // 置く場所：なるべく重ならないところ（半径 118mm の中）
-            double R = 118, bx = 0, by = 0, bd = -1e9;
+            Place(P.pieces, p, 118);
+            P.pieces.Add(p);
+        }
+
+        /// <summary>丸い場所（半径 R mm）の中で、なるべく重ならないところに置く（ブラウザ版 placePiece）</summary>
+        public static void Place(List<Piece> L, Piece p, double R)
+        {
+            double bx = 0, by = 0, bd = -1e9;
             for (int t = 0; t < 40; t++)
             {
                 double a = Rand() * 6.283, r = Math.Sqrt(Rand()) * Math.Max(0, R - Math.Max(p.fw, p.fh) / 2);
                 double x = Math.Cos(a) * r, y = Math.Sin(a) * r;
-                double d = 1e9; foreach (var q in P.pieces) d = Math.Min(d, Math.Sqrt((q.x - x) * (q.x - x) + (q.y - y) * (q.y - y)) - (Math.Max(q.fw, q.fh) + Math.Max(p.fw, p.fh)) / 2.2);
-                if (P.pieces.Count == 0) d = -Math.Sqrt(x * x + y * y);
+                double d = 1e9; foreach (var q in L) d = Math.Min(d, Math.Sqrt((q.x - x) * (q.x - x) + (q.y - y) * (q.y - y)) - (Math.Max(q.fw, q.fh) + Math.Max(p.fw, p.fh)) / 2.2);
+                if (L.Count == 0) d = -Math.Sqrt(x * x + y * y);
                 if (d > bd) { bd = d; bx = x; by = y; }
             }
             p.x = bx; p.y = by; p.rot = (Rand() - .5) * .6;
-            P.pieces.Add(p);
+        }
+
+        public static Pool PieceToPool(Piece p)
+        {
+            var pl = new Pool { comp = new Dictionary<string, double>(p.comp), ext = (double[])p.ext.Clone(), w = p.w, water = p.water0 * p.moist, T = p.core };
+            return pl;
+        }
+
+        /// <summary>フライパンに入れる。たれ（卵の少ない混ぜた液体）は煮汁になる</summary>
+        public static void AddToPanAny(Piece p)
+        {
+            if (p.form == "liquid" && !(G(p.comp, "egg") > p.w * .2) && p.look == "mix") { AddPool(Pan.pool, PieceToPool(p)); return; }
+            AddToPan(p);
+        }
+
+        // ================= ボウル =================
+        public static BowlState Bowl => State.S.bowl;
+        public static bool IsChoco(Piece p) => G(p.comp, "chocolate") > p.w * .55;
+
+        public static void AddToBowl(Piece p)
+        {
+            if (p.form == "liquid" && !p.cracked && p.look != "mix") { p.fw = Math.Min(180, p.fw); p.fh = Math.Min(170, p.fh); }
+            Place(Bowl.pieces, p, 98);
+            Bowl.pieces.Add(p);
+        }
+
+        public static string MixtureForm(Dictionary<string, double> comp, double w)
+        {
+            bool meat = comp.Keys.Any(k => Db.I(k)?.prof == "mince");
+            double flour = G(comp, "flour") + G(comp, "katakuri") + G(comp, "bflour");
+            double liq = G(comp, "milk") + G(comp, "water") + G(comp, "egg") + G(comp, "cream") + G(comp, "coconut");
+            if (meat || (flour / w > .25 && liq / w < .42)) return "paste";
+            return "liquid";
+        }
+
+        public static string MixtureName(Piece m)
+        {
+            var c = m.comp; double W = m.w;
+            double fl0 = G(c, "bflour") + G(c, "flour");
+            if (fl0 / W > .22) return G(c, "yeast") > 0 ? "パン生地" : G(c, "egg") / W > .25 ? "ケーキ生地" : G(c, "butter") > 0 ? "クッキー生地" : "生地";
+            var nonSea = c.Keys.Where(k => Db.I(k) != null && !Db.I(k).IsSeason).ToList();
+            if (nonSea.Count == 0) return G(c, "cream") / W > .5 ? (m.air > .55 ? "ホイップクリーム" : "生クリーム") : "合わせ調味料";
+            if (G(c, "mince") > 0) return G(c, "onion") > 0 ? "ハンバーグだね" : "ひき肉だね";
+            if (G(c, "cream") / W > .5) return m.air > .55 ? "ホイップクリーム" : "生クリーム";
+            if (G(c, "chocolate") / W > .5) return "溶かしチョコ";
+            if (G(c, "egg") / W > .15 && G(c, "milk") / W > .3 && G(c, "sugar") > 0) return "プリン液";
+            if (G(c, "egg") / W > .4) return "卵液";
+            if (G(c, "flour") / W > .25) return "生地";
+            return (Db.I(m.ing)?.name ?? "") + "のミックス";
+        }
+
+        /// <summary>ボウルで混ぜる（ブラウザ版 bowlMix）。drev = 回した回数、speed = mm/ミリ秒、kn = 往復した（こねた）</summary>
+        public static string BowlMix(double drev, double speed, bool kn)
+        {
+            var B = Bowl; string msg = null;
+            Piece mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
+            bool Mergeable(Piece p) => p != mix && !p.shaped && p.form != "egg" && !IsChoco(p) && (p.form == "liquid" || p.form == "paste" || (p.pile && p.dims.Max() < 8));
+            var merg = B.pieces.Where(Mergeable).ToList();
+            bool chunksExist = B.pieces.Any(p => p != mix && !Mergeable(p) && p.form != "egg");
+            if (merg.Count > 0 || (B.pool.w > 0 && (mix != null || !chunksExist)))
+            {
+                var parts = new List<Piece>(); if (mix != null) parts.Add(mix); parts.AddRange(merg);
+                if (B.pool.w > 0)
+                {
+                    var pp = Kitchen.BasePiece("water", 0, 2, 100);
+                    pp.comp = new Dictionary<string, double>(B.pool.comp); pp.ext = (double[])B.pool.ext.Clone(); pp.w = B.pool.w; pp.water0 = B.pool.water; pp.moist = 1; pp.form = "liquid";
+                    pp.core = 20; pp.mxB = 20; pp.mxT = 20; pp.maxCore = 999; pp.uni = 0;
+                    parts.Add(pp); B.pool = new Pool();
+                }
+                if (parts.Count > 1 || mix == null)
+                {
+                    double prevU = mix != null ? mix.uni * mix.w : 0;
+                    var m = Kitchen.MergeInto(parts, false);
+                    m.maxCore = Math.Min(parts.Where(p => p.maxCore < 900).Select(p => p.maxCore).DefaultIfEmpty(100).Min(), 100);
+                    m.form = MixtureForm(m.comp, m.w); m.uni = prevU / m.w; m.elastic = mix != null ? mix.elastic * (mix.w / m.w) : 0; m.air = mix != null ? mix.air : 0;
+                    m.name = MixtureName(m); m.hist["mix"] = 1;
+                    foreach (var p in parts) B.pieces.Remove(p);
+                    if (m.form == "paste") { double d = Math.Sqrt(m.w * 1000 / 30); m.fw = d * 1.1; m.fh = d * .9; m.dims = new[] { m.fw, m.fh, 30 }; } else m.dims = new double[] { 150, 150, 10 };
+                    m.x = 0; m.y = 0; B.pieces.Insert(0, m); mix = m;
+                }
+            }
+            var chunks = B.pieces.Where(p => p != mix && p.form != "egg").ToList();
+            if (mix != null)
+            {
+                double k = mix.form == "paste" ? .45 : 1.1;
+                mix.uni = 1 - (1 - mix.uni) * Math.Exp(-drev * k * 2);
+                if (speed > .35 && mix.form == "liquid") mix.air = Clamp(mix.air + drev * .08, 0, 1);
+                if (mix.form == "paste" && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) msg = "こねすぎて肉が温まってきた"; }
+                if (G(mix.comp, "flour") + G(mix.comp, "bflour") > 0 && mix.air > 0 && G(mix.comp, "yeast") <= 0) mix.air = Math.Max(0, mix.air - drev * (speed > .35 ? .12 : .045));
+                if (mix.form == "liquid" && G(mix.comp, "cream") > mix.w * .5 && speed > .35) mix.air = Clamp(mix.air + drev * .06, 0, 1);
+                mix.name = MixtureName(mix);
+            }
+            if (chunks.Count > 0 && ((mix != null && mix.form == "liquid") || B.pool.w > 0))
+            {
+                var src = mix != null && mix.form == "liquid" ? mix : null;
+                double fr = Clamp(drev * (src != null ? .35 : .9), 0, 1);
+                double tot = chunks.Sum(p => p.w / Math.Sqrt(Thick(p))); if (tot == 0) tot = 1;
+                if (src != null)
+                {
+                    foreach (var kk in src.comp.Keys.ToList())
+                    {
+                        if (kk == "water") continue; var I = Db.I(kk); if (I == null || !I.IsSeason) continue;
+                        double mv = src.comp[kk] * fr * .5; src.comp[kk] -= mv; src.w -= mv;
+                        foreach (var p in chunks) { double sh = (p.w / Math.Sqrt(Thick(p))) / tot; p.comp[kk] = G(p.comp, kk) + mv * sh; p.w += mv * sh; if (I.form == "coat") p.coat += mv * sh; }
+                    }
+                    if (src.w < 1) B.pieces.Remove(src);
+                }
+                else
+                {
+                    var pl = B.pool;
+                    foreach (var kk in pl.comp.Keys.ToList())
+                    {
+                        var I = Db.I(kk); double mv = pl.comp[kk] * fr; pl.comp[kk] -= mv;
+                        foreach (var p in chunks) { double sh = (p.w / Math.Sqrt(Thick(p))) / tot; p.comp[kk] = G(p.comp, kk) + mv * sh; p.w += mv * sh; if (I != null && I.form == "coat") p.coat += mv * sh; }
+                    }
+                    for (int d = 0; d < 8; d++) { double mv = pl.ext[d] * fr; pl.ext[d] -= mv; foreach (var p in chunks) p.ext[d] += mv * (p.w / Math.Sqrt(Thick(p))) / tot; }
+                    pl.w *= 1 - fr; pl.water *= 1 - fr; if (pl.w < .3) B.pool = new Pool();
+                }
+                foreach (var p in chunks) p.hist["mix"] = G(p.hist, "mix") + drev;
+            }
+            if (Rand() < drev * 2) { var up = State.S.AddXP("knife", .3); if (up != null) msg = up; }
+            return msg;
+        }
+
+        /// <summary>ひき肉だねなどを n 個に分けて成形する（dent = 真ん中をくぼませる）</summary>
+        public static void Shape(Piece m, int n, bool dent)
+        {
+            var B = Bowl; B.pieces.Remove(m);
+            for (int i = 0; i < n; i++)
+            {
+                var q = m.Clone(); q.id = Kitchen.NewId(); q.Scale(1.0 / n); double th = dent ? 17 : 22; double d = Math.Sqrt(4 * q.w * 1000 / (Math.PI * th));
+                q.dims = new[] { d * 1.15, d * .87, th }; q.fw = q.dims[0]; q.fh = q.dims[1]; q.shaped = true; q.name = "成形した" + Kitchen.PieceName(m).Replace("だね", "");
+                Place(B.pieces, q, 98); B.pieces.Add(q);
+            }
+            State.S.AddXP("knife", 2);
         }
 
         /// <summary>裏返す。くっついていたら表面がはがれる。まだ固まっていない卵はくずれる</summary>
@@ -293,13 +441,14 @@ namespace CookingLife
                 }
                 else DistributeTo(P.pieces, id, g, P.pool);
             }
+            else if (st == "bowl") AddPool(Bowl.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
             else
             {
                 if (boardTargets.Count == 0) return "まな板に食材がありません";
                 if (I.form == "liquid" && id == "water") return "水はボウルか鍋へ";
                 DistributeTo(boardTargets, id, g, null);
             }
-            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : "まな板")}" + (extra != null ? "　" + extra : "");
+            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : "まな板")}" + (extra != null ? "　" + extra : "");
         }
 
         // ================= ようすの言葉 =================
@@ -327,6 +476,14 @@ namespace CookingLife
             return p;
         }
         public static string PanJson(PanState P) => $"{{\"T\":{N(P.T)},\"maxT\":{N(P.maxT)},\"burnt\":{N(P.burnt)},\"heat\":{P.heat},\"lid\":{(P.lid ? "true" : "false")},\"fats\":{D(P.fats)},\"pool\":{PoolJson(P.pool)},\"pieces\":[{string.Join(",", P.pieces.Select(Kitchen.ToJson))}]}}";
+        public static string BowlJson(BowlState B) => $"{{\"pool\":{PoolJson(B.pool)},\"pieces\":[{string.Join(",", B.pieces.Select(Kitchen.ToJson))}]}}";
+        public static BowlState BowlFrom(object o)
+        {
+            var B = new BowlState(); if (J.O(o) == null) return B;
+            if (J.O(J.G(o, "pool")) != null) B.pool = PoolFrom(J.G(o, "pool"));
+            foreach (var x in J.L(J.G(o, "pieces"))) B.pieces.Add(Kitchen.FromJson(x));
+            return B;
+        }
         public static PanState PanFrom(object o)
         {
             var P = new PanState();

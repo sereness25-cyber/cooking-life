@@ -67,6 +67,25 @@ const { chromium } = require('playwright');
       log.push(P.pieces.map(snap), panSnap(), P.pieces.map(p => doneText(p)));
       out.pan[name] = log;
     }
+    // ボウル：決まった手順で混ぜて、数値をくらべる
+    const bsnap = () => { const B = K().bowl; return [B.pieces.map(p => [p.form, pieceName(p), R(p.w), R(p.uni || 0), R(p.air || 0), R(p.elastic || 0), R(p.core), R(p.maxCore), R(p.coat || 0), R(p.hist.mix || 0), Object.keys(p.comp).sort().map(k => k + ':' + R(p.comp[k])).join(' ')].join('/')), R(B.pool.w), R(B.pool.water)]; };
+    out.bowl = {};
+    const bscen = {
+      egg: [[['egg', 2, 'crack'], ['milk', 100]], [['sugar', 10]], 20, .1, .5, 0],
+      hamburg: [[['mince', 200]], [['salt', 2], ['pepper', .5]], 40, .05, .2, 1],
+      marinade: [[['beef', 150]], [['soy', 15], ['mirin', 10]], 10, .1, .2, 0],
+      cream: [[['cream', 200]], [['sugar', 15]], 60, .08, .6, 0],
+    };
+    for (const [name, [ings, seas, n, drev, sp, kn]] of Object.entries(bscen)) {
+      S.kitchen = freshKitchen();
+      const log = [];
+      for (const [id, g, how] of ings) { const ps = makePieces(id, g, 3, 90); for (const p of ps) { if (how === 'crack') crackEgg(p, .3); addPieceTo('bowl', p); } }
+      for (const [id, g] of seas) { invAdd(id, 1000, 2, 100); addSeasoning(id, g, 'bowl', false); }
+      log.push(bsnap());
+      for (let i = 0; i < n; i++) { bowlMix(drev, sp, kn, 10); if (i === 4) log.push(bsnap()); }
+      log.push(bsnap());
+      out.bowl[name] = log;
+    }
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

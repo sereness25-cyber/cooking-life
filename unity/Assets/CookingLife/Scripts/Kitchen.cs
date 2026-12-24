@@ -26,6 +26,7 @@ namespace CookingLife
         public double[] ext = new double[8];   // 焼き色などで増えた味（甘・塩・酸・苦・うま・辛・コク・香り）
         public Dictionary<string, double> hist = new Dictionary<string, double>();   // 加熱した時間（pan / boil など）
         public bool cracked; public int flips;
+        public double uni = 1, air, elastic;   // ボウル：混ざり具合 0〜1・泡 0〜1・こね（グルテン）
 
         public Ing I => Db.I(ing);
         public Piece Clone()
@@ -123,6 +124,7 @@ namespace CookingLife
         {
             if (p.name != null) return p.name;
             if (p.form == "egg") return "卵（殻付き）";
+            if (p.ing == "egg" && p.form == "liquid") return p.stir > 1 ? "いり卵" : "割った卵";
             return p.I?.name ?? "食材";
         }
 
@@ -281,6 +283,7 @@ namespace CookingLife
             }
             m.moist = m.water0 > 0 ? list.Sum(p => p.moist * p.water0) / m.water0 : 1;
             m.core = Wavg(p => p.core); m.brB = Wavg(p => p.brB); m.brT = Wavg(p => p.brT); m.soft = Wavg(p => p.soft); m.dryB = Wavg(p => p.dryB); m.dryT = Wavg(p => p.dryT);
+            m.air = Wavg(p => p.air); m.elastic = Wavg(p => p.elastic);
             m.stir = Wavg(p => p.stir); m.glaze = Wavg(p => p.glaze); m.crisp = Wavg(p => p.crisp); m.var = Wavg(p => p.var);
             m.q = (int)Math.Round(Wavg(p => p.q), MidpointRounding.AwayFromZero);   // ブラウザ版は小数のまま。Unity は整数で持つ
             m.maxCore = list.Min(p => p.maxCore); m.mxB = list.Min(p => p.mxB); m.mxT = list.Min(p => p.mxT);
@@ -382,7 +385,7 @@ namespace CookingLife
             sb.Append($"\"w\":{N(p.w)},\"fresh\":{N(p.fresh)},\"fw\":{N(p.fw)},\"fh\":{N(p.fh)},\"x\":{N(p.x)},\"y\":{N(p.y)},\"rot\":{N(p.rot)},\"var\":{N(p.var)},\"core\":{N(p.core)},\"maxCore\":{N(p.maxCore)},");
             sb.Append($"\"peel\":{(p.peel == null ? "null" : N(p.peel.Value))},\"dims\":{A(p.dims)},\"src\":{A(p.src)},");
             sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
-            sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"ext\":{A(p.ext)},");
+            sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},");
             sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
@@ -406,6 +409,7 @@ namespace CookingLife
             p.water0 = J.D(o, "water0", p.w * (p.I?.water ?? 0)); p.moist = J.D(o, "moist", 1); p.mxB = J.D(o, "mxB", p.core); p.mxT = J.D(o, "mxT", p.core);
             p.dryB = J.D(o, "dryB"); p.dryT = J.D(o, "dryT"); p.brB = J.D(o, "brB"); p.brT = J.D(o, "brT"); p.soft = J.D(o, "soft"); p.coat = J.D(o, "coat");
             p.stir = J.D(o, "stir"); p.glaze = J.D(o, "glaze"); p.crisp = J.D(o, "crisp"); p.stick = J.D(o, "stick"); p.shell = J.D(o, "shell"); p.cracked = J.B(o, "cracked"); p.flips = J.I(o, "flips");
+            p.uni = J.D(o, "uni", 1); p.air = J.D(o, "air"); p.elastic = J.D(o, "elastic");
             var ex = Arr("ext"); if (ex != null && ex.Length == 8) p.ext = ex;
             return p;
         }

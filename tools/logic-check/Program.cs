@@ -144,6 +144,40 @@ class Program
             }
             Console.WriteLine($"フライパンで焼いたピース {np} 回分をくらべました");
         }
+        // ボウル
+        {
+            string R(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string BS()
+            {
+                var B = S.bowl;
+                var ps = B.pieces.Select(p => string.Join("/", new[] { p.form, Kitchen.PieceName(p), R(p.w), R(p.uni), R(p.air), R(p.elastic), R(p.core), R(p.maxCore), R(p.coat), R(p.hist.TryGetValue("mix", out var hm) ? hm : 0),
+                    string.Join(" ", p.comp.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + ":" + R(p.comp[k]))) }));
+                return string.Join("|", ps) + "#" + R(B.pool.w) + "#" + R(B.pool.water);
+            }
+            string BJ(object o) { var l = J.L(o); return string.Join("|", J.L(l[0]).Select(J.Str)) + "#" + R((double)l[1]) + "#" + R((double)l[2]); }
+            var bsc = new (string name, (string id, double g, bool crack)[] ings, (string id, double g)[] seas, int n, double drev, double sp, bool kn)[]
+            {
+                ("egg", new[] { ("egg", 2.0, true), ("milk", 100.0, false) }, new[] { ("sugar", 10.0) }, 20, .1, .5, false),
+                ("hamburg", new[] { ("mince", 200.0, false) }, new[] { ("salt", 2.0), ("pepper", .5) }, 40, .05, .2, true),
+                ("marinade", new[] { ("beef", 150.0, false) }, new[] { ("soy", 15.0), ("mirin", 10.0) }, 10, .1, .2, false),
+                ("cream", new[] { ("cream", 200.0, false) }, new[] { ("sugar", 15.0) }, 60, .08, .6, false),
+            };
+            int nb = 0;
+            foreach (var sc in bsc)
+            {
+                var want = J.L(J.G(J.G(exp, "bowl"), sc.name)); if (want.Count == 0) { Eq("ボウルの答えがない " + sc.name, 0, 1); continue; }
+                S.bowl = new BowlState(); int wi = 0;
+                foreach (var (id, g, crack) in sc.ings) foreach (var p in Kitchen.MakePieces(id, g, 3, 90)) { if (crack) Cook.CrackEgg(p, .3); Cook.AddToBowl(p); }
+                foreach (var (id, g) in sc.seas) { S.InvAdd(id, 1000, 2, 100); Cook.AddSeasoning(id, g, "bowl", null); }
+                Eq($"ボウル {sc.name} 入れた直後", BS(), BJ(want[wi++]));
+                for (int i = 0; i < sc.n; i++) { Cook.BowlMix(sc.drev, sc.sp, sc.kn); if (i == 4) Eq($"ボウル {sc.name} 5回混ぜた", BS(), BJ(want[wi++])); }
+                Eq($"ボウル {sc.name} 混ぜ終わり", BS(), BJ(want[wi++]));
+                var back = Cook.BowlFrom(Json.Parse(Cook.BowlJson(S.bowl))); var keep = S.bowl; S.bowl = back; string bb2 = BS(); S.bowl = keep;
+                Eq($"ボウル {sc.name} セーブして読みもどし", bb2, BS());
+                nb++;
+            }
+            Console.WriteLine($"ボウルで混ぜる手順 {nb} 通りをくらべました");
+        }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
     }

@@ -1,20 +1,21 @@
 {
-"version": "0.4.0",
-"note": "フライパン（焼く・裏返す・炒める・調味料）",
+"version": "0.5.0",
+"note": "ボウル（混ぜる・泡立てる・こねる・卵を割る・成形）",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/App.cs": "4e31022316d996b7a422cfe9356a77199636d297",
-"Assets/CookingLife/Scripts/Cook.cs": "29a19287dc49e974c86159ff7a18ddf778425e43",
+"Assets/CookingLife/Scripts/BowlGUI.cs": "b3b56d40e1d35b7dc53b22d6cc50d79e4babc1a0",
+"Assets/CookingLife/Scripts/Cook.cs": "e8ac5ec696016529a225ef760054a0bda2026958",
 "Assets/CookingLife/Scripts/Db.cs": "a585e1a10c5b585074e76f3f74e3242439ed75e0",
 "Assets/CookingLife/Scripts/Img.cs": "465e11371a562042ed900e2b127b2b98bdec01dc",
 "Assets/CookingLife/Scripts/InvGUI.cs": "2adac26a635f703e0807ea0128cd002743b59f44",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "eba2af82ad0b7b141f02a7ab6c596a881c01893a",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "da544e59a6af97ba52bb811591c6a8b28aef92c9",
-"Assets/CookingLife/Scripts/PanGUI.cs": "c21cac4f0761867b4b110e73d5c89572a5daf810",
+"Assets/CookingLife/Scripts/Kitchen.cs": "2d6d4fa2fffef85745abe8333d99077a4ad1d0a4",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "7fcfae499f3e28f27f0041863a560003f8f1d1ae",
+"Assets/CookingLife/Scripts/PanGUI.cs": "3d13a22d948d0fdc4267bfa40b99dfcb84af3a97",
 "Assets/CookingLife/Scripts/ShopGUI.cs": "34d940c19cfbba25028dab75159f6a668e44ba0e",
-"Assets/CookingLife/Scripts/State.cs": "aaf368aee95eed544eccbb6bbf595dc6912d0056",
+"Assets/CookingLife/Scripts/State.cs": "db1559842e7045a3419dd91fae02e634571b9b63",
 "Assets/CookingLife/Scripts/Ui.cs": "1d84a148fabb6bc13707743b0eb5763f4869b509",
 "Assets/Resources/CookingLife/data/game.json": "50d2919825e22709dc66e29fe8c1fe1b5b4f27b4",
 "Assets/Resources/CookingLife/data/sprmeta.json": "6920401cdcec2dbd467af0be0e5c5d447cc67fb3",
@@ -1680,6 +1681,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "5939e23a3ae70b3772807378164de7b303073335"
+"Assets/Resources/CookingLife/version.txt": "5066b1a3735bedaeaeff1016c90608d3b4c8b908"
 }
 }
