@@ -12,6 +12,7 @@ namespace CookingLife
         public double[] dims = { 50, 50, 50 }; public bool raw, wholeFish, cookShift, aromaHeat, sol; public double peel, slice, hard = 1, brown = 1, caramel, fat;   // peel = 皮の割合（0 なら皮むき不要）
         public int shelf, price, buyQty, tier; public double unitW, tsp, water, abv; public bool free;
         public List<string> shops = new List<string>();
+        public string origin, seasonBest, obtain; public List<string> seasons = new List<string>();   // 食材図鑑（原産地・旬・入手方法）
         public double[] taste = new double[8];
         public bool main, sashimi, hasPeel, hasBuy; public string alias; public Part part;   // 評価用：主役の調味料・刺身用・部位（ブラウザ版 ING.part）
         public bool IsSeason => kind == "season";
@@ -57,6 +58,10 @@ namespace CookingLife
 
     public class Knife { public string id, name, note; public double wear = 1, peel = 1; public int price; }
 
+    /// <summary>料理コンテスト（ブラウザ版 CONTESTS）。出場条件 req は Contest.Req に id ごとに書く</summary>
+    public class ContestDef { public string id, name, desc, reqText; public int fee, need; public bool qual, drink; public List<int> prize = new List<int>(); public Dictionary<string, double> w = new Dictionary<string, double>(); }
+    public class JudgeDef { public string name, note; public Dictionary<string, double> bias = new Dictionary<string, double>(); }
+
     public static class Db
     {
         public static readonly Dictionary<string, Ing> Ing = new Dictionary<string, Ing>();
@@ -77,6 +82,8 @@ namespace CookingLife
         public static readonly List<Knife> Knives = new List<Knife>();
         public static readonly Dictionary<string, Prof> Profs = new Dictionary<string, Prof>();
         public static readonly List<PanTool> Pans = new List<PanTool>();
+        public static readonly Dictionary<string, string> DrinkSpr = new Dictionary<string, string>();   // ドリンクの絵（ブラウザ版 recipeSpr(ドリンクid)）
+        public static readonly List<ContestDef> Contests = new List<ContestDef>(); public static readonly List<JudgeDef> Judges = new List<JudgeDef>();
         public static Prof ProfOf(string ingId) { var i = I(ingId); return i != null && i.prof != null && Profs.TryGetValue(i.prof, out var p) ? p : Prof.None; }
         public static PanTool PanOf(string id) { foreach (var p in Pans) if (p.id == id) return p; return Pans.Count > 0 ? Pans[0] : new PanTool { id = "nonstick", name = "フッ素加工フライパン" }; }
         public static readonly Dictionary<string, Dictionary<int, string>> Unlocks = new Dictionary<string, Dictionary<int, string>>();
@@ -112,6 +119,7 @@ namespace CookingLife
                     unitW = J.D(x, "unitW", 1), abv = J.D(x, "abv"), tsp = J.D(x, "tsp", 5), water = J.D(x, "water", .7), free = J.B(x, "free"),
                 };
                 foreach (var s in J.L(J.G(x, "shops"))) I.shops.Add(J.Str(s));
+                I.origin = J.S(x, "origin", null); I.seasonBest = J.S(x, "seasonBest", null); I.obtain = J.S(x, "obtain", null); foreach (var s in J.L(J.G(x, "seasons"))) I.seasons.Add(J.Str(s));
                 I.main = J.B(x, "main"); I.sashimi = J.B(x, "sashimi"); I.hasPeel = J.G(x, "peel") != null; I.hasBuy = J.D(x, "buyQty") > 0; I.alias = J.S(x, "alias", null);
                 var pt = J.G(x, "part"); if (pt != null) I.part = new Part { fat = J.D(pt, "fat"), tender = J.D(pt, "tender"), coll = J.D(pt, "coll"), grain = J.D(pt, "grain"), crunchy = J.D(pt, "crunchy"), umami = J.D(pt, "umami"), byp = J.B(pt, "byp"), toxic = J.B(pt, "toxic"), sp = J.S(pt, "sp", null), lb = J.S(pt, "lb", null) };
                 var dm = J.L(J.G(x, "dims")); if (dm.Count >= 3) I.dims = new[] { (double)dm[0], (double)dm[1], (double)dm[2] };
@@ -164,6 +172,20 @@ namespace CookingLife
                 var id = J.S(x, "id"); SkillName[id] = J.S(x, "name"); var u = new Dictionary<int, string>();
                 if (J.O(J.G(x, "unlocks")) != null) foreach (var kv in J.O(J.G(x, "unlocks"))) if (int.TryParse(kv.Key, out var lv)) u[lv] = J.Str(kv.Value);
                 Unlocks[id] = u;
+            }
+            if (J.O(J.G(o, "drinkSpr")) != null) foreach (var kv in J.O(J.G(o, "drinkSpr"))) DrinkSpr[kv.Key] = J.Str(kv.Value);
+            foreach (var x in J.L(J.G(o, "contests")))
+            {
+                var c = new ContestDef { id = J.S(x, "id"), name = J.S(x, "name"), fee = J.I(x, "fee"), desc = J.S(x, "desc", ""), reqText = J.S(x, "reqText", null), qual = J.B(x, "qual"), need = J.I(x, "need"), drink = J.B(x, "drink") };
+                foreach (var v in J.L(J.G(x, "prize"))) c.prize.Add((int)(double)v);
+                if (J.O(J.G(x, "w")) != null) foreach (var kv in J.O(J.G(x, "w"))) c.w[kv.Key] = kv.Value is double d ? d : 1;
+                Contests.Add(c);
+            }
+            foreach (var x in J.L(J.G(o, "judges")))
+            {
+                var j = new JudgeDef { name = J.S(x, "name"), note = J.S(x, "note", "") };
+                if (J.O(J.G(x, "bias")) != null) foreach (var kv in J.O(J.G(x, "bias"))) j.bias[kv.Key] = kv.Value is double d ? d : 1;
+                Judges.Add(j);
             }
             var xt = J.L(J.G(o, "xpT")); if (xt.Count > 0) XpT = xt.Select(v => (int)(double)v).ToArray();
             var mt = Resources.Load<TextAsset>("CookingLife/data/sprmeta");

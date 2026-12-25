@@ -386,6 +386,17 @@ class Program
                 var back = Cafe.FromJson(Json.Parse(Cafe.ToJson(c))); Eq("カフェ 保存", Cafe.ToJson(back), Cafe.ToJson(c));
                 S.cafe = new CafeState(); Console.WriteLine("カフェ・バー（焙煎・粉砕・抽出・紅茶・カクテル・スムージーと評価）をくらべました");
             }
+            // 料理コンテスト
+            {
+                long seed = 777; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                int m0 = S.money, w0 = S.wins; double rep0 = S.rep; bool own0 = S.restOwned; S.restOwned = true; S.rep = 2; var res = new List<string>();
+                DishEval Mk(double ta, double tx, double ar, double lo, double te, double cr, string cls, double egg, double c0, double q)
+                { var f = new Features(); if (egg > 0) f.ingG["egg"] = egg; return new DishEval { name = "テスト", cls = cls, taste = ta, texture = tx, aroma = ar, look = lo, tech = te, creat = cr, f = f, c = new[] { c0, 0, 0, 0, 0, 0, 0, 0.0 }, avgQ = q }; }
+                var cases = new (string, DishEval)[] { ("home", Mk(25, 15, 11, 12, 10, 2, "定番料理", 0, .5, 3)), ("creative", Mk(22, 14, 10, 13, 11, 4.5, "定番料理", 0, .5, 3)), ("egg", Mk(27, 18, 12, 13, 13, 3, "アレンジ料理", 120, .3, 3)), ("luxury", Mk(28, 17, 13, 14, 14, 3, "定番料理", 0, .3, 4.6)) };
+                foreach (var (id, ev) in cases) { S.contest = id; Contest.Judge(S, ev); res.Add($"{S.money - m0}/{S.wins - w0}/{R(S.rep)}"); }
+                Eq("コンテスト", string.Join("|", res), J.Str(J.G(exp, "contest")));
+                S.money = m0; S.wins = w0; S.rep = rep0; S.restOwned = own0; Rest.Random01 = old01; Console.WriteLine("料理コンテスト（審査・順位・賞金・評判）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }

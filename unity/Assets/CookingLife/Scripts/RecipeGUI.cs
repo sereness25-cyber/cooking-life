@@ -39,7 +39,7 @@ namespace CookingLife
             float y = TopBar("レシピ図鑑");
             float x = 10, w = Ui.W - 20, tw = (w - 6) / 2;
             if (Tab(new Rect(x, y + 8, tw, 40), $"マイレシピ（{S.recipes.Count}）", rtab == "mine", 14)) { rtab = "mine"; scroll = Vector2.zero; }
-            if (Tab(new Rect(x + tw + 6, y + 8, tw, 40), $"料理図鑑（{S.discovered.Count}/{Db.Recipes.Count}）", rtab == "book", 14)) { rtab = "book"; scroll = Vector2.zero; }
+            if (Tab(new Rect(x + tw + 6, y + 8, tw, 40), $"料理図鑑（{Db.Recipes.Count(r => S.discovered.ContainsKey(r.id))}/{Db.Recipes.Count}）", rtab == "book", 14)) { rtab = "book"; scroll = Vector2.zero; }
             y += 56;
             var nq = Field(new Rect(x, y, w - 120, 38), rq, rtab == "mine" ? "料理名・食材で探す" : "料理名・ジャンル・食材で探す");
             if (nq != rq) { rq = nq; scroll = Vector2.zero; }
@@ -134,9 +134,27 @@ namespace CookingLife
                     Ui.Text(new Rect(rr.x + 6, rr.y + 146, rr.width - 12, 40), k, 11, lk ? Ui.Muted : Ui.Accent, TextAnchor.UpperCenter);
                     if (Ui.Hit(rr)) { var keep = r; Sheet(lk ? "？？？" : r.name, a => BookDetail(a, keep)); }
                 }
-                return yy + (list.Count + 1) / 2 * (ch + gap) + 20;
+                yy += (list.Count + 1) / 2 * (ch + gap) + 10;
+                // ドリンク図鑑（ブラウザ版 drinkBookHTML）
+                var dl = Cafe.Drinks.Where(d => Match(rq, D.ContainsKey(d.id) ? d.name : "", KindName(d.kind), "")).ToList();
+                Ui.Text(new Rect(x, yy, w, 30), $"ドリンク図鑑（{Cafe.Drinks.Count(d => D.ContainsKey(d.id))}/{Cafe.Drinks.Length}）", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); yy += 36;
+                float dh = 160;
+                for (int i = 0; i < dl.Count; i++)
+                {
+                    var d = dl[i]; var rr = new Rect(x + (i % 2) * (cw + gap), yy + (i / 2) * (dh + gap), cw, dh);
+                    if (rr.yMax < scroll.y - 10 || rr.y > scroll.y + viewH + 10) continue;
+                    bool lk = !D.ContainsKey(d.id);
+                    Ui.Box(rr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+                    Ui.Text(new Rect(rr.x + 8, rr.y + 4, rr.width - 16, 18), KindName(d.kind), 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                    var tex = Db.DrinkSpr.TryGetValue(d.id, out var sk) ? Img.Spr(sk) : null; var pr = new Rect(rr.x + 8, rr.y + 24, rr.width - 16, 76);
+                    if (tex == null) Ui.Fill(pr, new Color(1, 1, 1, .04f)); else { var c0 = GUI.color; if (lk) GUI.color = new Color(.05f, .03f, .02f, .85f); Ui.Fit(pr, tex); GUI.color = c0; }
+                    Ui.Text(new Rect(rr.x + 6, rr.y + 104, rr.width - 12, 26), lk ? "？？？" : d.name, d.name.Length > 9 && !lk ? 13 : 15, Ui.Ink, TextAnchor.MiddleCenter, false);
+                    Ui.Text(new Rect(rr.x + 6, rr.y + 132, rr.width - 12, 24), lk ? "未発見（カフェ・バーで作る）" : $"最高 {D[d.id]}点", 11, lk ? Ui.Muted : Ui.Accent, TextAnchor.UpperCenter);
+                }
+                return yy + (dl.Count + 1) / 2 * (dh + gap) + 20;
             });
         }
+        static string KindName(string k) => k == "coffee" ? "コーヒー" : k == "tea" ? "お茶" : k == "cocktail" ? "カクテル" : "ジュース";
 
         /// <summary>料理の完成見本の絵。未発見なら黒いかげ</summary>
         static void DishPic(Rect r, Recipe R, bool locked)

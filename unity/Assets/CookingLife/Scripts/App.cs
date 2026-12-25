@@ -164,6 +164,9 @@ namespace CookingLife
                 case "rest": RestGUI(); break;
                 case "staff": StaffGUI(); break;
                 case "cafe": CafeGUI(); break;
+                case "contest": ContestGUI(); break;
+                case "status": StatusGUI(); break;
+                case "dex": DexGUI(); break;
                 default: SoonGUI(); break;
             }
             Ui.Block = askText != null;
@@ -335,6 +338,7 @@ namespace CookingLife
             if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店舗を利用可能";
             if (c.id == "inv") c.desc = $"保存・冷凍（{S.inv.Count}品）";
             if (c.id == "kitchen") c.desc = S.board.Count > 0 ? "まな板に食材があります" : "まな板で食材を切る";
+            if (c.id == "contest" && S.contest != null) c.desc = "出場中";
             if (c.id == "rest" && S.restOwned) c.desc = S.rest.open ? $"営業中（お客さん{S.rest.cust.Count}人）" : $"客席{S.rest.seats}席・メニュー{S.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
@@ -350,12 +354,13 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)
         {
-            var S0 = State.S; if (c.id == "rest" && S0.restOwned) c.desc = S0.rest.open ? $"営業中（{S0.rest.cust.Count}人）" : $"客席{S0.rest.seats}席・メニュー{S0.rest.menu.Count}品";
+            var S0 = State.S; if (c.id == "contest" && S0.contest != null) c.desc = "出場中";
+            if (c.id == "rest" && S0.restOwned) c.desc = S0.rest.open ? $"営業中（{S0.rest.cust.Count}人）" : $"客席{S0.rest.seats}席・メニュー{S0.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
             Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));

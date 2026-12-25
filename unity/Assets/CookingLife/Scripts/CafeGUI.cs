@@ -28,6 +28,7 @@ namespace CookingLife
             float y = TopBar("カフェ・バー"), x = 8, w = Ui.W - 16;
             string spec = string.Join("・", Cafe.Modes.Select(m => { var k = Cafe.SpecOf(m.id); return $"{State.SpecDisplay(k)} Lv{S.SpecLv(k)}"; }));
             Ui.Text(new Rect(x, y + 2, w, 20), "専門技術：" + spec, 11, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
+            y += ContestBanner(x, y, w);
             if (S.rest.open) y += Tickets(x, y, w);
             float tw = (w - 12) / 4;
             for (int i = 0; i < 4; i++) { var md = Cafe.Modes[i]; if (Tab(new Rect(x + i * (tw + 4), y, tw, 38), md.name, c.mode == md.id, FitFont(md.name, tw - 6, 13))) { c.mode = md.id; State.Save(); } }
@@ -339,6 +340,8 @@ namespace CookingLife
                         if (Ui.Button(new Rect(x, y, w, 46), $"{cu.name}に提供（{cu.order.text}）", 14, true)) { ev.name = nm; CloseSheet(); var res = Rest.Serve(S, cu, ev, RestNow); State.Save(); ShowServe(res); return y; }
                         y += 52;
                     }
+                if (S.contest == "drink" && Ui.Button(new Rect(x, y, w, 46), "出品する", 15, true)) { ev.name = nm; CloseSheet(); SubmitContest(ev); return y; }
+                if (S.contest == "drink") y += 52;
                 if (Ui.Button(new Rect(x, y, w, 48), "飲んで片付ける", 15)) CloseSheet();
                 return y + 56;
             });

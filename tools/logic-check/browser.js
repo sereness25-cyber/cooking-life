@@ -257,6 +257,16 @@ const { chromium } = require('playwright');
       c.mode = 'juice'; c.bl = { comp: { strawberry: 95, milk: 100 }, prog: 0, ice: 3 }; for (let i = 0; i < 12; i++) cafeGesture(.5, 0, 1); finishJuice(); res.juice = got;
       res.spec = JSON.stringify(S.spec);
       drinkResult = _dr; ccv.remove(); ccv = null; S.cafe = null; out.cafe = res; }
+    // 料理コンテスト
+    { let seed = 777; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const m0 = S.money, w0 = S.wins, rep0 = S.rest.rep, own0 = S.rest.owned; S.rest.owned = true; S.rest.rep = 2; const res = [];
+      const mk = (sub, cls, ingG, c0, avgQ) => ({ name: 'テスト', cls, sub, ingG, c: [c0, 0, 0, 0, 0, 0, 0, 0], match: null, avgQ, f: { meth: {} }, unsafe: [] });
+      const cases = [['home', mk({ taste: 25, texture: 15, aroma: 11, look: 12, tech: 10, creat: 2 }, '定番料理', { egg: 0 }, .5, 3)],
+        ['creative', mk({ taste: 22, texture: 14, aroma: 10, look: 13, tech: 11, creat: 4.5 }, '定番料理', {}, .5, 3)],
+        ['egg', mk({ taste: 27, texture: 18, aroma: 12, look: 13, tech: 13, creat: 3 }, 'アレンジ料理', { egg: 120 }, .3, 3)],
+        ['luxury', mk({ taste: 28, texture: 17, aroma: 13, look: 14, tech: 14, creat: 3 }, '定番料理', {}, .3, 4.6)]];
+      for (const [id, ev] of cases) { S.contest = id; contestJudge(ev); closeModal(); res.push([S.money - m0, S.wins - w0, R(S.rest.rep)].join('/')); }
+      out.contest = res.join('|'); S.money = m0; S.wins = w0; S.rest.rep = rep0; S.rest.owned = own0; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });
