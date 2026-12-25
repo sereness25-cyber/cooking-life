@@ -71,7 +71,7 @@ function debugModal() {
     const all = STATIONS.flatMap(st => k[st].pieces.map(p => [st, p]));
     h += `<div class="list" style="max-height:38vh;overflow:auto">${all.slice(0, 40).map(([st, p]) => row(`${ST_NAME[st]}：${esc(pieceName(p))}`, `${r1(p.w)}g・中心${Math.round(p.core)}℃（最高${Math.round(p.maxCore)}）・焼き色${r1(Math.max(p.brB, p.brT))}・柔${r1(p.soft)}・水分${Math.round(p.moist * 100)}%・鮮度${Math.round(p.fresh)}${pieceSafe(p).length ? '・<b style="color:var(--hot)">⚠' + esc(pieceSafe(p)[0]) + '</b>' : ''}`, btn('pc:' + p.id + ':cook', '中心75℃') + btn('pc:' + p.id + ':raw', '生に') + btn('pc:' + p.id + ':json', 'JSON'))).join('') || '<div class="muted">調理中の食材はありません</div>'}</div>`;
   } else if (tab === 'state') {
-    let size = 0; try { size = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { }
+    let size = 0; try { size = (localStorage.getItem(slotKey()) || '').length; } catch (e) { }
     h += row('セーブデータ', `${Math.round(size / 1024)}KB・在庫${S.inv.length}ロット・カスタム食材${Object.keys(S.custom).length}`, btn('export', '書き出し（コピー）') + btn('import', '読み込み') + btn('savenow', '今すぐセーブ'));
     h += row('バージョン情報', `ING ${Object.keys(ING).length}・レシピ ${RECIPES.length}・スプライト ${Object.keys(SPRITE_MAP).length}・部位 ${Object.keys(PARTS).length}`, '');
     h += row('状態を見る', 'Sの主要項目をJSONで表示', ['skills', 'spec', 'tools', 'rest', 'research', 'ranch', 'aqua', 'prod', 'farm'].map(k => btn('show:' + k, k)).join(''));
@@ -150,7 +150,7 @@ function dbgAct(k) {
     case 'savenow': save(); return dbgDone('セーブした');
     case 'show': DBG.show = JSON.stringify(S[x], null, 1).slice(0, 8000); return debugModal();
     case 'check': { const out = []; for (const r of RECIPES) { for (const n of r.need) for (const i of n.i.split('|')) if (!ING[i]) out.push(`レシピ ${r.id}: 食材 ${i} がない`); for (const i of r.opt || []) if (!ING[i]) out.push(`レシピ ${r.id}: opt ${i} がない`); if (!recipeSpr(r.id)) out.push(`レシピ ${r.id}: 絵がない`); } for (const id in ING_SPR) if (ING[id] && !SPRITE_MAP[ING_SPR[id]]) out.push(`食材 ${id}: スプライト ${ING_SPR[id]} がない`); for (const l of S.inv) if (!l.dish && !ING[l.id]) out.push(`在庫 ${l.id}: 定義がない`); DBG.check = out.length ? `${out.length}件\n` + out.slice(0, 80).join('\n') : '問題なし ✅'; return debugModal(); }
-    case 'wipe': confirmBox('セーブデータを削除しますか？', '削除', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } S = null; UI.screen = 'title'; render(); }); return;
+    case 'wipe': confirmBox('セーブデータを削除しますか？', '削除', () => { try { localStorage.removeItem(slotKey()); } catch (e) { } S = null; UI.screen = 'title'; render(); }); return;
     case 'errclear': DBG.errors = []; dbgBadge(); return debugModal();
     case 'errtest': setTimeout(() => { throw new Error('デバッグ用のテストエラー'); }, 0); setTimeout(debugModal, 50); return;
   }

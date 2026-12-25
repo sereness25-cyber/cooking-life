@@ -699,6 +699,16 @@ class Program
                 S.day = day0; S.money = m0; S.evt = e0;
                 Console.WriteLine("季節のイベント（日にち・割引・ごほうび）をくらべました");
             }
+            {
+                // セーブスロット：スロット2に保存→スロット3にコピー→スロット1は前のまま
+                int slot0 = State.Slot; var keep = State.S; State.SetSlot(1); State.Save(); int m1 = State.S.money;
+                State.SetSlot(2); State.S.money = m1 + 777; State.Save(); State.CopySlot(3);
+                State.SetSlot(1); State.Load(); int a1 = State.S.money; State.SetSlot(3); State.Load(); int a3 = State.S.money;
+                bool d2 = State.SlotDesc(2) != null && State.SlotDesc(2).Contains("日目"); State.ClearSlot(3); bool gone = !State.HasSlot(3);
+                Eq("セーブスロット", $"{a1 == m1}|{a3 == m1 + 777}|{d2}|{gone}", "True|True|True|True");
+                State.S = keep; keep.money = m1; State.SetSlot(slot0);
+                Console.WriteLine("セーブスロット（保存・読み込み・コピー・削除）を確かめました");
+            }
             {   // ひき肉・すり身
                 var exps = J.Str(J.G(exp, "grind")).Split('|'); var bp = S.board.ToList(); double sk = S.Skill("knife"); var mz = S.research.minces.ToList(); var res = new List<string>();
                 foreach (var (e, kn) in new[] { (exps[0], 0.0), (exps[1], 900.0) })

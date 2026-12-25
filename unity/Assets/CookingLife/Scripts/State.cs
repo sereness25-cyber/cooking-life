@@ -206,7 +206,26 @@ namespace CookingLife
         }
 
         // ================= はじめる・セーブ =================
-        public static bool HasSave => PlayerPrefs.HasKey(SaveKey) && PlayerPrefs.GetString(SaveKey, "") != "";
+        // セーブスロット（3つ・仮）。スロット1は前からのセーブと同じ場所
+        public const int SlotN = 3; public static int Slot = 1;
+        const string SlotPref = "cookinglife.unity.slot";
+        public static string SlotKey(int n) => n == 1 ? SaveKey : SaveKey + ".s" + n;
+        public static string Key => SlotKey(Slot);
+        public static void InitSlot() { int.TryParse(PlayerPrefs.GetString(SlotPref, "1"), out int n); Slot = Math.Min(SlotN, Math.Max(1, n)); }
+        public static void SetSlot(int n) { Slot = n; PlayerPrefs.SetString(SlotPref, n.ToString()); PlayerPrefs.Save(); }
+        public static bool HasSlot(int n) => PlayerPrefs.HasKey(SlotKey(n)) && PlayerPrefs.GetString(SlotKey(n), "") != "";
+        public static bool AnySave => Enumerable.Range(1, SlotN).Any(HasSlot);
+        public static void ClearSlot(int n) { PlayerPrefs.SetString(SlotKey(n), ""); PlayerPrefs.Save(); }
+        public static void CopySlot(int to) { Save(); PlayerPrefs.SetString(SlotKey(to), PlayerPrefs.GetString(Key, "")); PlayerPrefs.Save(); }
+        /// <summary>枠の中身の要約（何日目・所持金・スタート環境・最後のセーブ）。空きなら null</summary>
+        public static string SlotDesc(int n)
+        {
+            if (!HasSlot(n)) return null; var o = Json.Parse(PlayerPrefs.GetString(SlotKey(n))); if (J.O(o) == null) return "読み込めないデータ";
+            var env = Db.Envs.FirstOrDefault(e => e.id == J.S(o, "env", "home"));
+            var at = J.S(o, "savedAt", "");
+            return $"{J.I(o, "day", 1)}日目・{Yen(J.I(o, "money"))}" + (env != null ? "・" + env.name : "") + (at != "" ? "\n最後のセーブ " + at : "");
+        }
+        public static bool HasSave => HasSlot(Slot);
 
         public static void New(string envId)
         {
@@ -229,6 +248,7 @@ namespace CookingLife
         {
             if (S == null) return;
             var sb = new StringBuilder("{");
+            sb.Append($"\"savedAt\":{Q(DateTime.Now.ToString("M/d HH:mm"))},");
             sb.Append($"\"env\":{Q(S.env)},\"day\":{S.day},\"min\":{S.min},\"money\":{S.money},\"dishes\":{S.dishes},\"uidc\":{S.uidc},\"waste\":{S.waste},");
             sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"cafe\":{Cafe.ToJson(S.cafe)},\"drinks\":{S.drinks},\"contest\":{(S.contest == null ? "null" : Q(S.contest))},\"wins\":{S.wins},\"farm\":{Farm.ToJson(S.farm)},\"research\":{Parts.ToJson(S.research)},\"prodAll\":{Ranch.ToJson(S)},\"facAll\":{Factory.ToJson(S)},\"mkt\":{Market.ToJson(S)},\"corpAll\":{Corp.ToJson(S)},\"welfare\":{(S.welfare ? "true" : "false")},\"branches\":{Ser.To(S.branches)},\"autoShiftStores\":{Ser.To(S.autoShiftStores)},\"login\":{Ser.To(S.login)},\"guide\":{Ser.To(S.guide)},\"tut\":{Ser.To(S.tut)},\"quest\":{Ser.To(S.quest)},\"ach\":{Ser.To(S.ach)},\"evt\":{Ser.To(S.evt)},\"layout\":{Ser.To(S.layout)},\"templates\":{Ser.To(S.templates)},\"wasteDay\":{NR(S.wasteDay)},\"custom\":[{string.Join(",", S.custom.Select(c => $"{{\"id\":{Q(c.id)},\"base\":{Q(c.baseId)},\"name\":{Q(c.name)},\"agedTender\":{NR(c.agedTender)},\"alias\":{Q(c.alias)},\"water\":{(c.water.HasValue ? NR(c.water.Value) : "null")},\"shelf\":{(c.shelf.HasValue ? NR(c.shelf.Value) : "null")},\"taste\":[{string.Join(",", c.taste.Select(NR))}],\"mixComp\":{(c.mixComp == null ? "null" : "{" + string.Join(",", c.mixComp.Select(kv => Q(kv.Key) + ":" + NR(kv.Value))) + "}")},\"fpW\":{NR(c.fpW)},\"fpStore\":{Q(c.fpStore)},\"fpSpr\":{Q(c.fpSpr)},\"sauceCol\":{Q(c.sauceCol)}}}"))}],\"bait\":{S.bait},\"forage\":{Farm.ToJson(S.forage)},\"restAuto\":{{\"on\":{(S.restAuto.on ? "true" : "false")},\"autoBuy\":{(S.restAuto.autoBuy ? "true" : "false")},\"open\":{S.restAuto.open},\"close\":{S.restAuto.close}}},\"staff\":[{string.Join(",", S.staff.Select(StaffSys.ToJson))}],\"applicants\":[{string.Join(",", S.applicants.Select(StaffSys.ToJson))}],\"schoolDay\":{S.schoolDay},\"staffIdc\":{S.staffIdc},\"autoShiftMain\":{(S.autoShiftMain ? "true" : "false")},\"inv\":[");
             sb.Append(string.Join(",", S.inv.Select(LotToJson)));
@@ -249,7 +269,7 @@ namespace CookingLife
             sb.Append("\"spec\":{").Append(string.Join(",", S.spec.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"discovered\":{").Append(string.Join(",", S.discovered.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"debris\":[").Append(string.Join(",", S.debris.Select(d => $"{{\"key\":{Q(d.key)},\"x\":{N(d.x)},\"y\":{N(d.y)},\"w\":{N(d.w)}}}"))).Append("]}");
-            PlayerPrefs.SetString(SaveKey, sb.ToString());
+            PlayerPrefs.SetString(Key, sb.ToString());
             PlayerPrefs.Save();
         }
 
@@ -264,7 +284,7 @@ namespace CookingLife
         public static bool Load()
         {
             if (!HasSave) return false;
-            var o = Json.Parse(PlayerPrefs.GetString(SaveKey));
+            var o = Json.Parse(PlayerPrefs.GetString(Key));
             if (J.O(o) == null) return false;
             S = new State
             {

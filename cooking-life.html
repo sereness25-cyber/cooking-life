@@ -6962,7 +6962,7 @@ function debugModal() {
     const all = STATIONS.flatMap(st => k[st].pieces.map(p => [st, p]));
     h += `<div class="list" style="max-height:38vh;overflow:auto">${all.slice(0, 40).map(([st, p]) => row(`${ST_NAME[st]}：${esc(pieceName(p))}`, `${r1(p.w)}g・中心${Math.round(p.core)}℃（最高${Math.round(p.maxCore)}）・焼き色${r1(Math.max(p.brB, p.brT))}・柔${r1(p.soft)}・水分${Math.round(p.moist * 100)}%・鮮度${Math.round(p.fresh)}${pieceSafe(p).length ? '・<b style="color:var(--hot)">⚠' + esc(pieceSafe(p)[0]) + '</b>' : ''}`, btn('pc:' + p.id + ':cook', '中心75℃') + btn('pc:' + p.id + ':raw', '生に') + btn('pc:' + p.id + ':json', 'JSON'))).join('') || '<div class="muted">調理中の食材はありません</div>'}</div>`;
   } else if (tab === 'state') {
-    let size = 0; try { size = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) { }
+    let size = 0; try { size = (localStorage.getItem(slotKey()) || '').length; } catch (e) { }
     h += row('セーブデータ', `${Math.round(size / 1024)}KB・在庫${S.inv.length}ロット・カスタム食材${Object.keys(S.custom).length}`, btn('export', '書き出し（コピー）') + btn('import', '読み込み') + btn('savenow', '今すぐセーブ'));
     h += row('バージョン情報', `ING ${Object.keys(ING).length}・レシピ ${RECIPES.length}・スプライト ${Object.keys(SPRITE_MAP).length}・部位 ${Object.keys(PARTS).length}`, '');
     h += row('状態を見る', 'Sの主要項目をJSONで表示', ['skills', 'spec', 'tools', 'rest', 'research', 'ranch', 'aqua', 'prod', 'farm'].map(k => btn('show:' + k, k)).join(''));
@@ -7041,7 +7041,7 @@ function dbgAct(k) {
     case 'savenow': save(); return dbgDone('セーブした');
     case 'show': DBG.show = JSON.stringify(S[x], null, 1).slice(0, 8000); return debugModal();
     case 'check': { const out = []; for (const r of RECIPES) { for (const n of r.need) for (const i of n.i.split('|')) if (!ING[i]) out.push(`レシピ ${r.id}: 食材 ${i} がない`); for (const i of r.opt || []) if (!ING[i]) out.push(`レシピ ${r.id}: opt ${i} がない`); if (!recipeSpr(r.id)) out.push(`レシピ ${r.id}: 絵がない`); } for (const id in ING_SPR) if (ING[id] && !SPRITE_MAP[ING_SPR[id]]) out.push(`食材 ${id}: スプライト ${ING_SPR[id]} がない`); for (const l of S.inv) if (!l.dish && !ING[l.id]) out.push(`在庫 ${l.id}: 定義がない`); DBG.check = out.length ? `${out.length}件\n` + out.slice(0, 80).join('\n') : '問題なし ✅'; return debugModal(); }
-    case 'wipe': confirmBox('セーブデータを削除しますか？', '削除', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } S = null; UI.screen = 'title'; render(); }); return;
+    case 'wipe': confirmBox('セーブデータを削除しますか？', '削除', () => { try { localStorage.removeItem(slotKey()); } catch (e) { } S = null; UI.screen = 'title'; render(); }); return;
     case 'errclear': DBG.errors = []; dbgBadge(); return debugModal();
     case 'errtest': setTimeout(() => { throw new Error('デバッグ用のテストエラー'); }, 0); setTimeout(debugModal, 50); return;
   }
@@ -10034,8 +10034,12 @@ function drawTrash(g) {
    COOKING LIFE — facility screens, restaurant, contests, staff, loop
    ========================================================= */
 const SAVE_KEY = 'cookinglife.save.v1';
-function save() { if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function loadSave() { try { const t = localStorage.getItem(SAVE_KEY); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+// セーブスロット（3つ・仮）。スロット1は前からのセーブと同じ場所
+const SLOT_N = 3; let SLOT = 1; try { SLOT = Math.min(SLOT_N, Math.max(1, +localStorage.getItem('cookinglife.slot') || 1)); } catch (e) { }
+const slotKey = (n = SLOT) => n === 1 ? SAVE_KEY : SAVE_KEY + '.s' + n;
+function setSlot(n) { SLOT = n; try { localStorage.setItem('cookinglife.slot', String(n)); } catch (e) { } }
+function save() { if (!S) return; try { S.savedAt = Date.now(); localStorage.setItem(slotKey(), JSON.stringify(S)); } catch (e) { } }
+function loadSave(n) { try { const t = localStorage.getItem(slotKey(n)); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 function migrate(s) {
   const d = { day: 1, min: 540, money: 0, uidc: 1, skills: { knife: 0, heat: 0, taste: 0, plate: 0 }, inv: [], recipes: [], discovered: {}, seen: {}, dishes: 0, rest: { owned: false, seats: 4, open: false, rep: 2.5, cust: [], regulars: {}, menu: [], daySales: 0, dayCount: 0, total: 0, nextSpawn: 0 }, staff: [], applicants: [], custom: {}, contest: null, weather: '晴れ', guide: null, templates: [], processing: [], history: [], wins: 0 };
   for (const k in d) if (s[k] == null) s[k] = d[k];
@@ -10113,20 +10117,19 @@ function render() {
 
 /* ---------- title ---------- */
 function renderTitle() {
-  const has = !!loadSave();
+  const has = slotsUsed().length > 0;
   const hat = `<svg viewBox="0 0 48 40" aria-hidden="true" class="hat"><path d="M12 30v-6.5C6.5 22 3 17.8 3 13.2 3 7.6 7.6 3.2 13.2 3.2c1.6 0 3.1.4 4.4 1A10.5 10.5 0 0 1 24 2c2.4 0 4.6.8 6.4 2.2a10 10 0 0 1 4.4-1C40.4 3.2 45 7.6 45 13.2c0 4.6-3.5 8.8-9 10.3V30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><path d="M12 30h24v6H12z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/></svg>`;
   $('#main').innerHTML = `<div id="title"><div class="t-col">
     <h1 class="t-hero"><img src="${TITLE_IMG.hero}" alt="COOKING LIFE 本格料理シミュレーション"></h1>
     <p class="t-lead"><span>食材を買い、洗い、皮をむき、</span><span>切り、混ぜ、焼き、煮込み、</span><br><span>味を調えて盛り付ける。</span><br><span>あなたの操作で食材の状態が変わり、</span><span>料理が変わる。</span><br><span>本物の料理を作るように、</span><span>自由に調理するゲーム。</span></p>
     ${has ? `<div class="t-controw"><img class="t-laurel" src="${TITLE_IMG.laurel}" alt=""><button class="t-cont" id="cont">${hat}<span>続きから</span></button><img class="t-laurel r" src="${TITLE_IMG.laurel}" alt=""><img class="t-spark" src="${TITLE_IMG.spark}" alt=""></div>` : ''}
-    <div class="t-div"><span>${has ? '新しく始める（上書き）' : 'スタート環境を選ぶ'}</span></div>
+    <div class="t-div"><span>${has ? '新しく始める（セーブする枠を選べます）' : 'スタート環境を選ぶ'}</span></div>
     <div class="t-envs">${Object.entries(ENVS).map(([id, e]) => `<button class="t-env" data-env="${id}" style="--photo:url('${TITLE_IMG[e.tag]}')"><span class="t-badge"><i>${e.tag}</i></span><span class="t-txt"><b>${e.name}</b><small>${esc(e.desc).replace('。', '。<br>').replace(/<br>$/, '')}</small><em>${yen(e.money)}</em></span></button>`).join('')}</div>
     <p class="t-foot"><img class="t-laurel sm" src="${TITLE_IMG.laurel}" alt="">どの環境から始めても、すべての遊び方に後から手が届きます。<br>セーブはこのブラウザに自動保存されます。<img class="t-laurel sm r" src="${TITLE_IMG.laurel}" alt=""></p>
   </div></div>`;
-  const c = $('#cont'); if (c) c.onclick = () => { S = migrate(loadSave()); registerCustom(); S.rest.open = false; S.rest.cust = []; UI.screen = 'hub'; render(); };
+  const c = $('#cont'); if (c) c.onclick = () => slotPicker('load');
   document.querySelectorAll('[data-env]').forEach(b => b.onclick = () => {
-    const doIt = () => { newGame(b.dataset.env); UI.screen = 'hub'; render(); toast(`${ENVS[b.dataset.env].name}で料理人生のはじまり`); };
-    if (has) confirmBox('セーブデータを上書きして新しく始めますか？', '始める', doIt); else doIt();
+    slotPicker('new', b.dataset.env);
   });
 }
 /* ---------- hub ---------- */
@@ -10191,7 +10194,7 @@ function settingsModal() {
   b.querySelector('[data-x=snd]').onclick = () => { setMuted(!UI.muted); closeModal(); settingsModal(); };
   b.querySelector('[data-x=save]').onclick = () => { save(); toast('セーブした'); };
   b.querySelector('[data-x=title]').onclick = () => { save(); closeModal(); UI.screen = 'title'; render(); };
-  b.querySelector('[data-x=reset]').onclick = () => { closeModal(); confirmBox('セーブデータを削除して最初から始めますか？', '削除する', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } S = null; UI.screen = 'title'; render(); }); };
+  b.querySelector('[data-x=reset]').onclick = () => { closeModal(); confirmBox('セーブデータを削除して最初から始めますか？', '削除する', () => { try { localStorage.removeItem(slotKey()); } catch (e) { } S = null; UI.screen = 'title'; render(); }); };
   b.querySelector('[data-x=close]').onclick = closeModal;
 }
 
@@ -10835,6 +10838,44 @@ renderHub = function () {
     const done = S.evt && S.evt.done[evtKey(e)]; const left = evtLeft(); const names = e.ings.filter(i => ING[i]).map(i => ING[i].name).join('・');
     at.insertAdjacentHTML('beforebegin', `<section class="hb-evt" style="margin:12px 0 0;border:1.5px solid #e0a040;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(110,58,18,.92),rgba(50,26,10,.92))"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="color:#ffd27a;font-size:16px">${esc(e.name)} 開催中</b><small style="color:#f0d8b0">${left ? `あと${left}日` : '今日まで'}</small></div><div style="font-size:13px;color:#f3e6cf;margin-top:4px">お題「${esc(RECIPE[e.dish].name)}」を${EVT_MIN}点以上で作ると ${yen(EVT_REWARD)}${done ? '（達成済み）' : ''}</div><div style="font-size:12px;color:#d8c8ac;margin-top:2px">${esc(names)}が2割引${S.rest.owned ? '・レストランのお客が2割増し' : ''}</div></section>`);
   }
+  return r;
+};
+/* =========================================================
+   COOKING LIFE — セーブスロット（3つ・仮）。タイトルで選ぶ・設定で切り替え／コピー／削除
+   ========================================================= */
+function slotInfo(n) { const s = loadSave(n); if (!s) return null; return { day: s.day || 1, money: s.money || 0, env: (ENVS[s.env] || {}).name || '', at: s.savedAt || 0 }; }
+function slotsUsed() { const a = []; for (let n = 1; n <= SLOT_N; n++) if (slotInfo(n)) a.push(n); return a; }
+function slotWhen(t) { if (!t) return ''; const d = new Date(t); const p = x => String(x).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function slotDesc(n) { const i = slotInfo(n); return i ? `${i.day}日目・${yen(i.money)}${i.env ? '・' + esc(i.env) : ''}${i.at ? `<br>最後のセーブ ${slotWhen(i.at)}` : ''}` : '空き'; }
+function slotLoad(n) { const s = loadSave(n); if (!s) return; setSlot(n); S = migrate(s); registerCustom(); S.rest.open = false; S.rest.cust = []; closeModal(); UI.screen = 'hub'; render(); toast(`スロット${n}を読み込みました`); }
+/** タイトルの枠えらび。mode: load（続きから）／new（新しく始める） */
+function slotPicker(mode, env) {
+  const rows = []; for (let n = 1; n <= SLOT_N; n++) { const used = !!slotInfo(n);
+    rows.push(`<div class="item"><div class="grow"><div class="t">スロット${n}</div><div class="s">${slotDesc(n)}</div></div>${mode === 'load' ? `<button class="btn sm pri" data-sl="${n}" ${used ? '' : 'disabled'}>読み込む</button>` : `<button class="btn sm ${used ? '' : 'pri'}" data-sl="${n}">${used ? '上書き' : 'ここに作る'}</button>`}</div>`); }
+  const b = modal(`<h3>${mode === 'load' ? '続きから（スロットを選ぶ）' : `${esc(ENVS[env].name)}で始める（セーブする枠を選ぶ）`}</h3><div class="list">${rows.join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-x="close">閉じる</button></div>`);
+  b.querySelector('[data-x=close]').onclick = closeModal;
+  b.querySelectorAll('[data-sl]').forEach(x => x.onclick = () => { const n = +x.dataset.sl;
+    if (mode === 'load') return slotLoad(n);
+    const go2 = () => { closeModal(); setSlot(n); newGame(env); save(); UI.screen = 'hub'; render(); toast(`${ENVS[env].name}で料理人生のはじまり（スロット${n}）`); };
+    if (slotInfo(n)) { closeModal(); confirmBox(`スロット${n}のデータを上書きして新しく始めますか？`, '始める', go2); } else go2(); });
+}
+/** 設定の「セーブスロット」：切り替え・コピー・削除 */
+function slotManage() {
+  save(); const rows = []; for (let n = 1; n <= SLOT_N; n++) { const used = !!slotInfo(n), cur = n === SLOT;
+    rows.push(`<div class="item" style="flex-wrap:wrap"><div class="grow" style="flex-basis:100%"><div class="t">スロット${n}${cur ? '（今遊んでいる）' : ''}</div><div class="s">${slotDesc(n)}</div></div><div class="row" style="gap:6px;width:100%;justify-content:flex-end;${cur ? 'display:none' : ''}">${cur ? '' : `${used ? `<button class="btn sm" data-sw="${n}">切り替え</button>` : ''}<button class="btn sm" data-cp="${n}">ここへコピー</button>${used ? `<button class="btn sm" data-rm="${n}">消す</button>` : ''}`}</div></div>`); }
+  const b = modal(`<h3>セーブスロット</h3><p class="muted" style="margin:0 0 8px;font-size:12px">今のデータは自動でスロット${SLOT}にセーブされています。</p><div class="list">${rows.join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-x="close">閉じる</button></div>`);
+  b.querySelector('[data-x=close]').onclick = closeModal;
+  b.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => slotLoad(+x.dataset.sw));
+  b.querySelectorAll('[data-cp]').forEach(x => x.onclick = () => { const n = +x.dataset.cp; const doIt = () => { try { localStorage.setItem(slotKey(n), localStorage.getItem(slotKey())); toast(`スロット${n}にコピーしました`); } catch (e) { toast('コピーできませんでした（容量が足りないかもしれません）'); } slotManage(); };
+    if (slotInfo(n)) { closeModal(); confirmBox(`スロット${n}のデータを上書きしてコピーしますか？`, 'コピー', doIt); } else doIt(); });
+  b.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { const n = +x.dataset.rm; closeModal(); confirmBox(`スロット${n}のデータを消しますか？（元に戻せません）`, '消す', () => { try { localStorage.removeItem(slotKey(n)); } catch (e) { } slotManage(); }); });
+}
+// 設定に「セーブスロット」
+const _settingsSlot = settingsModal;
+settingsModal = function () {
+  const r = _settingsSlot.apply(this, arguments); const list = document.querySelector('#modal .list');
+  if (list && S) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<div class="grow">セーブスロット<div class="s">今はスロット${SLOT}。切り替え・コピー・削除</div></div><button class="btn sm" id="slotMng">開く</button>`;
+    const sv = list.querySelector('[data-x=save]'); (sv ? sv.closest('.item') : list.lastElementChild).after(d); d.querySelector('#slotMng').onclick = () => { closeModal(); slotManage(); }; }
   return r;
 };
 </script>

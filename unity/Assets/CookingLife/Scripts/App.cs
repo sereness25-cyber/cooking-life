@@ -43,7 +43,7 @@ namespace CookingLife
             }
             Db.Load();
             State.Load();
-            SfxInit();
+            SfxInit(); State.InitSlot();
         }
 
         public void Go(string s) { screen = s; scroll = Vector2.zero; sheetDraw = null; }
@@ -234,14 +234,14 @@ namespace CookingLife
             if (hero != null) { float hh = w * hero.height / hero.width; GUI.DrawTexture(new Rect(x, y, w, hh), hero); y += hh + 8; }
             Ui.Text(new Rect(x, y, w, 80), "食材を買い、洗い、皮をむき、切り、混ぜ、焼き、煮込み、\n味を調えて盛り付ける。あなたの操作で食材の状態が変わり、料理が変わる。", 14, Ui.Muted, TextAnchor.UpperCenter);
             y += 64;
-            bool has = State.HasSave;
+            bool has = State.AnySave;
             if (has)
             {
-                if (Ui.Button(new Rect(x + 40, y, w - 80, 58), "続きから", 22, true)) { State.Load(); Go("hub"); }
+                if (Ui.Button(new Rect(x + 40, y, w - 80, 58), "続きから", 22, true)) SlotPickSheet(null);
                 y += 74;
             }
             Ui.Fill(new Rect(x, y + 12, w, 1), Ui.Gold);
-            var lab = has ? "新しく始める（上書き）" : "スタート環境を選ぶ";
+            var lab = has ? "新しく始める（枠を選べます）" : "スタート環境を選ぶ";
             Ui.Fill(new Rect(x + w / 2 - 110, y, 220, 24), Ui.Bg);
             Ui.Text(new Rect(x, y, w, 24), lab, 14, Ui.Gold2, TextAnchor.MiddleCenter);
             y += 36;
@@ -258,8 +258,7 @@ namespace CookingLife
                 Ui.Text(new Rect(pr.xMax + 12, r.y + 42, r.width - 160, 50), e.desc, 13, Ui.Ink);
                 if (Ui.Hit(r))
                 {
-                    Action start = () => { State.New(e.id); TutStart(); Go("hub"); };
-                    if (has) Ask("セーブデータを上書きして新しく始めますか？", "始める", start); else start();
+                    SlotPickSheet(e.id);
                 }
                 y += 106;
             }

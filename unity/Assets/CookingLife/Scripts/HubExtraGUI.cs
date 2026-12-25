@@ -46,11 +46,12 @@ namespace CookingLife
                     y += 52;
                 }
                 Row("はじめての案内", "目玉焼きで1日の流れを教えます", S.tut != null && S.tut.on ? "やめる" : "始める", () => { if (S.tut != null && S.tut.on) { S.tut.on = false; State.Save(); } else { TutStart(); CloseSheet(); Go("hub"); } });
+                Row("セーブスロット", $"今はスロット{State.Slot}。切り替え・コピー・削除", "開く", () => { CloseSheet(); SlotManageSheet(); });
                 Row("サウンド", "効果音（包丁・焼く音・お客さんなど）", muted ? "OFF" : "ON", () => SetMuted(!muted));
                 Row("今すぐセーブ", "この端末に保存されます（自動保存あり）", "セーブ", () => { State.Save(); Toast("セーブした"); });
                 Row("今日のボーナス", LoginBonus.CanClaim(S) ? "まだ受け取っていません" : "今日はもう受け取りました", "見る", () => { CloseSheet(); LoginBonusSheet(); });
                 Row("タイトルへ戻る", null, "戻る", () => { State.Save(); CloseSheet(); Go("title"); });
-                Row("データを消して最初から", "セーブデータを削除します", "削除", () => { CloseSheet(); Ask("セーブデータを削除して最初から始めますか？", "削除する", () => { PlayerPrefs.DeleteKey(State.SaveKey); PlayerPrefs.Save(); State.S = null; Go("title"); }); });
+                Row("データを消して最初から", "セーブデータを削除します", "削除", () => { CloseSheet(); Ask("セーブデータを削除して最初から始めますか？", "削除する", () => { State.ClearSlot(State.Slot); State.S = null; Go("title"); }); });
                 return y + 4;
             });
         }

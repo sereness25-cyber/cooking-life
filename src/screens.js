@@ -2,8 +2,12 @@
    COOKING LIFE — facility screens, restaurant, contests, staff, loop
    ========================================================= */
 const SAVE_KEY = 'cookinglife.save.v1';
-function save() { if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function loadSave() { try { const t = localStorage.getItem(SAVE_KEY); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+// セーブスロット（3つ・仮）。スロット1は前からのセーブと同じ場所
+const SLOT_N = 3; let SLOT = 1; try { SLOT = Math.min(SLOT_N, Math.max(1, +localStorage.getItem('cookinglife.slot') || 1)); } catch (e) { }
+const slotKey = (n = SLOT) => n === 1 ? SAVE_KEY : SAVE_KEY + '.s' + n;
+function setSlot(n) { SLOT = n; try { localStorage.setItem('cookinglife.slot', String(n)); } catch (e) { } }
+function save() { if (!S) return; try { S.savedAt = Date.now(); localStorage.setItem(slotKey(), JSON.stringify(S)); } catch (e) { } }
+function loadSave(n) { try { const t = localStorage.getItem(slotKey(n)); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 function migrate(s) {
   const d = { day: 1, min: 540, money: 0, uidc: 1, skills: { knife: 0, heat: 0, taste: 0, plate: 0 }, inv: [], recipes: [], discovered: {}, seen: {}, dishes: 0, rest: { owned: false, seats: 4, open: false, rep: 2.5, cust: [], regulars: {}, menu: [], daySales: 0, dayCount: 0, total: 0, nextSpawn: 0 }, staff: [], applicants: [], custom: {}, contest: null, weather: '晴れ', guide: null, templates: [], processing: [], history: [], wins: 0 };
   for (const k in d) if (s[k] == null) s[k] = d[k];
@@ -81,20 +85,19 @@ function render() {
 
 /* ---------- title ---------- */
 function renderTitle() {
-  const has = !!loadSave();
+  const has = slotsUsed().length > 0;
   const hat = `<svg viewBox="0 0 48 40" aria-hidden="true" class="hat"><path d="M12 30v-6.5C6.5 22 3 17.8 3 13.2 3 7.6 7.6 3.2 13.2 3.2c1.6 0 3.1.4 4.4 1A10.5 10.5 0 0 1 24 2c2.4 0 4.6.8 6.4 2.2a10 10 0 0 1 4.4-1C40.4 3.2 45 7.6 45 13.2c0 4.6-3.5 8.8-9 10.3V30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><path d="M12 30h24v6H12z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/></svg>`;
   $('#main').innerHTML = `<div id="title"><div class="t-col">
     <h1 class="t-hero"><img src="${TITLE_IMG.hero}" alt="COOKING LIFE 本格料理シミュレーション"></h1>
     <p class="t-lead"><span>食材を買い、洗い、皮をむき、</span><span>切り、混ぜ、焼き、煮込み、</span><br><span>味を調えて盛り付ける。</span><br><span>あなたの操作で食材の状態が変わり、</span><span>料理が変わる。</span><br><span>本物の料理を作るように、</span><span>自由に調理するゲーム。</span></p>
     ${has ? `<div class="t-controw"><img class="t-laurel" src="${TITLE_IMG.laurel}" alt=""><button class="t-cont" id="cont">${hat}<span>続きから</span></button><img class="t-laurel r" src="${TITLE_IMG.laurel}" alt=""><img class="t-spark" src="${TITLE_IMG.spark}" alt=""></div>` : ''}
-    <div class="t-div"><span>${has ? '新しく始める（上書き）' : 'スタート環境を選ぶ'}</span></div>
+    <div class="t-div"><span>${has ? '新しく始める（セーブする枠を選べます）' : 'スタート環境を選ぶ'}</span></div>
     <div class="t-envs">${Object.entries(ENVS).map(([id, e]) => `<button class="t-env" data-env="${id}" style="--photo:url('${TITLE_IMG[e.tag]}')"><span class="t-badge"><i>${e.tag}</i></span><span class="t-txt"><b>${e.name}</b><small>${esc(e.desc).replace('。', '。<br>').replace(/<br>$/, '')}</small><em>${yen(e.money)}</em></span></button>`).join('')}</div>
     <p class="t-foot"><img class="t-laurel sm" src="${TITLE_IMG.laurel}" alt="">どの環境から始めても、すべての遊び方に後から手が届きます。<br>セーブはこのブラウザに自動保存されます。<img class="t-laurel sm r" src="${TITLE_IMG.laurel}" alt=""></p>
   </div></div>`;
-  const c = $('#cont'); if (c) c.onclick = () => { S = migrate(loadSave()); registerCustom(); S.rest.open = false; S.rest.cust = []; UI.screen = 'hub'; render(); };
+  const c = $('#cont'); if (c) c.onclick = () => slotPicker('load');
   document.querySelectorAll('[data-env]').forEach(b => b.onclick = () => {
-    const doIt = () => { newGame(b.dataset.env); UI.screen = 'hub'; render(); toast(`${ENVS[b.dataset.env].name}で料理人生のはじまり`); };
-    if (has) confirmBox('セーブデータを上書きして新しく始めますか？', '始める', doIt); else doIt();
+    slotPicker('new', b.dataset.env);
   });
 }
 /* ---------- hub ---------- */
@@ -159,7 +162,7 @@ function settingsModal() {
   b.querySelector('[data-x=snd]').onclick = () => { setMuted(!UI.muted); closeModal(); settingsModal(); };
   b.querySelector('[data-x=save]').onclick = () => { save(); toast('セーブした'); };
   b.querySelector('[data-x=title]').onclick = () => { save(); closeModal(); UI.screen = 'title'; render(); };
-  b.querySelector('[data-x=reset]').onclick = () => { closeModal(); confirmBox('セーブデータを削除して最初から始めますか？', '削除する', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } S = null; UI.screen = 'title'; render(); }); };
+  b.querySelector('[data-x=reset]').onclick = () => { closeModal(); confirmBox('セーブデータを削除して最初から始めますか？', '削除する', () => { try { localStorage.removeItem(slotKey()); } catch (e) { } S = null; UI.screen = 'title'; render(); }); };
   b.querySelector('[data-x=close]').onclick = closeModal;
 }
 
