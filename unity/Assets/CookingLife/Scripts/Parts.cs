@@ -18,13 +18,14 @@ namespace CookingLife
     public class Lab { public double fat, water, protein, coll, shear, glu, imp, ph, grain; public double? kval; }
     public class PartRec { public int n, day, labDay; public double[] est; public Lab lab; }   // est = fat, ten, col, fr
     public class ButchRec { public int day, total, meat, target, waste, toxic, remain, mins; public double yield; public string item, id, who; public int remUid; public Ind ind; public List<(string n, int g, string t)> outs = new List<(string, int, string)>(); }
+    public class MinceRec { public int day, g, fat, loss; public string name; }
     public class AgeRec { public int day, days, start, outG, lost, trim; public string name, type; public bool spoiled; }
     public class DishRec { public int day, total; public string name, parts; public double tex, taste; }
     public class LabRec { public int day; public string id, name, ind; public Lab res; }
     public class ResearchState
     {
         public Dictionary<string, PartRec> parts = new Dictionary<string, PartRec>();
-        public List<ButchRec> butchery = new List<ButchRec>(); public List<DishRec> dishes = new List<DishRec>(); public List<AgeRec> aging = new List<AgeRec>(); public List<LabRec> labs = new List<LabRec>();
+        public List<ButchRec> butchery = new List<ButchRec>(); public List<DishRec> dishes = new List<DishRec>(); public List<AgeRec> aging = new List<AgeRec>(); public List<MinceRec> minces = new List<MinceRec>(); public List<LabRec> labs = new List<LabRec>();
     }
     public class Appr { public string look, smell, touch, use; public double fat, ten, col, fr; }
 
@@ -60,6 +61,35 @@ namespace CookingLife
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
         static double R() => Rest.Random01();
         static double Rd(double v) => Math.Round(v, MidpointRounding.AwayFromZero);
+        /// <summary>まな板の生の肉・魚の部位か（ブラウザ版 isMeatPart）</summary>
+        public static bool IsMeatPart(Piece q)
+        {
+            if (q.ground || q.form != "solid" && q.form != "paste") return false; double m = 0;
+            foreach (var kv in q.comp) { var I = Db.I(kv.Key); if (I != null && Db.ProfOf(kv.Key).meat && I.kind != "paste") m += kv.Value; }
+            return m > q.w * .8 && q.maxCore < 40;
+        }
+        public static bool IsFishSel(List<Piece> sel) => sel.All(q => q.comp.Keys.All(k => Db.I(k)?.prof == "fish"));
+        /// <summary>選んだ部位を、配合を記録したままひき肉・すり身にする（ブラウザ版 grindSelected）。できたものを返す</summary>
+        public static Piece Grind(State S, List<Piece> sel0)
+        {
+            var sel = sel0.Where(IsMeatPart).ToList(); if (sel.Count == 0) return null;
+            bool fish = IsFishSel(sel);
+            var origin = new Dictionary<string, double>(); double w = 0, qs = 0, fr = 100, x = 0, y = 0; var ext = new double[8];
+            foreach (var p in sel) { foreach (var kv in p.comp) origin[kv.Key] = (origin.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value; w += p.w; qs += p.q * p.w; fr = Math.Min(fr, p.fresh); x += p.x; y += p.y; for (int i = 0; i < 8; i++) ext[i] += p.ext[i]; }
+            double loss = fish ? .08 : .03 + Math.Max(0, .03 - Db.Lvl(S.Skill("knife")) * .003);
+            double g = w * (1 - loss); foreach (var k in origin.Keys.ToList()) origin[k] *= 1 - loss;
+            var outP = Kitchen.MakePieces(fish ? "surimi" : "mince", g, (int)Rd(qs / w), fr)[0];
+            outP.comp = new Dictionary<string, double> { [fish ? "surimi" : "mince"] = g }; outP.origin = origin; outP.ground = true; outP.x = x / sel.Count; outP.y = y / sel.Count;
+            for (int i = 0; i < 8; i++) outP.ext[i] = ext[i] * (1 - loss);
+            double fat = 0, um = 0; foreach (var kv in origin) { var pd = Db.I(kv.Key)?.part; if (pd != null) { fat += pd.fat * kv.Value; um += (pd.umami != 0 ? pd.umami : 1) * kv.Value; } }
+            fat /= g; um /= g; var bt = Db.I(outP.ing).taste; outP.ext[6] += bt[6] * g * (fat / .2 - 1) * .6; outP.ext[4] += bt[4] * g * (um - 1);
+            var top = origin.OrderByDescending(kv => kv.Value).Take(3).Select(kv => $"{PartOf(kv.Key)?.lb ?? Db.I(kv.Key)?.name}{Rd(kv.Value / g * 100)}%");
+            outP.name = $"{(fish ? "すり身" : "ひき肉")}（{string.Join("・", top)}）";
+            foreach (var p in sel) S.board.Remove(p);
+            Kitchen.Place(outP); S.board.Add(outP); S.boardDirty = true;   // ブラウザ版 addPieceTo('board') → placePiece
+            S.research.minces.Insert(0, new MinceRec { day = S.day, name = outP.name, g = (int)Rd(g), fat = (int)Rd(fat * 100), loss = (int)Rd(w * loss) }); if (S.research.minces.Count > 40) S.research.minces.RemoveRange(40, S.research.minces.Count - 40);
+            return outP;
+        }
         static double R1(double v) => Math.Round(v * 10, MidpointRounding.AwayFromZero) / 10;
 
         public static void Load(object o)
@@ -342,6 +372,7 @@ namespace CookingLife
             sb.Append("},\"butchery\":[").Append(string.Join(",", R.butchery.Select(b => $"{{\"day\":{b.day},\"item\":{Q(b.item)},\"id\":{Q(b.id)},\"total\":{b.total},\"meat\":{b.meat},\"target\":{b.target},\"yield\":{N(b.yield)},\"waste\":{b.waste},\"toxic\":{b.toxic},\"remain\":{b.remain},\"remUid\":{b.remUid},\"mins\":{b.mins},\"who\":{Q(b.who)},\"ind\":{IndJson(b.ind)},\"out\":[" + string.Join(",", b.outs.Select(o => $"[{Q(o.n)},{o.g},{Q(o.t)}]")) + "]}")));
             sb.Append("],\"dishes\":[").Append(string.Join(",", R.dishes.Select(d => $"{{\"day\":{d.day},\"name\":{Q(d.name)},\"total\":{d.total},\"tex\":{N(d.tex)},\"taste\":{N(d.taste)},\"parts\":{Q(d.parts)}}}")));
             sb.Append("],\"aging\":[").Append(string.Join(",", R.aging.Select(a => $"{{\"day\":{a.day},\"name\":{Q(a.name)},\"type\":{Q(a.type)},\"days\":{a.days},\"start\":{a.start},\"out\":{a.outG},\"lost\":{a.lost},\"trim\":{a.trim},\"spoiled\":{(a.spoiled ? "true" : "false")}}}")));
+            sb.Append("],\"minces\":[").Append(string.Join(",", R.minces.Select(m => $"{{\"day\":{m.day},\"name\":{Q(m.name)},\"g\":{m.g},\"fat\":{m.fat},\"loss\":{m.loss}}}")));
             sb.Append("],\"labs\":[").Append(string.Join(",", R.labs.Select(a => $"{{\"day\":{a.day},\"id\":{Q(a.id)},\"name\":{Q(a.name)},\"ind\":{Q(a.ind)},\"res\":{LabJson(a.res)}}}")));
             return sb.Append("]}").ToString();
         }
@@ -352,11 +383,12 @@ namespace CookingLife
             foreach (var x in J.L(J.G(o, "butchery"))) { var b = new ButchRec { day = J.I(x, "day"), item = J.S(x, "item"), id = J.S(x, "id"), total = J.I(x, "total"), meat = J.I(x, "meat"), target = J.I(x, "target"), yield = J.D(x, "yield"), waste = J.I(x, "waste"), toxic = J.I(x, "toxic"), remain = J.I(x, "remain"), remUid = J.I(x, "remUid"), mins = J.I(x, "mins"), who = J.S(x, "who"), ind = IndFrom(J.G(x, "ind")) }; foreach (var y in J.L(J.G(x, "out"))) { var a = J.L(y); b.outs.Add((J.Str(a[0]), (int)(double)a[1], J.Str(a[2]))); } R.butchery.Add(b); }
             foreach (var x in J.L(J.G(o, "dishes"))) R.dishes.Add(new DishRec { day = J.I(x, "day"), name = J.S(x, "name"), total = J.I(x, "total"), tex = J.D(x, "tex"), taste = J.D(x, "taste"), parts = J.S(x, "parts", "") });
             foreach (var x in J.L(J.G(o, "aging"))) R.aging.Add(new AgeRec { day = J.I(x, "day"), name = J.S(x, "name"), type = J.S(x, "type"), days = J.I(x, "days"), start = J.I(x, "start"), outG = J.I(x, "out"), lost = J.I(x, "lost"), trim = J.I(x, "trim"), spoiled = J.B(x, "spoiled") });
+            foreach (var x in J.L(J.G(o, "minces"))) R.minces.Add(new MinceRec { day = J.I(x, "day"), name = J.S(x, "name"), g = J.I(x, "g"), fat = J.I(x, "fat"), loss = J.I(x, "loss") });
             foreach (var x in J.L(J.G(o, "labs"))) R.labs.Add(new LabRec { day = J.I(x, "day"), id = J.S(x, "id"), name = J.S(x, "name"), ind = J.S(x, "ind", ""), res = LabFrom(J.G(x, "res")) });
             return R;
         }
     }
 
     /// <summary>自分で作った食材（熟成したもの。ブラウザ版 S.custom）。元の食材を写して、名前・味・柔らかさを変える</summary>
-    public class CustomIng { public string id, baseId, name, alias; public double[] taste; public double agedTender; public Dictionary<string, double> mixComp; public double? water, shelf; public double fpW; public string fpStore, fpSpr; }   // fpW>0：工場の自社製品（fp_）
+    public class CustomIng { public string id, baseId, name, alias, sauceCol; public double[] taste; public double agedTender; public Dictionary<string, double> mixComp; public double? water, shelf; public double fpW; public string fpStore, fpSpr; }   // fpW>0：工場の自社製品（fp_）
 }

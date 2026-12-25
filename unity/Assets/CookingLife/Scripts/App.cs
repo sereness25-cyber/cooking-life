@@ -392,6 +392,7 @@ namespace CookingLife
             var S0 = State.S; if (c.id == "contest" && S0.contest != null) c.desc = "出場中";
             if (c.id == "ranch" && S0.ranch.animals.Count > 0) c.desc = $"{S0.ranch.animals.Count}頭羽を飼育中";
             if (c.id == "aqua" && S0.aqua.facs.Count > 0) { int rdy = S0.aqua.facs.Sum(f => f.lot != null ? Ranch.Harvestable(f.lot) : 0); c.desc = $"Lv{Ranch.AqLevel(S0)}・設備{S0.aqua.facs.Count}" + (rdy > 0 ? $"・出荷可{rdy}" : ""); }
+            if (c.id == "layout") c.desc = $"動線効率 {Math.Round(Layout.Score(S0).eff * 100)}%";
             if (c.id == "rest" && S0.restOwned) c.desc = S0.rest.open ? $"営業中（{S0.rest.cust.Count}人）" : $"客席{S0.rest.seats}席・メニュー{S0.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);

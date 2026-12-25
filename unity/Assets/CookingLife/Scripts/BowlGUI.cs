@@ -44,6 +44,8 @@ namespace CookingLife
             { if (sel.Count == B.pieces.Count) sel.Clear(); else foreach (var p in B.pieces) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 48), "分割して成形", 14, false, mix != null && mix.form == "paste")) ShapeSheet(mix);
             y += 54;
+            if (mix != null && B.pieces.Count == 1 && mix.comp.Keys.All(c => Db.I(c)?.IsSeason ?? false))
+            { if (Ui.Button(new Rect(x, y, w, 40), "オリジナル調味料として保存", 14, true)) SaveSauceSheet(mix); y += 46; }
             if (B.pool.w > .5 && B.pieces.Any(p => p.ing == "kome") && B.pool.comp.Keys.All(k => k == "water"))
             {
                 var rk = B.pieces.First(p => p.ing == "kome");
@@ -134,6 +136,30 @@ namespace CookingLife
             }
         }
 
+        /// <summary>ボウルの調味料だけの混ぜ物に名前をつけて、調味料として在庫に入れる（ブラウザ版 saveSauceModal）</summary>
+        void SaveSauceSheet(Piece m)
+        {
+            string nm = "特製だれ";
+            Sheet("オリジナル調味料として保存", a =>
+            {
+                var S = State.S; float x = a.x, w = a.width, y = 0;
+                Ui.Text(new Rect(x, y, w, 22), $"{Math.Round(m.w, 1)}g。保存すると調味料から使えます。", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 28;
+                nm = Field(new Rect(x, y, w, 42), nm, "名前"); y += 50;
+                float hw = (w - 8) / 2;
+                if (Ui.Button(new Rect(x, y, hw, 46), "やめる", 15)) CloseSheet();
+                if (Ui.Button(new Rect(x + hw + 8, y, hw, 46), "保存", 15, true) && S.bowl.pieces.Contains(m) && m.w > 0)
+                {
+                    string name = string.IsNullOrWhiteSpace(nm) ? "特製だれ" : nm.Trim();
+                    string id = "c_" + S.day + "_" + (++S.uidc);
+                    var v = Eval.TasteVec(m).Select(t => t / m.w).ToArray();
+                    var col = Cook.CompColD(m.comp); string hex = "#" + string.Concat(col.Select(c => ((int)Math.Round(Math.Max(0, Math.Min(255, c)), MidpointRounding.AwayFromZero)).ToString("x2")));
+                    var c0 = new CustomIng { id = id, baseId = "soy", name = name, taste = v, sauceCol = hex, water = m.w > 0 ? m.water0 * m.moist / m.w : .5, shelf = 21 };
+                    S.custom.Add(c0); Db.AddCustom(c0); S.InvAdd(id, m.w, 3, 100, "fridge"); S.bowl.pieces.Clear(); sel.Clear();
+                    CloseSheet(); State.Save(); Toast($"「{name}」を保存した");
+                }
+                return y + 54;
+            });
+        }
         void ShapeSheet(Piece m)
         {
             float n = 2; bool dent = true;

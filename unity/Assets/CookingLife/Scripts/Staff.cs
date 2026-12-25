@@ -41,7 +41,6 @@ namespace CookingLife
         public static readonly (string name, int bonus)[] Titles = { ("一般スタッフ", 0), ("リーダー", 1500), ("店長", 3000), ("料理長", 3000), ("部門責任者", 4000), ("統括マネージャー", 6000), ("工場長", 5000) };
         public static readonly Dictionary<string, string> Tracks = new Dictionary<string, string> { { "cook", "調理" }, { "hall", "接客" }, { "mgmt", "管理" } };
         public static readonly Dictionary<string, string> Roles = new Dictionary<string, string> { { "all", "なんでも" }, { "prep", "下処理" }, { "heat", "加熱" }, { "plate", "盛り付け" }, { "hall", "ホール" } };
-        public const double LayoutEff = .85;   // 厨房レイアウトの効率（Unity 版はまだ並べかえがないので、ブラウザ版の最初の並びの値）
         const double OtMul = 1.25; public const double Welfare = .15;
 
         public static Staff MakeApplicant(State S, string kind)
@@ -166,7 +165,7 @@ namespace CookingLife
             var need = r.ings.Where(i => Db.I(i.id) != null && !Db.I(i.id).free && Db.I(i.id).kind != "season" && i.g > 5).ToList();
             foreach (var i in need) { var I = Db.I(i.id); if (S.InvAmt(i.id) < NeedAmt(I, i.g) * .9) return $"材料不足：{I.name}"; }
             foreach (var i in need) { var I = Db.I(i.id); S.InvTake(i.id, Math.Min(NeedAmt(I, i.g), S.InvAmt(i.id))); }
-            st.busy = new StaffBusy { c = c, rid = r.uid, done = now + 45000 * (1.5 - Ability(st) * .07) / LayoutEff };
+            st.busy = new StaffBusy { c = c, rid = r.uid, done = now + 45000 * (1.5 - Ability(st) * .07) / Layout.Score(S).eff };
             c.staffCooking = st.name; return $"{st.name}が「{r.name}」を作り始めた";
         }
         /// <summary>スタッフの料理が仕上がったら出す（ブラウザ版 staffCookTick）</summary>

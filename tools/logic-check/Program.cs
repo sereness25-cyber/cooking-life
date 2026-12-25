@@ -662,6 +662,40 @@ class Program
             }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
+            {   // 厨房レイアウト
+                var L0 = S.layout; var sc = new List<string>(); string F((int dist, int crowd, double eff, List<string> missing) s) => string.Join(",", s.dist, s.crowd, R(s.eff), string.Join("/", s.missing));
+                S.layout = null; sc.Add(F(Layout.Score(S)));
+                S.layout = new LayoutState { cells = new Dictionary<string, string> { ["0,0"] = "fridge", ["1,0"] = "sink", ["2,0"] = "counter", ["3,0"] = "stove", ["4,0"] = "plate", ["1,1"] = "oven", ["0,1"] = "proofer", ["2,1"] = "smoker" } }; sc.Add(F(Layout.Score(S)));
+                S.layout = new LayoutState { w = 10, h = 6, cells = new Dictionary<string, string> { ["0,0"] = "fridge", ["9,5"] = "sink", ["5,2"] = "counter", ["5,3"] = "stove", ["4,3"] = "stove", ["6,3"] = "oven", ["5,4"] = "oven" } }; sc.Add(F(Layout.Score(S)));
+                Eq("厨房レイアウトの動線効率", string.Join("|", sc), J.Str(J.G(exp, "layout"))); S.layout = L0;
+                Console.WriteLine("厨房レイアウト（動線距離・混雑・効率）をくらべました");
+            }
+            {   // ひき肉・すり身
+                var exps = J.Str(J.G(exp, "grind")).Split('|'); var bp = S.board.ToList(); double sk = S.Skill("knife"); var mz = S.research.minces.ToList(); var res = new List<string>();
+                foreach (var (e, kn) in new[] { (exps[0], 0.0), (exps[1], 900.0) })
+                {
+                    var ids = e.Split(',')[0].Split('+'); S.board.Clear(); S.skills["knife"] = kn;
+                    var ps = ids.Select((id, i) => { var p = Kitchen.MakePieces(id, 180 - i * 60, 4 - i, 96 - i * 6)[0]; p.x = 10 - i * 40; p.y = i * 20; p.ext[4] = 1.5 * i; return p; }).ToList(); S.board.AddRange(ps);
+                    var o = Parts.Grind(S, ps); var m = S.research.minces[0];
+                    res.Add(string.Join(",", string.Join("+", ids), o.ing, o.name, R(o.w), o.q, R(o.fresh), string.Join(";", o.origin.Select(kv => kv.Key + ":" + R(kv.Value))), string.Join(";", o.ext.Select(R)), o.ground ? "true" : "false", m.g, m.fat, m.loss, S.board.Count));
+                }
+                Eq("ひき肉・すり身", string.Join("|", res), string.Join("|", exps));
+                S.board.Clear(); S.board.AddRange(bp); S.skills["knife"] = sk; S.research.minces.Clear(); S.research.minces.AddRange(mz);
+                Console.WriteLine("ひき肉・すり身（配合・脂・うま味・名前・記録）をくらべました");
+            }
+            {   // 新しい保存データ（レイアウト・テンプレート・ひき肉・オリジナル調味料）が保存→読み込みで残るか
+                Layout.L(S).cells["4,4"] = "smoker"; S.layout.w = 10;
+                S.templates.Add(new PlateTpl { name = "T1", type = "deep", items = { new TplItem { ing = "egg", x = 12.5, y = -3, rot = .7 } }, sauces = { new TplSauce { w = 3, pts = { new[] { 1.0, 2.0 } } } } });
+                var gp = Kitchen.MakePieces("mince", 100, 3, 90)[0]; gp.ground = true; gp.origin = new Dictionary<string, double> { ["b_sirloin"] = 80, ["pork"] = 20 }; S.board.Add(gp);
+                S.research.minces.Insert(0, new MinceRec { day = 3, name = "ひき肉（テスト）", g = 100, fat = 25, loss = 3 });
+                var sc0 = new CustomIng { id = "c_test", baseId = "soy", name = "特製だれ", taste = new double[] { 1, 2, 0, 0, 3, 0, 0, 1 }, sauceCol = "#7a3b1c", water = .6, shelf = 21 }; S.custom.Add(sc0); Db.AddCustom(sc0); S.InvAdd("c_test", 50, 3, 100, "fridge");
+                State.Save(); State.Load(); S = State.S;
+                var g2 = S.board.Last(); var cI = Db.I("c_test");
+                string got = string.Join("/", S.layout.w, S.layout.cells["4,4"], S.templates.Last().name, S.templates.Last().type, S.templates.Last().items[0].x, S.templates.Last().sauces[0].pts[0][1], g2.ground, R(g2.origin["pork"]), S.research.minces[0].name, cI?.name, cI?.cat, cI?.kind, cI?.liq, S.InvAmt("c_test"));
+                Eq("新しい保存データ", got, "10/smoker/T1/deep/12.5/2/True/20/ひき肉（テスト）/特製だれ/オリジナル調味料/season/#7a3b1c/50");
+                S.layout = null; S.templates.Clear(); S.board.Remove(g2); S.research.minces.RemoveAt(0); S.custom.RemoveAll(c => c.id == "c_test"); S.inv.RemoveAll(l => l.id == "c_test"); State.Save();
+                Console.WriteLine("新しい保存データ（レイアウト・テンプレート・ひき肉・オリジナル調味料）の保存と読み込みを確かめました");
+            }
             {   // ログインボーナス
                 var inv0 = S.inv.ToList(); int m0 = S.money, day0 = S.day; var lg0 = S.login; S.inv.Clear(); S.money = 0; S.login = null; var log = new List<string>();
                 foreach (var dd in new[] { 1, 61 }) { S.day = dd; for (int i = 0; i < 7; i++) { LoginBonus.L(S).last = "x"; int d = LoginBonus.Claim(S); log.Add(d + ":" + S.money + ":" + LoginBonus.Label(S, d)); } }

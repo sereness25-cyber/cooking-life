@@ -21,6 +21,7 @@ namespace CookingLife
         public bool pile, washed, cut, ringish, peeledAtCut, contam, section, gutted, filleted, shaped, wrap, frozen;
         public string ringAxis;
         public Dictionary<string, double> comp = new Dictionary<string, double>();   // 中身（食材 → g）
+        public bool ground; public Dictionary<string, double> origin;   // ひき肉・すり身にしたとき、元の部位の配合（parts.js grindSelected）
         // 火を通したときの状態（ブラウザ版と同じ名前）
         public double water0, moist = 1, mxB = 5, mxT = 5, dryB, dryT, brB, brT, soft, coat, stir, glaze, crisp, stick, shell;   // brB/brT = 裏/表の焼き色、mxB/mxT = 裏/表の最高温度
         public double[] ext = new double[8];   // 焼き色などで増えた味（甘・塩・酸・苦・うま・辛・コク・香り）
@@ -42,7 +43,7 @@ namespace CookingLife
         public Piece Clone()
         {
             var c = (Piece)MemberwiseClone();
-            c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp);
+            c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp); c.origin = origin == null ? null : new Dictionary<string, double>(origin);
             c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist); c.mixCol = mixCol == null ? null : (double[])mixCol.Clone(); c.sushi = sushi?.Clone(); c.dump = dump?.Clone();
             c.id = Kitchen.NewId(); c.seed = Kitchen.Rng.Next(1, 1000000000);
             return c;
@@ -125,7 +126,7 @@ namespace CookingLife
         }
 
         /// <summary>ほかのピースとなるべく重ならない場所に置く（ブラウザ版 placePiece）</summary>
-        static void Place(Piece p)
+        public static void Place(Piece p)
         {
             double bx = 0, by = 0, bd = -1e9;
             for (int t = 0; t < 40; t++)
@@ -417,6 +418,8 @@ namespace CookingLife
             if (p.dump != null) sb.Append("\"dump\":").Append(p.dump.ToJson()).Append(",");
             sb.Append($"\"ind\":{Parts.IndJson(p.ind)},\"agedTender\":{N(p.agedTender)},");
             sb.Append($"\"broken\":{N(p.broken)},\"sheet\":{B(p.sheet)},\"restT\":{N(p.restT)},\"koshi\":{N(p.koshi)},\"even\":{(p.even == null ? "null" : N(p.even.Value))},");
+            if (p.ground) sb.Append("\"ground\":true,");
+            if (p.origin != null) sb.Append("\"origin\":{").Append(string.Join(",", p.origin.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
         }
@@ -448,6 +451,7 @@ namespace CookingLife
             p.mixN = J.D(o, "mixN"); p.mash = J.D(o, "mash"); p.gloss = J.D(o, "gloss"); if (J.O(J.G(o, "sushi")) != null) p.sushi = Sushi.FromJson(J.G(o, "sushi"));
             if (J.O(J.G(o, "dump")) != null) p.dump = Dump.FromJson(J.G(o, "dump")); p.sheet = J.B(o, "sheet"); p.broken = J.D(o, "broken"); p.ind = Parts.IndFrom(J.G(o, "ind")); p.agedTender = J.D(o, "agedTender"); p.restT = J.D(o, "restT"); p.koshi = J.D(o, "koshi"); if (J.G(o, "even") is double ev) p.even = ev;
             p.proof = J.D(o, "proof"); p.spring = J.D(o, "spring"); p.baked = J.B(o, "baked"); p.melted = J.B(o, "melted"); p.ramekin = J.B(o, "ramekin"); p.scorch = J.B(o, "scorch"); p.tState = J.I(o, "tState");
+            p.ground = J.B(o, "ground"); var og = J.O(J.G(o, "origin")); if (og != null) { p.origin = new Dictionary<string, double>(); foreach (var kv in og) p.origin[kv.Key] = kv.Value is double dv ? dv : 0; }
             return p;
         }
     }

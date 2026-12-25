@@ -95,6 +95,8 @@ namespace CookingLife
             if (!Ing.ContainsKey(c.id)) IngList.Add(n); else IngList[IngList.FindIndex(x => x.id == c.id)] = n;
             if (c.fpW > 0)   // 工場の自社製品（factoryui.js fStock の「レストランへ回す」）
             { n.cat = "自社製品"; n.kind = "solid"; n.unit = "個"; n.unitW = c.fpW; n.prof = "none"; n.store = c.fpStore; n.shelf = 20; n.buyQty = 1; n.agedOf = null; if (I(c.baseId) == null) { n.water = .5; n.taste = new double[8]; } }
+            if (c.sauceCol != null)   // ボウルで作ったオリジナル調味料（ui.js saveSauceModal）
+            { n.cat = "オリジナル調味料"; n.kind = "season"; n.unit = "g"; n.col = n.liq = c.sauceCol; n.form = "liquid"; n.tsp = 6; n.store = "fridge"; n.shelf = 21; n.buyQty = 0; n.agedOf = null; n.unitW = 1; }
             Ing[c.id] = n; if (c.fpW > 0) { if (c.fpSpr != null) IngSpr[c.id] = c.fpSpr; } else if (c.baseId != null && IngSpr.TryGetValue(c.baseId, out var sp)) IngSpr[c.id] = sp;
         }
         public static readonly Dictionary<string, string> DrinkSpr = new Dictionary<string, string>();   // ドリンクの絵（ブラウザ版 recipeSpr(ドリンクid)）

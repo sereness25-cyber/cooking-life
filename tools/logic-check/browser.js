@@ -507,6 +507,19 @@ const { chromium } = require('playwright');
       for (const dd of [1, 61]) { S.day = dd; for (let i = 0; i < 7; i++) { lbState().last = 'x'; const d = lbClaim(); log.push(d + ':' + S.money + ':' + lbLabel(d)); } }
       log.push(S.inv.map(l => [l.id, l.amt, l.q, l.fresh].join(',')).join(';'), JSON.stringify([S.login.step, S.login.total]));
       out.login = log.join('|'); Object.assign(S, sv); save = _sv; }
+    { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
+      S.layout = null; sc.push(f(layoutScore()));
+      S.layout = { w: 8, h: 5, cells: { '0,0': 'fridge', '1,0': 'sink', '2,0': 'counter', '3,0': 'stove', '4,0': 'plate', '1,1': 'oven', '0,1': 'proofer', '2,1': 'smoker' } }; sc.push(f(layoutScore()));
+      S.layout = { w: 10, h: 6, cells: { '0,0': 'fridge', '9,5': 'sink', '5,2': 'counter', '5,3': 'stove', '4,3': 'stove', '6,3': 'oven', '5,4': 'oven' } }; sc.push(f(layoutScore()));
+      out.layout = sc.join('|'); S.layout = L0; }
+    { const B = K().board; const bp = B.pieces; const _t = toast, _u = updateKitchen; toast = () => { }; updateKitchen = () => { }; const sk = S.skills.knife; const mz = S.research.minces.slice();
+      const pid = Object.keys(ING).find(k => ING[k].part && !ING[k].part.byp && (PROF[ING[k].prof] || {}).meat && ING[k].prof !== 'fish' && ING[k].unit === 'g' && ING[k].part.umami);
+      const fid = Object.keys(ING).find(k => ING[k].part && !ING[k].part.byp && ING[k].prof === 'fish' && ING[k].unit === 'g');
+      const res = [];
+      for (const [ids, kn] of [[[pid, 'pork'], 0], [[fid], 900]]) { B.pieces = []; S.skills.knife = kn; const ps = ids.map((id, i) => { const p = makePieces(id, 180 - i * 60, 4 - i, 96 - i * 6)[0]; p.x = 10 - i * 40; p.y = i * 20; p.ext[4] = 1.5 * i; return p; }); B.pieces.push(...ps); UI.sel = new Set(ps.map(p => p.id)); grindSelected();
+        const o = B.pieces[B.pieces.length - 1]; const m = S.research.minces[0];
+        res.push([ids.join('+'), o.ing, o.name, R(o.w), o.q, R(o.fresh), Object.entries(o.origin).map(([k, v]) => k + ':' + R(v)).join(';'), o.ext.map(R).join(';'), o.ground, m.g, m.fat, m.loss, B.pieces.length].join(',')); }
+      out.grind = res.join('|'); B.pieces = bp; S.skills.knife = sk; S.research.minces = mz; toast = _t; updateKitchen = _u; UI.sel.clear(); }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

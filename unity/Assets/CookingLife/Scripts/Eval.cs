@@ -98,7 +98,7 @@ namespace CookingLife
         public static PartA PiecePart(Piece p)
         {
             double w = 0; var a = new PartA();
-            foreach (var kv in p.comp)
+            foreach (var kv in p.origin ?? p.comp)
             {
                 var pd = Db.I(kv.Key)?.part; if (pd == null || pd.byp) continue; double g = kv.Value; w += g;
                 a.fat += pd.fat * g; a.tender += pd.tender * g; a.coll += pd.coll * g; a.grain += pd.grain * g; a.crunchy += pd.crunchy * g; a.umami += pd.umami * g;
@@ -260,11 +260,17 @@ namespace CookingLife
         public static double TexScore(Piece p)
         {
             double s = TexBase(p);
+            if (p.ground && p.origin != null)   // ひき肉：脂の割合で食感が変わる（parts.js texScore）
+            {
+                double fw = 0, ww = 0; foreach (var kv in p.origin) { var pd = Db.I(kv.Key)?.part; if (pd == null) continue; fw += pd.fat * kv.Value; ww += kv.Value; }
+                if (ww > 0) { double fat = fw / ww; s += fat < .08 ? -.1 : fat <= .3 ? .05 : fat > .42 ? -.05 : 0; }
+                return Clamp(s, 0, 1.1);
+            }
             var a = PiecePart(p); if (a == null) return s;
             if (p.maxCore < 40)
             {
-                bool sash = p.comp.Keys.Any(k => Db.I(k)?.sashimi ?? false);
-                if (sash) s = Math.Max(s, .68 + Clamp(a.tender, 0, 1) * .28 - (p.fresh < 70 ? .25 : 0));
+                bool sash = (p.origin ?? p.comp).Keys.Any(k => Db.I(k)?.sashimi ?? false);
+                if (sash && !p.ground) s = Math.Max(s, .68 + Clamp(a.tender, 0, 1) * .28 - (p.fresh < 70 ? .25 : 0));
                 s += (a.tender - .7) * .15 + (a.fat - .1) * .1; if (a.crunchy != 0) s += .02; return Clamp(s, 0, 1.1);
             }
             double longT = G(p.hist, "boil") + G(p.hist, "steam") + G(p.hist, "oven") * .4;
@@ -367,7 +373,7 @@ namespace CookingLife
             var parts = new Dictionary<string, double>(); double braise = 0;
             foreach (var p in pieces)
             {
-                foreach (var kv in p.comp) if (Db.I(kv.Key)?.part != null) parts[kv.Key] = G(parts, kv.Key) + kv.Value;
+                foreach (var kv in p.origin ?? p.comp) if (Db.I(kv.Key)?.part != null) parts[kv.Key] = G(parts, kv.Key) + kv.Value;
                 var pp = PiecePart(p); if (pp != null && pp.coll > .45) braise = Math.Max(braise, G(p.hist, "boil") + G(p.hist, "steam") + G(p.hist, "oven") * .4);
             }
             Features f;

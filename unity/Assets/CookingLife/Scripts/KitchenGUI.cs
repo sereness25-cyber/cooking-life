@@ -115,6 +115,17 @@ namespace CookingLife
             if (ss.Count == 1 && p.sheet) { acts.Add(("麺に切る", () => NoodleSheet(p), true)); acts.Add(("皮を型抜き", () => { int n = DumpCook.CutWrappers(p); sel.Clear(); DuNote($"皮を{n}枚型抜きした"); }, false)); }
             if (ss.Any(q => q.wrap) && ss.Any(q => !q.wrap)) acts.Add(("包む", () => DumpSheet("board", ss), true));
             if (ss.Any(q => q.dump != null) && S.SpecLv("dimsum") >= 3) acts.Add(("まとめて包む", () => { DumpCook.AutoPleat(ss); Toast("手早く包んだ"); }, false));
+            if (ss.Count > 0 && ss.All(Parts.IsMeatPart))   // 部位の配合を記録したまま挽く（parts.js）
+            {
+                bool fishG = Parts.IsFishSel(ss);
+                acts.Add((fishG ? "すり身にする" : ss.Count > 1 ? "合わせてひき肉" : "ひき肉にする", () =>
+                {
+                    var g0 = ss.Sum(q => q.w); var o = Parts.Grind(S, ss); if (o == null) return; sel.Clear(); sel.Add(o.id);
+                    var rec = S.research.minces[0]; S.AddXP("knife", 4); var sm = S.AddSpec("kaitai", 3);
+                    S.LogStep($"{(fishG ? "すり身" : "ひき肉")}にする（{rec.name.Substring(rec.name.IndexOf('（') + 1).TrimEnd('）')}）");
+                    Toast($"{o.name} {rec.g}g（脂肪 約{rec.fat}%・ロス {rec.loss}g）" + (sm != null ? "\n" + sm : ""));
+                }, true));
+            }
             if (ss.Any(q => !q.washed && Kitchen.WashCats.Contains(q.I?.cat))) acts.Add(("洗う", () => { foreach (var q in ss) { q.washed = true; q.contam = false; } Toast("食材を洗った"); }, false));
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss); sel.Clear(); if (g != null) sel.Add(g.id); }, false));
             if (ss.Count == 1 && (p.pile || p.form == "paste" || p.form == "grain") && p.w >= 2) acts.Add(("分ける", () => SplitSheet(p), false));

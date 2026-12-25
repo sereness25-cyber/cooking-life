@@ -387,6 +387,9 @@ namespace CookingLife
                     y += 6; Ui.Text(new Rect(x, y, w, 28), "熟成記録", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 32;
                     if (R.aging.Count == 0) Para("まだ記録がありません", 13);
                     foreach (var a in R.aging) Para($"{a.day}日目　{a.name}{(a.spoiled ? "　<color=#e45a3d>失敗</color>" : "")}\n{a.type}{a.days}日・{a.start}g → {a.outG}g（目減り{a.lost}g・トリミング{a.trim}g）", 13, Ui.Ink);
+                    y += 6; Ui.Text(new Rect(x, y, w, 28), "ひき肉・すり身の配合記録", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 32;
+                    if (R.minces.Count == 0) Para("キッチンのまな板で肉を選んで「ひき肉にする」と記録されます", 13);
+                    foreach (var m in R.minces) Para($"{m.day}日目　{m.name}\n{m.g}g・脂肪約{m.fat}%・ロス{m.loss}g", 13, Ui.Ink);
                 }
                 return y + 20;
             });

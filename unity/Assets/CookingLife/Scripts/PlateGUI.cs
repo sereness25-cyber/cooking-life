@@ -64,6 +64,42 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
                 Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！", 18, true, L.pieces.Count > 0 || L.pool.w > 2)) FinishDish();
+            if (Ui.Button(new Rect(x, y + 56, w, 38), "盛り付けテンプレート（配置の保存・適用）", 13)) TemplateSheet();
+        }
+        /// <summary>盛り付けの配置を保存・適用する（ブラウザ版 templateModal）</summary>
+        void TemplateSheet()
+        {
+            string nm = $"配置{State.S.templates.Count + 1}";
+            Sheet("盛り付けテンプレート", a =>
+            {
+                var S = State.S; var L = S.plate; float x = a.x, w = a.width, y = 0;
+                string note = "今の配置を保存、または保存済みの配置を適用します（同じ種類の食材を同じ位置へ）。";
+                float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
+                var TN = new Dictionary<string, string> { { "flat", "平皿" }, { "deep", "深皿" }, { "bowl", "茶碗" } };
+                if (S.templates.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "まだありません", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 30; }
+                for (int i = 0; i < S.templates.Count; i++)
+                {
+                    var t = S.templates[i];
+                    Ui.Text(new Rect(x, y, w - 170, 22), t.name, 15, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(x, y + 22, w - 170, 18), $"{t.items.Count}要素・{(TN.TryGetValue(t.type ?? "", out var tn) ? tn : t.type)}", 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+                    if (Ui.Button(new Rect(x + w - 164, y + 2, 80, 38), "適用", 13, true))
+                    {
+                        L.type = t.type; var used = new HashSet<int>();
+                        foreach (var it in t.items) { var p = L.pieces.FirstOrDefault(q => q.ing == it.ing && !used.Contains(q.id)); if (p != null) { used.Add(p.id); p.x = it.x; p.y = it.y; p.rot = it.rot; } }
+                        CloseSheet(); State.Save(); Toast("配置を適用した");
+                    }
+                    var del = t; if (Ui.Button(new Rect(x + w - 80, y + 2, 80, 38), "削除", 13)) { S.templates.Remove(del); State.Save(); }
+                    y += 48;
+                }
+                y += 4; nm = Field(new Rect(x, y, w - 128, 42), nm, "名前"); 
+                if (Ui.Button(new Rect(x + w - 120, y, 120, 42), "今の配置を保存", 13, true, L.pieces.Count > 0))
+                {
+                    S.templates.Add(new PlateTpl { name = string.IsNullOrEmpty(nm) ? "配置" : nm, type = L.type, items = L.pieces.Select(p => new TplItem { ing = p.ing, x = p.x, y = p.y, rot = p.rot }).ToList(), sauces = L.sauces.Select(sc => new TplSauce { w = sc.w, pts = sc.pts.Select(q => (double[])q.Clone()).ToList() }).ToList() });
+                    CloseSheet(); State.Save(); Toast("テンプレートを保存した");
+                }
+                y += 50; if (Ui.Button(new Rect(x, y, w, 44), "閉じる", 15)) CloseSheet();
+                return y + 52;
+            });
         }
 
         void PlateSelPanel(Rect r, List<Piece> ss)
