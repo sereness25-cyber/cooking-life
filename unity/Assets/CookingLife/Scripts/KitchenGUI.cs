@@ -35,7 +35,7 @@ namespace CookingLife
             for (int i = 0; i < Stations.Length; i++)
             {
                 var r = new Rect(x + i * (tw + 4), y + 6, tw, 34);
-                string id = Stations[i].id;
+                string id = Stations[i].id; TutMark("st:" + id, r);
                 string label = Stations[i].name + ((id == "pan" && S.pan.heat > 0) || (id == "pot" && S.pot.heat > 0) || (id == "oven" && S.oven.on) ? "*" : "");
                 if (Tab(r, label, id == station, FitFont(label, tw, 13)))
                 {
@@ -83,6 +83,7 @@ namespace CookingLife
             y += selH + 8;
             // 下のボタン
             float b2 = (w - 8) / 3;
+            TutMark("drawer", new Rect(x, y, b2, 52));
             if (Ui.Button(new Rect(x, y, b2, 52), "食材を出す", 16, true)) DrawerSheet();
             if (Ui.Button(new Rect(x + b2 + 4, y, b2, 52), S.board.Count > 0 && sel.Count == S.board.Count ? "選択を解除" : "全選択", 14, false, S.board.Count > 0))
             { if (sel.Count == S.board.Count) sel.Clear(); else foreach (var p in S.board) sel.Add(p.id); }
@@ -144,6 +145,7 @@ namespace CookingLife
                 int row = i / per, col = i % per; int inRow = Math.Min(per, acts.Count - row * per);
                 float bw = (r.width - 20 - (inRow - 1) * 6) / inRow;
                 var br = new Rect(r.x + 10 + col * (bw + 6), r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4, bw, bh);
+                if (acts[i].label == "→フライパン") TutMark("topan", br);
                 if (Ui.Button(br, acts[i].label, FitFont(acts[i].label, bw, rows >= 2 ? 13 : 15), acts[i].hot)) { acts[i].act(); State.Save(); }
             }
         }
@@ -204,6 +206,7 @@ namespace CookingLife
                     string amt = l.dish != null ? $"{Math.Round(l.dish.w)}g" : $"{Math.Round(l.amt)}{I.unit}";
                     Ui.Text(new Rect(r.x + 4, r.y + 82, cw - 8, 18), $"{amt}・<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>鮮{Math.Round(l.fresh)}</color>{(l.loc == "freezer" ? "・冷凍" : "")}", 11, Ui.Muted, TextAnchor.MiddleCenter, false);
                     Ui.Text(new Rect(r.x + 4, r.y + 98, cw - 8, 16), Stars(l.q), 11, Ui.Accent, TextAnchor.MiddleCenter, false);
+                    TutMark("lot:" + l.id, r);
                     if (Ui.Hit(r)) TakeLot(l);
                 }
                 return y + ((lots.Count + cols - 1) / cols) * (ch + 8);

@@ -18,7 +18,7 @@ namespace CookingLife
         void Update()
         {
             var S = State.S;
-            RestUpdate(); StaffUpdate(); CafeUpdate(); FishUpdate(); SfxTick(); TutTick(); AchTick();
+            RestUpdate(); StaffUpdate(); CafeUpdate(); FishUpdate(); SfxTick(); TutTick(); AchTick(); GoalTick();
             if (S == null || screen != "kitchen" || cookPaused) return;
             float dtr = Mathf.Min(.1f, Time.deltaTime);
             double g = dtr * cookSpeed; int n = Math.Max(1, (int)Math.Ceiling(g / .25));
@@ -52,10 +52,12 @@ namespace CookingLife
             panC = new Vector2(Ui.W / 2f - (524 / 2f - 263) * ps / 1.955f, y + 123 * ps / 1.955f + 4);
             PanDraw();
             PanInput();
+            TutMark("panArea", panR);
             y = panR.yMax + 4;
             // 火力
             Ui.Text(new Rect(x, y, 50, 34), "火力", 15, Ui.Ink, TextAnchor.MiddleLeft);
             int h0 = P.heat;
+            TutMark("heat", new Rect(x + 50, y + 4, w - 170, 34));
             P.heat = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(x + 50, y + 10, w - 170, 30), P.heat, 0, 10));
             if (P.heat != h0 && S.minF > 0) { }
             Ui.Text(new Rect(x + w - 112, y, 112, 34), $"{P.heat} {Cook.HeatName(P.heat)}", 16, P.heat >= 9 ? Ui.Hot : Ui.Gold2, TextAnchor.MiddleRight);
@@ -79,6 +81,7 @@ namespace CookingLife
             float b3 = (w - 12) / 3;
             if (Ui.Button(new Rect(x, y, b3, 44), P.pieces.Count > 0 && sel.Count == P.pieces.Count ? "選択を解除" : "全選択", 14, false, P.pieces.Count > 0))
             { if (sel.Count == P.pieces.Count) sel.Clear(); else foreach (var p in P.pieces) sel.Add(p.id); }
+            TutMark("toplate", new Rect(x + b3 + 6, y, b3, 44));
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 44), sel.Count > 0 ? "選んだものを皿に盛る" : "皿に盛る", sel.Count > 0 ? 11 : 15, true, P.pieces.Count > 0 || P.pool.w > .5))
             { Cook.PanToPlate(PanSelected()); GoPlate("皿に盛った"); return; }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), "フライパンを洗う", 13, false, P.pieces.Count == 0 && (P.Oil > 0 || P.pool.w > 0 || P.burnt > 0)))

@@ -12,7 +12,7 @@ namespace CookingLife
         /// <summary>ホームを開いたとき、今日まだなら「今日のボーナス」を出す</summary>
         void LoginBonusCheck()
         {
-            var S = State.S; if (lbAsked || sheetDraw != null || askText != null || !LoginBonus.CanClaim(S)) return;
+            var S = State.S; if (lbAsked || TutOn || sheetDraw != null || askText != null || !LoginBonus.CanClaim(S)) return;   // 案内中は出さない
             lbAsked = true; LoginBonusSheet();
         }
         void LoginBonusSheet()

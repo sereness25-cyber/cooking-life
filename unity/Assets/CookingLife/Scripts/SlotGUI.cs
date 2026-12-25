@@ -38,7 +38,7 @@ namespace CookingLife
                     }
                     else if (Ui.Button(br, used ? "上書き" : "ここに作る", 14, !used))
                     {
-                        Action start = () => { CloseSheet(); State.SetSlot(nn); State.New(env.id); TutStart(); State.Save(); Go("hub"); Toast($"{env.name}で料理人生のはじまり（スロット{nn}）"); };
+                        Action start = () => { CloseSheet(); State.SetSlot(nn); State.New(env.id); State.Save(); Go("hub"); TutStart(); Toast($"{env.name}で料理人生のはじまり（スロット{nn}）"); };
                         if (used) Ask($"スロット{nn}のデータを上書きして新しく始めますか？", "始める", start); else start();
                     }
                     y += h + 8;

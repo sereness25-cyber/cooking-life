@@ -102,6 +102,7 @@ namespace CookingLife
                     if (Ui.Button(new Rect(br.xMax - 94, br.y + 18, 86, 40), "設定", 13)) RestAutoSheet();
                     y += 84;
                 }
+                TutMark("svc", new Rect(x, y, w, 50));
                 if (Ui.Button(new Rect(x, y, w, 50), R.open ? "営業を終了する" : "営業を開始してキッチンへ", 16, !R.open))
                 {
                     if (!R.open)

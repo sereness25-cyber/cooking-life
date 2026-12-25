@@ -86,7 +86,7 @@ namespace CookingLife
             var r = new Rect(0, 0, Ui.W, 58);
             Ui.Grad(r, Ui.Hex("#3a2716"), Ui.Hex("#22160e"));
             Ui.Fill(new Rect(0, r.yMax - 1.5f, Ui.W, 1.5f), Ui.Gold);
-            if (Ui.Button(new Rect(8, 9, 92, 40), "< もどる", 15)) Go(back);
+            if (Ui.Button(new Rect(8, 9, 92, 40), "< もどる", 15)) Go(back); TutMark("back", new Rect(8, 9, 92, 40));
             Ui.Text(new Rect(108, 0, Ui.W - 216, 58), title, 21, Ui.Gold2, TextAnchor.MiddleCenter, false);
             if (State.S != null) Ui.Text(new Rect(Ui.W - 150, 0, 140, 58), State.Yen(State.S.money), 17, Ui.Accent, TextAnchor.MiddleRight, false);
             return r.yMax;
@@ -150,6 +150,7 @@ namespace CookingLife
             Ui.Begin();
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             Ui.Block = askText != null || sheetDraw != null;
+            TutTargetUpdate();
             if (screen == "cafe" && Event.current.type == EventType.MouseDown) cafeHold = cafeSceneR.Contains(Event.current.mousePosition);
             if (!Ui.Block && screen != "kitchen" && screen != "fish" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
             switch (screen)
@@ -311,9 +312,20 @@ namespace CookingLife
             }
             y += 58;
             float bw = (w - 8) / 2;
+            TutMark("endday", new Rect(x, y, bw, 40));
             if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow());
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "設定", 15)) SettingsSheet();
             y += 52;
+            if (TutOn)
+            {   // 案内中は、最初に使うものだけ
+                var keep = HubMain.Where(c => c.id == "kitchen" || c.id == "shop" || c.id == "inv" || (c.id == "rest" && S.restOwned)).ToArray();
+                float kw = (w - 8) / 2;
+                for (int i = 0; i < keep.Length; i++) BigCard(new Rect(x + (i % 2) * (kw + 8), y + (i / 2) * 118, kw, 110), keep[i]);
+                y += ((keep.Length + 1) / 2) * 118 + 6;
+                Ui.Text(new Rect(x, y, w, 40), "案内が終わると、ほかの場所（カフェ・農場・スタッフなど）も表示されます", 12, Ui.Muted, TextAnchor.MiddleCenter, true);
+                return y + 60;
+            }
+            y = GoalGUI(x, y, w);
             y = EventGUI(x, y, w);
             y = AchRowGUI(x, y, w);
             y = QuestGUI(x, y, w);
@@ -352,6 +364,7 @@ namespace CookingLife
 
         void BigCard(Rect r, (string id, string name, string desc) c)
         {
+            TutMark("card:" + c.id, r);
             var S = State.S;
             if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店舗を利用可能";
             if (c.id == "inv") c.desc = $"保存・冷凍（{S.inv.Count}品）";

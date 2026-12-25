@@ -521,6 +521,10 @@ const { chromium } = require('playwright');
       S.day = 39; S.evt = null; S.money = 0; es.push(['cabbage', 'egg', 'pork'].map(i => R(priceMul(i, 'super'))).join(','));
       es.push(!!evtDish({ match: 'yakisoba', total: 59, cls: '中華' }), !!evtDish({ match: 'yakisoba', total: 60, cls: '中華' }), !!evtDish({ match: 'yakisoba', total: 90, cls: '中華' }), S.money);
       out.evt = es.join('|'); S.day = sv.day; S.money = sv.money; S.evt = sv.evt; }
+    { const sv = { dishes: S.dishes, recipes: S.recipes, ach: S.ach, goalI: S.goalI, goalStat: S.goalStat, staff: S.staff, ro: S.rest.owned, menu: S.rest.menu }; const gs = [];
+      for (const [ds, rc, best, ro, mn, sv2, st] of [[0, 0, 0, false, 0, 0, 0], [5, 0, 0, false, 0, 0, 0], [7, 1, 72, false, 0, 0, 0], [9, 2, 80, true, 1, 4, 0], [9, 2, 80, true, 1, 10, 2]]) {
+        S.dishes = ds; S.recipes = Array(rc).fill({}); S.ach = { best }; S.rest.owned = ro; S.rest.menu = Array(mn).fill({}); S.goalStat = { serve: sv2 }; S.staff = Array(st).fill({}); S.goalI = 0; gs.push(goalIdx()); }
+      out.goal = gs.join(','); Object.assign(S, { dishes: sv.dishes, recipes: sv.recipes, ach: sv.ach, goalI: sv.goalI, goalStat: sv.goalStat, staff: sv.staff }); S.rest.owned = sv.ro; S.rest.menu = sv.menu; }
     { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
       S.layout = null; sc.push(f(layoutScore()));
       S.layout = { w: 8, h: 5, cells: { '0,0': 'fridge', '1,0': 'sink', '2,0': 'counter', '3,0': 'stove', '4,0': 'plate', '1,1': 'oven', '0,1': 'proofer', '2,1': 'smoker' } }; sc.push(f(layoutScore()));

@@ -46,4 +46,4 @@ function lbModal() {
   b.querySelector('[data-x=get]').onclick = () => { const d = lbClaim(); closeModal(); if (d != null) toast(`${d + 1}日目のボーナス：${lbLabel(d)}を受け取った！`, 4500); render(); };
 }
 const _renderHubLB = renderHub;
-renderHub = function () { const r = _renderHubLB.apply(this, arguments); if (lbCanClaim() && $('#modal').hidden) lbModal(); return r; };
+renderHub = function () { const r = _renderHubLB.apply(this, arguments); if (lbCanClaim() && $('#modal').hidden && !(typeof tutOn === 'function' && tutOn())) lbModal(); return r; };   // 案内中は出さない（案内のあとで出る）

@@ -45,7 +45,7 @@ namespace CookingLife
                     if (Ui.Button(new Rect(x + w - bw, y + 2, bw, 40), btn, 14, hot)) act();
                     y += 52;
                 }
-                Row("はじめての案内", "目玉焼きで1日の流れを教えます", S.tut != null && S.tut.on ? "やめる" : "始める", () => { if (S.tut != null && S.tut.on) { S.tut.on = false; State.Save(); } else { TutStart(); CloseSheet(); Go("hub"); } });
+                Row("はじめての案内", "目玉焼きで1日の流れを教えます", S.tut != null && S.tut.on ? "やめる" : "始める", () => { if (S.tut != null && S.tut.on) { S.tut.on = false; State.Save(); } else { CloseSheet(); Go("hub"); TutStart(); } });
                 Row("セーブスロット", $"今はスロット{State.Slot}。切り替え・コピー・削除", "開く", () => { CloseSheet(); SlotManageSheet(); });
                 Row("サウンド", "効果音（包丁・焼く音・お客さんなど）", muted ? "OFF" : "ON", () => SetMuted(!muted));
                 Row("今すぐセーブ", "この端末に保存されます（自動保存あり）", "セーブ", () => { State.Save(); Toast("セーブした"); });

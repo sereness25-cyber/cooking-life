@@ -63,6 +63,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x, y, b3, 50), "調味料", 16, true)) SeasonSheet("plate");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
                 Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
+            TutMark("finish", new Rect(x + (b3 + 6) * 2, y, b3, 50));
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！", 18, true, L.pieces.Count > 0 || L.pool.w > 2)) FinishDish();
             if (Ui.Button(new Rect(x, y + 56, w, 38), "盛り付けテンプレート（配置の保存・適用）", 13)) TemplateSheet();
         }

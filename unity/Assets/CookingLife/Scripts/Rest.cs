@@ -114,7 +114,7 @@ namespace CookingLife
         /// <summary>料理を出す（ブラウザ版 serveTo）</summary>
         public static ServeResult Serve(State S, Customer c, DishEval ev, double now)
         {
-            Quest.Ev(S, "serve");   // 今日の依頼
+            Quest.Ev(S, "serve"); Goal.Served(S);   // 今日の依頼・次の目標
             var R = S.rest; var o = c.order; double fit;
             if (o.type == "menu")
             {

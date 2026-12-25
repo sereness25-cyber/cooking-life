@@ -700,6 +700,17 @@ class Program
                 Console.WriteLine("季節のイベント（日にち・割引・ごほうび）をくらべました");
             }
             {
+                int d0 = S.dishes; var r0 = S.recipes.ToList(); var a0 = S.ach; var g0 = S.goal; bool ro0 = S.restOwned; var m0 = S.rest.menu.ToList(); var st0 = S.staff.ToList(); var gs = new List<int>();
+                foreach (var (ds, rc, best, ro, mn, sv2, st) in new[] { (0, 0, 0, false, 0, 0, 0), (5, 0, 0, false, 0, 0, 0), (7, 1, 72, false, 0, 0, 0), (9, 2, 80, true, 1, 4, 0), (9, 2, 80, true, 1, 10, 2) })
+                {
+                    S.dishes = ds; S.recipes.Clear(); for (int k = 0; k < rc; k++) S.recipes.Add(new MyRecipe()); S.ach = new AchState { best = best }; S.restOwned = ro;
+                    S.rest.menu.Clear(); for (int k = 0; k < mn; k++) S.rest.menu.Add(new RestMenu()); S.goal = new GoalState { serve = sv2 }; S.staff.Clear(); for (int k = 0; k < st; k++) S.staff.Add(new Staff()); gs.Add(Goal.Index(S));
+                }
+                Eq("次の目標", string.Join(",", gs), J.Str(J.G(exp, "goal")));
+                S.dishes = d0; S.recipes.Clear(); S.recipes.AddRange(r0); S.ach = a0; S.goal = g0; S.restOwned = ro0; S.rest.menu.Clear(); S.rest.menu.AddRange(m0); S.staff.Clear(); S.staff.AddRange(st0);
+                Console.WriteLine("次の目標（進み方）をくらべました");
+            }
+            {
                 // セーブスロット：スロット2に保存→スロット3にコピー→スロット1は前のまま
                 int slot0 = State.Slot; var keep = State.S; State.SetSlot(1); State.Save(); int m1 = State.S.money;
                 State.SetSlot(2); State.S.money = m1 + 777; State.Save(); State.CopySlot(3);
