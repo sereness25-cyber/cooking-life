@@ -327,7 +327,7 @@ class Program
             foreach (var x in S.pan.pieces.ToList()) { S.pan.pieces.Remove(x); Cook.AddToPlate(x); }
             S.rest = new RestState { open = true }; S.rep = 2.5; S.money = 0;
             { var rc = new MyRecipe { uid = 999, name = "テスト炒め", cost = 100 }; rc.ings.Add(("cabbage", 100)); rc.ings.Add(("tofu", 50)); S.recipes.Insert(0, rc); }
-            { var L = S.plate; var res = new List<string>(); double now = 1e6;
+            { var L = S.plate; var res = new List<string>(); double now = 1e6; for (int i = 0; i < L.pieces.Count; i++) { var p = L.pieces[i]; p.x = (i % 3 - 1) * 40; p.y = Math.Floor(i / 3.0) * 30 - 20; p.rot = 0; }
               Dictionary<string, double> Pf(params (string, double)[] a) => a.ToDictionary(t => t.Item1, t => t.Item2);
               var cs = new[] { new Customer { name = "A", order = new Order { type = "req", q = 1, price = 1100 } }, new Customer { name = "B", pref = Pf(("spicy", .7)), order = new Order { type = "ing", id = "cabbage", price = 1000 } },
                 new Customer { name = "ミオ", cid = "mio", pref = Pf(("veg", 1), ("rich", -.3)), order = new Order { type = "menu", rid = 999, name = "テスト炒め", price = 900 } }, new Customer { name = "黒川", cid = "kurokawa", vip = true, pref = Pf(("strict", 1)), order = new Order { type = "req", q = 2, price = 2400 } },

@@ -214,7 +214,7 @@ const { chromium } = require('playwright');
     { const P = K().pan; for (const x of [...P.pieces]) { P.pieces.splice(P.pieces.indexOf(x), 1); addPieceTo('plate', x); } }
     S.rest = { owned: true, seats: 4, open: true, rep: 2.5, cust: [], regulars: {}, menu: [], daySales: 0, dayCount: 0, total: 0, nextSpawn: 0 }; S.money = 0;
     S.recipes.unshift({ uid: 999, name: 'テスト炒め', sig: ['cabbage', 'tofu'], cost: 100 });
-    { const L = K().plate; const res = []; const now = performance.now();
+    { const L = K().plate; const res = []; const now = performance.now(); L.pieces.forEach((p, i) => { p.x = (i % 3 - 1) * 40; p.y = Math.floor(i / 3) * 30 - 20; p.rot = 0; });
       const cs = [{ name: 'A', pref: {}, order: { type: 'req', q: 1, price: 1100 } }, { name: 'B', pref: { spicy: .7 }, order: { type: 'ing', id: 'cabbage', price: 1000 } },
         { name: 'ミオ', cid: 'mio', pref: { veg: 1, rich: -.3 }, order: { type: 'menu', rid: 999, match: null, name: 'テスト炒め', price: 900 } }, { name: '黒川', cid: 'kurokawa', vip: true, pref: { strict: 1 }, order: { type: 'req', q: 2, price: 2400 } },
         { name: 'C', pref: { portion: 380, soft: 1, salty: -.4 }, order: { type: 'req', q: 9, price: 1100 } }];
