@@ -299,6 +299,7 @@ namespace CookingLife
             foreach (var s in quit) { S.staff.Remove(s); msgs.Add($"{s.name}が{(s.health < 15 ? "体調不良で" : "不満から")}退職した"); }
             AutoTick(S, true);
             // もとの締め
+            Farm.Day(S);
             var E = Db.EnvOf(S.env); int cost = 0;
             if (E != null && E.upkeep > 0) { cost += E.upkeep; lines.Add(("施設維持費", -E.upkeep)); }
             if (S.restOwned && S.env != "rest") { cost += 1500; lines.Add(("レストラン維持費", -1500)); }

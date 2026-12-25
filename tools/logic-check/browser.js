@@ -267,6 +267,26 @@ const { chromium } = require('playwright');
         ['luxury', mk({ taste: 28, texture: 17, aroma: 13, look: 14, tech: 14, creat: 3 }, '定番料理', {}, .3, 4.6)]];
       for (const [id, ev] of cases) { S.contest = id; contestJudge(ev); closeModal(); res.push([S.money - m0, S.wins - w0, R(S.rest.rep)].join('/')); }
       out.contest = res.join('|'); S.money = m0; S.wins = w0; S.rest.rep = rep0; S.rest.owned = own0; Math.random = _mr; }
+    // 農場・食材採集
+    { let seed = 4242; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const day0 = S.day, w0 = S.weather, m0 = S.money, min0 = S.min, inv0 = JSON.parse(JSON.stringify(S.inv)), spec0 = JSON.parse(JSON.stringify(S.spec || {}));
+      S.money = 50000; S.farm = null; const F = farmState(); const el = document.createElement('div'); document.body.appendChild(el); const log = [];
+      const _rf = renderFarm; renderFarm = () => {}; const _rfg = renderForage;
+      const snap = () => F.plots.map(p => p.crop ? [p.crop, R(p.grow), R(p.care), p.pest].join(':') : '-').join(',');
+      S.day = 40; S.weather = weatherFor(40); S.min = 540;
+      farmAct('plant', 0, 'tomato', el); farmAct('plant', 1, 'basil', el); farmAct('plant', 2, 'carrot', el); farmAct('expand', 0, null, el); farmAct('plant', 4, 'strawberry', el);
+      for (let d = 0; d < 9; d++) { if (d % 3 !== 2) farmAct('waterall', 0, null, el); if (d === 1) farmAct('fert', 0, null, el); for (const [i, p] of F.plots.entries()) if (p.pest && d % 2) farmAct('pest', i, null, el);
+        _farmDayRA(); S.day++; S.weather = weatherFor(S.day); log.push(snap());
+        for (const [i, p] of F.plots.entries()) if (p.crop && p.grow >= CROPS[p.crop].days) { farmAct('harvest', i, null, el); log.push('H' + i + ':' + S.inv.filter(l => CROPS[l.id]).map(l => l.id + R(l.amt) + 'q' + l.q).join('/')); } }
+      log.push(S.money, S.min, JSON.stringify(S.spec.farm || 0));
+      S.forage = null; renderForage = () => {}; const fs = forageState(); const fl = [];
+      for (const loc of ['mountain', 'shore', 'forest']) { FG.loc = loc; _rfg(el); fl.push(fs.spots[loc].map(q => (q.item || '-')).join(','));
+        const c = el.querySelector('#fgCv'); c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+        for (const q of [...fs.spots[loc], fs.spots[loc][0]]) { c.onclick({ clientX: q.x * 100 + 1, clientY: q.y * 100 - 1 }); }
+        c.onclick({ clientX: 2, clientY: 2 }); }
+      fl.push(fs.stamina, S.inv.filter(l => ['fukinoto', 'shiitake', 'basil', 'mint', 'wakame', 'asari', 'strawberry'].includes(l.id) && l.day === S.day).map(l => l.id + R(l.amt) + 'q' + l.q).join('/'));
+      out.farm = log.join('|'); out.forage = fl.join('|');
+      el.remove(); renderFarm = _rf; renderForage = _rfg; S.farm = null; S.forage = null; S.day = day0; S.weather = w0; S.money = m0; S.min = min0; S.inv = inv0; S.spec = spec0; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

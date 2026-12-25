@@ -397,6 +397,39 @@ class Program
                 Eq("コンテスト", string.Join("|", res), J.Str(J.G(exp, "contest")));
                 S.money = m0; S.wins = w0; S.rep = rep0; S.restOwned = own0; Rest.Random01 = old01; Console.WriteLine("料理コンテスト（審査・順位・賞金・評判）をくらべました");
             }
+            // 農場・食材採集
+            {
+                long seed = 4242; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                int day0 = S.day, m0 = S.money, min0 = S.min; var inv0 = S.inv.ToList(); var spec0 = new Dictionary<string, double>(S.spec);
+                S.money = 50000; S.farm = new FarmState(); var F = S.farm; var log = new List<string>();
+                string Snap() => string.Join(",", F.plots.Select(p => p.crop != null ? $"{p.crop}:{R(p.grow)}:{R(p.care)}:{p.pest}" : "-"));
+                string Lots(Func<Lot, bool> f) => string.Join("/", S.inv.Where(f).Select(l => l.id + R(l.amt) + "q" + l.q));
+                S.day = 40; S.min = 540;
+                Farm.Act(S, "plant", 0, "tomato"); Farm.Act(S, "plant", 1, "basil"); Farm.Act(S, "plant", 2, "carrot"); Farm.Act(S, "expand", 0); Farm.Act(S, "plant", 4, "strawberry");
+                for (int d = 0; d < 9; d++)
+                {
+                    if (d % 3 != 2) Farm.Act(S, "waterall", 0); if (d == 1) Farm.Act(S, "fert", 0);
+                    for (int i = 0; i < F.plots.Count; i++) if (F.plots[i].pest != 0 && d % 2 == 1) Farm.Act(S, "pest", i);
+                    Farm.Day(S); S.day++; log.Add(Snap());
+                    for (int i = 0; i < F.plots.Count; i++) { var p = F.plots[i]; if (p.crop != null && p.grow >= Farm.CropOf(p.crop).days) { Farm.Act(S, "harvest", i); log.Add("H" + i + ":" + Lots(l => Farm.CropOf(l.id) != null)); } }
+                }
+                log.Add(S.money.ToString()); log.Add(S.min.ToString()); log.Add(R(S.spec.TryGetValue("farm", out var fx) ? fx : 0));
+                Eq("農場", string.Join("|", log), J.Str(J.G(exp, "farm")));
+                S.forage = null; var fl = new List<string>();
+                foreach (var loc in new[] { "mountain", "shore", "forest" })
+                {
+                    var sp = Farm.Spots(S, loc); fl.Add(string.Join(",", sp.Select(q => q.item ?? "-")));
+                    foreach (var q in sp.Concat(new[] { sp[0] }).ToList()) Farm.Tap(S, loc, (q.x * 100 + 1) / 100, (q.y * 100 - 1) / 100);
+                    Farm.Tap(S, loc, .02, .02);
+                }
+                var fg = new[] { "fukinoto", "shiitake", "basil", "mint", "wakame", "asari", "strawberry" };
+                fl.Add(S.forage.stamina.ToString()); fl.Add(Lots(l => fg.Contains(l.id) && l.day == S.day));
+                Eq("食材採集", string.Join("|", fl), J.Str(J.G(exp, "forage")));
+                var fb = Farm.FarmFromJson(Json.Parse(Farm.ToJson(F))); Eq("農場 保存", Farm.ToJson(fb), Farm.ToJson(F));
+                var gb = Farm.ForageFromJson(Json.Parse(Farm.ToJson(S.forage))); Eq("採集 保存", Farm.ToJson(gb), Farm.ToJson(S.forage));
+                S.farm = new FarmState(); S.forage = null; S.day = day0; S.money = m0; S.min = min0; S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; Rest.Random01 = old01;
+                Console.WriteLine("農場（植える・水やり・肥料・害虫・成長・収穫）と食材採集（印の中身・見つけたもの）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }
