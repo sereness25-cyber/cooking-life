@@ -264,6 +264,13 @@ class Program
             Ev0(); S.oven = new OvenState(); { var O = S.oven; O.set = 220; O.on = true; Sim(1000); foreach (var id in new[] { "potato", "cheese" }) foreach (var p in Kitchen.MakePieces(id, id == "potato" ? 1 : 30, 3, 90)) Cook.AddToOven(p); Sim(1600); CO("cheese", 0, OS()); }
             var ob = Cook.OvenFrom(Json.Parse(Cook.OvenJson(S.oven))); var keepO = S.oven; string o1 = OS(); S.oven = ob; string o2 = OS(); S.oven = keepO; Eq("オーブン セーブして読みもどし", o2, o1);
             Console.WriteLine("オーブン（ローストビーフ・パン・チーズ）をくらべました");
+            // レシピ保存・工程の記録
+            S.log.Clear(); S.LogStep("卵を割る"); S.LogStep("卵を割る"); S.LogStep("卵を割る"); S.LogStep("皿に盛る");
+            Eq("工程 まとめ", string.Join("/", S.log), "卵を割る（×3）/皿に盛る");
+            var mr = new MyRecipe { uid = 5, name = "テスト\"料理", cls = "定番料理", match = "steak", score = 77, day = 3, plateType = "round", taste = 20.5, cost = 812, W = 260 };
+            mr.ings.Add(("beef", 200)); mr.ings.Add(("salt", 1.5)); mr.steps.AddRange(S.log); mr.cuts.Add(("牛肉", "角切り")); mr.seasonings.Add(new SeasonEv { id = "salt", g = 1.5, st = "pan", T = 180, when = "during" });
+            string j1 = mr.ToJson(), j2 = MyRecipe.FromJson(Json.Parse(j1)).ToJson(); Eq("レシピ セーブして読みもどし", j2, j1);
+            Console.WriteLine("レシピ保存と工程の記録をたしかめました");
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;

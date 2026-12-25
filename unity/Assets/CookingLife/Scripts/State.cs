@@ -51,6 +51,14 @@ namespace CookingLife
         public double kt, minF = 540;   // キッチンの経過時間（秒）と、分の端数まで持った時刻
         // 評価に使う記録（ブラウザ版 K().log の addHot と K().seasonEv）・見つけた料理（S.discovered）
         public List<HotLog> hotLog = new List<HotLog>();
+        public List<string> log = new List<string>();          // 工程（ブラウザ版 K().log の文）
+        public List<MyRecipe> recipes = new List<MyRecipe>();  // マイレシピ（ブラウザ版 S.recipes）
+        /// <summary>工程を記録する（同じ文が続いたら「×回数」にまとめる）</summary>
+        public void LogStep(string t)
+        {
+            if (log.Count > 0) { var last = log[log.Count - 1]; var m = System.Text.RegularExpressions.Regex.Match(last, "^(.*)（×(\\d+)）$"); string body = m.Success ? m.Groups[1].Value : last; int n = m.Success ? int.Parse(m.Groups[2].Value) : 1; if (body == t) { log[log.Count - 1] = $"{t}（×{n + 1}）"; return; } }
+            log.Add(t); if (log.Count > 300) log.RemoveAt(0);
+        }
         public List<SeasonEv> seasonEv = new List<SeasonEv>();
         public Dictionary<string, double> discovered = new Dictionary<string, double>();
         public Dictionary<string, double> spec = new Dictionary<string, double>();   // 専門技術の経験値（ブラウザ版 S.spec）
@@ -198,6 +206,8 @@ namespace CookingLife
             sb.Append($"\"plate\":{Cook.PlateJson(S.plate)},");
             sb.Append($"\"oven\":{Cook.OvenJson(S.oven)},");
             sb.Append($"\"pan\":{Cook.PanJson(S.pan)},\"panTool\":{Q(S.panTool)},\"pans\":[{string.Join(",", S.pans.Select(Q))}],\"kt\":{N(S.kt)},");
+            sb.Append("\"log\":[").Append(string.Join(",", S.log.Select(Q))).Append("],");
+            sb.Append("\"recipes\":[").Append(string.Join(",", S.recipes.Select(r => r.ToJson()))).Append("],");
             sb.Append("\"hotLog\":[").Append(string.Join(",", S.hotLog.Select(h => $"{{\"T\":{N(h.T)},\"protein\":{(h.protein ? "true" : "false")}}}"))).Append("],");
             sb.Append("\"seasonEv\":[").Append(string.Join(",", S.seasonEv.Select(e => $"{{\"id\":{Q(e.id)},\"g\":{N(e.g)},\"st\":{Q(e.st)},\"T\":{N(e.T)},\"when\":{Q(e.when)}}}"))).Append("],");
             sb.Append("\"spec\":{").Append(string.Join(",", S.spec.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
@@ -229,6 +239,8 @@ namespace CookingLife
             S.boardDirty = J.B(o, "boardDirty");
             S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
+            foreach (var x in J.L(J.G(o, "log"))) if (x is string ls) S.log.Add(ls);
+            foreach (var x in J.L(J.G(o, "recipes"))) S.recipes.Add(MyRecipe.FromJson(x));
             foreach (var x in J.L(J.G(o, "hotLog"))) S.hotLog.Add(new HotLog { T = J.D(x, "T"), protein = J.B(x, "protein") });
             foreach (var x in J.L(J.G(o, "seasonEv"))) S.seasonEv.Add(new SeasonEv { id = J.S(x, "id"), g = J.D(x, "g"), st = J.S(x, "st"), T = J.D(x, "T"), when = J.S(x, "when") });
             if (J.O(J.G(o, "spec")) != null) foreach (var kv in J.O(J.G(o, "spec"))) S.spec[kv.Key] = kv.Value is double sd ? sd : 0;

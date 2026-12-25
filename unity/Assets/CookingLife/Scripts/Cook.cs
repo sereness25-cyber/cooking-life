@@ -351,7 +351,7 @@ namespace CookingLife
         /// <summary>鍋に入れる（ブラウザ版 addPieceTo('pot')）</summary>
         public static void AddToPot(Piece p)
         {
-            var Q = Pot;
+            var Q = Pot; State.S.LogStep($"{Kitchen.PieceName(p)}を鍋へ（{Math.Round(Q.T, MidpointRounding.AwayFromZero)}℃）");
             if (p.form == "liquid" && !(G(p.comp, "egg") > p.w * .2) && p.look == "mix") { AddPool(Q.pool, PieceToPool(p)); return; }
             if (Q.pool.water > 15) { double m = Q.pool.w + 400; Q.T = (Q.T * m + p.core * p.w * .8) / (m + p.w * .8); }
             else if (Q.oil > 120) Q.T -= p.w * Math.Max(0, Q.T - p.core) / (Q.oil * 2.2);
@@ -398,6 +398,7 @@ namespace CookingLife
 
         public static void AddToPlate(Piece p)
         {
+            State.S.LogStep($"{Kitchen.PieceName(p)}を皿に盛る");
             p.rot = 0;
             Place(Plate.pieces, p, PlateInner(Plate.type) * .85); p.rot = 0;
             Plate.pieces.Add(p);
@@ -551,7 +552,7 @@ namespace CookingLife
         /// <summary>オーブンに入れる（ブラウザ版 addPieceTo('oven')）。予熱していないときは知らせる文を返す</summary>
         public static string AddToOven(Piece p)
         {
-            var O = Oven;
+            var O = Oven; State.S.LogStep($"{Kitchen.PieceName(p)}をオーブンへ（{Math.Round(O.T, MidpointRounding.AwayFromZero)}℃）");
             State.S.hotLog.Add(new HotLog { T = O.T, protein = Db.ProfOf(p.ing).meat });
             if (p.form == "liquid" && !IsChoco(p)) { p.dims = new double[] { 90, 90, 32 }; p.fw = p.fh = 90; p.ramekin = true; }
             string msg = !O.on || O.T < O.set - 30 ? "オーブンが予熱されていません。予熱するとふっくら焼ける" : null;
@@ -586,7 +587,7 @@ namespace CookingLife
         /// <summary>フライパンに入れる（ブラウザ版 addPieceTo('pan')）。食材の温度ぶんフライパンが冷える</summary>
         public static void AddToPan(Piece p)
         {
-            var P = Pan; var tool = Db.PanOf(State.S.panTool);
+            var P = Pan; var tool = Db.PanOf(State.S.panTool); State.S.LogStep($"{Kitchen.PieceName(p)}をフライパンへ（{Math.Round(P.T, MidpointRounding.AwayFromZero)}℃）");
             double T0 = P.T;
             P.T -= p.w * Math.Max(0, P.T - p.core) / (tool.cap * 1000) * 1.2;
             var pr = Db.ProfOf(p.ing); State.S.hotLog.Add(new HotLog { T = T0, protein = pr.meat || pr.egg });
@@ -630,6 +631,7 @@ namespace CookingLife
 
         public static void AddToBowl(Piece p)
         {
+            State.S.LogStep($"{Kitchen.PieceName(p)}をボウルへ");
             if (p.form == "liquid" && !p.cracked && p.look != "mix") { p.fw = Math.Min(180, p.fw); p.fh = Math.Min(170, p.fh); }
             Place(Bowl.pieces, p, 98);
             Bowl.pieces.Add(p);
@@ -870,7 +872,9 @@ namespace CookingLife
                 if (I.form == "liquid" && id == "water") return "水はボウルか鍋へ";
                 DistributeTo(boardTargets, id, g, null);
             }
-            return $"{I.name} {amtTxt} → {(st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : st == "plate" ? "皿" : "まな板")}" + (extra != null ? "　" + extra : "");
+            string stn = st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : st == "plate" ? "皿" : "まな板";
+            State.S.LogStep($"{I.name} {amtTxt}（{stn}{(st == "pan" || st == "pot" ? " " + Math.Round(st == "pan" ? Pan.T : Pot.T, MidpointRounding.AwayFromZero) + "℃" : "")}）");
+            return $"{I.name} {amtTxt} → {stn}" + (extra != null ? "　" + extra : "");
         }
 
         // ================= ようすの言葉 =================

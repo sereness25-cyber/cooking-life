@@ -397,7 +397,7 @@ namespace CookingLife
                     double len = (b - a).magnitude;
                     int n = Kitchen.BoardCut(a.x, a.y, b.x, b.y, len / Math.Max(1, dt), out var msg);
                     if (msg != null) Toast(msg);
-                    if (n > 0) sel.Clear();
+                    if (n > 0) { sel.Clear(); State.S.LogStep("食材を切る"); }
                 }
                 State.Save();
                 e.Use();

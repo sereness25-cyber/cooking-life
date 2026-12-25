@@ -8,7 +8,7 @@ namespace CookingLife
 {
     public partial class App
     {
-        DishEval lastEval; string dishName;
+        DishEval lastEval; string dishName; bool recipeSaved;
 
         /// <summary>皿の料理を評価して、完成画面を出す</summary>
         void FinishDish()
@@ -40,7 +40,7 @@ namespace CookingLife
         /// <summary>皿を片付ける（ブラウザ版 clearPlate）。皿の種類はそのまま</summary>
         void ClearPlate()
         {
-            var S = State.S; var t = S.plate.type; S.plate = new PlateState { type = t }; S.seasonEv.Clear(); S.hotLog.Clear(); sel.Clear(); State.Save();
+            var S = State.S; var t = S.plate.type; S.plate = new PlateState { type = t }; S.seasonEv.Clear(); S.hotLog.Clear(); S.log.Clear(); recipeSaved = false; sel.Clear(); State.Save();
         }
 
         float FinishSheet(Rect area)
@@ -87,6 +87,9 @@ namespace CookingLife
             float h3 = Ui.TextH(t3, w, 13) + 4; Ui.Text(new Rect(x, y, w, h3), t3, 13, ev.unsafeL.Count > 0 ? Ui.Hex("#e45a3d") : Ui.Muted); y += h3 + 12;
             // ボタン
             float bw = (w - 8) / 2;
+            if (Ui.Button(new Rect(x, y, w, 46), recipeSaved ? "レシピを保存しました" : "レシピとして保存", 15, false, !recipeSaved))
+            { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); SaveRecipe(ev, nm); recipeSaved = true; }
+            y += 54;
             if (Ui.Button(new Rect(x, y, bw, 50), "試食して片付ける", 15, true)) { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); CloseSheet(); ClearPlate(); Toast($"{nm}を味わった"); }
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 50), "盛り付けに戻る", 15)) CloseSheet();
             y += 58;
