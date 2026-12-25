@@ -1,10 +1,10 @@
 {
-"version": "0.14.0",
-"note": "レストラン営業（メニュー・お客さん・提供）",
+"version": "0.15.0",
+"note": "スタッフと自動営業・一日の締め",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
-"Assets/CookingLife/Scripts/App.cs": "cccc1ad365f3f508d85a5a540479b97a0fa68e19",
+"Assets/CookingLife/Scripts/App.cs": "3720e17800bd9d7c0b5a78abdc1d30aecadbd0d4",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "d0ed57ff62bde27a4bc2b84a21e0ba8c67967ebd",
 "Assets/CookingLife/Scripts/Cook.cs": "deadc77c4443af0138cbf1af6bb4417a9ad92292",
 "Assets/CookingLife/Scripts/Db.cs": "b62ec3a1febd1ba2b9af6f1288dabfbff6a725ec",
@@ -16,17 +16,19 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "2adac26a635f703e0807ea0128cd002743b59f44",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "17e504328c0312a3e9afbed4c92cb077246bf70a",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "f104517bfb5a23b1a48622512010f542e7226836",
-"Assets/CookingLife/Scripts/MyRecipe.cs": "03ce4b6310035b481a10f1b0254064c0745d2748",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "1b871c2ffebbde396d41ef5dbe898f882cd99443",
+"Assets/CookingLife/Scripts/MyRecipe.cs": "eb67da0526267dd4b8d0c3bc2413c04b79b0cfcf",
 "Assets/CookingLife/Scripts/OvenGUI.cs": "8d43ebd178e5663964e3ee371db114d9f3e89028",
-"Assets/CookingLife/Scripts/PanGUI.cs": "a2a9e184da2232142df5c871b0e3077bedfed097",
+"Assets/CookingLife/Scripts/PanGUI.cs": "4e1a7388f3ba656f7540984024bba9ef3148a325",
 "Assets/CookingLife/Scripts/PlateGUI.cs": "2cf7494bd933cfbd3268310c975d4077589b4e1f",
 "Assets/CookingLife/Scripts/PotGUI.cs": "3ff9c1737a4b5ff978ac70de034624224e41eebb",
 "Assets/CookingLife/Scripts/RecipeGUI.cs": "036639bb39fdcaaea63db612c2caa90723801308",
-"Assets/CookingLife/Scripts/Rest.cs": "3eaecf6f82b028f131145d4022222f2223d5ed13",
-"Assets/CookingLife/Scripts/RestGUI.cs": "8928d19a3d9bf1847bacb440c1e676f1aa295ae1",
+"Assets/CookingLife/Scripts/Rest.cs": "d8b9203df9983c795d1defcd987a78f40b07d37f",
+"Assets/CookingLife/Scripts/RestGUI.cs": "74ee1ef78be915ec34d2a57691992696b8643154",
 "Assets/CookingLife/Scripts/ShopGUI.cs": "34d940c19cfbba25028dab75159f6a668e44ba0e",
-"Assets/CookingLife/Scripts/State.cs": "625dd57f4a255cda95eee6de7d3bd5275ff2cd91",
+"Assets/CookingLife/Scripts/Staff.cs": "0f78ecfe9a909703347a7379ba90b176b18fbca4",
+"Assets/CookingLife/Scripts/StaffGUI.cs": "63066aa2b17c0df9f51ddbb8fe1c76fe8d76a360",
+"Assets/CookingLife/Scripts/State.cs": "1133ed8b7e6da21b837f663bcb5b113ad8728373",
 "Assets/CookingLife/Scripts/Sushi.cs": "2811039813dad0c61256f969e0ca16564f5f7f6c",
 "Assets/CookingLife/Scripts/SushiGUI.cs": "923b8a9ffe8be682dd96d4b6a40c948f4221f727",
 "Assets/CookingLife/Scripts/ToolsGUI.cs": "c0585496983f2e245d67cae2810e171c79ce7a1e",
@@ -1695,6 +1697,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "2a0b6b74462ee34be465e1fb069c1c261af9e36f"
+"Assets/Resources/CookingLife/version.txt": "9f8580afeb225c0ac1276d33451a6b14907074b0"
 }
 }

@@ -31,7 +31,8 @@ namespace CookingLife
                 double left = Math.Max(0, Math.Min(1, 1 - (RestNow - c.arrive) / (c.patience * 1000)));
                 Ui.Box(r, Ui.Hex("#f3e7cf"), c.vip ? Ui.Hot : Ui.Gold, 1.2f);
                 Ui.Text(new Rect(r.x + 5, r.y + 2, r.width - 10, 18), c.name + (c.vip ? " VIP" : ""), 12, Ui.Hex("#3a2416"), TextAnchor.MiddleLeft, false);
-                Ui.Text(new Rect(r.x + 5, r.y + 19, r.width - 10, 18), c.order.text, FitFont(c.order.text, r.width - 10, 12), Ui.Hex("#6b5a44"), TextAnchor.MiddleLeft, false);
+                string ot = c.staffCooking != null ? $"{c.staffCooking}が調理中" : c.order.text;
+                Ui.Text(new Rect(r.x + 5, r.y + 19, r.width - 10, 18), ot, FitFont(ot, r.width - 10, 12), c.staffCooking != null ? Ui.Hex("#3c6b41") : Ui.Hex("#6b5a44"), TextAnchor.MiddleLeft, false);
                 Ui.Fill(new Rect(r.x + 4, r.yMax - 6, (r.width - 8) * (float)left, 3), left > .4 ? Ui.Hex("#5a9a5e") : Ui.Hot);
                 if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition))
                 {
@@ -39,7 +40,11 @@ namespace CookingLife
                     Sheet(cc.name, a => { float yy = 0;
                         Ui.Text(new Rect(a.x, yy, a.width, 28), $"注文：{cc.order.text}", 16, Ui.Ink, TextAnchor.MiddleLeft, false); yy += 32;
                         Ui.Text(new Rect(a.x, yy, a.width, 24), $"お代 {State.Yen(cc.order.price)}・あと {Math.Max(0, Math.Round(cc.patience - (RestNow - cc.arrive) / 1000))} 秒くらい待ってくれる", 13, Ui.Muted, TextAnchor.MiddleLeft, false); yy += 30;
-                        Ui.Text(new Rect(a.x, yy, a.width, 44), "料理を盛り付けて「完成」にすると、提供するお客さんを選べます。", 13, Ui.Muted); return yy + 48; });
+                        Ui.Text(new Rect(a.x, yy, a.width, 44), "料理を盛り付けて「完成」にすると、提供するお客さんを選べます。", 13, Ui.Muted); yy += 48;
+                        if (cc.staffCooking != null) { Ui.Text(new Rect(a.x, yy, a.width, 24), $"{cc.staffCooking}が調理中です", 14, Ui.Hex("#7cc483"), TextAnchor.MiddleLeft, false); yy += 28; }
+                        else if (cc.order.type == "menu" && State.S.staff.Count > 0 && State.S.rest.cust.Contains(cc) && Ui.Button(new Rect(a.x, yy, a.width, 44), "スタッフに任せる", 15, true))
+                        { var m = StaffSys.AutoCook(State.S, cc, RestNow); if (m != null) Toast(m); State.Save(); CloseSheet(); }
+                        return yy + 52; });
                 }
             }
             return h + 6;
@@ -87,6 +92,16 @@ namespace CookingLife
                     return y + 60;
                 }
                 Ui.Text(new Rect(x, y, w, 24), $"客席{R.seats}席・評判 {Math.Round(S.rep, 1)}", 14, Ui.Muted, TextAnchor.MiddleLeft, false); y += 26;
+                {   // 自動営業（ブラウザ版 bizui.js）
+                    var A = S.restAuto; var crew = S.staff.Where(s => s.store == "main").ToList(); int nowN = crew.Count(s => StaffSys.OnShiftNow(S, s, S.min));
+                    bool prob = A.issIng > 0 || A.issStaff > 0 || A.issBusy > 0;
+                    var br = new Rect(x, y, w, 76); Ui.Box(br, A.on ? Ui.Hex("#24331f") : Ui.Hex("#2a1c12"), A.on ? Ui.Hex("#7cc483") : Ui.Gold, 1.4f);
+                    Ui.Text(new Rect(br.x + 10, br.y + 6, w - 200, 26), $"自動営業 {(A.on ? "ON" : "OFF")}{(prob ? "　<color=#e8b04a>問題あり</color>" : "")}", 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(br.x + 10, br.y + 34, w - 200, 36), $"{HM(A.open)}〜{HM(A.close)}・勤務中{nowN}人\n本日{State.Yen(R.daySales)}／{R.dayCount}人", 12, Ui.Muted);
+                    if (Ui.Button(new Rect(br.xMax - 186, br.y + 18, 88, 40), A.on ? "止める" : "ONにする", 13, !A.on)) ToggleAuto();
+                    if (Ui.Button(new Rect(br.xMax - 94, br.y + 18, 86, 40), "設定", 13)) RestAutoSheet();
+                    y += 84;
+                }
                 if (Ui.Button(new Rect(x, y, w, 50), R.open ? "営業を終了する" : "営業を開始してキッチンへ", 16, !R.open))
                 {
                     if (!R.open)

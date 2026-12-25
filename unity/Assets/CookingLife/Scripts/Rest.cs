@@ -9,7 +9,7 @@ namespace CookingLife
 {
     public class RestMenu { public int rid, price; public string name, match; public double cost; public List<string> sig = new List<string>(); }
     public class Order { public string type, text, id, match, name; public int q, price, rid; public List<string> sig = new List<string>(); }
-    public class Customer { public string name, cid; public bool vip; public Dictionary<string, double> pref = new Dictionary<string, double>(); public double arrive, patience; public Order order; }
+    public class Customer { public string name, cid; public bool vip; public Dictionary<string, double> pref = new Dictionary<string, double>(); public double arrive, patience; public Order order; public string staffCooking; }
     public class Regular { public double aff; public int visits; public bool referred; public List<(int day, string dish, int sat)> hist = new List<(int, string, int)>(); }
     public class Char { public string id, name, role, hint; public int age; public int[] days; public bool vip; public Dictionary<string, double> pref; }
 
@@ -125,7 +125,7 @@ namespace CookingLife
             if (G(p, "soft") != 0) pf += ev.texture > 15 ? .1 : -.1;
             double portion = G(p, "portion") > 0 ? G(p, "portion") : 300; if (ev.W < portion * .5) pf -= .2; else if (ev.W > portion * .8) pf += .05;
             pf = Clamp(pf, 0, 1);
-            bool expectHot = !(ev.f.meth.Count > 0 && ev.f.meth.Values.All(s => s.Contains("raw") && s.Count == 1));
+            bool expectHot = !(ev.f.meth.Values.All(s => s.Contains("raw") && s.Count == 1));
             double tf = !expectHot ? 1 : ev.temp >= 55 ? 1 : ev.temp >= 42 ? .6 : .25;
             double wf = Clamp(1 - (now - c.arrive) / (c.patience * 1000) * .7, 0, 1);
             double sat = .45 * ev.total / 100.0 + .25 * fit + .15 * pf + .1 * tf + .05 * wf;

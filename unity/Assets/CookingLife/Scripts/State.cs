@@ -34,6 +34,9 @@ namespace CookingLife
         public int day = 1, min = 540, money, dishes, uidc = 1, waste;
         public bool restOwned;
         public RestState rest = new RestState();
+        public RestAutoState restAuto = new RestAutoState();
+        public List<Staff> staff = new List<Staff>(), applicants = new List<Staff>();   // スタッフと応募者（ブラウザ版 S.staff・S.applicants）
+        public Dictionary<int, Att> hrToday = new Dictionary<int, Att>(); public int hrTodayDay, schoolDay, staffIdc; public bool autoShiftMain;
         public double rep = 2.5;
         public List<Lot> inv = new List<Lot>();
         public HashSet<string> seen = new HashSet<string>();
@@ -183,6 +186,7 @@ namespace CookingLife
         {
             var e = Db.EnvOf(envId);
             S = new State { env = e.id, money = e.money, restOwned = e.rest };
+            StaffSys.RefreshApplicants(S);
             foreach (var t in e.tools) S.tools.Add(t);
             S.knife = e.knife ?? "santoku"; S.sharp = e.sharp; if (e.knives.Count > 0) S.knives = new List<string>(e.knives);
             if (e.id == "lab") S.skills["taste"] = 180;
@@ -199,7 +203,7 @@ namespace CookingLife
             if (S == null) return;
             var sb = new StringBuilder("{");
             sb.Append($"\"env\":{Q(S.env)},\"day\":{S.day},\"min\":{S.min},\"money\":{S.money},\"dishes\":{S.dishes},\"uidc\":{S.uidc},\"waste\":{S.waste},");
-            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"inv\":[");
+            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"restAuto\":{{\"on\":{(S.restAuto.on ? "true" : "false")},\"autoBuy\":{(S.restAuto.autoBuy ? "true" : "false")},\"open\":{S.restAuto.open},\"close\":{S.restAuto.close}}},\"staff\":[{string.Join(",", S.staff.Select(StaffSys.ToJson))}],\"applicants\":[{string.Join(",", S.applicants.Select(StaffSys.ToJson))}],\"schoolDay\":{S.schoolDay},\"staffIdc\":{S.staffIdc},\"autoShiftMain\":{(S.autoShiftMain ? "true" : "false")},\"inv\":[");
             sb.Append(string.Join(",", S.inv.Select(l => $"{{\"uid\":{l.uid},\"id\":{Q(l.id)},\"amt\":{N(l.amt)},\"q\":{l.q},\"fresh\":{N(l.fresh)},\"loc\":{Q(l.loc)},\"day\":{l.day},\"frozen\":{(l.frozen ? "true" : "false")}" + (l.dish != null ? $",\"dishName\":{Q(l.dishName)},\"dish\":{Kitchen.ToJson(l.dish)}" : "") + "}")));
             sb.Append("],\"seen\":[").Append(string.Join(",", S.seen.Select(Q))).Append("],\"tools\":[").Append(string.Join(",", S.tools.Select(Q))).Append("],");
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
@@ -242,6 +246,10 @@ namespace CookingLife
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
             S.rest = Rest.FromJson(J.G(o, "rest"));
+            { var ra = J.G(o, "restAuto"); if (J.O(ra) != null) S.restAuto = new RestAutoState { on = J.B(ra, "on"), autoBuy = J.D(ra, "autoBuy", 1) > 0, open = J.I(ra, "open", 660), close = J.I(ra, "close", 1260) }; }
+            foreach (var x in J.L(J.G(o, "staff"))) S.staff.Add(StaffSys.FromJson(x));
+            foreach (var x in J.L(J.G(o, "applicants"))) S.applicants.Add(StaffSys.FromJson(x));
+            S.schoolDay = J.I(o, "schoolDay"); S.staffIdc = Math.Max(J.I(o, "staffIdc"), S.staff.Concat(S.applicants).Select(x => x.id).DefaultIfEmpty(0).Max()); S.autoShiftMain = J.B(o, "autoShiftMain");
             S.boardDirty = J.B(o, "boardDirty"); foreach (var x in J.L(J.G(o, "layoutOwned"))) S.layoutOwned.Add(J.Str(x));
             S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");

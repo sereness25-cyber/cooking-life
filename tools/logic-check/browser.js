@@ -221,6 +221,23 @@ const { chromium } = require('playwright');
       for (const c of cs) { c.arrive = now; c.patience = 1e9; S.rest.cust.push(c); const ev = evaluateDish(L.pieces, L.pool, L); serveTo(c, ev); closeModal(); res.push(S.money + '/' + R(S.rest.rep)); }
       out.rest = { serve: res.join(','), reg: Object.entries(S.rest.regulars).map(([k, g]) => k + ':' + g.visits + ':' + R(g.aff) + ':' + g.hist.map(h => h.sat).join('|')).join(','), day: S.rest.daySales + '/' + S.rest.dayCount + '/' + S.rest.total }; }
     S.recipes.shift(); S.rest.open = false;
+    // スタッフ（同じ乱数で）
+    { let seed = 12345; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const st = ['ad', 'school', 'scout'].map((k, i) => { const a = makeApplicant(k); a.id = 11 + i; return a; });
+      const app = st.map(a => [a.name, a.age, Object.values(a.sk).join(':'), R(a.growth), a.trait, a.wage, a.hope].join('/')).join(',');
+      st.forEach(hrInit);
+      const hr = st.map(a => [a.pay.rate, a.track, a.want, a.shift.map(x => x ? x.join('-') : '休').join(' '), dayPay(a, 9.5), wantPay(a), R(paySat(a))].join('/')).join(',');
+      const cp = R(compat(st[0], st[1])) + '/' + R(compat(st[2], st[1]));
+      S.staff = st; S.inv = []; S.money = 100000; S.rest.rep = 3; S.rest.menu = [{ rid: 777, name: 'テスト', price: 900, cost: 200 }]; S.rest.daySales = 0; S.rest.dayCount = 0; S.rest.total = 0; S.rest.issues = {};
+      S.recipes.unshift({ uid: 777, name: 'テスト', score: 70, cost: 200, ings: [{ id: 'cabbage', g: 150 }, { id: 'salt', g: 1 }] });
+      const H = HR(); H.today = {}; for (const a of st) H.today[a.id] = { late: 0 }; restAuto().autoBuy = true;
+      st[1].title = '料理長'; st[2].track = 'hall';
+      const day0 = S.day; const w0 = S.weather; S.day = 3; S.weather = weatherFor(3); for (const a of st) a.role = a.role || 'all'; const wd = weekday(); const wthr = S.weather;
+      simStoreHour('main', 720); simStoreHour('main', 900);
+      const sim = [Math.round(S.money), S.rest.daySales, S.rest.dayCount, R(S.rest.rep), JSON.stringify(S.rest.issues), st.map(a => a.served + ':' + R(a.eval) + ':' + R((a.mastery || {})[777] || 0)).join(';')].join('/');
+      autoShift('main'); const ash = st.map(a => a.shift.map(x => x ? x.join('-') : '休').join(' ')).join(',');
+      out.staff = { app, hr, cp, sim, ash, wd, wthr, day: S.day };
+      S.day = day0; S.weather = w0; S.staff = []; S.recipes.shift(); S.rest.menu = []; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

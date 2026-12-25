@@ -273,8 +273,8 @@ class Program
             string j1 = mr.ToJson(), j2 = MyRecipe.FromJson(Json.Parse(j1)).ToJson(); Eq("レシピ セーブして読みもどし", j2, j1);
             Console.WriteLine("レシピ保存と工程の記録をたしかめました");
             // 寿司
-            var wantS = J.G(exp, "sushi");
-            void CS(string n, string v) => Eq($"寿司 {n}", v, J.Str(J.G(wantS, n)));
+            var wantSu = J.G(exp, "sushi");
+            void CS(string n, string v) => Eq($"寿司 {n}", v, J.Str(J.G(wantSu, n)));
             Piece Shari0(double g) { var sh = Kitchen.MakePieces("rice", g, 3, 90)[0]; sh.comp["vinegar"] = g * .08; sh.w += g * .08; sh.riceQ = .85; sh.core = 30; sh.x = 0; sh.y = 0; S.sushi.pieces.Add(sh); return sh; }
             Piece Neta(string id, double g, double th) { var p = Kitchen.MakePieces(id, g, 3, 95)[0]; p.dims = new[] { 40, 20, th }; p.fw = 40; p.fh = 20; S.sushi.pieces.Add(p); return p; }
             void ToPlateS() { foreach (var p in S.sushi.pieces.Where(q => q.sushi != null && q.sushi.stage != "ball" && q.sushi.stage != "rolling" && q.sushi.stage != "log").ToList()) { S.sushi.pieces.Remove(p); Cook.AddToPlate(p); } }
@@ -340,6 +340,29 @@ class Program
               var back = Rest.FromJson(Json.Parse(Rest.ToJson(S.rest))); Eq("レストラン 保存", Rest.ToJson(back), Rest.ToJson(S.rest)); }
             S.recipes.RemoveAt(0); S.rest = new RestState();
             Console.WriteLine("レストランの提供（注文への適合・好み・お会計・評判・常連）をくらべました");
+            // スタッフ（同じ乱数で）
+            {
+                var wStf = J.G(exp, "staff"); long seed = 12345; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                var st = new[] { "ad", "school", "scout" }.Select((k, i) => { var a = StaffSys.MakeApplicant(S, k); a.id = 11 + i; return a; }).ToList();
+                Eq("スタッフ 応募者", string.Join(",", st.Select(a => string.Join("/", a.name, a.age, string.Join(":", StaffSys.Keys.Select(k => a.sk[k])), R(a.growth), a.trait, a.wage, a.hope))), J.Str(J.G(wStf, "app")));
+                foreach (var a in st) StaffSys.HrInit(a);
+                string Sh(Staff a) => string.Join(" ", a.shift.Select(x => x == null ? "休" : x[0] + "-" + x[1]));
+                Eq("スタッフ 人事", string.Join(",", st.Select(a => string.Join("/", a.payRate, a.track, a.want, Sh(a), StaffSys.DayPay(a, 9.5), StaffSys.WantPay(a), R(StaffSys.PaySat(a))))), J.Str(J.G(wStf, "hr")));
+                Eq("スタッフ 相性", R(StaffSys.Compat(st[0], st[1])) + "/" + R(StaffSys.Compat(st[2], st[1])), J.Str(J.G(wStf, "cp")));
+                S.staff = st; S.inv.Clear(); S.money = 100000; S.rep = 3; S.rest = new RestState(); S.rest.menu.Add(new RestMenu { rid = 777, name = "テスト", price = 900, cost = 200 });
+                var rc = new MyRecipe { uid = 777, name = "テスト", score = 70, cost = 200 }; rc.ings.Add(("cabbage", 150)); rc.ings.Add(("salt", 1)); S.recipes.Insert(0, rc);
+                S.restAuto = new RestAutoState { autoBuy = true }; int day0 = S.day; S.day = (int)J.D(wStf, "day"); S.hrToday.Clear(); S.hrTodayDay = S.day; foreach (var a in st) S.hrToday[a.id] = new Att();
+                st[1].title = "料理長"; st[2].track = "hall";
+                Eq("スタッフ 曜日と天気", Rest.Weekday(S) + "/" + S.Weather, J.D(wStf, "wd") + "/" + J.Str(J.G(wStf, "wthr")));
+                var sim = typeof(StaffSys).GetMethod("SimHour", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                sim.Invoke(null, new object[] { S, 720 }); sim.Invoke(null, new object[] { S, 900 });
+                var A = S.restAuto; var iss = new List<string>(); if (A.issIng > 0) iss.Add($"\"ing\":{A.issIng}"); if (A.issStaff > 0) iss.Add($"\"staff\":{A.issStaff}"); if (A.issBusy > 0) iss.Add($"\"busy\":{A.issBusy}");
+                int moneyB = int.Parse(J.Str(J.G(wStf, "sim")).Split('/')[0]); if (Math.Abs(S.money - moneyB) > 2) Eq("スタッフ 自動営業 所持金", S.money.ToString(), moneyB.ToString());   // ブラウザ版は仕入れ代の1円未満も持つので、少しだけずれてよい
+                Eq("スタッフ 自動営業", string.Join("/", "-", S.rest.daySales, S.rest.dayCount, R(S.rep), "{" + string.Join(",", iss) + "}", string.Join(";", st.Select(a => a.served + ":" + R(a.eval) + ":" + R(a.Mastery(777))))), string.Join("/", new[] { "-" }.Concat(J.Str(J.G(wStf, "sim")).Split('/').Skip(1))));
+                StaffSys.AutoShift(S); Eq("スタッフ シフト自動作成", string.Join(",", st.Select(Sh)), J.Str(J.G(wStf, "ash")));
+                S.day = day0; S.staff.Clear(); S.recipes.RemoveAt(0); S.rest = new RestState(); Rest.Random01 = old01;
+                Console.WriteLine("スタッフ（応募者・人事・給与・相性・自動営業・シフト）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }

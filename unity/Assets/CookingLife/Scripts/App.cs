@@ -161,6 +161,7 @@ namespace CookingLife
                 case "tools": ToolsGUI(); break;
                 case "layout": LayoutGUI(); break;
                 case "rest": RestGUI(); break;
+                case "staff": StaffGUI(); break;
                 default: SoonGUI(); break;
             }
             Ui.Block = askText != null;
@@ -293,7 +294,7 @@ namespace CookingLife
             }
             y += 58;
             float bw = (w - 8) / 2;
-            if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => { S.day++; S.min = 540; S.DecayDay(); S.rest.open = false; S.rest.cust.Clear(); S.rest.daySales = 0; S.rest.dayCount = 0; State.Save(); Toast($"{S.day}日目の朝になりました。食材の鮮度が少し下がりました"); });
+            if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow());
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "タイトルへ", 15)) Go("title");
             y += 52;
 
@@ -347,7 +348,7 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)

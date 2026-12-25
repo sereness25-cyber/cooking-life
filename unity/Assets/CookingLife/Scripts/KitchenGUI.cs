@@ -28,6 +28,7 @@ namespace CookingLife
         {
             var S = State.S; if (S == null) { Go("title"); return; }
             float y = TopBar("キッチン");
+            if (S.staff.Count > 0 && Ui.Button(new Rect(106, 9, 80, 40), "手伝い", 14)) StaffHelpSheet();
             float x = 8, w = Ui.W - 16;
             // 場所の切りかえ
             int ns = Stations.Length; float tw = (w - (ns - 1) * 4) / ns;
