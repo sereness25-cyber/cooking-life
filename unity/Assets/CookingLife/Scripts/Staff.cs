@@ -40,7 +40,7 @@ namespace CookingLife
         public static readonly Dictionary<string, string> Tracks = new Dictionary<string, string> { { "cook", "調理" }, { "hall", "接客" }, { "mgmt", "管理" } };
         public static readonly Dictionary<string, string> Roles = new Dictionary<string, string> { { "all", "なんでも" }, { "prep", "下処理" }, { "heat", "加熱" }, { "plate", "盛り付け" }, { "hall", "ホール" } };
         public const double LayoutEff = .85;   // 厨房レイアウトの効率（Unity 版はまだ並べかえがないので、ブラウザ版の最初の並びの値）
-        const double OtMul = 1.25;
+        const double OtMul = 1.25; public const double Welfare = .15;
 
         public static Staff MakeApplicant(State S, string kind)
         {
@@ -72,7 +72,7 @@ namespace CookingLife
         {
             double ot = Math.Max(0, h - 8);
             double b = s.payType == "hour" ? s.payRate * (h - ot) + s.payRate * OtMul * ot : s.payRate / 30 + (s.payRate / 170) * OtMul * ot;
-            return Rnd(b + (h > 0 ? TitleBonus(s) : TitleBonus(s) / 2.0));
+            return Rnd((b + (h > 0 ? TitleBonus(s) : TitleBonus(s) / 2.0)) * (1 + (State.S != null && State.S.welfare ? Welfare : 0)));
         }
         public static double Compat(Staff a, Staff b) => (State.HashStr(Math.Min(a.id, b.id) + ":" + Math.Max(a.id, b.id)) % 100) / 100.0;
         public static bool OnShiftNow(State S, Staff s, int minute)
@@ -284,7 +284,6 @@ namespace CookingLife
         public static (List<(string n, int v)> lines, List<string> msgs) EndDay(State S)
         {
             var lines = new List<(string, int)>(); var msgs = new List<string>();
-            double fm0 = Factory.BeforeEndDay(S);   // 食品工場（factory.js の endDay 上書き）
             // 人事（hr.js）
             if (S.hrTodayDay != S.day) RollAttendance(S);
             var quit = new List<Staff>();
@@ -296,11 +295,14 @@ namespace CookingLife
                 if (worked > 0) { s.fatigue = Clamp(s.fatigue + worked * 5 + Math.Max(0, worked - 8) * 6, 0, 100); s.days++; s.adapt = Clamp(s.adapt + 1, 0, 100); } else s.fatigue = Math.Max(0, s.fatigue - 35);
                 s.health = Clamp(s.health + (s.fatigue > 80 ? -6 : s.fatigue > 60 ? -2 : 2), 0, 100);
                 var mates = S.staff.Where(o => o != s && o.store == s.store).ToList(); s.rel = Clamp(mates.Count > 0 ? mates.Average(o => Compat(s, o)) * 100 : 60, 0, 100);
-                s.motiv = Clamp(s.motiv * .9 + (PaySat(s) * 60 + s.rel * .2 + (100 - s.fatigue) * .15 + (s.title == s.want ? 6 : 0)) * .1, 0, 100); s.sat = s.motiv;
+                s.motiv = Clamp(s.motiv * .9 + (PaySat(s) * 60 + s.rel * .2 + (100 - s.fatigue) * .15 + (S.welfare ? 6 : 0) + (s.title == s.want ? 6 : 0)) * .1, 0, 100); s.sat = s.motiv;
                 if (s.motiv < 18 && R() < .25) quit.Add(s); else if (s.health < 15 && R() < .2) quit.Add(s);
             }
             foreach (var s in quit) { S.staff.Remove(s); msgs.Add($"{s.name}が{(s.health < 15 ? "体調不良で" : "不満から")}退職した"); }
             AutoTick(S, true);
+            var csn = Corp.BeforeEndDay(S);   // 会社の帳簿（corp.js の endDay 上書き）
+            if (S.mkt != null) Market.Day(S);   // 市場（market.js）
+            double fm0 = Factory.BeforeEndDay(S);   // 食品工場（factory.js の endDay 上書き）
             // もとの締め
             Farm.Day(S);
             { var pn = Ranch.Day(S).Concat(Ranch.AquaDay(S)).ToList(); S.prodNotes = pn.Take(8).ToList(); if (pn.Count > 0) msgs.Add("牧場・養殖場：" + string.Join("／", pn.Take(8))); }   // ranch.js の farmDay の上書き
@@ -317,11 +319,12 @@ namespace CookingLife
             S.rest.open = false; S.rest.cust.Clear(); S.rest.daySales = 0; S.rest.dayCount = 0;
             if (S.day % 2 == 0) RefreshApplicants(S);
             msgs.AddRange(RecipeEvent(S)); foreach (var s in S.staff) s.busy = null;
+            msgs.AddRange(Factory.AfterEndDay(S, fm0));
+            msgs.AddRange(Corp.AfterEndDay(S, csn));
             // 自動営業の記録を消す（bizui.js）・シフト自動作成と出欠（hr.js）
             var A = S.restAuto; A.issIng = A.issStaff = A.issBusy = 0; A.qsum = 0; A.qn = 0;
             if (S.autoShiftMain || S.staff.Any(s => s.store == "main" && s.title == "店長")) AutoShift(S);
             RollAttendance(S); A.clock = null;
-            msgs.AddRange(Factory.AfterEndDay(S, fm0));
             return (lines, msgs);
         }
 

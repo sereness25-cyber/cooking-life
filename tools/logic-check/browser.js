@@ -441,6 +441,62 @@ const { chromium } = require('playwright');
       out.factory = log.join('|');
       for (const k in FTPL) if (/^orig_/.test(k)) delete FTPL[k];
       Object.assign(S, sv); render = _r; renderTop = _rt; save = _sv; toast = _t; Math.random = _mr; }
+    // 市場・会社経営
+    { let seed = 5151; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const sv = { inv: S.inv, money: S.money, min: S.min, day: S.day, weather: S.weather, uidc: S.uidc, staff: S.staff, factory: S.factory, biz: S.biz, recipes: S.recipes, mkt: S.mkt, corp: S.corp, personal: S.personal };
+      const rt0 = S.rest.total, ro0 = S.rest.owned;
+      const _r = render, _rt = renderTop, _sv = save, _t = toast, _st = window.setTimeout; render = () => {}; renderTop = () => {}; save = () => {}; toast = () => {}; window.setTimeout = () => 0;
+      S.inv = []; S.money = 5000000; S.min = 540; S.day = 41; S.weather = weatherFor(41); S.uidc = 5000; S.staff = []; S.factory = null; S.biz = null; S.mkt = null; S.corp = null; S.personal = null;
+      S.recipes = [{ uid: 1, name: 'テスト唐揚げ', score: 82, cost: 150, ings: [] }]; S.rest.total = 3000000; S.rest.owned = false;
+      const log = []; const Rr = v => Math.round(v * 1000) / 1000;
+      const dish = n => { for (let i = 0; i < n; i++) S.inv.push({ uid: nid(), id: 'chicken', amt: 1, q: 3, fresh: 100 - i, loc: 'fridge', day: S.day, dish: { name: 'テスト唐揚げ', w: 180 } }); };
+      const listIt = (l, mk, qty, price, policy, carry) => { const M = MK(); const genre = lotGenre(l), q = lotQuality(l), cost = lotCost(l), u = lotUnit(l); const ref = refPrice(genre, q, cost, u.g); const rk = MCFG.ranks[M.contracts[mk].rank]; if (M.list.filter(x => x.mk === mk && x.qty > 0).length >= rk.slots) return 'full';
+        qty = Math.max(1, qty); let src; if (l.dish) { const same = S.inv.filter(y => y.dish && y.dish.name === l.dish.name).slice(0, qty); qty = same.length; src = JSON.parse(JSON.stringify(same[0])); S.inv = S.inv.filter(y => !same.includes(y)); } else { qty = Math.min(qty, u.n); const pack = u.pack || 1; invTake(l.id, qty * pack); src = { id: l.id, q: l.q, pack }; }
+        if (carry) { S.min += MCFG.carryMin; M.visited[S.day] = M.visited[S.day] || {}; M.visited[S.day][mk] = 1; } else { S.money -= MCFG.ship; bizBook('小売・販売', -MCFG.ship, '市場への配送費', 'sell'); }
+        const I = ING[l.id] || {}; const decay = l.dish ? 30 : /^fp_/.test(l.id) ? 4 : Math.max(2, 100 / ((I.shelf || 7) * 1.1));
+        M.list.push({ id: nid(), mk, key: mk + ':' + (l.dish ? l.dish.name : l.id), name: l.dish ? l.dish.name : I.name + (u.pack ? `（${u.label}）` : ''), genre, q, cost, ref, price: Math.max(10, price || ref), fresh: l.fresh, decay, qty, sold: 0, policy, brand: brands()[0].id, src, day: S.day, lot: l.lot || null }); return 'ok'; };
+      const contract = mk => { const M = MK(); const f = MCFG.ranks[1].fee; S.money -= f; bizBook('小売・販売', -f, '市場契約費', 'cost'); M.contracts[mk] = { rank: 1, since: S.day }; };
+      const ad = (k, d, mk) => { const M = MK(); const v = MEDIA[k], c = v[1] * d; S.money -= c; bizBook('ブランド', -c, `広告：${v[0]}`, 'sell'); const B = brands()[0]; B.aware = clamp(B.aware + v[2] * 8 * Math.sqrt(d), 0, 100); M.ads.push({ id: nid(), media: k, brand: B.id, from: S.day, until: S.day + d - 1, mk: mk || null, age: v[3], pref: null, power: v[2], cost: c }); };
+      const promo = (t, mk, v, d) => { const M = MK(); if (t === 'sample') { const c = 300 * d; S.money -= c; bizBook('ブランド', -c, '試食・サンプル配布', 'sell'); } const prev = Object.entries(M.stats).filter(([k]) => +k >= S.day - 7 && +k < S.day).reduce((a, [, x]) => a + Object.values(x).reduce((s2, v2) => s2 + v2.rev, 0), 0) / 7; M.promos.push({ id: nid(), type: t, brand: brands()[0].id, mk: mk || null, v, from: S.day, until: S.day + d - 1, base: Math.round(prev) }); };
+      try {
+        const M = MK(); ensureBrand(); BZ();
+        invAdd('tomato', 2000, 3, 95); invAdd('egg', 30, 3, 90); dish(6);
+        contract('std'); contract('event'); { const c = M.contracts.std; const f = MCFG.ranks[c.rank + 1].fee; S.money -= f; bizBook('小売・販売', -f, '市場ランクアップ', 'cost'); c.rank++; }
+        log.push(listIt(S.inv.find(l => l.dish), 'std', 4, 0, 'keep', true));
+        log.push(listIt(S.inv.find(l => l.id === 'tomato'), 'event', 3, 300, 'return', false));
+        log.push(listIt(S.inv.find(l => l.id === 'egg'), 'std', 10, 0, 'discard', true));
+        ad('sns', 5, null); promo('sale', 'std', 15, 3);
+        for (const L of M.list) { const f = forecast(L); log.push([L.id, f.n, f.lo, f.hi, f.rev, f.profit, f.left, f.acc].join(',')); }
+        for (let d = 0; d < 34; d++) {
+          if (d % 3 === 1) { dish(5); log.push('list' + d + ':' + listIt(S.inv.find(l => l.dish), d % 2 ? 'std' : 'event', 5, 0, d % 2 ? 'keep' : 'return', d % 3 === 0)); invAdd('tomato', 600, 3, 95); log.push(listIt(S.inv.find(l => l.id === 'tomato'), 'std', 3, 0, 'keep', true)); }
+          for (const m of [700, 1000, 1300]) { S.min = m; marketTick(false); }
+          if (d === 2) log.push('found:' + foundCompany({ name: '株式会社テスト', logo: 'T', form: '株式会社', hq: '自宅', rep: 'あなた', officers: [], cap: 2000000, salary: 200000 }));
+          if (d === 3) for (const [k, v] of [['invest', 100000], ['lendToCorp', 50000], ['repayOwner', 20000], ['dividend', 10], ['lendToOwner', 30000], ['sellAsset', 5000]]) log.push(k + ':' + (corpTransfer(k, v) || 'ok'));
+          if (d === 4) { for (const [b, o] of [['megumi', { who: 'corp', purpose: 'equip', amt: 1000000, months: 36, type: 'fixed', plan: 'good', collateral: false, guarantee: false }], ['cho', { who: 'corp', purpose: 'op', amt: 500000, months: 12, type: 'var', plan: 'ok', collateral: true, guarantee: true }], ['sakura', { who: 'personal', purpose: 'op', amt: 300000, months: 12, type: 'fixed', plan: 'good', collateral: true, guarantee: true }], ['megumi', { who: 'corp', purpose: 'op', amt: 50000000, months: 60, type: 'fixed', plan: 'none', collateral: false, guarantee: false }]]) { const s = borrow(b, o); log.push(['loan', b, s.ok, s.rate, s.monthly, s.score, s.need, s.why].join(',')); } }
+          if (d === 5) log.push('inv:' + (outsideInvest(10, 1500000) || 'ok'));
+          if (d === 8) { const L = M.list.find(l => l.qty > 0); if (L) { returnLot(L); log.push('ret:' + L.id); } }
+          if (d === 12) { promo('coupon', null, 0, 4); promo('sample', 'std', 0, 2); ad('tv', 2, 'std'); }
+          if (d === 20) { const B = BZ(); log.push('pre:' + (prepay(B.loans[0], 100000, false) || 'ok')); log.push('ref:' + (refinance(B.loans[B.loans.length - 1], 'sakura') || 'ok')); }
+          marketDay(); S.day++; S.min = 540; S.weather = weatherFor(S.day); monthlyClose();
+          log.push(S.money);
+        }
+        const B = BZ(); const C = S.corp; const P = S.personal;
+        log.push(M.list.map(L => [L.id, L.mk, L.key, L.name, L.genre, L.q, Rr(L.cost), Rr(L.ref), L.price, Rr(L.fresh), Rr(L.decay), L.qty, L.sold, L.policy].join(',')).join(';'));
+        log.push(Object.keys(M.stats).sort((a, b) => a - b).map(d => d + '=' + Object.entries(M.stats[d]).map(([k, x]) => [k, x.n, x.rev, x.fee, Rr(x.cost), x.price, x.q].join(',')).join('/')).join(';'));
+        log.push(Object.entries(M.rev).map(([k, r]) => [k, r.n, r.sum, Rr(r.buzz), r.recent.map(x => x.day + x.mk + x.age + x.star + x.text).join('/')].join(',')).join(';'));
+        log.push(M.hist.map(h => h.day + h.t).join(';'));
+        log.push(brands().map(b => [b.id, b.name, Rr(b.aware), Rr(b.trust), Rr(b.pop), b.sales || 0, Object.entries(b.region || {}).map(([k, v]) => k + Rr(v)).join('/'), Object.entries(b.genre || {}).map(([k, v]) => k + Rr(v)).join('/')].join(',')).join(';'));
+        log.push(M.npcs.reduce((a, n) => a + n.bought, 0), M.npcs.slice(0, 6).map(n => [n.age, n.budget, n.like, n.dislike, n.taste, Rr(n.ps), Rr(n.qc), n.purpose, n.bought, Object.entries(n.trust).map(([k, v]) => k + Rr(v)).join('/'), Object.entries(n.last).map(([k, v]) => k + v).join('/')].join(',')).join(';'));
+        log.push(M.ads.map(a => [a.id, a.media, a.from, a.until, a.mk || '', a.age || '', a.cost].join(',')).join(';'), M.promos.map(p => [p.id, p.type, p.mk || '', p.v, p.from, p.until, p.base].join(',')).join(';'));
+        log.push(genComp('std').map(c => [c.name, c.price, c.q, Rr(c.ref), c.seller].join(',')).join(';'));
+        log.push([B.sales, B.taxPaid, Rr(B.credit), B.mdays].join(','), B.ledger.slice(0, 80).map(l => [l.day, l.div, l.amt, l.note, l.kind].join(',')).join(';'));
+        log.push(B.months.map(m => [m.day, m.rev, m.cogs, m.labor, m.sell, m.cost, m.interest, m.tax, m.op, m.net, Object.keys(m.divs).join('/')].join(',')).join(';'), Object.entries(B.month).map(([k, m]) => k + ':' + ['rev', 'cogs', 'labor', 'sell', 'cost'].map(x => m[x] || 0).join('/')).join(';'));
+        log.push([...B.loans, ...(P ? P.loans : [])].map(l => [l.id, l.bank, l.who, l.amt, Rr(l.bal), Rr(l.rate), l.type, l.months, l.monthly, l.paid, l.late].join(',')).join(';'));
+        log.push(C ? [C.name, C.cap, Rr(C.retained || 0), C.ownerLoan || 0, C.loanToOwner || 0, C.salary, C.shares.map(s => s.name + s.pct).join('/')].join(',') : '', P ? [Rr(P.money), P.taxPaid].join(',') : '');
+        log.push(S.money, S.uidc, S.inv.map(l => [l.id, Rr(l.amt), l.q, Rr(l.fresh), l.dish ? l.dish.name : ''].join(',')).join(';'));
+      } catch (e) { log.push('ERR ' + e.stack); }
+      out.market = log.join('|');
+      Object.assign(S, sv); S.rest.total = rt0; S.rest.owned = ro0; render = _r; renderTop = _rt; save = _sv; toast = _t; window.setTimeout = _st; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

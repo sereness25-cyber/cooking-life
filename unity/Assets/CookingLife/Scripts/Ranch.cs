@@ -275,6 +275,7 @@ namespace CookingLife
             S.money += r.sale - r.fee; Rs.animals.Remove(a);
             Log(S, new ProdRec { kind = "meat", name = $"{B.name}（{Name(a)}）", qty = WFmt(a.w), q = q, cost = ind.cost, feed = ind.feed, info = $"{grade}・脂{Num(ind.fatMul)}・柔{Num(ind.tenderMul)}・飼育{a.age}日" });
             S.AddSpec("ranch", 15);
+            if (r.sale != 0) Factory.Book(S, "農業・畜産", r.sale - r.fee, "枝肉の卸売");   // corp.js の上書き
             return r;
         }
         /// <summary>動物を買う（ブラウザ版 buyAnimalModal の購入）</summary>
@@ -443,7 +444,7 @@ namespace CookingLife
             int unitCost = (int)Rd(l.cost / Math.Max(1, l.count + l.sold));
             var ind = new Ind { no = l.no, breed = $"養殖{S0.name}", grade = $"飼育{days}日", origin = "自家養殖場", fatMul = fatMul, tenderMul = Clamp(.95 + (l.health - 70) / 400, .85, 1.05), sex = "—", day = S.day, farm = true, days = days, feed = l.lastFeed != null && Feeds.ContainsKey(l.lastFeed) ? Feeds[l.lastFeed].name : "自然餌", cost = unitCost, wMul = hw / S0.tw };
             string res;
-            if (mode == "sell") { int v = (int)Rd(n * (S0.price != 0 ? S0.price : 50) * (S0.unit == "g" || S0.perW ? hw : hw / S0.tw) * Lerp(.7, 1.25, (q - 1) / 4.0)); S.money += v; res = $"市場に出荷：{n}{UnitN(S0)} → {State.Yen(v)}"; }
+            if (mode == "sell") { int v = (int)Rd(n * (S0.price != 0 ? S0.price : 50) * (S0.unit == "g" || S0.perW ? hw : hw / S0.tw) * Lerp(.7, 1.25, (q - 1) / 4.0)); S.money += v; if (v > 0) Factory.Book(S, "水産・養殖", v, "養殖物の出荷"); res = $"市場に出荷：{n}{UnitN(S0)} → {State.Yen(v)}"; }
             else
             {
                 var o = S0.outId; Parts.NextInd = ind;

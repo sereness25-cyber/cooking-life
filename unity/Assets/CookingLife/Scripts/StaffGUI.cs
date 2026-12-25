@@ -276,6 +276,7 @@ namespace CookingLife
             var msgs = new List<string>();
             if (S.rest.open) msgs.AddRange(StaffSys.CookTick(S, RestNow));
             if (S.restAuto.on) { if (S.hrTodayDay != S.day) StaffSys.RollAttendance(S); StaffSys.AutoTick(S, false); }
+            if (S.mkt != null) Market.Tick(S, false);   // 市場の販売（market.js の frame 上書き）
             if (msgs.Count > 0) { Toast(string.Join("\n", msgs)); State.Save(); }
         }
 

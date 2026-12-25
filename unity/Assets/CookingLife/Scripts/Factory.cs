@@ -32,7 +32,7 @@ namespace CookingLife
     public class FOI { public string id; public double g; }
     public class FOrigDef { public string name, form, spr; public double score, cost; public List<FOI> ings = new List<FOI>(); }
     public class FProduct { public string id, tpl, name, brand, oem, prio; public int price, cur = 1, sold, made; public double pop = 30; public List<FVer> versions = new List<FVer>(); public FDesign design = new FDesign(); public FAuto auto; public FOrigDef origDef; }
-    public class FBrand { public string id, name, color, concept, target, logo; public double aware, trust, pop, repeat, sales; }
+    public class FBrand { public string id, name, color, concept, target, logo; public double aware, trust, pop, repeat, sales; public Dictionary<string, double> region, genre; }
     public class FJob { public string id, pid, mode, status, block, prio; public int ver, qty, done, day, made; public int? due; public double? startAt; public bool auto; }
     public class FUsed { public string lot, id; public double amt; public Ind src; }
     public class FRun { public string id, pid, job; public int ver, qty; public double prog, mins, q, start; public List<FUsed> lots = new List<FUsed>(); }
@@ -80,6 +80,8 @@ namespace CookingLife
         public double sales, profit, otherSales; public double? m0;
         public List<FAr> ar = new List<FAr>(), ap = new List<FAr>(); public List<FLed> ledger = new List<FLed>();
         public Dictionary<string, Dictionary<string, double>> month = new Dictionary<string, Dictionary<string, double>>();
+        // 会社経営（corp.js の BZ）
+        public Dictionary<string, CDiv> divs; public List<CLoan> loans = new List<CLoan>(); public double? credit; public double taxPaid; public List<CMonth> months = new List<CMonth>(); public int mdays;
     }
 
     public static class Factory
@@ -199,7 +201,6 @@ namespace CookingLife
             B.profit += S.money - m0;
             if (F.size != null) msgs.AddRange(Day(S));
             B.m0 = S.money;
-            SettleArAp(S);   // corp.js の endDay 上書き（工場の上書きの外側）
             if (!F.unlocked && UnlockOk(S)) { F.unlocked = true; msgs.Add("食品工場モードが解放された！行き先画面から工場を建設できます"); }
             return msgs;
         }

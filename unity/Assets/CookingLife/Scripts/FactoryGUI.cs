@@ -514,7 +514,7 @@ namespace CookingLife
             }
             return y;
         }
-        void FBrandEdit(FBrand b0)
+        void FBrandEdit(FBrand b0, Action back = null)
         {
             var o = b0 != null ? Ser.Clone(b0) : new FBrand { name = "", logo = "★", color = "#2c6e49", concept = "家庭的", target = "ファミリー", aware = 3, trust = 30, pop = 5, repeat = 10 };
             Sheet(b0 != null ? "ブランドを編集" : "新しいブランド", r =>
@@ -527,12 +527,12 @@ namespace CookingLife
                 y += 36; float hw = (w - 6) / 2;
                 Chooser(x, y, hw, "コンセプト", new[] { "高級", "手軽", "健康", "家庭的", "本格", "こだわり" }.Select(v => (v, v)).ToList(), o.concept, v => o.concept = v);
                 y = Chooser(x + hw + 6, y, hw, "対象顧客", new[] { "ファミリー", "単身者", "高齢者", "若者", "富裕層", "飲食店" }.Select(v => (v, v)).ToList(), o.target, v => o.target = v);
-                if (Ui.Button(new Rect(x, y + 4, hw, 44), "やめる", 15)) FTab("brand");
+                if (Ui.Button(new Rect(x, y + 4, hw, 44), "やめる", 15)) (back ?? (() => FTab("brand")))();
                 if (Ui.Button(new Rect(x + hw + 6, y + 4, hw, 44), "保存", 15, true))
                 {
                     if (string.IsNullOrEmpty(o.name)) o.name = "新ブランド";
                     if (b0 != null) { b0.name = o.name; b0.logo = o.logo; b0.color = o.color; b0.concept = o.concept; b0.target = o.target; } else { o.id = Factory.NewId(S, "BR"); F.brands.Add(o); }
-                    FDone("ブランドを保存した"); FTab("brand");
+                    FDone("ブランドを保存した"); (back ?? (() => FTab("brand")))();
                 }
                 return y + 56;
             });

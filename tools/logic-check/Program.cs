@@ -557,7 +557,7 @@ class Program
                     foreach (var o in F.orders.Where(o => o.status == "accepted").ToList()) { var e = d % 2 == 1 ? Factory.ExtShip(S, o) : Factory.ShipOrder(S, o, Factory.AutoVeh(S, o)); log.Add(d + ":" + o.id + ":" + (e ?? "ok")); }
                     if (d == 3 && F.batches.Count > 0) log.Add("recall:" + (Factory.RecallLot(S, F.batches[F.batches.Count - 1].id) ?? "ok"));
                     if (d == 2) { var of = F.oem.FirstOrDefault(o => o.status == "offer"); if (of != null) { Factory.AcceptOem(S, of); log.Add("oem:" + of.id + ":" + of.tpl); } }
-                    var fm = Factory.BeforeEndDay(S); S.day++; S.min = 540; Factory.AfterEndDay(S, fm);
+                    var fm = Factory.BeforeEndDay(S); S.day++; S.min = 540; Factory.AfterEndDay(S, fm); Factory.SettleArAp(S);
                     log.Add(S.money.ToString());
                 }
                 string O(int? v) => v.HasValue ? v.Value.ToString() : "";
@@ -583,6 +583,73 @@ class Program
                 foreach (var k in Factory.TplOrder.Where(k => k.StartsWith("orig_")).ToList()) { Factory.Tpl.Remove(k); Factory.TplOrder.Remove(k); }
                 S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.staff.Clear(); S.staff.AddRange(staff0); S.factory = null; S.biz = null; S.prodNotes = pn0; S.custom.Clear(); Rest.Random01 = old01;
                 Console.WriteLine("食品工場（建設・商品開発・評価・製造ライン・品質・倉庫・出荷・受注・リコール・OEM・料理の商品化）をくらべました");
+            }
+            // 市場・会社経営
+            {
+                long seed = 5151; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                var inv0 = S.inv.ToList(); int m0 = S.money, min0 = S.min, day0 = S.day, uid0 = S.uidc; var staff0 = S.staff.ToList(); var rec0 = S.recipes.ToList(); int rt0 = S.rest.total; bool ro0 = S.restOwned;
+                S.inv.Clear(); S.money = 5000000; S.min = 540; S.day = 41; S.uidc = 5000; S.staff.Clear(); S.factory = null; S.biz = null; S.mkt = null; S.corp = null; S.personal = null;
+                S.recipes.Clear(); S.recipes.Add(new MyRecipe { uid = 1, name = "テスト唐揚げ", score = 82, cost = 150 }); S.rest.total = 3000000; S.restOwned = false;
+                var log = new List<string>(); string Rr(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string Bo(bool b) => b ? "true" : "false";
+                void Dish(int n) { for (int i = 0; i < n; i++) S.inv.Add(new Lot { uid = ++S.uidc, id = "chicken", amt = 1, q = 3, fresh = 100 - i, loc = "fridge", day = S.day, dish = new Piece { w = 180 }, dishName = "テスト唐揚げ" }); }
+                string ListIt(Lot l, string mk, int qty, double price, string policy, bool carry) { var e = Market.List(S, l, mk, qty, price, Market.Brands(S)[0].id, policy, carry); return e == null ? "ok" : "full"; }
+                void Contract(string mk) { var M0 = Market.MK(S); int f = Market.Ranks[1].fee; S.money -= f; Factory.Book(S, "小売・販売", -f, "市場契約費", "cost"); M0.contracts[mk] = new MkContract { rank = 1, since = S.day }; }
+                var M = Market.MK(S); Market.EnsureBrand(S); Corp.BZ(S);
+                S.InvAdd("tomato", 2000, 3, 95); S.InvAdd("egg", 30, 3, 90); Dish(6);
+                Contract("std"); Contract("event"); Market.RankUp(S, "std");
+                log.Add(ListIt(S.inv.First(l => l.dish != null), "std", 4, 0, "keep", true));
+                log.Add(ListIt(S.inv.First(l => l.id == "tomato"), "event", 3, 300, "return", false));
+                log.Add(ListIt(S.inv.First(l => l.id == "egg"), "std", 10, 0, "discard", true));
+                Market.Ad(S, "sns", Market.Brands(S)[0].id, 5, null, null, null); Market.StartPromo(S, "sale", Market.Brands(S)[0].id, "std", 15, 3);
+                foreach (var L in M.list) { var f = Market.Forecast(S, L); log.Add(string.Join(",", L.id, Rr(f.n), f.lo, f.hi, Rr(f.rev), Rr(f.profit), f.left, f.acc)); }
+                for (int d = 0; d < 34; d++)
+                {
+                    if (d % 3 == 1) { Dish(5); log.Add("list" + d + ":" + ListIt(S.inv.First(l => l.dish != null), d % 2 == 1 ? "std" : "event", 5, 0, d % 2 == 1 ? "keep" : "return", d % 3 == 0)); S.InvAdd("tomato", 600, 3, 95); log.Add(ListIt(S.inv.First(l => l.id == "tomato"), "std", 3, 0, "keep", true)); }
+                    foreach (var mm in new[] { 700, 1000, 1300 }) { S.min = mm; Market.Tick(S, false); }
+                    if (d == 2) log.Add("found:" + (Corp.FoundCompany(S, "株式会社テスト", "T", "株式会社", "自宅", "あなた", new List<string>(), 2000000, 200000) ?? "null"));
+                    if (d == 3) foreach (var (k, v) in new[] { ("invest", 100000), ("lendToCorp", 50000), ("repayOwner", 20000), ("dividend", 10), ("lendToOwner", 30000), ("sellAsset", 5000) }) log.Add(k + ":" + (Corp.Transfer(S, k, v) ?? "ok"));
+                    if (d == 4)
+                        foreach (var (b, o) in new[] { ("megumi", new Corp.LoanReq { who = "corp", purpose = "equip", amt = 1000000, months = 36, type = "fixed", plan = "good" }), ("cho", new Corp.LoanReq { who = "corp", purpose = "op", amt = 500000, months = 12, type = "var", plan = "ok", collateral = true, guarantee = true }), ("sakura", new Corp.LoanReq { who = "personal", purpose = "op", amt = 300000, months = 12, type = "fixed", plan = "good", collateral = true, guarantee = true }), ("megumi", new Corp.LoanReq { who = "corp", purpose = "op", amt = 50000000, months = 60, type = "fixed", plan = "none" }) })
+                        { var sc = Corp.Borrow(S, b, o); log.Add(string.Join(",", "loan", b, Bo(sc.ok), Rr(sc.rate), Rr(sc.monthly), sc.score, sc.need, sc.why)); }
+                    if (d == 5) log.Add("inv:" + (Corp.OutsideInvest(S, 10, 1500000) ?? "ok"));
+                    if (d == 8) { var L = M.list.FirstOrDefault(l => l.qty > 0); if (L != null) { Market.ReturnLot(S, L); log.Add("ret:" + L.id); } }
+                    if (d == 12) { Market.StartPromo(S, "coupon", Market.Brands(S)[0].id, null, 0, 4); Market.StartPromo(S, "sample", Market.Brands(S)[0].id, "std", 0, 2); Market.Ad(S, "tv", Market.Brands(S)[0].id, 2, "std", null, null); }
+                    if (d == 20) { var B0 = Corp.BZ(S); log.Add("pre:" + (Corp.Prepay(S, B0.loans[0], 100000, false) ?? "ok")); log.Add("ref:" + (Corp.Refinance(S, B0.loans[B0.loans.Count - 1], "sakura") ?? "ok")); }
+                    Market.Day(S); S.day++; S.min = 540; Corp.MonthlyClose(S);
+                    log.Add(S.money.ToString());
+                }
+                var B = Corp.BZ(S); var C = S.corp; var P = S.personal;
+                log.Add(string.Join(";", M.list.Select(L => string.Join(",", L.id, L.mk, L.key, L.name, L.genre, L.q, Rr(L.cost), Rr(L.@ref), Rr(L.price), Rr(L.fresh), Rr(L.decay), L.qty, L.sold, L.policy))));
+                log.Add(string.Join(";", M.stats.OrderBy(kv => int.Parse(kv.Key)).Select(kv => kv.Key + "=" + string.Join("/", kv.Value.Select(x => string.Join(",", x.Key, x.Value.n, Rr(x.Value.rev), Rr(x.Value.fee), Rr(x.Value.cost), Rr(x.Value.price), x.Value.q))))));
+                log.Add(string.Join(";", M.rev.Select(kv => string.Join(",", kv.Key, kv.Value.n, Rr(kv.Value.sum), Rr(kv.Value.buzz), string.Join("/", kv.Value.recent.Select(x => x.day + x.mk + x.age + x.star + x.text))))));
+                log.Add(string.Join(";", M.hist.Select(h => h.day + h.t)));
+                log.Add(string.Join(";", Market.Brands(S).Select(b => string.Join(",", b.id, b.name, Rr(b.aware), Rr(b.trust), Rr(b.pop), Rr(b.sales), string.Join("/", (b.region ?? new Dictionary<string, double>()).Select(kv => kv.Key + Rr(kv.Value))), string.Join("/", (b.genre ?? new Dictionary<string, double>()).Select(kv => kv.Key + Rr(kv.Value)))))));
+                log.Add(M.npcs.Sum(n => n.bought).ToString()); log.Add(string.Join(";", M.npcs.Take(6).Select(n => string.Join(",", n.age, n.budget, n.like, n.dislike, n.taste, Rr(n.ps), Rr(n.qc), n.purpose, n.bought, string.Join("/", n.trust.Select(kv => kv.Key + Rr(kv.Value))), string.Join("/", n.last.Select(kv => kv.Key + kv.Value))))));
+                log.Add(string.Join(";", M.ads.Select(a => string.Join(",", a.id, a.media, a.from, a.until, a.mk ?? "", a.age ?? "", Rr(a.cost))))); log.Add(string.Join(";", M.promos.Select(p => string.Join(",", p.id, p.type, p.mk ?? "", Rr(p.v), p.from, p.until, p.@base.HasValue ? Rr(p.@base.Value) : ""))));
+                log.Add(string.Join(";", Market.GenComp(S, "std").Select(c => string.Join(",", c.name, Rr(c.price), c.q, Rr(c.@ref), c.seller))));
+                log.Add(string.Join(",", Rr(B.sales), Rr(B.taxPaid), Rr(B.credit.Value), B.mdays)); log.Add(string.Join(";", B.ledger.Take(80).Select(l => string.Join(",", l.day, l.div, Rr(l.amt), l.note, l.kind))));
+                log.Add(string.Join(";", B.months.Select(m => string.Join(",", m.day, Rr(m.rev), Rr(m.cogs), Rr(m.labor), Rr(m.sell), Rr(m.cost), Rr(m.interest), Rr(m.tax), Rr(m.op), Rr(m.net), string.Join("/", m.divs.Keys))))); log.Add(string.Join(";", B.month.Select(kv => kv.Key + ":" + string.Join("/", new[] { "rev", "cogs", "labor", "sell", "cost" }.Select(x => Rr(Corp.G(kv.Value, x)))))));
+                log.Add(string.Join(";", B.loans.Concat(P != null ? P.loans : new List<CLoan>()).Select(l => string.Join(",", l.id, l.bank, l.who, Rr(l.amt), Rr(l.bal), Rr(l.rate), l.type, l.months, Rr(l.monthly), l.paid, l.late))));
+                log.Add(C != null ? string.Join(",", C.name, Rr(C.cap), Rr(C.retained), Rr(C.ownerLoan), Rr(C.loanToOwner), Rr(C.salary), string.Join("/", C.shares.Select(x => x.name + Rr(x.pct)))) : ""); log.Add(P != null ? string.Join(",", Rr(P.money), Rr(P.taxPaid)) : "");
+                log.Add(S.money.ToString()); log.Add(S.uidc.ToString()); log.Add(string.Join(";", S.inv.Select(l => string.Join(",", l.id, Rr(l.amt), l.q, Rr(l.fresh), l.dish != null ? l.dishName : ""))));
+                Eq("市場・会社経営", string.Join("|", log), J.Str(J.G(exp, "market")));
+                var mj = Market.ToJson(S); var cj = Corp.ToJson(S); var S2 = new State(); Market.FromJson(S2, Json.Parse(mj)); Corp.FromJson(S2, Json.Parse(cj)); Eq("市場・会社経営 保存", Market.ToJson(S2) + Corp.ToJson(S2), mj + cj);
+                S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.staff.Clear(); S.staff.AddRange(staff0); S.recipes.Clear(); S.recipes.AddRange(rec0); S.factory = null; S.biz = null; S.mkt = null; S.corp = null; S.personal = null; S.rest.total = rt0; S.restOwned = ro0; Rest.Random01 = old01;
+                Console.WriteLine("市場・会社経営（出品・NPCの購入・予測・口コミ・広告・販促・法人化・お金の移動・融資・月次決算・税金）をくらべました");
+            }
+            // 一日の締め（市場・会社・工場つき）が最後まで動くか
+            {
+                var inv0 = S.inv.ToList(); int m0 = S.money, min0 = S.min, day0 = S.day, uid0 = S.uidc;
+                try
+                {
+                    S.money = 3000000; Market.MK(S); Market.Contract(S, "std"); S.InvAdd("tomato", 1000, 3, 95); Market.List(S, S.inv.First(l => l.id == "tomato"), "std", 2, 0, Market.EnsureBrand(S)[0].id, "keep", true);
+                    S.rest.total = 3000000; Corp.FoundCompany(S, "テスト", "T", "株式会社", "自宅", "あなた", null, 1000000, 100000);
+                    int nMsg = 0; for (int d = 0; d < 32; d++) { S.min = 1200; Market.Tick(S, false); nMsg += StaffSys.EndDay(S).msgs.Count; }
+                    Console.WriteLine($"一日の締め（市場・会社つき）32日分：動きました（お知らせ{nMsg}件・月次決算{Corp.BZ(S).months.Count}回）");
+                }
+                catch (Exception e) { bad++; Console.WriteLine("ちがう：一日の締めで止まった " + e); }
+                S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.factory = null; S.biz = null; S.mkt = null; S.corp = null; S.personal = null; S.rest.total = 0;
             }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");

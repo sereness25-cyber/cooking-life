@@ -174,6 +174,8 @@ namespace CookingLife
                 case "ranch": RanchGUI(); break;
                 case "aqua": AquaGUI(); break;
                 case "factory": FactoryGUI(); break;
+                case "market": MarketGUI(); break;
+                case "hq": HqGUI(); break;
                 case "butcher": ButcherGUI(); break;
                 default: SoonGUI(); break;
             }
@@ -326,6 +328,7 @@ namespace CookingLife
             float sw3 = (w - 2 * 6) / 3;
             for (int i = 4; i < 7; i++) SmallCard(new Rect(x + (i - 4) * (sw3 + 6), y, sw3, 112), HubMng[i]);
             y += 120;
+            y = BizCards(x, y, w);
             y = FactoryCard(x, y, w);
             var orn = Img.Get("hub2", "orn");
             if (orn != null) { Ui.Fit(new Rect(x + w * 0.2f, y, w * 0.6f, 40), orn); y += 46; }
