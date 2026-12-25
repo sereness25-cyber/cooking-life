@@ -105,6 +105,8 @@ namespace CookingLife
             if (r.steps.Count == 0) Line("（記録なし）", 13, Ui.Muted);
             for (int i = 0; i < r.steps.Count; i++) Line($"{i + 1}. {r.steps[i]}", 13);
             y += 8;
+            if (Ui.Button(new Rect(x, y, w, 48), "ガイドで作る（キッチンに手順を表示）", 15, true)) StartGuide(new GuideRef { type = "mine", id = r.uid });
+            y += 56;
             float bw = (w - 8) / 2;
             if (Ui.Button(new Rect(x, y, bw, 48), "削除", 15)) Ask($"レシピ「{r.name}」を削除しますか？", "削除する", () => { S.recipes.Remove(r); CloseSheet(); State.Save(); Toast("レシピを削除した"); });
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 48), "閉じる", 15, true)) CloseSheet();
@@ -180,7 +182,9 @@ namespace CookingLife
             for (int i = 0; i < r.steps.Count; i++) Line($"{i + 1}. {r.steps[i]}", 14);
             Line("作り方は目安です。分量・順序・火加減は自由に変えられます。", 12, Ui.Muted);
             y += 6;
-            if (Ui.Button(new Rect(x, y, w, 48), "閉じる", 15, true)) CloseSheet();
+            float bw = (w - 8) / 2;
+            if (Ui.Button(new Rect(x, y, bw, 48), "ガイドで作る", 15)) StartGuide(new GuideRef { type = "builtin", bid = r.id });
+            if (Ui.Button(new Rect(x + bw + 8, y, bw, 48), "閉じる", 15, true)) CloseSheet();
             return y + 56;
         }
     }

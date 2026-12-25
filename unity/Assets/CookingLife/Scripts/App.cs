@@ -311,7 +311,7 @@ namespace CookingLife
             y += 58;
             float bw = (w - 8) / 2;
             if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow());
-            if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "タイトルへ", 15)) Go("title");
+            if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "設定", 15)) SettingsSheet();
             y += 52;
 
             y = Section(x, y, w, "i_secMain", "メイン");
@@ -331,6 +331,7 @@ namespace CookingLife
             y += 120;
             y = BizCards(x, y, w);
             y = FactoryCard(x, y, w);
+            y = HubNotesGUI(x, y, w);
             var orn = Img.Get("hub2", "orn");
             if (orn != null) { Ui.Fit(new Rect(x + w * 0.2f, y, w * 0.6f, 40), orn); y += 46; }
             return y + 20;
