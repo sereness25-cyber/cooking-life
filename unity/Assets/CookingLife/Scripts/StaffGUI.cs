@@ -131,7 +131,12 @@ namespace CookingLife
                 string today = t == null ? "出勤" : t.off ? "休日" : t.absent ? "欠勤" : t.late > 0 ? $"{t.late}分遅刻" : "出勤";
                 string pay = $"{(s.payType == "hour" ? "時給" : "月給")} {State.Yen(s.payRate)}（希望 {State.Yen(StaffSys.WantPay(s))}・満足度{Math.Round(StaffSys.PaySat(s) * 100)}%）";
                 Ui.Text(new Rect(x, y, w, 22), "給与：" + pay, 13, Ui.Ink, TextAnchor.MiddleLeft, false); y += 24;
-                Ui.Text(new Rect(x, y, w, 22), $"今日：{today}・勤務店舗 本店", 13, Ui.Ink, TextAnchor.MiddleLeft, false); y += 26;
+                Ui.Text(new Rect(x, y, w, 22), $"今日：{today}・勤務店舗 {StaffSys.StoreName(S, s.store)}", 13, Ui.Ink, TextAnchor.MiddleLeft, false); y += 26;
+                if (S.branches.Count > 0)
+                {
+                    var stores = new List<(string, string)> { ("main", "本店") }; stores.AddRange(S.branches.Select(b => (b.id, b.name)));
+                    y = Chooser(x, y, w, "勤務店舗（支店に配置・応援）", stores, s.store, v => { if (v == s.store) return; s.store = v; s.adapt = Math.Max(0, s.adapt - 20); Msg($"{s.name}を{StaffSys.StoreName(S, v)}に配置（応援）"); });
+                }
                 Bar(x, y, w, "疲労", s.fatigue, Ui.Hex("#f0a0b0")); y += 24;
                 Bar(x, y, w, "体調", s.health, s.health > 60 ? Ui.Hex("#7cc483") : s.health > 30 ? Ui.Hex("#e8b04a") : Ui.Hot); y += 24;
                 Bar(x, y, w, "やる気", s.motiv, Ui.Hex("#f2c063")); y += 24;
@@ -175,7 +180,7 @@ namespace CookingLife
                     {
                         int old = Array.FindIndex(StaffSys.Titles, q => q.name == s.title), nw = j; s.title = tt.name;
                         s.motiv = Math.Max(0, Math.Min(100, s.motiv + (nw > old ? 12 : -18) + (s.title == s.want ? 8 : 0)));
-                        s.log.Insert(0, $"{S.day}日目 {(nw > old ? "昇進" : "降格")}：{s.title}"); if (s.title == "店長") S.autoShiftMain = true;
+                        s.log.Insert(0, $"{S.day}日目 {(nw > old ? "昇進" : "降格")}：{s.title}"); if (s.title == "店長") { if (s.store == "main") S.autoShiftMain = true; else if (!S.autoShiftStores.Contains(s.store)) S.autoShiftStores.Add(s.store); }
                         Msg($"{s.name}を{s.title}に{(nw > old ? "昇進" : "変更")}");
                     }
                 }

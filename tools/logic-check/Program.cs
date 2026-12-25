@@ -360,6 +360,15 @@ class Program
                 int moneyB = int.Parse(J.Str(J.G(wStf, "sim")).Split('/')[0]); if (Math.Abs(S.money - moneyB) > 2) Eq("スタッフ 自動営業 所持金", S.money.ToString(), moneyB.ToString());   // ブラウザ版は仕入れ代の1円未満も持つので、少しだけずれてよい
                 Eq("スタッフ 自動営業", string.Join("/", "-", S.rest.daySales, S.rest.dayCount, R(S.rep), "{" + string.Join(",", iss) + "}", string.Join(";", st.Select(a => a.served + ":" + R(a.eval) + ":" + R(a.Mastery(777))))), string.Join("/", new[] { "-" }.Concat(J.Str(J.G(wStf, "sim")).Split('/').Skip(1))));
                 StaffSys.AutoShift(S); Eq("スタッフ シフト自動作成", string.Join(",", st.Select(Sh)), J.Str(J.G(wStf, "ash")));
+                {
+                    var b = new Branch { id = "st9", name = "2号店", menu = S.rest.menu.Select(Ser.Clone).ToList() }; S.branches.Add(b);
+                    st[0].store = "st9"; st[1].store = "st9"; st[1].title = "店長"; int m1 = S.money;
+                    var simB = typeof(StaffSys).GetMethod("SimBranchHour", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                    foreach (var mm in new[] { 720, 1140, 1000 }) simB.Invoke(null, new object[] { S, b, mm });
+                    StaffSys.AutoShift(S, "st9");
+                    Eq("スタッフ 支店の自動営業", string.Join("/", S.money - m1, R(b.daySales), b.dayCount, R(b.rep), b.issBusy, b.issStaff, R(b.qsum), b.qn, R(b.total), string.Join(";", st.Select(a => a.served + ":" + R(a.eval))), string.Join(",", st.Select(Sh))), J.Str(J.G(wStf, "branch")));
+                    S.branches.Clear(); foreach (var a in st) a.store = "main"; S.biz = null;
+                }
                 S.day = day0; S.staff.Clear(); S.recipes.RemoveAt(0); S.rest = new RestState(); Rest.Random01 = old01;
                 Console.WriteLine("スタッフ（応募者・人事・給与・相性・自動営業・シフト）をくらべました");
             }
@@ -644,12 +653,12 @@ class Program
                 try
                 {
                     S.money = 3000000; Market.MK(S); Market.Contract(S, "std"); S.InvAdd("tomato", 1000, 3, 95); Market.List(S, S.inv.First(l => l.id == "tomato"), "std", 2, 0, Market.EnsureBrand(S)[0].id, "keep", true);
-                    S.rest.total = 3000000; Corp.FoundCompany(S, "テスト", "T", "株式会社", "自宅", "あなた", null, 1000000, 100000);
+                    S.branches.Add(new Branch { id = "stX", name = "2号店" }); S.rest.total = 3000000; Corp.FoundCompany(S, "テスト", "T", "株式会社", "自宅", "あなた", null, 1000000, 100000);
                     int nMsg = 0; for (int d = 0; d < 32; d++) { S.min = 1200; Market.Tick(S, false); nMsg += StaffSys.EndDay(S).msgs.Count; }
                     Console.WriteLine($"一日の締め（市場・会社つき）32日分：動きました（お知らせ{nMsg}件・月次決算{Corp.BZ(S).months.Count}回）");
                 }
                 catch (Exception e) { bad++; Console.WriteLine("ちがう：一日の締めで止まった " + e); }
-                S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.factory = null; S.biz = null; S.mkt = null; S.corp = null; S.personal = null; S.rest.total = 0;
+                S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.factory = null; S.biz = null; S.mkt = null; S.corp = null; S.personal = null; S.rest.total = 0; S.branches.Clear();
             }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");

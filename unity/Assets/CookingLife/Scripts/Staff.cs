@@ -24,6 +24,8 @@ namespace CookingLife
     }
 
     /// <summary>自動営業の設定と今日の記録（ブラウザ版 S.rest.auto・issues・qsum）</summary>
+    /// <summary>支店（hr.js の HR().stores）。スタッフによる自動営業だけの店</summary>
+    public class Branch { public string id, name; public int seats = 8, open = 660, close = 1260, dayCount; public double rep = 2.5, total, daySales, qsum; public int qn, issStaff, issBusy, issIng; public double? clock; public List<RestMenu> menu = new List<RestMenu>(); }
     public class RestAutoState { public bool on, autoBuy = true; public int open = 660, close = 1260; public double? clock; public int issIng, issStaff, issBusy; public double qsum; public int qn; }
 
     public static class StaffSys
@@ -213,10 +215,12 @@ namespace CookingLife
 
         // ---------- 自動営業（ブラウザ版 hr.js） ----------
         public static int NowT(State S) => S.day * 1440 + S.min;
-        static List<Staff> StoreStaff(State S, int minute) => S.staff.Where(s => s.store == "main" && OnShiftNow(S, s, minute)).ToList();
-        public static (List<Staff> L, List<Staff> cooks, List<Staff> hall, int cap) Capacity(State S, int minute)
+        public const int BranchPrice = 3000000, BranchUpkeep = 8000;
+        public static string StoreName(State S, string id) => id == "main" ? "本店" : (S.branches.FirstOrDefault(b => b.id == id)?.name ?? "?");
+        static List<Staff> StoreStaff(State S, string id, int minute) => S.staff.Where(s => s.store == id && s.assign == null && OnShiftNow(S, s, minute)).ToList();
+        public static (List<Staff> L, List<Staff> cooks, List<Staff> hall, int cap) Capacity(State S, int minute, string id = "main")
         {
-            var L = StoreStaff(S, minute); var cooks = L.Where(s => s.track == "cook" || s.role == "heat" || s.role == "all").ToList(); var hall = L.Where(s => s.track == "hall" || s.role == "hall").ToList();
+            var L = StoreStaff(S, id, minute); var cooks = L.Where(s => s.track == "cook" || s.role == "heat" || s.role == "all").ToList(); var hall = L.Where(s => s.track == "hall" || s.role == "hall").ToList();
             return (L, cooks, hall, Math.Min(cooks.Count * 6, Math.Max(1, hall.Count) * 8 + (cooks.Count > 0 ? 2 : 0)));
         }
         /// <summary>在庫から材料を使う。足りなければスーパー価格の1.15倍で仕入れる（ブラウザ版 buyFor）。仕入れられなければ null</summary>
@@ -233,6 +237,30 @@ namespace CookingLife
             }
             return (int)Rnd(cost);
         }
+        /// <summary>支店の1時間（ブラウザ版 simStoreHour の支店のとき）</summary>
+        static void SimBranchHour(State S, Branch st, int minute)
+        {
+            var menu = st.menu; if (menu.Count == 0) return;
+            var C = Capacity(S, minute, st.id);
+            if (C.cooks.Count == 0) { st.issStaff++; return; }
+            double peak = (minute >= 690 && minute < 810) || (minute >= 1080 && minute < 1230) ? 1.8 : .7; int wk = Rest.Weekday(S);
+            double demand = st.seats * .55 * peak * (wk >= 5 ? 1.3 : 1) * (S.Weather == "雨" ? .75 : 1) * (.55 + st.rep * .18);
+            int n = (int)Rnd(demand * (.7 + R() * .6)); int served = Math.Min(n, C.cap); if (n > C.cap) st.issBusy += n - C.cap;
+            bool mgr = S.staff.Any(s => s.store == st.id && s.title == "店長"), head = S.staff.Any(s => s.store == st.id && s.title == "料理長");
+            for (int i = 0; i < served; i++)
+            {
+                var m = menu[(int)(R() * menu.Count)]; var r = S.recipes.FirstOrDefault(x => x.uid == m.rid); if (r == null) continue;
+                int cost = (int)Rnd(r.cost * 1.1);
+                var cook = C.cooks[i % C.cooks.Count]; double cond = cook.motiv / 100 * .4 + (100 - cook.fatigue) / 100 * .3 + cook.health / 100 * .3;
+                double q = Clamp(r.score * (.55 + Ability(cook) * .03 + cook.Mastery(r.uid) * .25 + (head ? .05 : 0)) * (.8 + cond * .25), 5, 100);
+                double svc = C.hall.Count > 0 ? Clamp(C.hall.Sum(s => s.Sk("plate") + s.motiv / 25) / C.hall.Count / 10, .3, 1.1) : .45;
+                double happy = q / 100 * .7 + svc * .3 + (m.price < r.cost * 3 ? .05 : m.price > r.cost * 5 ? -.08 : 0);
+                S.money += m.price; st.daySales += m.price; st.dayCount++; st.total += m.price;
+                Factory.Book(S, "レストラン", m.price, $"{st.name}：{m.name}"); Factory.Book(S, "レストラン", -cost, "食材費", "cogs");
+                st.rep = Clamp(st.rep + (happy - .62) * .02 * (mgr ? 1.2 : 1), 0, 5); cook.served++; cook.eval = Clamp(cook.eval * .98 + q * .02, 0, 100); cook.mastery[r.uid] = Math.Min(1, cook.Mastery(r.uid) + .005);
+                st.qsum += q; st.qn++;
+            }
+        }
         static void SimHour(State S, int minute)
         {
             var R0 = S.rest; var menu = R0.menu; if (menu.Count == 0) return; var A = S.restAuto;
@@ -246,6 +274,7 @@ namespace CookingLife
             {
                 var m = menu[(int)(R() * menu.Count)]; var r = S.recipes.FirstOrDefault(x => x.uid == m.rid); if (r == null) continue;
                 var cost = BuyFor(S, r); if (cost == null) { A.issIng++; continue; }
+                Factory.Book(S, "レストラン", -cost.Value, "食材費", "cogs");   // 売上は一日の締めで「レストラン売上」としてまとめてつける
                 var cook = C.cooks[i % C.cooks.Count]; double cond = cook.motiv / 100 * .4 + (100 - cook.fatigue) / 100 * .3 + cook.health / 100 * .3;
                 double q = Clamp(r.score * (.55 + Ability(cook) * .03 + cook.Mastery(r.uid) * .25 + (head ? .05 : 0)) * (.8 + cond * .25), 5, 100);
                 double svc = C.hall.Count > 0 ? Clamp(C.hall.Sum(s => s.Sk("plate") + s.motiv / 25) / C.hall.Count / 10, .3, 1.1) : .45;
@@ -258,15 +287,26 @@ namespace CookingLife
         /// <summary>自動営業を、前に計算した時刻から今まで1時間ずつ進める（ブラウザ版 restAutoTick）</summary>
         public static void AutoTick(State S, bool final)
         {
-            var A = S.restAuto; if (!S.restOwned || !A.on) return; int T = NowT(S);
-            if (A.clock == null) A.clock = T;
-            double t = Math.Ceiling(A.clock.Value / 60) * 60; double end = final ? S.day * 1440 + A.close : T; int g = 0;
-            while (t < end && g++ < 30) { int m = (int)(t % 1440); if ((int)Math.Floor(t / 1440) == S.day && m >= A.open && m < A.close) SimHour(S, m); t += 60; }
-            A.clock = Math.Max(A.clock.Value, end);
+            var A = S.restAuto; int T = NowT(S);
+            if (S.restOwned && A.on)
+            {
+                if (A.clock == null) A.clock = T;
+                double t = Math.Ceiling(A.clock.Value / 60) * 60; double end = final ? S.day * 1440 + A.close : T; int g = 0;
+                while (t < end && g++ < 30) { int m = (int)(t % 1440); if ((int)Math.Floor(t / 1440) == S.day && m >= A.open && m < A.close) SimHour(S, m); t += 60; }
+                A.clock = Math.Max(A.clock.Value, end);
+            }
+            foreach (var st in S.branches)
+            {
+                if (st.clock == null) st.clock = T;
+                double t = Math.Ceiling(st.clock.Value / 60) * 60; double end = final ? S.day * 1440 + st.close : T; int g = 0;
+                while (t < end && g++ < 30) { int m = (int)(t % 1440); if ((int)Math.Floor(t / 1440) == S.day && m >= st.open && m < st.close) SimBranchHour(S, st, m); t += 60; }
+                st.clock = Math.Max(st.clock.Value, end);
+            }
         }
-        public static void AutoShift(State S)
+        public static void AutoShift(State S, string id = "main")
         {
-            var A = S.restAuto; var L = S.staff.Where(s => s.store == "main").ToList(); if (L.Count == 0) return;
+            int open, close; if (id == "main") { open = S.restAuto.open; close = S.restAuto.close; } else { var b = S.branches.FirstOrDefault(x => x.id == id); if (b == null) return; open = b.open; close = b.close; }
+            var A = new { open, close }; var L = S.staff.Where(s => s.store == id).ToList(); if (L.Count == 0) return;
             int len = A.close - A.open; int half = (int)(Rnd(len / 2.0 / 30) * 30);
             for (int i = 0; i < L.Count; i++)
             {
@@ -323,8 +363,10 @@ namespace CookingLife
             msgs.AddRange(Corp.AfterEndDay(S, csn));
             // 自動営業の記録を消す（bizui.js）・シフト自動作成と出欠（hr.js）
             var A = S.restAuto; A.issIng = A.issStaff = A.issBusy = 0; A.qsum = 0; A.qn = 0;
+            foreach (var st in S.branches) { S.money -= BranchUpkeep; Factory.Book(S, "レストラン", -BranchUpkeep, $"{st.name} 家賃・光熱費", "cost"); st.daySales = 0; st.dayCount = 0; }   // 支店の家賃（hr.js）
             if (S.autoShiftMain || S.staff.Any(s => s.store == "main" && s.title == "店長")) AutoShift(S);
-            RollAttendance(S); A.clock = null;
+            foreach (var st in S.branches) if (S.autoShiftStores.Contains(st.id) || S.staff.Any(s => s.store == st.id && s.title == "店長")) AutoShift(S, st.id);
+            RollAttendance(S); A.clock = null; foreach (var st in S.branches) { st.clock = null; st.issStaff = st.issBusy = st.issIng = 0; }
             return (lines, msgs);
         }
 

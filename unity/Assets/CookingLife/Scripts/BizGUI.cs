@@ -388,7 +388,7 @@ namespace CookingLife
             y = FRow(x, y + 4, w, "福利厚生", S.welfare ? "導入済み（人件費+15%・意欲アップ）" : "なし", B(S.welfare ? "やめる" : "導入する", () => { S.welfare = !S.welfare; BDone(S.welfare ? "福利厚生（社会保険・有給休暇）を導入" : "福利厚生をやめた"); }));
             y = FHead(x, y, w, "部門別の人件費（1日）");
             var by = new Dictionary<string, double>();
-            foreach (var s in S.staff) { string k = s.assign == "ranch" ? "農業・畜産" : s.assign == "aqua" ? "水産・養殖" : s.assign == "factory" ? "食品製造" : "本店"; by[k] = (by.TryGetValue(k, out var v) ? v : 0) + s.wage; }
+            foreach (var s in S.staff) { string k = s.assign == "ranch" ? "農業・畜産" : s.assign == "aqua" ? "水産・養殖" : s.assign == "factory" ? "食品製造" : StaffSys.StoreName(S, s.store); by[k] = (by.TryGetValue(k, out var v) ? v : 0) + s.wage; }
             if (by.Count == 0) y = FNote(x, y, w, "スタッフがいません", 12);
             foreach (var kv in by) y = Pair(x, y, w, kv.Key, YenD(kv.Value));
             y = FNote(x, y + 4, w, "給与形態・シフト・昇進・賞与は「スタッフ」画面の各スタッフから設定します。", 11) + 4;
@@ -440,8 +440,52 @@ namespace CookingLife
         float HqStore(State S, float x, float y, float w)
         {
             var A = S.restAuto;
-            y = FRow(x, y, w, "本店（レストラン）", S.restOwned ? $"評判{Math.Round(S.rep, 1)}・{(A.on ? $"自動営業 {HM(A.open)}〜{HM(A.close)}" : "自動営業オフ")}" : "未開業", B("設定", () => Go("rest")));
-            return FNote(x, y, w, "支店（スタッフによる自動営業の2号店など）は、Unity 版ではまだ準備中です。", 12);
+            y = FRow(x, y, w, "本店（レストラン）", S.restOwned ? $"評判{Math.Round(S.rep, 1)}・客席{S.rest.seats}・{(A.on ? $"自動営業 {HM(A.open)}〜{HM(A.close)}" : "自動営業オフ")}" : "未開業", B("設定", () => Go("rest")));
+            foreach (var st in S.branches)
+            {
+                var b = st; string iss = string.Join("・", new[] { st.issStaff > 0 ? "スタッフ不足" : "", st.issBusy > 0 ? $"満席で{st.issBusy}人を断った" : "" }.Where(q => q != ""));
+                y = FRow(x, y, w, $"{st.name}  <size=11><color=#b9a88f>客席{st.seats}・評判{Math.Round(st.rep, 1)}・{HM(st.open)}〜{HM(st.close)}</color></size>",
+                    $"スタッフ{S.staff.Count(s => s.store == st.id)}人・メニュー{st.menu.Count}品\n本日 {YenD(st.daySales)}（{st.dayCount}人）・累計{YenD(st.total)}" + (iss != "" ? $"\n<color=#e8b04a>問題：{iss}</color>" : ""),
+                    B("メニューを本店と同じに", () => { b.menu = S.rest.menu.Select(Ser.Clone).ToList(); BDone("メニューを更新"); }),
+                    B("営業時間", () => HoursSheet(b)),
+                    B("シフト自動作成", () => { StaffSys.AutoShift(S, b.id); if (!S.autoShiftStores.Contains(b.id)) S.autoShiftStores.Add(b.id); BDone("シフトを自動作成（以後毎日）"); }));
+            }
+            if (Ui.Button(new Rect(x, y + 4, w, 44), $"支店を出す（{State.Yen(StaffSys.BranchPrice)}・仮）", 15, true)) NewBranchSheet();
+            return FNote(x, y + 54, w, $"支店はスタッフによる自動営業です。スタッフ画面で「勤務店舗」を支店にすると配置・応援できます。家賃・光熱費 {State.Yen(StaffSys.BranchUpkeep)}/日（仮）。", 11);
+        }
+        void NewBranchSheet()
+        {
+            var S0 = State.S; string name = $"{S0.branches.Count + 2}号店";
+            Sheet("支店を出す", r =>
+            {
+                var S = State.S; float x = r.x, w = r.width, y = 0;
+                Ui.Text(new Rect(x, y, 90, 36), "支店の名前", 12, Ui.Muted, TextAnchor.MiddleLeft, false); name = Field(new Rect(x + 90, y, w - 90, 36), name, "支店の名前"); y += 44;
+                y = FNote(x, y, w, $"出店費用 {State.Yen(StaffSys.BranchPrice)}・家賃と光熱費 {State.Yen(StaffSys.BranchUpkeep)}/日。メニューは本店と同じものから始まります。", 12, Ui.Ink) + 6;
+                float hw = (w - 6) / 2;
+                if (Ui.Button(new Rect(x, y, hw, 44), "やめる", 15)) CloseSheet();
+                if (Ui.Button(new Rect(x + hw + 6, y, hw, 44), "出店する", 15, true))
+                {
+                    if (!S.restOwned) { Toast("まず本店（レストラン）を開業してください"); return y + 52; }
+                    if (S.money < StaffSys.BranchPrice) { Toast("資金が足りません"); return y + 52; }
+                    string n = string.IsNullOrEmpty(name) ? $"{S.branches.Count + 2}号店" : name;
+                    S.money -= StaffSys.BranchPrice; Factory.Book(S, "レストラン", -StaffSys.BranchPrice, "支店の出店", "cost");
+                    S.branches.Add(new Branch { id = "st" + (++S.uidc), name = n, menu = S.rest.menu.Select(Ser.Clone).ToList() }); CloseSheet(); BDone($"{n}を開店！スタッフを配置しよう");
+                }
+                return y + 52;
+            });
+        }
+        void HoursSheet(Branch b)
+        {
+            int open = b.open, close = b.close;
+            Sheet($"営業時間：{b.name}", r =>
+            {
+                float x = r.x, w = r.width, y = 0; float hw = (w - 6) / 2;
+                Stepper(x, y, hw, "開店", HM(open), d => open = Mathf.Clamp(open + Math.Sign(d) * 60, 0, close - 60), 1, 0);
+                y = Stepper(x + hw + 6, y, hw, "閉店", HM(close), d => close = Mathf.Clamp(close + Math.Sign(d) * 60, open + 60, 1440), 1, 0);
+                if (Ui.Button(new Rect(x, y, hw, 44), "やめる", 15)) CloseSheet();
+                if (Ui.Button(new Rect(x + hw + 6, y, hw, 44), "変更", 15, true)) { b.open = open; b.close = close; CloseSheet(); BDone("営業時間を変更"); }
+                return y + 52;
+            });
         }
         float HqSub(State S, float x, float y, float w)
         {

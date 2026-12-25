@@ -237,6 +237,11 @@ const { chromium } = require('playwright');
       const sim = [Math.round(S.money), S.rest.daySales, S.rest.dayCount, R(S.rest.rep), JSON.stringify(S.rest.issues), st.map(a => a.served + ':' + R(a.eval) + ':' + R((a.mastery || {})[777] || 0)).join(';')].join('/');
       autoShift('main'); const ash = st.map(a => a.shift.map(x => x ? x.join('-') : '休').join(' ')).join(',');
       out.staff = { app, hr, cp, sim, ash, wd, wthr, day: S.day };
+      { const B0 = HR().stores; HR().stores = [{ id: 'st9', name: '2号店', seats: 8, rep: 2.5, open: 660, close: 1260, menu: JSON.parse(JSON.stringify(S.rest.menu)), total: 0 }];
+        st[0].store = 'st9'; st[1].store = 'st9'; st[1].title = '店長'; const m1 = S.money; simStoreHour('st9', 720); simStoreHour('st9', 1140); simStoreHour('st9', 1000);
+        const b = HR().stores[0]; autoShift('st9');
+        out.staff.branch = [Math.round(S.money - m1), b.daySales, b.dayCount, R(b.rep), (b.issues || {}).busy || 0, (b.issues || {}).staff || 0, R(b.qsum), b.qn, b.total, st.map(a => a.served + ':' + R(a.eval)).join(';'), st.map(a => a.shift.map(x => x ? x.join('-') : '休').join(' ')).join(',')].join('/');
+        HR().stores = B0; for (const a of st) a.store = 'main'; }
       S.day = day0; S.weather = w0; S.staff = []; S.recipes.shift(); S.rest.menu = []; Math.random = _mr; }
     // カフェ・バー
     { ccv = document.createElement('canvas'); document.body.appendChild(ccv); cctx = ccv.getContext('2d'); UI.speed = 1; S.spec = {}; S.cafe = null; const c = cafeState();
