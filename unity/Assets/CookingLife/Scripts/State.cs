@@ -10,6 +10,9 @@ using UnityEngine;
 namespace CookingLife
 {
     /// <summary>在庫の1かたまり（同じ食材・品質・場所・だいたい同じ鮮度でまとめる）</summary>
+    /// <summary>いま見ているレシピガイド（ブラウザ版 S.guide）。type は "mine"（マイレシピ uid）か "builtin"（定番料理 id）</summary>
+    public class GuideRef { public string type, bid; public int id; }
+
     public class Lot
     {
         public int uid; public string id; public double amt, fresh; public int q; public string loc; public int day; public bool frozen;

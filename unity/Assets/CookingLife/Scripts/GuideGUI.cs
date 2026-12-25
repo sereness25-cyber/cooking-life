@@ -6,9 +6,6 @@ using UnityEngine;
 
 namespace CookingLife
 {
-    /// <summary>いま見ているレシピガイド（ブラウザ版 S.guide）。type は "mine"（マイレシピ uid）か "builtin"（定番料理 id）</summary>
-    public class GuideRef { public string type, bid; public int id; }
-
     public partial class App
     {
         class GuideIng { public string label; public bool ok; public string[] ids; }
