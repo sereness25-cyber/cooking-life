@@ -1,6 +1,6 @@
 {
-"version": "0.36.2",
-"note": "材料を出した卵を液に",
+"version": "0.36.3",
+"note": "生卵の絵を差しかえ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -70,7 +70,7 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "15a27a776316e008e12926eac145944b2e01d2f5",
 "Assets/CookingLife/Scripts/Ui.cs": "1d84a148fabb6bc13707743b0eb5763f4869b509",
 "Assets/Resources/CookingLife/data/game.json": "6a2746712ecb45bcfa4bfa36f4bb0047ac33d7b0",
-"Assets/Resources/CookingLife/data/sprmeta.json": "6920401cdcec2dbd467af0be0e5c5d447cc67fb3",
+"Assets/Resources/CookingLife/data/sprmeta.json": "95491acafb2fbcee7ee883c7d5bef04db350718f",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -578,7 +578,7 @@
 "Assets/Resources/CookingLife/img/spr/n_carrot_ring.png": "221f0144fd7a26d059b3dc31d9e0526098a0a450",
 "Assets/Resources/CookingLife/img/spr/n_carrot_stick.png": "849e4b535debcf6fc35650b485ad6001a10f4e26",
 "Assets/Resources/CookingLife/img/spr/n_egg_brown.png": "b633e335559cb348f16177494059ca7df7bbd364",
-"Assets/Resources/CookingLife/img/spr/n_egg_rawcrack.png": "5195b3b0d451e2c82ef2b8784125417b42c0d1c6",
+"Assets/Resources/CookingLife/img/spr/n_egg_rawcrack.png": "ffe7ad01b8eac8c5648ab5fe230836b9761384f4",
 "Assets/Resources/CookingLife/img/spr/n_eggshell.png": "8c4e175d41471080d16b83d55d388f48babb9747",
 "Assets/Resources/CookingLife/img/spr/n_fried.png": "16afd8ca979b0ba9d3ec9759955ad25a38b432c9",
 "Assets/Resources/CookingLife/img/spr/n_hamburg.png": "acb64f6ac211795e8c9e706d31252d0714f638d1",
@@ -1168,7 +1168,7 @@
 "Assets/Resources/CookingLife/img/spr_sil/n_carrot_ring.png": "d321f0d6ce317131c4735ed8ba76057f5d29a185",
 "Assets/Resources/CookingLife/img/spr_sil/n_carrot_stick.png": "0aa81a602d0bc686bbaee51c36eb33ef714480e2",
 "Assets/Resources/CookingLife/img/spr_sil/n_egg_brown.png": "6a2dc09711bdc4ecfab0e7294d043878d27752ef",
-"Assets/Resources/CookingLife/img/spr_sil/n_egg_rawcrack.png": "1cea3c8f01bfa884fd0031ab56a308d6afeb29c3",
+"Assets/Resources/CookingLife/img/spr_sil/n_egg_rawcrack.png": "0f78487f97539d54c1a17ccac212b362c2f59ce2",
 "Assets/Resources/CookingLife/img/spr_sil/n_eggshell.png": "47bb0726480e3cc85a42266e6243134d653d6450",
 "Assets/Resources/CookingLife/img/spr_sil/n_fried.png": "44cf6ba302f92170b54d07e52442aa6ac702bc50",
 "Assets/Resources/CookingLife/img/spr_sil/n_hamburg.png": "83fead29c8a6aeffeec264d8dc30e95e4b684946",
@@ -1733,6 +1733,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "1addac5af6416f2981983c7859f26e98324205c7"
+"Assets/Resources/CookingLife/version.txt": "e4b5ff3d7f67122d9e218710cecf75e7174dfcbd"
 }
 }

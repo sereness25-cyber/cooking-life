@@ -12,6 +12,7 @@
 ## Unity 版（`unity/`）
 - Unity 6（6000.0.58f2）。IMGUI だけで描く（シーン・プレハブなし。▶ で `App.Boot` が自動起動）。**縦画面**、座標は横 540×縦 960 以上（`Ui.cs`）。
 - C# は `unity/Assets/CookingLife/`、画像・フォント・版は `unity/Assets/Resources/CookingLife/`。この2か所だけが自動更新の対象。
+- あとから足した・差しかえたスプライト（ユーザーの絵）は `src/sprites_extra.js` の SPRITE_EXTRA に入れる（アトラスより優先。export-unity-assets.js が `img/spr/` にも書き出す）。
 - 画像はブラウザ版から書き出す：`node tools/export-unity-assets.js`（`img/<組>/<名前>.png`、スプライトは `img/spr/`）。読むときは `Img.Get("hub2","p_kitchen")`／`Img.Spr("名前")`。
 - データ（食材・店・レシピ・スタート環境）は `sh build.sh` のあと `node tools/export-unity-data.js` で `Resources/CookingLife/data/game.json` に書き出す（ブラウザ版を Playwright で開いて取り出すので、上書きされた後の値になる）。Unity 側は `Db.cs` が読む。
 - スプライトの四角（sprBox）とまっすぐにした絵（sprStraight）は `python3 tools/sprite-meta.py` で前もって作る（`data/sprmeta.json`・`img/spr_st/`）。まな板の食材の描き方は `KitchenGUI.DrawSpr`（ブラウザ版 drawSpriteTinted と同じ大きさの決め方）。
