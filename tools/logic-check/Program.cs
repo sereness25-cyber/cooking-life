@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 // Unity 版の計算がブラウザ版と同じか確かめる（expected.json はブラウザ版で作った答え）
 using System;
 using System.IO;
@@ -271,6 +272,24 @@ class Program
             mr.ings.Add(("beef", 200)); mr.ings.Add(("salt", 1.5)); mr.steps.AddRange(S.log); mr.cuts.Add(("牛肉", "角切り")); mr.seasonings.Add(new SeasonEv { id = "salt", g = 1.5, st = "pan", T = 180, when = "during" });
             string j1 = mr.ToJson(), j2 = MyRecipe.FromJson(Json.Parse(j1)).ToJson(); Eq("レシピ セーブして読みもどし", j2, j1);
             Console.WriteLine("レシピ保存と工程の記録をたしかめました");
+            // 寿司
+            var wantS = J.G(exp, "sushi");
+            void CS(string n, string v) => Eq($"寿司 {n}", v, J.Str(J.G(wantS, n)));
+            Piece Shari0(double g) { var sh = Kitchen.MakePieces("rice", g, 3, 90)[0]; sh.comp["vinegar"] = g * .08; sh.w += g * .08; sh.riceQ = .85; sh.core = 30; sh.x = 0; sh.y = 0; S.sushi.pieces.Add(sh); return sh; }
+            Piece Neta(string id, double g, double th) { var p = Kitchen.MakePieces(id, g, 3, 95)[0]; p.dims = new[] { 40, 20, th }; p.fw = 40; p.fh = 20; S.sushi.pieces.Add(p); return p; }
+            void ToPlateS() { foreach (var p in S.sushi.pieces.Where(q => q.sushi != null && q.sushi.stage != "ball" && q.sushi.stage != "rolling" && q.sushi.stage != "log").ToList()) { S.sushi.pieces.Remove(p); Cook.AddToPlate(p); } }
+            string SuSnap() => string.Join("|", S.plate.pieces.Select(p => string.Join("/", Kitchen.PieceName(p), R(p.w), p.sushi.stage, R(p.sushi.dens), p.sushi.taps, R(p.sushi.topG), R(p.sushi.aburi), R(p.sushi.tight), R(p.sushi.cutQ), R(p.brT))));
+            void Su0() { Ev0(); S.sushi = new SushiState(); S.spec.Clear(); S.skills["knife"] = 0; S.sharp = 80; }
+            Su0(); { var sh = Shari0(150); var bb = SushiCook.TakeShari(sh, 18, 2); var sb1 = bb[0]; var sb2 = bb[1]; sb1.sushi.dens = .6; sb1.sushi.taps = 5; sb2.sushi.dens = .3; sb2.sushi.taps = 2;
+              var stn = Neta("tuna", 15, 7); SushiCook.MakeSushi("nigiri", new List<Piece> { sb1, stn }); var sa = Neta("salmon", 16, 6); SushiCook.MakeSushi("nigiri", new List<Piece> { sb2, sa }); SushiCook.Aburi(new List<Piece> { sb2 }); SushiCook.Aburi(new List<Piece> { sb2 });
+              CS("leftover", R(sh.w) + "/" + sh.n); ToPlateS(); CS("nigiri", SuSnap()); CS("nigiriEval", Ev()); }
+            Su0(); { var sh = Shari0(120); var nori = Kitchen.MakePieces("nori", 3, 3, 95)[0]; S.sushi.pieces.Add(nori); var ky = Neta("kyuri", 20, 8); var roll = SushiCook.StartRoll(new List<Piece> { sh, nori, ky });
+              for (int i = 0; i < 3; i++) SushiCook.RollSwipe(roll, 40, 1000);
+              SushiCook.CutRoll(roll, 6); foreach (var q in S.sushi.pieces) { q.x = 0; q.y = 0; }
+              ToPlateS(); CS("maki", SuSnap()); CS("makiEval", Ev()); }
+            Su0(); { var sh = Shari0(80); var sa = Neta("salmon", 30, 5); SushiCook.MakeOshi(new List<Piece> { sh, sa }); ToPlateS(); CS("oshi", SuSnap()); CS("oshiEval", Ev()); }
+            var sj = Kitchen.ToJson(S.plate.pieces[0]); Eq("寿司 セーブして読みもどし", Kitchen.ToJson(Kitchen.FromJson(Json.Parse(sj))).Replace("\"id\":" + S.plate.pieces[0].id, ""), sj.Replace("\"id\":" + S.plate.pieces[0].id, ""));
+            Console.WriteLine("寿司（握り・炙り・細巻き・押し寿司）をくらべました");
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;

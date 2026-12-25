@@ -55,6 +55,13 @@ namespace CookingLife
             // パン・お菓子（ブラウザ版 bowlExtraActions）
             bool yeast = B.pieces.Any(p => p.comp.ContainsKey("yeast") && p.comp["yeast"] > 0);
             bool moldOk = mix != null && (mix.comp.ContainsKey("egg") || mix.comp.ContainsKey("milk") || ((mix.comp.TryGetValue("bflour", out var bf) ? bf : 0) + (mix.comp.TryGetValue("flour", out var fl) ? fl : 0) > mix.w * .22 && !mix.comp.ContainsKey("mince")));
+            var shari = B.pieces.FirstOrDefault(p => SushiCook.ShariOK(p));
+            if (B.pieces.Any(p => p.ing == "rice"))
+            {
+                if (shari != null) Ui.Text(new Rect(x, y, w - 170, 40), $"シャリ {Math.Round(shari.core)}℃" + (State.S.SpecLv("shari") >= 2 ? $"・酢 {shari.comp["vinegar"] / shari.w * 100:0.0}%（適正5〜13%）" : "") + (shari.mash > 1 ? "・混ぜすぎ" : ""), 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+                if (Ui.Button(new Rect(x + w - 164, y, 164, 40), "うちわであおぐ", 13)) { SushiCook.Fan(); State.Save(); SuNote("うちわであおいだ（シャリが冷めてツヤが出る）"); }
+                y += 46;
+            }
             if (yeast || moldOk)
             {
                 float b2 = (w - 6) / 2;
@@ -99,6 +106,7 @@ namespace CookingLife
             };
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.bowl.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
             acts.Add(("→鍋", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }));
+            acts.Add(("→寿司台", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; SushiCook.AddToSushi(q); } sel.Clear(); Toast("寿司台へ移した"); }));
             acts.Add(("→オーブン", () => { string w0 = null; foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; w0 = Cook.AddToOven(q) ?? w0; } sel.Clear(); Toast(w0 ?? "オーブンへ移した"); }));
             acts.Add(("→皿", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); Cook.AddToPlate(q); } GoPlate("皿へ移した"); }));
             acts.Add(("→まな板", () => {

@@ -17,7 +17,7 @@ namespace CookingLife
         bool ptrOn, ptrMoved; string ptrKind; Vector2 ptrStart, ptrLast; float ptrT0; Piece ptrHit; Vector2 ptrOff;
         Rect boardR; float bs = 1;   // まな板の場所と、1mm が何ピクセルか
 
-        static readonly (string id, string name)[] Stations = { ("board", "まな板"), ("bowl", "ボウル"), ("pan", "フライパン"), ("pot", "鍋"), ("oven", "オーブン"), ("plate", "盛り付け") };
+        static readonly (string id, string name)[] Stations = { ("board", "まな板"), ("sushi", "寿司台"), ("bowl", "ボウル"), ("pan", "フライパン"), ("pot", "鍋"), ("oven", "オーブン"), ("plate", "盛り付け") };
 
         List<Piece> Selected() => State.S.board.Where(p => sel.Contains(p.id)).ToList();
         Vector2 ToPx(double x, double y) => new Vector2(boardR.center.x + (float)x * bs, boardR.center.y + (float)y * bs);
@@ -29,17 +29,16 @@ namespace CookingLife
             var S = State.S; if (S == null) { Go("title"); return; }
             float y = TopBar("キッチン");
             float x = 8, w = Ui.W - 16;
-            // 場所の切りかえ（まな板・フライパンができている）
-            float tw = (w - 5 * 4) / 6;
+            // 場所の切りかえ
+            int ns = Stations.Length; float tw = (w - (ns - 1) * 4) / ns;
             for (int i = 0; i < Stations.Length; i++)
             {
                 var r = new Rect(x + i * (tw + 4), y + 6, tw, 34);
                 string id = Stations[i].id;
                 string label = Stations[i].name + ((id == "pan" && S.pan.heat > 0) || (id == "pot" && S.pot.heat > 0) || (id == "oven" && S.oven.on) ? "*" : "");
-                if (Tab(r, label, id == station, Stations[i].name.Length > 4 ? 11 : 13))
+                if (Tab(r, label, id == station, FitFont(label, tw, 13)))
                 {
                     if (station != id) { station = id; sel.Clear(); ptrOn = false; }
-                    else Toast($"{Stations[i].name}は Unity 版ではまだ準備中です（つぎに作ります）");
                 }
             }
             y += 46;
@@ -48,6 +47,7 @@ namespace CookingLife
             if (station == "pot") { PotGUI(x, y, w); return; }
             if (station == "plate") { PlateGUI(x, y, w); return; }
             if (station == "oven") { OvenGUI(x, y, w); return; }
+            if (station == "sushi") { SushiGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
             string help = boardMode == "knife" ? "食材の端から端までなぞって切る・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
@@ -112,6 +112,7 @@ namespace CookingLife
             if (ss.Any(q => q.form != "liquid" || q.cracked)) acts.Add(("→フライパン", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToPan(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }, false));
             acts.Add(("→ボウル", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToBowl(q); } sel.Clear(); Toast("ボウルへ移した"); }, false));
             acts.Add(("→鍋", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した" + (S.pot.heat == 0 ? "（火はまだついていません）" : "")); }, false));
+            acts.Add(("→寿司台", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; SushiCook.AddToSushi(q); } sel.Clear(); Toast("寿司台へ移した"); }, false));
             acts.Add(("→オーブン", () => { string w0 = null; foreach (var q in ss) { S.board.Remove(q); q.rot = 0; w0 = Cook.AddToOven(q) ?? w0; } sel.Clear(); Toast(w0 ?? "オーブンへ移した"); }, false));
             acts.Add(("→皿", () => { foreach (var q in ss) { S.board.Remove(q); Cook.AddToPlate(q); } GoPlate("皿へ移した"); }, false));
             acts.Add(("保存", () => StoreSel(ss), false));

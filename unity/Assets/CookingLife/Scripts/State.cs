@@ -47,6 +47,7 @@ namespace CookingLife
         public PotState pot = new PotState();
         public PlateState plate = new PlateState();
         public OvenState oven = new OvenState();
+        public SushiState sushi = new SushiState();
         public string panTool = "nonstick"; public List<string> pans = new List<string> { "nonstick" };
         public double kt, minF = 540;   // キッチンの経過時間（秒）と、分の端数まで持った時刻
         // 評価に使う記録（ブラウザ版 K().log の addHot と K().seasonEv）・見つけた料理（S.discovered）
@@ -62,7 +63,8 @@ namespace CookingLife
         public List<SeasonEv> seasonEv = new List<SeasonEv>();
         public Dictionary<string, double> discovered = new Dictionary<string, double>();
         public Dictionary<string, double> spec = new Dictionary<string, double>();   // 専門技術の経験値（ブラウザ版 S.spec）
-        static readonly Dictionary<string, string> SpecName = new Dictionary<string, string> { { "bread", "製パン" }, { "pastry", "製菓" }, { "coffee", "コーヒー" }, { "tea", "紅茶・日本茶" }, { "cocktail", "カクテル" }, { "juice", "ジュース・スムージー" }, { "world", "世界の料理" }, { "washoku", "和食・魚の下処理" }, { "farm", "農業" }, { "fishing", "釣り" } };
+        static readonly Dictionary<string, string> SpecName = new Dictionary<string, string> { { "bread", "製パン" }, { "pastry", "製菓" }, { "coffee", "コーヒー" }, { "tea", "紅茶・日本茶" }, { "cocktail", "カクテル" }, { "juice", "ジュース・スムージー" }, { "world", "世界の料理" }, { "washoku", "和食・魚の下処理" }, { "farm", "農業" }, { "fishing", "釣り" }, { "kaitai", "解体・部位" }, { "kantei", "目利き・鑑定" }, { "ranch", "牧場・畜産" }, { "aqua", "養殖" },
+            { "nigiri", "寿司握り" }, { "kiritsuke", "魚の切り付け" }, { "maki", "巻き寿司" }, { "shari", "炊飯・シャリ作り" }, { "wok", "中華鍋操作" }, { "wokheat", "中華火力管理" }, { "dimsum", "点心技術" }, { "seimen", "製麺技術" } };
         public int SpecLv(string k) => Db.Lvl(spec.TryGetValue(k, out var v) ? v : 0);
         /// <summary>専門技術の経験値を足す。レベルが上がったらお知らせの文を返す</summary>
         public string AddSpec(string k, double n)
@@ -205,6 +207,7 @@ namespace CookingLife
             sb.Append($"\"pot\":{Cook.PotJson(S.pot)},");
             sb.Append($"\"plate\":{Cook.PlateJson(S.plate)},");
             sb.Append($"\"oven\":{Cook.OvenJson(S.oven)},");
+            sb.Append($"\"sushi\":{SushiCook.StateJson(S.sushi)},");
             sb.Append($"\"pan\":{Cook.PanJson(S.pan)},\"panTool\":{Q(S.panTool)},\"pans\":[{string.Join(",", S.pans.Select(Q))}],\"kt\":{N(S.kt)},");
             sb.Append("\"log\":[").Append(string.Join(",", S.log.Select(Q))).Append("],");
             sb.Append("\"recipes\":[").Append(string.Join(",", S.recipes.Select(r => r.ToJson()))).Append("],");
@@ -237,7 +240,7 @@ namespace CookingLife
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
             S.boardDirty = J.B(o, "boardDirty");
-            S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.kt = J.D(o, "kt"); S.minF = S.min;
+            S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
             foreach (var x in J.L(J.G(o, "log"))) if (x is string ls) S.log.Add(ls);
             foreach (var x in J.L(J.G(o, "recipes"))) S.recipes.Add(MyRecipe.FromJson(x));

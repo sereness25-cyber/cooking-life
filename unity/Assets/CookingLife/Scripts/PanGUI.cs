@@ -281,6 +281,7 @@ namespace CookingLife
         /// <summary>火の通ったピースを描く（上から見た面）。焼き色・火の通った色を形の上に重ねる（ブラウザ版 spriteDraw の tints）</summary>
         void DrawCooked(Piece p, Vector2 pc, float scale)
         {
+            if (p.sushi != null) { DrawSushi(p, pc, scale); return; }
             var I = p.I; var pr = Db.ProfOf(p.ing);
             float w = Mathf.Max(3, (float)p.fw * scale), h = Mathf.Max(3, (float)p.fh * scale);
             var sp = Kitchen.PieceSprite(p);

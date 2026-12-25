@@ -152,6 +152,27 @@ const { chromium } = require('playwright');
       K().board.pieces = []; const O = K().oven; O.set = 190; O.on = true; sim(1200); addPieceTo('oven', m); sim(2000); L.push(osnap()); out.oven.bread = L;
       O.pieces = []; addPieceTo('plate', m); out.oven.breadEval = evsnap(); }
     ev0(); { const O = K().oven; O.set = 220; O.on = true; sim(1000); for (const id of ['potato', 'cheese']) for (const p of makePieces(id, id === 'potato' ? 1 : 30, 3, 90)) addPieceTo('oven', p); sim(1600); out.oven.cheese = [osnap()]; }
+    // 寿司
+    out.sushi = {};
+    const shari0 = g => { const sh = makePieces('rice', g, 3, 90)[0]; sh.comp.vinegar = g * .08; sh.w += g * .08; sh.riceQ = .85; sh.core = 30; sh.x = 0; sh.y = 0; K().sushi.pieces.push(sh); return sh; };
+    const take = (src, g, n) => { const X = K().sushi; const made = []; for (let i = 0; i < n && src.w >= g + .5; i++) { const q = clonePiece(src); scalePiece(q, g / src.w); scalePiece(src, (src.w - g) / src.w); src.n = Math.max(1, Math.round(src.n * src.w / (src.w + g))); Object.assign(q, { pile: false, n: 1, form: 'solid', dims: [42, 22, 20], fw: 42, fh: 24, look: 'sushi', name: null }); q.sushi = { stage: 'ball', shariG: g, dens: 0, taps: 0, riceQ: src.riceQ != null ? src.riceQ : .8, shariT: src.core, tops: [], topInfo: [] }; X.pieces.push(q); made.push(q); } if (src.w < 2) removePieces('sushi', [src]); return made; };
+    const neta = (id, g, th) => { const p = makePieces(id, g, 3, 95)[0]; p.dims = [40, 20, th]; p.fw = 40; p.fh = 20; K().sushi.pieces.push(p); return p; };
+    const selS = list => { UI.sel.clear(); UI.station = 'sushi'; for (const p of list) UI.sel.add(p.id); };
+    const toPlate = () => { const X = K().sushi; for (const p of X.pieces.filter(q => q.sushi && q.sushi.stage !== 'ball' && q.sushi.stage !== 'rolling' && q.sushi.stage !== 'log')) { X.pieces.splice(X.pieces.indexOf(p), 1); addPieceTo('plate', p); } };
+    const susnap = () => K().plate.pieces.map(p => [pieceName(p), R(p.w), p.sushi.stage, R(p.sushi.dens || 0), p.sushi.taps || 0, R(p.sushi.topG || 0), R(p.sushi.aburi || 0), R(p.sushi.tight || 0), R(p.sushi.cutQ != null ? p.sushi.cutQ : -1), R(p.brT)].join('/')).join('|');
+    ev0(); S.spec = {}; S.skills.knife = 0; S.tools.sharp = 80;
+    { const sh = shari0(150); const [b1, b2] = take(sh, 18, 2); b1.sushi.dens = .6; b1.sushi.taps = 5; b2.sushi.dens = .3; b2.sushi.taps = 2;
+      const t = neta('tuna', 15, 7); selS([b1, t]); makeSushi('nigiri'); const sa = neta('salmon', 16, 6); selS([b2, sa]); makeSushi('nigiri'); selS([b2]); specialAction('su_aburi'); specialAction('su_aburi');
+      out.sushi.leftover = R(sh.w) + '/' + sh.n; toPlate(); out.sushi.nigiri = susnap(); out.sushi.nigiriEval = evsnap(); }
+    ev0(); S.spec = {}; S.skills.knife = 0; S.tools.sharp = 80;
+    { const sh = shari0(120); const nori = makePieces('nori', 3, 3, 95)[0]; K().sushi.pieces.push(nori); const ky = neta('kyuri', 20, 8); selS([sh, nori, ky]); startRoll();
+      const roll = K().sushi.pieces.find(p => p.sushi && p.sushi.stage === 'rolling');
+      for (let i = 0; i < 3; i++) { const s = roll.sushi; const sp = 40 / 1000; const tq = sp < .25 ? .3 : sp < 1.3 ? .65 : .95; s.tight = s.roll ? (s.tight * s.roll + tq * .34) / (s.roll + .34) : tq; s.roll = Math.min(1, (s.roll || 0) + .34); addSpec('maki', 2); if (s.roll >= 1) { s.stage = 'log'; s.futo = (s.fillN || 0) >= 3 || (s.shariG || 0) >= 150; roll.fw = s.futo ? 200 : 180; roll.fh = s.futo ? 55 : 32; } }
+      const log = roll; const s = log.sushi; const n = 6; const cutQ = clamp(S.tools.sharp / 85, .3, 1) * (s.tight < .35 ? .7 : 1) * (.85 + lvl(S.skills.knife) * .015); removePieces('sushi', [log]);
+      for (let i = 0; i < n; i++) { const q = clonePiece(log); scalePiece(q, 1 / n); q.sushi = JSON.parse(JSON.stringify(s)); Object.assign(q.sushi, { stage: 'maki', cutQ, shariG: s.shariG / n, topG: s.topG / n }); const d = s.futo ? 52 : 30; q.dims = [d, d, 20]; q.fw = d; q.fh = d; q.x = 0; q.y = 0; q.rot = 0; K().sushi.pieces.push(q); }
+      toPlate(); out.sushi.maki = susnap(); out.sushi.makiEval = evsnap(); }
+    ev0(); S.spec = {}; S.skills.knife = 0; S.tools.sharp = 80;
+    { const sh = shari0(80); const sa = neta('salmon', 30, 5); selS([sh, sa]); makeOshi(); toPlate(); out.sushi.oshi = susnap(); out.sushi.oshiEval = evsnap(); }
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

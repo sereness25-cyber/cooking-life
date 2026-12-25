@@ -31,6 +31,7 @@ namespace CookingLife
         public double uni = 1, air, elastic;   // ボウル：混ざり具合 0〜1・泡 0〜1・こね（グルテン）
         public double[] mixCol;   // 混ぜたものの色（ブラウザ版 mixCol）
         public bool crumble, againstGrain; public double crumbleProg;
+        public Sushi sushi; public double mixN, mash, gloss;   // 寿司（ブラウザ版 sushi.js）・シャリの混ぜすぎ・ツヤ
         public double proof, spring; public bool baked, melted, ramekin, scorch; public int tState;   // オーブン・発酵・チョコ（ブラウザ版 bake.js）   // 煮崩れ・繊維を断つ切り方・ひき肉がほぐれた度合い
 
         public Ing I => Db.I(ing);
@@ -38,7 +39,7 @@ namespace CookingLife
         {
             var c = (Piece)MemberwiseClone();
             c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp);
-            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist); c.mixCol = mixCol == null ? null : (double[])mixCol.Clone();
+            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist); c.mixCol = mixCol == null ? null : (double[])mixCol.Clone(); c.sushi = sushi?.Clone();
             c.id = Kitchen.NewId(); c.seed = Kitchen.Rng.Next(1, 1000000000);
             return c;
         }
@@ -127,6 +128,9 @@ namespace CookingLife
         // ================= 名前・切り方 =================
         public static string PieceName(Piece p)
         {
+            if (p.sushi != null) { var su = p.sushi; var t = string.Join("・", su.tops.Select(i => Db.I(i)?.name ?? ""));
+                switch (su.stage) { case "ball": return "シャリ玉"; case "nigiri": return $"{t}の握り"; case "gunkan": return $"{t}の軍艦"; case "rolling": return "巻いている途中"; case "log": return su.futo ? "太巻き（切る前）" : "細巻き（切る前）"; case "maki": return su.futo ? "太巻き" : "細巻き"; case "temaki": return "手巻き寿司"; case "inari": return "いなり寿司"; case "oshi": return "押し寿司"; default: return "寿司"; } }
+            if (p.ing == "rice" && p.comp.TryGetValue("vinegar", out var vin) && vin > 0) return "シャリ（酢飯）";
             if (p.name != null) return p.name;
             if (p.form == "egg") return "卵（殻付き）";
             if (p.ing == "egg" && p.form == "liquid") return p.stir > 1 ? "いり卵" : "割った卵";
@@ -394,6 +398,8 @@ namespace CookingLife
             sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
             sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"ex\":{N(p.ex)},\"dry\":{N(p.dry)},\"absorb\":{N(p.absorb)},\"cookR\":{N(p.cookR)},\"rinsed\":{N(p.rinsed)},\"murashi\":{N(p.murashi)},\"riceQ\":{(p.riceQ == null ? "null" : N(p.riceQ.Value))},\"cooked\":{B(p.cooked)},\"murashiDone\":{B(p.murashiDone)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},\"mixCol\":{A(p.mixCol)},\"crumble\":{B(p.crumble)},\"againstGrain\":{B(p.againstGrain)},\"crumbleProg\":{N(p.crumbleProg)},\"proof\":{N(p.proof)},\"spring\":{N(p.spring)},\"baked\":{B(p.baked)},\"melted\":{B(p.melted)},\"ramekin\":{B(p.ramekin)},\"scorch\":{B(p.scorch)},\"tState\":{p.tState},");
             sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
+            sb.Append($"\"mixN\":{N(p.mixN)},\"mash\":{N(p.mash)},\"gloss\":{N(p.gloss)},");
+            if (p.sushi != null) sb.Append("\"sushi\":").Append(p.sushi.ToJson()).Append(",");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
         }
@@ -422,6 +428,7 @@ namespace CookingLife
             var ex = Arr("ext"); if (ex != null && ex.Length == 8) p.ext = ex;
             var mc = Arr("mixCol"); if (mc != null && mc.Length == 3) p.mixCol = mc;
             p.crumble = J.B(o, "crumble"); p.hist.Remove("crumble"); p.againstGrain = J.B(o, "againstGrain"); p.crumbleProg = J.D(o, "crumbleProg");
+            p.mixN = J.D(o, "mixN"); p.mash = J.D(o, "mash"); p.gloss = J.D(o, "gloss"); if (J.O(J.G(o, "sushi")) != null) p.sushi = Sushi.FromJson(J.G(o, "sushi"));
             p.proof = J.D(o, "proof"); p.spring = J.D(o, "spring"); p.baked = J.B(o, "baked"); p.melted = J.B(o, "melted"); p.ramekin = J.B(o, "ramekin"); p.scorch = J.B(o, "scorch"); p.tState = J.I(o, "tState");
             return p;
         }

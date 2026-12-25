@@ -663,11 +663,18 @@ namespace CookingLife
         }
 
         /// <summary>ボウルで混ぜる（ブラウザ版 bowlMix）。drev = 回した回数、speed = mm/ミリ秒、kn = 往復した（こねた）</summary>
+        /// <summary>ボウルで混ぜる（ブラウザ版 bowlMix と sushi.js の上書き：シャリは混ぜすぎるとつぶれる）</summary>
         public static string BowlMix(double drev, double speed, bool kn)
+        {
+            var msg = BowlMixBase(drev, speed, kn);
+            foreach (var p in Bowl.pieces) if (p.ing == "rice" && G(p.comp, "vinegar") > 0) { p.mixN += drev; if (p.mixN > 4) p.mash = (p.mixN - 4) * .4; msg = State.S.AddSpec("shari", drev * .4) ?? msg; }
+            return msg;
+        }
+        static string BowlMixBase(double drev, double speed, bool kn)
         {
             var B = Bowl; string msg = null;
             var kome = B.pieces.Where(p => p.ing == "kome").ToList();
-            if (kome.Count > 0 && B.pool.w > 1 && B.pool.comp.Keys.All(k => k == "water")) { foreach (var p in kome) p.rinsed += drev * 1.2; return null; }
+            if (kome.Count > 0 && B.pool.w > 1 && B.pool.comp.Keys.All(k => k == "water")) { foreach (var p in kome) p.rinsed += drev * 1.2; var lu0 = State.S.AddSpec("shari", drev * .5); return lu0; }
             Piece mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
             bool Mergeable(Piece p) => p != mix && !p.shaped && p.form != "egg" && !IsChoco(p) && (p.form == "liquid" || p.form == "paste" || (p.pile && p.dims.Max() < 8));
             var merg = B.pieces.Where(Mergeable).ToList();

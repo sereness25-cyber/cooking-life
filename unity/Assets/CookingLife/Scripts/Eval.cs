@@ -112,8 +112,31 @@ namespace CookingLife
         // ---------- 食感 ----------
         static double? SpecialTex(Piece p)
         {
+            var su = p.sushi;
+            if (su != null)
+            {
+                double shariG = su.shariG > 0 ? su.shariG : p.w; double vin = G(p.comp, "vinegar") / Math.Max(1, shariG);
+                double shariQ = su.riceQ * (.5 + .5 * Bell(vin, .05, .13));
+                double tempS = Bell(su.shariT, 22, 40); double v;
+                int nl = State.S.SpecLv("nigiri");
+                if (su.stage == "ball") v = .3;
+                else if (su.stage == "maki" || su.stage == "log") v = .3 * Bell(su.tight, .45, .8) + .25 * shariQ + .2 * (su.cutQ >= 0 ? su.cutQ : .8) + .15 * tempS + .1 * Clamp(su.fillN / 2.0, 0, 1);
+                else if (su.stage == "rolling") v = .2;
+                else
+                {
+                    double ratio = su.topG / Math.Max(1, shariG);
+                    var ideal = su.stage == "gunkan" ? new[] { .25, .8 } : su.stage == "temaki" ? new[] { .4, 1.4 } : su.stage == "inari" ? new[] { .3, 1.0 } : new[] { .45, 1.15 };
+                    double densS = su.stage == "nigiri" ? Bell(su.dens, .48 - nl * .01, .76 + nl * .01) : .9;
+                    double shapeS = su.stage == "nigiri" ? Clamp(su.taps / 5.0, 0, 1) : .9;
+                    double thick = su.topTh > 0 ? su.topTh : 7; double cutS = su.stage == "nigiri" ? Bell(thick, 4.5 - State.S.SpecLv("kiritsuke") * .1, 10) : 1;
+                    double topS = 1; if (su.aburi > 0) topS = su.aburi > 1 ? .4 : Bell(su.aburi, .15, .75);
+                    v = .28 * densS + .12 * shapeS + .2 * shariQ + .12 * tempS + .14 * Bell(ratio, ideal[0], ideal[1]) + .07 * cutS + .07 * topS;
+                    if (su.dens > .95) v -= .25; if (su.stage == "nigiri" && su.dens < .25) v -= .2;
+                }
+                return Clamp(v, 0, 1.05);
+            }
             if (p.ing == "kome") return .05;
-            if (p.ing == "rice" && p.riceQ != null) { double v = .55 + .4 * p.riceQ.Value; if (G(p.hist, "pan") > 20) v += p.crisp * .1 - (p.moist > .97 ? .08 : 0); return Clamp(v, 0, 1.05); }
+            if (p.ing == "rice" && p.riceQ != null) { double v = .55 + .4 * p.riceQ.Value; if (G(p.hist, "pan") > 20) v += p.crisp * .1 - (p.moist > .97 ? .08 : 0); if (p.mash > 1) v -= .15; return Clamp(v, 0, 1.05); }
             if (p.ing == "tofu" || G(p.comp, "tofu") > p.w * .5) return Clamp(.95, 0, 1);
             if (Cook.IsChoco(p)) { double s = p.core > 30 ? .65 : p.tState == 3 ? 1 : .55; if (p.scorch) s -= .3; return s; }
             if (IsDough(p))
@@ -151,6 +174,8 @@ namespace CookingLife
             if (pieces.Any(p => IsDough(p) && p.proof > 1.7)) n.Add("過発酵");
             if (pieces.Any(p => IsDough(p) && G(p.comp, "yeast") != 0 && p.proof < .4 && G(p.hist, "oven") != 0)) n.Add("発酵不足で生地が詰まっている");
             if (pieces.Any(p => Cook.IsChoco(p) && p.tState != 3 && p.core < 28)) n.Add("チョコにブルーム（テンパリング失敗）");
+            if (pieces.Any(p => p.sushi != null && p.sushi.dens > .95)) n.Add("シャリを握りすぎて潰れている");
+            if (pieces.Any(p => p.sushi != null && p.sushi.stage == "nigiri" && p.sushi.dens < .25)) n.Add("握りが弱くシャリが崩れる");
             if (pieces.Any(p => p.ing == "kome")) n.Add("米に芯が残っている");
             if (pieces.Any(p => G(p.comp, "huajiao") != 0)) n.Add("花椒のしびれ");
             return n;
@@ -236,6 +261,19 @@ namespace CookingLife
         public static List<string> PieceSafe(Piece p)
         {
             var iss = new List<string>();
+            if (p.sushi != null)
+            {
+                foreach (var t in p.sushi.topInfo)
+                {
+                    var I = Db.I(t.ing); var pr = ProfOf(t.ing); if (I == null) continue;
+                    if (t.raw && pr.meat && pr.safe > 0) iss.Add($"{I.name}の生食");
+                    if (t.raw && I.raw && (pr.meat || I.prof == "shell") && !(I.sashimi || t.q >= 3)) iss.Add($"{I.name}は刺身用ではない");
+                    if (t.raw && I.raw && t.fresh < 70) iss.Add($"{I.name}の鮮度が刺身に不十分");
+                }
+                if (p.contam) iss.Add("交差汚染");
+            }
+            else
+            {
             foreach (var kv in p.comp)
             {
                 var I = Db.I(kv.Key); var pr = ProfOf(kv.Key);
@@ -248,6 +286,7 @@ namespace CookingLife
             var Ii = p.I; var pi = ProfOf(p.ing);
             if (Ii != null && Ii.raw && pi.meat && pi.safe == 0 && p.maxCore < 45 && (Ii.prof == "fish" || Ii.prof == "shell"))
             { if (!(Ii.sashimi || p.q >= 3)) iss.Add($"{Ii.name}は刺身用ではない（生食不可）"); else if (p.fresh < 70) iss.Add($"{Ii.name}の鮮度が刺身に不十分"); }
+            }
             // 部位
             foreach (var kv in p.comp)
             {
@@ -295,6 +334,7 @@ namespace CookingLife
             {
                 if (G(p.hist, "steam") > 30) foreach (var k in p.comp.Keys) AddM(k, "steam");
                 if (p.ing == "teuchi") f.teuchi = true;
+                var su = p.sushi; if (su != null && su.stage != "ball" && su.stage != "rolling") { f.sushiTypes.Add(su.stage); foreach (var t in su.tops) f.sushiTops.Add(t); if (su.aburi > .15) f.sushiAburi = true; f.sushiN++; }
             }
             return f;
         }
@@ -380,7 +420,14 @@ namespace CookingLife
             };
             foreach (var id in new[] { "shionigiri", "shakenigiri", "tunamayonigiri", "umenigiri", "konbunigiri" }) d[id] = f => f.oniN > 0 ? .6 + f.oni * .4 : .3;
             // 握り寿司（sushi.js のネタ別）・点心はまだ作れないので、ブラウザ版で作っていないときと同じ値
-            foreach (var id in new[] { "s_maguro", "s_salmon", "s_ebi", "s_ika", "s_tamago", "s_ikura", "s_uni", "s_negitoro", "s_kani", "s_anago", "s_aburisalmon", "s_otoro", "s_chutoro", "s_awabi", "s_hotate", "s_kinmedai", "s_oyako", "s_aburiuni", "s_wagyu", "s_kanigunkan", "s_tobiko" }) d[id] = f => .2;
+            // 握り寿司（sushi.js の SU）：種類・ネタ・炙り
+            void Su(string id, string type, string[] tops, bool? aburi = null) => d[id] = f => f.sushiTypes.Contains(type) && tops.All(f.sushiTops.Contains) && (aburi == null || f.sushiAburi == aburi) ? 1 : .2;
+            Su("s_maguro", "nigiri", new[] { "tuna" }, false); Su("s_salmon", "nigiri", new[] { "salmon" }, false); Su("s_ebi", "nigiri", new[] { "shrimp" }); Su("s_ika", "nigiri", new[] { "squid" });
+            Su("s_tamago", "nigiri", new[] { "egg" }); Su("s_ikura", "gunkan", new[] { "ikura" }); Su("s_uni", "gunkan", new[] { "uni" }); Su("s_negitoro", "gunkan", new[] { "tuna" });
+            Su("s_kani", "nigiri", new[] { "kani" }); Su("s_anago", "nigiri", new[] { "anago" }); Su("s_aburisalmon", "nigiri", new[] { "salmon" }, true); Su("s_otoro", "nigiri", new[] { "otoro" });
+            Su("s_chutoro", "nigiri", new[] { "chutoro" }); Su("s_awabi", "nigiri", new[] { "awabi" }); Su("s_hotate", "nigiri", new[] { "scallop" }); Su("s_kinmedai", "nigiri", new[] { "kinmedai" });
+            Su("s_oyako", "nigiri", new[] { "salmon", "ikura" }); Su("s_aburiuni", "nigiri", new[] { "uni" }, true); Su("s_wagyu", "nigiri", new[] { "wagyu" }, true);
+            Su("s_kanigunkan", "gunkan", new[] { "kani" }); Su("s_tobiko", "gunkan", new[] { "tobiko" });
             foreach (var id in new[] { "gyoza", "suigyoza", "shumai", "xlb", "harumaki", "nikuman" }) d[id] = f => .25;
             return d;
         }
@@ -413,6 +460,7 @@ namespace CookingLife
         static string ShortName(string id) => ReplaceFirst(ReplaceFirst(ReplaceFirst(Db.I(id).name, "薄切り", ""), "切り身", ""), "ステーキ肉", "肉");
         public static string CreativeName(Features f)
         {
+            if (f.sushiN > 0) { var tp = f.sushiTops.Take(2).Select(i => Db.I(i)?.name ?? i).ToList(); return $"創作寿司（{(tp.Count > 0 ? string.Join("・", tp) : "シャリ")}{(f.sushiAburi ? "・炙り" : "")}）"; }
             var main = f.ingG.Keys.Where(k => MainIng(k) && k != "water").OrderByDescending(k => f.ingG[k]).ToList();
             var nm = main.Take(2).Select(ShortName).ToList();
             var ms = new HashSet<string>(); foreach (var k in main) if (f.meth.TryGetValue(k, out var m)) ms.UnionWith(m);
