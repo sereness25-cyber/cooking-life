@@ -21,8 +21,9 @@ namespace CookingLife
         {
             var S = State.S; var B = S.bowl;
             sel.RemoveWhere(id => !B.pieces.Any(p => p.id == id));
-            Ui.Text(new Rect(x, y, w, 22), "円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
-            y += 24;
+            y += BowlStatusGUI(x, y, w);   // 今のボウルの様子・できるもの一覧
+            Ui.Text(new Rect(x, y, w, 18), "円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へなぞって割る", 11, Ui.Muted, TextAnchor.MiddleCenter, false);
+            y += 20;
             float areaH = Ui.H * .36f;
             bws = Mathf.Min(Ui.W - 16, areaH) / 2 / 142f;
             bowlR = new Rect(0, y, Ui.W, areaH);
