@@ -112,13 +112,17 @@ namespace CookingLife
                 }),
                 ("→ボウル", () => { foreach (var q in ss) { S.pan.pieces.Remove(q); q.rot = 0; Cook.AddToBowl(q); } sel.Clear(); Toast("ボウルへ移した"); }),
                 ("→鍋", () => { foreach (var q in ss) { S.pan.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }),
+                ("→オーブン", () => { string w0 = null; foreach (var q in ss) { S.pan.pieces.Remove(q); q.rot = 0; w0 = Cook.AddToOven(q) ?? w0; } sel.Clear(); Toast(w0 ?? "オーブンへ移した"); }),
                 ("保存", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.board.AddRange(ss); StoreSel(ss); }),
                 ("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })),
             };
             float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
             for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 48, bw, 40), acts[i].label, 14)) { acts[i].act(); State.Save(); }
+                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 48, bw, 40), acts[i].label, FitFont(acts[i].label, bw, 14))) { acts[i].act(); State.Save(); }
         }
+
+        /// <summary>ボタンの幅に文字がおさまる大きさ（日本語は1文字 ≒ 文字の大きさ）</summary>
+        static int FitFont(string label, float bw, int max) => Mathf.Clamp((int)((bw - 8) / Mathf.Max(1, label.Length)), 10, max);
 
         // ---------------- 調味料 ----------------
         void SeasonSheet(string st)

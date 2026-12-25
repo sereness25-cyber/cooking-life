@@ -9,6 +9,7 @@ using System.Text;
 namespace CookingLife
 {
     /// <summary>液体（煮汁・ソース）。comp = 中身、water = 水分、ext = 増えた味</summary>
+    public class OvenState { public List<Piece> pieces = new List<Piece>(); public double T = 22, set = 180, maxT = 22; public bool on; }
     public class HotLog { public double T; public bool protein; }
     public class SeasonEv { public string id, st, when; public double g, T; }
 
@@ -486,10 +487,92 @@ namespace CookingLife
         public static void Simulate(double dt)
         {
             var S = State.S; S.kt += dt;
-            PanStep(dt); Note(PotStep(dt)); Note(RiceStep(dt), 1); PlateStep(dt); IdleStep(dt);
+            PanStep(dt); Note(PotStep(dt)); Note(RiceStep(dt), 1); BakeHooks(dt); PlateStep(dt); IdleStep(dt);
             if ((int)Math.Floor(S.minF) != S.min) S.minF = S.min;   // ほかの所で時刻が変わったとき
             S.minF += dt / 60; S.min = (int)Math.Floor(S.minF);
             if (Pan.shake > 0) Pan.shake = Math.Max(0, Pan.shake - dt * 2);
+        }
+
+
+        // ================= オーブン・発酵・チョコ（ブラウザ版 bake.js） =================
+        public static OvenState Oven => State.S.oven;
+        public static void OvenStep(double dt)
+        {
+            var O = Oven;
+            double target = O.on ? O.set : 22, rate = O.on && O.T < O.set ? .022 : .006;
+            O.T += (target - O.T) * Math.Min(1, rate * dt);
+            double load = 0; foreach (var p in O.pieces) load += (O.T - p.core) * p.w * .00002;
+            O.T -= load * dt;
+            double Eff(double T) => T > 100 ? 100 + (T - 100) * .45 : T;
+            foreach (var p in O.pieces)
+            {
+                HeatPiece(p, Eff(O.T * .95), Eff(O.T), "oven", dt);
+                if (IsDough(p) && G(p.comp, "yeast") > 0 && p.core < 75 && p.proof > .3 && p.proof < 1.7) p.spring = Math.Min(.35, p.spring + dt * .004);
+                if (IsDough(p) && p.core >= 92) p.baked = true;
+                if (G(p.comp, "cheese") > 0 && p.core > 60 && !p.melted) { p.melted = true; p.fw *= 1.12; p.fh *= 1.12; }
+            }
+            O.maxT = Math.Max(O.maxT, O.T);
+        }
+        static string ProofStep(double dt)
+        {
+            string msg = null; var S = State.S;
+            foreach (var L in new[] { S.board, Bowl.pieces, Oven.pieces })
+            {
+                if (L == Oven.pieces && Oven.T > 45) continue;
+                foreach (var p in L)
+                {
+                    if (G(p.comp, "yeast") <= 0 || !IsDough(p) || p.baked) continue;
+                    double rate = Clamp((p.core - 8) / 27, 0, 1.25) * (p.core > 45 ? 0 : 1);
+                    double yf = Clamp((G(p.comp, "yeast") / p.w) / .012, .3, 1.6);
+                    double before = p.proof; p.proof = before + dt * rate * yf / 2400;
+                    if (before < 1 && p.proof >= 1) msg = $"{Kitchen.PieceName(p)}が約2倍に膨らんだ（発酵完了の目安）";
+                    if (before < 1.8 && p.proof >= 1.8) msg = $"{Kitchen.PieceName(p)}が過発酵でしぼみ始めた…";
+                }
+            }
+            return msg;
+        }
+        static string ChocoTrack(Piece p)
+        {
+            if (!IsChoco(p)) return null; double c = p.core; string msg = null;
+            if (c > 55 && !p.scorch) { p.scorch = true; msg = "チョコが熱すぎて分離した（ザラつく）"; }
+            if (c > 43) p.tState = 1;
+            else if (p.tState == 1 && c < 29.5) p.tState = 2;
+            else if (p.tState == 2 && c >= 29.5 && c <= 32.5) { p.tState = 3; msg = "テンパリング成功の温度帯！このまま冷やし固めよう"; }
+            else if (p.tState == 3 && c > 34) p.tState = 1;
+            p.form = c > 31 ? "liquid" : "solid";
+            return msg;
+        }
+        static void BakeHooks(double dt)
+        {
+            OvenStep(dt); Note(ProofStep(dt));
+            var S = State.S;
+            foreach (var L in new[] { S.board, Bowl.pieces, Pan.pieces, Pot.pieces, Oven.pieces, Plate.pieces }) foreach (var p in L) if (G(p.comp, "chocolate") > 0) Note(ChocoTrack(p));
+        }
+        /// <summary>オーブンに入れる（ブラウザ版 addPieceTo('oven')）。予熱していないときは知らせる文を返す</summary>
+        public static string AddToOven(Piece p)
+        {
+            var O = Oven;
+            State.S.hotLog.Add(new HotLog { T = O.T, protein = Db.ProfOf(p.ing).meat });
+            if (p.form == "liquid" && !IsChoco(p)) { p.dims = new double[] { 90, 90, 32 }; p.fw = p.fh = 90; p.ramekin = true; }
+            string msg = !O.on || O.T < O.set - 30 ? "オーブンが予熱されていません。予熱するとふっくら焼ける" : null;
+            double bx = 0, by = 0, bd = -1e9;
+            for (int t = 0; t < 40; t++)
+            {
+                double x = (Rand() - .5) * (420 - p.fw), y = (Rand() - .5) * (270 - p.fh);
+                double d = 1e9; foreach (var q in O.pieces) d = Math.Min(d, Math.Sqrt((q.x - x) * (q.x - x) + (q.y - y) * (q.y - y)) - (Math.Max(q.fw, q.fh) + Math.Max(p.fw, p.fh)) / 2);
+                if (d > bd) { bd = d; bx = x; by = y; }
+            }
+            p.x = bx; p.y = by; p.rot = 0;
+            O.pieces.Add(p);
+            return msg;
+        }
+        public static string OvenJson(OvenState O) => $"{{\"T\":{N(O.T)},\"set\":{N(O.set)},\"maxT\":{N(O.maxT)},\"on\":{(O.on ? "true" : "false")},\"pieces\":[{string.Join(",", O.pieces.Select(Kitchen.ToJson))}]}}";
+        public static OvenState OvenFrom(object o)
+        {
+            var O = new OvenState(); if (J.O(o) == null) return O;
+            O.T = J.D(o, "T", 22); O.set = J.D(o, "set", 180); O.maxT = J.D(o, "maxT", 22); O.on = J.B(o, "on");
+            foreach (var x in J.L(J.G(o, "pieces"))) O.pieces.Add(Kitchen.FromJson(x));
+            return O;
         }
 
         // ================= 入れる・動かす =================
@@ -618,6 +701,7 @@ namespace CookingLife
                 if (mix.form == "paste" && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) msg = "こねすぎて肉が温まってきた"; }
                 if (G(mix.comp, "flour") + G(mix.comp, "bflour") > 0 && mix.air > 0 && G(mix.comp, "yeast") <= 0) mix.air = Math.Max(0, mix.air - drev * (speed > .35 ? .12 : .045));
                 if (mix.form == "liquid" && G(mix.comp, "cream") > mix.w * .5 && speed > .35) mix.air = Clamp(mix.air + drev * .06, 0, 1);
+                if (IsDough(mix) && kn) { var lu = State.S.AddSpec(G(mix.comp, "yeast") > 0 ? "bread" : "pastry", .3); if (lu != null) msg = lu; }
                 mix.mixCol = CompColD(mix.comp); mix.name = MixtureName(mix);
             }
             if (chunks.Count > 0 && ((mix != null && mix.form == "liquid") || B.pool.w > 0))

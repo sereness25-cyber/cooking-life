@@ -24,6 +24,7 @@ namespace CookingLife
                 Xp("heat", Math.Round(ev.texture * 1.5 + ev.tech, MidpointRounding.AwayFromZero));
                 Xp("plate", Math.Round(ev.look * 2.5, MidpointRounding.AwayFromZero));
                 Xp("taste", Math.Round(ev.taste, MidpointRounding.AwayFromZero));
+                if (ev.match != null && ev.cls != "調理失敗" && Db.RecipeOf[ev.match].spec != null && ev.cls != "創作料理") { var m = S.AddSpec(Db.RecipeOf[ev.match].spec, Math.Round(ev.total / 5.0, MidpointRounding.AwayFromZero)); if (m != null) msgs.Add(m); }
                 if (ev.match != null && ev.cls != "調理失敗" && ev.cls != "創作料理")
                 {
                     if (!S.discovered.ContainsKey(ev.match)) msgs.Insert(0, $"新しい料理を発見！「{Db.RecipeOf[ev.match].name}」が料理図鑑に登録された");

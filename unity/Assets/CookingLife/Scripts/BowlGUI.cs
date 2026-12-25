@@ -51,7 +51,28 @@ namespace CookingLife
                 if (Ui.Button(new Rect(x + w - 124, y, 124, 36), "研ぎ汁を捨てる", 12)) { B.pool = new Pool(); State.Save(); Toast("研ぎ汁を捨てた"); }
             }
             else if (B.pool.w > .5)
-                Ui.Text(new Rect(x, y, w, 20), $"底にたまっている液体 {Math.Round(B.pool.w, 1)}g（混ぜると一つになる）", 12, Ui.Muted, TextAnchor.MiddleCenter, false);
+            { Ui.Text(new Rect(x, y, w, 20), $"底にたまっている液体 {Math.Round(B.pool.w, 1)}g（混ぜると一つになる）", 12, Ui.Muted, TextAnchor.MiddleCenter, false); y += 24; }
+            // パン・お菓子（ブラウザ版 bowlExtraActions）
+            bool yeast = B.pieces.Any(p => p.comp.ContainsKey("yeast") && p.comp["yeast"] > 0);
+            bool moldOk = mix != null && (mix.comp.ContainsKey("egg") || mix.comp.ContainsKey("milk") || ((mix.comp.TryGetValue("bflour", out var bf) ? bf : 0) + (mix.comp.TryGetValue("flour", out var fl) ? fl : 0) > mix.w * .22 && !mix.comp.ContainsKey("mince")));
+            if (yeast || moldOk)
+            {
+                float b2 = (w - 6) / 2;
+                if (yeast && Ui.Button(new Rect(x, y, b2, 40), "発酵を待つ（30分）", 13)) FastForward(1800);
+                if (moldOk && Ui.Button(new Rect(x + b2 + 6, y, b2, 40), "型に入れる", 13))
+                {
+                    double d = Math.Max(90, Math.Min(220, Math.Sqrt(mix.w * 1000 / 35 / Math.PI) * 2)); mix.dims = new[] { d, d, 35 }; mix.fw = mix.fh = d; mix.shaped = true;
+                    mix.name = "型に入れた" + Kitchen.PieceName(mix); State.Save(); Toast("型に流し入れた");
+                }
+            }
+        }
+
+        /// <summary>時間を進める（ブラウザ版 fastForward）。火にかけている設備もその分進む</summary>
+        void FastForward(double sec)
+        {
+            var S = State.S; bool hot = S.pan.heat > 0 || S.pot.heat > 0 || S.oven.on;
+            for (double t = 0; t < sec; t += 2) Cook.Simulate(2);
+            Toast($"{Math.Round(sec / 60)}分経過{(hot ? "（加熱中の設備もその分進みました）" : "")}"); State.Save();
         }
 
         void BowlSelPanel(Rect r, List<Piece> ss)
@@ -78,6 +99,7 @@ namespace CookingLife
             };
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.bowl.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
             acts.Add(("→鍋", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }));
+            acts.Add(("→オーブン", () => { string w0 = null; foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; w0 = Cook.AddToOven(q) ?? w0; } sel.Clear(); Toast(w0 ?? "オーブンへ移した"); }));
             acts.Add(("→皿", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); Cook.AddToPlate(q); } GoPlate("皿へ移した"); }));
             acts.Add(("→まな板", () => {
                 var bad = ss.Where(q => q.form == "liquid").ToList();
@@ -88,7 +110,7 @@ namespace CookingLife
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.bowl.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })));
             float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
             for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, acts[i].label.Length > 5 ? 13 : 15)) { acts[i].act(); State.Save(); }
+                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, FitFont(acts[i].label, bw, 15))) { acts[i].act(); State.Save(); }
         }
 
         void ShapeSheet(Piece m)

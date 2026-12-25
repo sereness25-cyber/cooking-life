@@ -141,6 +141,17 @@ const { chromium } = require('playwright');
       const m = K().bowl.pieces[0]; K().bowl.pieces = []; const P = K().pan; P.heat = 6; pans(240); P.fats.oil = 6; pans(40); addPieceTo('pan', m); pans(800); for (const p of P.pieces) flipPiece(p); pans(800); } panToPlate(); out.eval.hamburg = evsnap();
     ev0(); { for (const p of makePieces('salmon', 100, 3, 90)) addPieceTo('plate', p); } out.eval.rawsalmon = evsnap();
     ev0(); { const P = K().pan; P.heat = 7; pans(240); P.fats.oil = 6; pans(40); for (const p of makePieces('mince', 60, 3, 90)) addPieceTo('pan', p); pans(300); sea('doubanjiang', 5, 'pan'); for (const p of makePieces('tofu', 150, 3, 90)) addPieceTo('pan', p); pans(400); } K().plate.type = 'deep'; panToPlate(); out.eval.mapo = evsnap();
+    // オーブン
+    const osnap = () => { const O = K().oven; return [R(O.T), O.pieces.map(p => [p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof || 0), R(p.spring || 0), !!p.baked, !!p.melted].join('/')).join('|')].join('#'); };
+    const sim = n => { for (let i = 0; i < n; i++) simulate(.25); };
+    out.oven = {};
+    ev0(); { const O = K().oven; O.set = 200; O.on = true; sim(1200); for (const p of makePieces('beef', 300, 3, 90)) addPieceTo('oven', p); const L = [osnap()]; sim(1200); L.push(osnap()); sim(1200); L.push(osnap()); out.oven.beef = L;
+      for (const p of [...O.pieces]) { O.pieces.splice(O.pieces.indexOf(p), 1); addPieceTo('plate', p); } out.oven.beefEval = evsnap(); }
+    ev0(); { for (const p of makePieces('bflour', 200, 3, 90)) addPieceTo('bowl', p); sea('water', 130, 'bowl'); sea('yeast', 3, 'bowl'); sea('salt', 3, 'bowl'); for (let i = 0; i < 60; i++) bowlMix(.05, .2, 1, 10);
+      const m = K().bowl.pieces[0]; K().bowl.pieces = []; m.core = 28; K().board.pieces.push(m); m.x = 0; m.y = 0; sim(4800); const L = ['proof ' + R(m.proof) + ' ' + R(m.core) + ' ' + R(m.elastic)];
+      K().board.pieces = []; const O = K().oven; O.set = 190; O.on = true; sim(1200); addPieceTo('oven', m); sim(2000); L.push(osnap()); out.oven.bread = L;
+      O.pieces = []; addPieceTo('plate', m); out.oven.breadEval = evsnap(); }
+    ev0(); { const O = K().oven; O.set = 220; O.on = true; sim(1000); for (const id of ['potato', 'cheese']) for (const p of makePieces(id, id === 'potato' ? 1 : 30, 3, 90)) addPieceTo('oven', p); sim(1600); out.oven.cheese = [osnap()]; }
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

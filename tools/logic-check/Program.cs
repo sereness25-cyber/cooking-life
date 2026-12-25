@@ -250,6 +250,20 @@ class Program
             Ev0(); { foreach (var p in Kitchen.MakePieces("salmon", 100, 3, 90)) Cook.AddToPlate(p); } CE("rawsalmon");
             Ev0(); { var P = S.pan; P.heat = 7; Pans(240); P.fats["oil"] = 6; Pans(40); foreach (var p in Kitchen.MakePieces("mince", 60, 3, 90)) Cook.AddToPan(p); Pans(300); Sea("doubanjiang", 5, "pan"); foreach (var p in Kitchen.MakePieces("tofu", 150, 3, 90)) Cook.AddToPan(p); Pans(400); } S.plate.type = "deep"; Cook.PanToPlate(null); CE("mapo");
             Console.WriteLine("料理の評価（8品）をくらべました");
+            // オーブン
+            var wantO = J.G(exp, "oven");
+            string OS() { var O = S.oven; return R(O.T) + "#" + string.Join("|", O.pieces.Select(p => string.Join("/", p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof), R(p.spring), p.baked ? "true" : "false", p.melted ? "true" : "false"))); }
+            void Sim(int n) { for (int i = 0; i < n; i++) Cook.Simulate(.25); }
+            void CO(string n, int i, string v) => Eq($"オーブン {n} {i}", v, J.Str(J.L(J.G(wantO, n))[i]));
+            Ev0(); S.oven = new OvenState(); { var O = S.oven; O.set = 200; O.on = true; Sim(1200); foreach (var p in Kitchen.MakePieces("beef", 300, 3, 90)) Cook.AddToOven(p); CO("beef", 0, OS()); Sim(1200); CO("beef", 1, OS()); Sim(1200); CO("beef", 2, OS());
+              foreach (var p in O.pieces.ToList()) { O.pieces.Remove(p); Cook.AddToPlate(p); } Eq("オーブン 評価 ローストビーフ", Ev(), J.Str(J.G(wantO, "beefEval"))); }
+            Ev0(); S.oven = new OvenState(); { foreach (var p in Kitchen.MakePieces("bflour", 200, 3, 90)) Cook.AddToBowl(p); Sea("water", 130, "bowl"); Sea("yeast", 3, "bowl"); Sea("salt", 3, "bowl"); for (int i = 0; i < 60; i++) Cook.BowlMix(.05, .2, true);
+              var m = S.bowl.pieces[0]; S.bowl.pieces.Clear(); m.core = 28; S.board.Add(m); m.x = 0; m.y = 0; Sim(4800); CO("bread", 0, "proof " + R(m.proof) + " " + R(m.core) + " " + R(m.elastic));
+              S.board.Clear(); var O = S.oven; O.set = 190; O.on = true; Sim(1200); Cook.AddToOven(m); Sim(2000); CO("bread", 1, OS());
+              O.pieces.Clear(); Cook.AddToPlate(m); Eq("オーブン 評価 パン", Ev(), J.Str(J.G(wantO, "breadEval"))); }
+            Ev0(); S.oven = new OvenState(); { var O = S.oven; O.set = 220; O.on = true; Sim(1000); foreach (var id in new[] { "potato", "cheese" }) foreach (var p in Kitchen.MakePieces(id, id == "potato" ? 1 : 30, 3, 90)) Cook.AddToOven(p); Sim(1600); CO("cheese", 0, OS()); }
+            var ob = Cook.OvenFrom(Json.Parse(Cook.OvenJson(S.oven))); var keepO = S.oven; string o1 = OS(); S.oven = ob; string o2 = OS(); S.oven = keepO; Eq("オーブン セーブして読みもどし", o2, o1);
+            Console.WriteLine("オーブン（ローストビーフ・パン・チーズ）をくらべました");
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;

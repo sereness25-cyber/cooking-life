@@ -115,15 +115,21 @@ namespace CookingLife
             if (p.ing == "kome") return .05;
             if (p.ing == "rice" && p.riceQ != null) { double v = .55 + .4 * p.riceQ.Value; if (G(p.hist, "pan") > 20) v += p.crisp * .1 - (p.moist > .97 ? .08 : 0); return Clamp(v, 0, 1.05); }
             if (p.ing == "tofu" || G(p.comp, "tofu") > p.w * .5) return Clamp(.95, 0, 1);
-            if (Cook.IsChoco(p)) { double s = p.core > 30 ? .65 : .55; return s; }
+            if (Cook.IsChoco(p)) { double s = p.core > 30 ? .65 : p.tState == 3 ? 1 : .55; if (p.scorch) s -= .3; return s; }
             if (IsDough(p))
             {
                 if (G(p.hist, "oven") < 30 && G(p.hist, "pan") < 30 && G(p.hist, "fry") < 20) return .15;
-                double s = p.maxCore >= 92 ? .72 : .35; double br = Math.Max(p.brT, p.brB);
-                if (G(p.comp, "yeast") > 0) { if (p.elastic >= .6 && p.elastic <= 2.4) s += .1; else s -= .08; s -= .15; if (br >= .4 && br <= .95) s += .08; }
+                double s = p.baked || p.maxCore >= 92 ? .72 : .35; double br = Math.Max(p.brT, p.brB);
+                if (G(p.comp, "yeast") > 0)
+                {
+                    if (p.elastic >= .6 && p.elastic <= 2.4) s += .1; else s -= .08;
+                    double pr = p.proof; if (pr >= .7 && pr <= 1.45) s += .15; else if (pr < .4) s -= .15; else if (pr > 1.7) s -= .15;
+                    if (br >= .4 && br <= .95) s += .08;
+                }
                 else if (G(p.comp, "egg") > p.w * .25) { s += p.air > .5 ? .22 : -.1; if (br >= .25 && br <= .8) s += .06; }
                 else { if (br >= .35 && br <= .9) s += .2; if (p.elastic > 1) s -= .1; }
                 if (p.moist < .72) s -= .15;
+                s += State.S.SpecLv(G(p.comp, "yeast") > 0 ? "bread" : "pastry") * .006;
                 return s;
             }
             return null;
@@ -134,6 +140,7 @@ namespace CookingLife
             if (I != null && I.wholeFish && !p.filleted) { if (!p.gutted) d += .35; if ((p.peel ?? 0) < .8) d += .15; }
             if (p.ing == "shrimp") { if ((p.peel ?? 0) < .8 && !(G(p.hist, "fry") > 0)) d += .2; d += .1; }   // 背わた取りはまだない
             if (p.ing == "ara") d += .5;
+            if (G(p.comp, "cheese") != 0 && p.melted) d -= .08;
             return d;
         }
         static List<string> SpecialNotes(List<Piece> pieces)
@@ -141,7 +148,9 @@ namespace CookingLife
             var n = new List<string>();
             if (pieces.Any(p => (p.I?.wholeFish ?? false) && !p.gutted && !p.filleted)) n.Add("魚の内臓が残っている");
             if (pieces.Any(p => p.ing == "shrimp")) n.Add("エビの背わたが残っている");
-            if (pieces.Any(p => Cook.IsChoco(p) && p.core < 28)) n.Add("チョコにブルーム（テンパリング失敗）");
+            if (pieces.Any(p => IsDough(p) && p.proof > 1.7)) n.Add("過発酵");
+            if (pieces.Any(p => IsDough(p) && G(p.comp, "yeast") != 0 && p.proof < .4 && G(p.hist, "oven") != 0)) n.Add("発酵不足で生地が詰まっている");
+            if (pieces.Any(p => Cook.IsChoco(p) && p.tState != 3 && p.core < 28)) n.Add("チョコにブルーム（テンパリング失敗）");
             if (pieces.Any(p => p.ing == "kome")) n.Add("米に芯が残っている");
             if (pieces.Any(p => G(p.comp, "huajiao") != 0)) n.Add("花椒のしびれ");
             return n;
@@ -273,7 +282,8 @@ namespace CookingLife
                 if (G(p.comp, "egg") != 0) { f.eggStir = Math.Max(f.eggStir, p.stir); if (p.look == "mix") f.eggMixed = true; if (p.form == "egg") f.eggWhole = true; }
                 if (p.elastic > .3) f.kneaded = true;
                 if (G(p.hist, "oven") > 30) foreach (var k in p.comp.Keys) AddM(k, "oven");
-                if (p.filleted) f.filleted = true;
+                if (p.filleted) f.filleted = true; if (p.tState == 3 && p.core < 28) f.tempered = true;
+                f.proofMax = Math.Max(f.proofMax, p.proof);
                 f.glutenMax = Math.Max(f.glutenMax, G(p.comp, "yeast") != 0 ? p.elastic : 0); f.airMax = Math.Max(f.airMax, p.air);
                 if (p.ing == "beef") f.beefThick = Math.Max(f.beefThick, p.dims[2]);
             }
