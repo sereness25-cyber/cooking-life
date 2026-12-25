@@ -355,6 +355,7 @@ namespace CookingLife
             S.DecayDay();
             { var done = Ranch.PickProcessing(S); if (done.Count > 0) msgs.Add("加工品が完成：" + string.Join("、", done)); }
             S.day++; S.wasteDay = 0; S.min = 540; S.minF = 540;
+            Ach.Check(S);   // 実績（1日の売上を消す前に見る）
             S.rest.open = false; S.rest.cust.Clear(); S.rest.daySales = 0; S.rest.dayCount = 0;
             if (S.day % 2 == 0) RefreshApplicants(S);
             msgs.AddRange(RecipeEvent(S)); foreach (var s in S.staff) s.busy = null;

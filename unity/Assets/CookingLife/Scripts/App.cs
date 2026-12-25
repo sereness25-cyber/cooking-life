@@ -315,6 +315,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow());
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "設定", 15)) SettingsSheet();
             y += 52;
+            y = AchRowGUI(x, y, w);
             y = QuestGUI(x, y, w);
 
             y = Section(x, y, w, "i_secMain", "メイン");

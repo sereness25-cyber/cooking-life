@@ -58,7 +58,7 @@ namespace CookingLife
             var Q = Get(S); if (i < 0 || i >= Q.list.Count) return null; var it = Q.list[i]; var d = DefOf(it.id);
             if (it.got || Prog(S, it) < d.n) return null;
             it.got = true; S.money += d.r; var msg = $"依頼「{d.t}」のごほうび {State.Yen(d.r)}";
-            if (!Q.bonus && Q.list.All(x => x.got)) { Q.bonus = true; S.money += Bonus; msg += $"。3つ全部達成のおまけ {State.Yen(Bonus)}！"; }
+            if (!Q.bonus && Q.list.All(x => x.got)) { Q.bonus = true; Ach.Get(S).qfull++; S.money += Bonus; msg += $"。3つ全部達成のおまけ {State.Yen(Bonus)}！"; }
             return msg;
         }
     }

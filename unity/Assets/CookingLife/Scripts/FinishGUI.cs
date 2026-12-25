@@ -20,7 +20,7 @@ namespace CookingLife
             if (!L.awarded)
             {
                 L.awarded = true; S.dishes++;
-                Quest.Ev(S, "dish"); if (ev.total >= 70) Quest.Ev(S, "dish70"); if (ev.total >= 85) Quest.Ev(S, "dish85");   // 今日の依頼
+                Quest.Ev(S, "dish"); if (ev.total >= 70) Quest.Ev(S, "dish70"); if (ev.total >= 85) Quest.Ev(S, "dish85"); Ach.Dish(S, ev.total);   // 今日の依頼
                 var usedParts = Parts.LogDish(S, ev); if (usedParts != null) msgs.Add("使用部位：" + usedParts);
                 void Xp(string k, double n) { var m = S.AddXP(k, n); if (m != null) msgs.Add(m); }
                 Xp("heat", Math.Round(ev.texture * 1.5 + ev.tech, MidpointRounding.AwayFromZero));

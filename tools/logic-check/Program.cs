@@ -680,6 +680,14 @@ class Program
                 S.dishes = d0; S.money = m0; S.day = day0; S.restOwned = ro0; S.quest = q0;
                 Console.WriteLine("今日の依頼（選び方・進み具合・ごほうび）をくらべました");
             }
+            {
+                int d0 = S.dishes, m0 = S.money, day0 = S.day, w0 = S.wins; var a0 = S.ach; bool ro1 = S.restOwned; var As = new List<string>();
+                foreach (var (ds, mo, dy, wi, best, fish, farm, qf, ms) in new[] { (0, 0, 1, 0, 0, 0, 0, 0, 0), (12, 50000, 5, 0, 82, 10, 3, 0, 0), (120, 1200000, 31, 1, 96, 2, 10, 10, 60000) })
+                { S.restOwned = ds >= 100; S.dishes = ds; S.money = mo; S.day = dy; S.wins = wi; S.ach = new AchState { best = best, fish = fish, farm = farm, qfull = qf, maxSales = ms }; int mm = S.money; var nw = Ach.Check(S, true); As.Add(string.Join(",", nw.Select(a => a.id)) + "=" + (S.money - mm)); }
+                Eq("実績の解除", string.Join("|", As), J.Str(J.G(exp, "ach")));
+                S.dishes = d0; S.money = m0; S.day = day0; S.wins = w0; S.ach = a0; S.restOwned = ro1;
+                Console.WriteLine("実績の解除（条件・ごほうび）をくらべました");
+            }
             {   // ひき肉・すり身
                 var exps = J.Str(J.G(exp, "grind")).Split('|'); var bp = S.board.ToList(); double sk = S.Skill("knife"); var mz = S.research.minces.ToList(); var res = new List<string>();
                 foreach (var (e, kn) in new[] { (exps[0], 0.0), (exps[1], 900.0) })
