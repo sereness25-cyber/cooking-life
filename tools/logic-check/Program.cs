@@ -662,6 +662,14 @@ class Program
             }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
+            {   // ログインボーナス
+                var inv0 = S.inv.ToList(); int m0 = S.money, day0 = S.day; var lg0 = S.login; S.inv.Clear(); S.money = 0; S.login = null; var log = new List<string>();
+                foreach (var dd in new[] { 1, 61 }) { S.day = dd; for (int i = 0; i < 7; i++) { LoginBonus.L(S).last = "x"; int d = LoginBonus.Claim(S); log.Add(d + ":" + S.money + ":" + LoginBonus.Label(S, d)); } }
+                log.Add(string.Join(";", S.inv.Select(l => string.Join(",", l.id, R(l.amt), l.q, R(l.fresh))))); log.Add($"[{S.login.step},{S.login.total}]");
+                Eq("ログインボーナス", string.Join("|", log), J.Str(J.G(exp, "login")));
+                S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.day = day0; S.login = lg0;
+                Console.WriteLine("ログインボーナス（7日分×2回・季節のセット）をくらべました");
+            }
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;

@@ -293,6 +293,7 @@ namespace CookingLife
         float HubGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return 0; }
+            LoginBonusCheck();
             float x = 12, w = Ui.W - 24, y = 10;
             var logo = Img.Get("hub2", "logo");
             if (logo != null) { Ui.Fit(new Rect(x, y, w, 86), logo); y += 92; }

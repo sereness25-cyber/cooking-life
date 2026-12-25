@@ -502,6 +502,11 @@ const { chromium } = require('playwright');
       } catch (e) { log.push('ERR ' + e.stack); }
       out.market = log.join('|');
       Object.assign(S, sv); S.rest.total = rt0; S.rest.owned = ro0; render = _r; renderTop = _rt; save = _sv; toast = _t; window.setTimeout = _st; Math.random = _mr; }
+    { const sv = { money: S.money, inv: S.inv, login: S.login, day: S.day }; const _sv = save; save = () => { };
+      S.inv = []; S.money = 0; S.login = null; const log = [];
+      for (const dd of [1, 61]) { S.day = dd; for (let i = 0; i < 7; i++) { lbState().last = 'x'; const d = lbClaim(); log.push(d + ':' + S.money + ':' + lbLabel(d)); } }
+      log.push(S.inv.map(l => [l.id, l.amt, l.q, l.fresh].join(',')).join(';'), JSON.stringify([S.login.step, S.login.total]));
+      out.login = log.join('|'); Object.assign(S, sv); save = _sv; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });
