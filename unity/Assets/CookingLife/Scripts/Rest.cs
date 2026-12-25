@@ -108,7 +108,7 @@ namespace CookingLife
             else if (r < .85 || ids.Count == 0) { int q = (int)(Random01() * Reqs.Length); order = new Order { type = "req", text = "「" + Reqs[q].t + "」", q = q, price = ch != null && ch.vip ? 2400 : 1100 }; }
             else { string id = ids[(int)(Random01() * ids.Count)]; order = new Order { type = "ing", text = $"{Db.I(id).name}を使った料理", id = id, price = 1000 }; }
             R.cust.Add(new Customer { name = name, cid = ch?.id, vip = ch != null && ch.vip, pref = ch != null ? ch.pref : RandPref(), arrive = now, patience = ch != null && ch.id == "hana" ? 360 : ch != null && ch.vip ? 220 : 260, order = order });
-            return $"いらっしゃいませ！ {name}：{order.text}";
+            Snd.P("ding"); return $"いらっしゃいませ！ {name}：{order.text}";
         }
 
         /// <summary>料理を出す（ブラウザ版 serveTo）</summary>

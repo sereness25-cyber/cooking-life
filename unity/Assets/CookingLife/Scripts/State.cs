@@ -11,6 +11,9 @@ namespace CookingLife
 {
     /// <summary>在庫の1かたまり（同じ食材・品質・場所・だいたい同じ鮮度でまとめる）</summary>
     /// <summary>いま見ているレシピガイド（ブラウザ版 S.guide）。type は "mine"（マイレシピ uid）か "builtin"（定番料理 id）</summary>
+    /// <summary>効果音を鳴らす口（ブラウザ版 sfx）。Unity では App が Play をつなぐ。確認ツールでは何もしない</summary>
+    public static class Snd { public static Action<string> Play; public static void P(string type) { Play?.Invoke(type); } }
+
     /// <summary>盛り付けテンプレート（ブラウザ版 S.templates）</summary>
     public class PlateTpl { public string name, type; public List<TplItem> items = new List<TplItem>(); public List<TplSauce> sauces = new List<TplSauce>(); }
     public class TplItem { public string ing; public double x, y, rot; }

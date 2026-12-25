@@ -44,7 +44,7 @@ namespace CookingLife
                     { var st = Stats[F.fish]; F.w = Math.Round(st.s0 + (st.s1 - st.s0) * Math.Pow(R(), 1.6), MidpointRounding.AwayFromZero);
                       F.prog = 0; F.tension = 0; F.reel = false; F.pull = st.pull * (F.w / st.s1 * .6 + .6); }
                     return null;
-                case "bite": F.state = "reel"; return null;
+                case "bite": F.state = "reel"; Snd.P("crack"); return null;
                 case "wait": F.state = "idle"; return "早すぎた！エサを取られた";
                 case "reel": F.reel = true; return null;
                 case "done": F.state = "idle"; return null;
@@ -56,7 +56,7 @@ namespace CookingLife
         public static string Tick(State S, FishState F, double dt)
         {
             F.t += dt; string msg = null;
-            if (F.state == "wait" && F.t > F.biteAt) { F.state = "bite"; F.biteT = 0; }
+            if (F.state == "wait" && F.t > F.biteAt) { F.state = "bite"; F.biteT = 0; Snd.P("ding"); }
             if (F.state == "bite") { F.biteT += dt; if (F.biteT > .9 + S.SpecLv("fishing") * .05) { F.state = "idle"; msg = "逃げられた…"; } }
             if (F.state == "reel")
             {
@@ -70,7 +70,7 @@ namespace CookingLife
                     F.state = "done"; F.result = "catch"; var I = Db.I(F.fish);
                     int q = (int)Clamp(Math.Round(3 + (F.w / Stats[F.fish].s1) * 1.5 + (1 - F.tension) * .5, MidpointRounding.AwayFromZero), 3, 5);
                     S.InvAdd(F.fish, 1, q, 100); S.seen.Add(F.fish);
-                    msg = $"{I.name}（{F.w}g・★{q}）を釣り上げた！"; var m = S.AddSpec("fishing", 6 + q * 2); if (m != null) msg += "\n" + m;
+                    msg = $"{I.name}（{F.w}g・★{q}）を釣り上げた！"; Snd.P("ding"); var m = S.AddSpec("fishing", 6 + q * 2); if (m != null) msg += "\n" + m;
                 }
                 R();   // ブラウザ版は表示の更新に Math.random を1回つかう（同じ並びにするため）
             }

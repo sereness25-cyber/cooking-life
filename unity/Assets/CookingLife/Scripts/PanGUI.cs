@@ -18,7 +18,7 @@ namespace CookingLife
         void Update()
         {
             var S = State.S;
-            RestUpdate(); StaffUpdate(); CafeUpdate(); FishUpdate();
+            RestUpdate(); StaffUpdate(); CafeUpdate(); FishUpdate(); SfxTick();
             if (S == null || screen != "kitchen" || cookPaused) return;
             float dtr = Mathf.Min(.1f, Time.deltaTime);
             double g = dtr * cookSpeed; int n = Math.Max(1, (int)Math.Ceiling(g / .25));
@@ -377,7 +377,7 @@ namespace CookingLife
                     {
                         var r = Cook.CrackEgg(ptrHit, sp);
                         if (r == "weak") Toast("力が弱くてヒビが入らない。もう少し速くなぞる");
-                        else { Toast(r == "shell" ? "強すぎて殻が混じった！" : "きれいに割れた"); var p = ptrHit; p.fw = 100; p.fh = 92; p.dims = new double[] { 100, 92, 9 }; S.AddXP("knife", 1); }
+                        else { Snd.P("crack"); Toast(r == "shell" ? "強すぎて殻が混じった！" : "きれいに割れた"); var p = ptrHit; p.fw = 100; p.fh = 92; p.dims = new double[] { 100, 92, 9 }; S.AddXP("knife", 1); }
                     }
                 }
                 else if (ptrKind == "panpiece")

@@ -87,8 +87,8 @@ namespace CookingLife
             if (co.roasting)
             {
                 double pre = co.roast; co.roast += dg * co.heat * .00045; co.even = Math.Max(0, co.even - dg * .0016);
-                if (pre < .45 && co.roast >= .45) msg = "パチパチ…1ハゼ（浅煎りの目安）";
-                if (pre < .72 && co.roast >= .72) msg = "ピチピチ…2ハゼ（深煎りの入口）";
+                if (pre < .45 && co.roast >= .45) { msg = "パチパチ…1ハゼ（浅煎りの目安）"; Snd.P("pop"); }
+                if (pre < .72 && co.roast >= .72) { msg = "ピチピチ…2ハゼ（深煎りの入口）"; Snd.P("pop"); }
                 if (pre < 1 && co.roast >= 1) msg = "煙が出てきた！焦げ始めている";
             }
             if (co.stage == "brew" && co.ground != null)
@@ -139,7 +139,7 @@ namespace CookingLife
             return (null, null);
         }
         /// <summary>カクテルに酒・割り材を入れる（ブラウザ版 data-bar）</summary>
-        public static void AddBar(State S, CafeState c, string id, double ml) { var t = S.InvTake(id, Math.Min(ml, S.InvAmt(id))); if (t.got > 0) c.bar.comp[id] = (c.bar.comp.TryGetValue(id, out var o) ? o : 0) + t.got; }
+        public static void AddBar(State S, CafeState c, string id, double ml) { var t = S.InvTake(id, Math.Min(ml, S.InvAmt(id))); if (t.got > 0) { c.bar.comp[id] = (c.bar.comp.TryGetValue(id, out var o) ? o : 0) + t.got; Snd.P("pour"); } }
         /// <summary>ジャーに果物を入れる（ブラウザ版 data-fr）</summary>
         public static void AddFruit(State S, CafeState c, string id) { if (!Take(S, id, 1)) return; var I = Db.I(id); c.bl.comp[id] = (c.bl.comp.TryGetValue(id, out var o) ? o : 0) + (I.unitW > 0 ? I.unitW : 100) * (id == "orange" || id == "lemon" ? .55 : .95); }
         /// <summary>ジャーに牛乳などを入れる（ブラウザ版 data-ad）</summary>

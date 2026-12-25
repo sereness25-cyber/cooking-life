@@ -43,6 +43,7 @@ namespace CookingLife
             }
             Db.Load();
             State.Load();
+            SfxInit();
         }
 
         public void Go(string s) { screen = s; scroll = Vector2.zero; sheetDraw = null; }

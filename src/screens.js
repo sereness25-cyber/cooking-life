@@ -156,7 +156,7 @@ function hubNotes() {
 }
 function settingsModal() {
   const b = modal(`<h3>設定</h3><div class="list"><div class="item"><div class="grow">サウンド</div><button class="btn sm" data-x="snd">${UI.muted ? 'OFF' : 'ON'}</button></div><div class="item"><div class="grow">今すぐセーブ<div class="s">このブラウザに保存されます（自動保存あり）</div></div><button class="btn sm" data-x="save">セーブ</button></div><div class="item"><div class="grow">タイトルへ戻る</div><button class="btn sm" data-x="title">戻る</button></div><div class="item"><div class="grow">データを消して最初から</div><button class="btn sm hot" data-x="reset">リセット</button></div></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="close">閉じる</button></div>`);
-  b.querySelector('[data-x=snd]').onclick = () => { UI.muted = !UI.muted; closeModal(); settingsModal(); };
+  b.querySelector('[data-x=snd]').onclick = () => { setMuted(!UI.muted); closeModal(); settingsModal(); };
   b.querySelector('[data-x=save]').onclick = () => { save(); toast('セーブした'); };
   b.querySelector('[data-x=title]').onclick = () => { save(); closeModal(); UI.screen = 'title'; render(); };
   b.querySelector('[data-x=reset]').onclick = () => { closeModal(); confirmBox('セーブデータを削除して最初から始めますか？', '削除する', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } S = null; UI.screen = 'title'; render(); }); };

@@ -859,6 +859,7 @@ namespace CookingLife
         {
             var S = State.S; var I = Db.I(id); if (I == null) return null;
             if (!I.free) { double have = S.InvAmt(id); if (have <= 0) return $"{I.name}がありません"; g = Math.Min(g, have); S.InvTake(id, g); }
+            Snd.P("pour");
             S.seasonEv.Add(new SeasonEv { id = id, g = g, st = st, T = st == "pan" ? Pan.T : st == "pot" ? Pot.T : 22, when = st == "plate" ? "plate" : (st == "board" || st == "bowl") ? "pre" : "during" });
             double wpart = g * I.water; bool isFat = I.form == "oil" || I.form == "fat";
             string amtTxt = S.tools.Contains("scale") ? $"{Math.Round(g, 1)}{(I.unit == "ml" ? "ml" : "g")}" : Approx(I, g);

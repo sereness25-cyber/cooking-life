@@ -131,7 +131,7 @@ namespace CookingLife
             if (dy < 25) return null;
             double sp = dy / Math.Max(1, dt); var s = p.sushi;
             double tq = sp < .25 ? .3 : sp < 1.3 ? .65 + (Rand() - .5) * .15 : .95;
-            s.tight = s.roll > 0 ? (s.tight * s.roll + tq * .34) / (s.roll + .34) : tq; s.roll = Math.Min(1, s.roll + .34);
+            s.tight = s.roll > 0 ? (s.tight * s.roll + tq * .34) / (s.roll + .34) : tq; s.roll = Math.Min(1, s.roll + .34); Snd.P("pop");
             Spec("maki", 2);
             if (s.roll >= 1)
             {
@@ -154,7 +154,7 @@ namespace CookingLife
                 double d = s.futo ? 52 : 30; q.dims = new[] { d, d, 20 }; q.fw = d; q.fh = d; q.x = log.x - log.fw / 2 + (i + .5) * log.fw / n; q.y = log.y; q.rot = 0; X.pieces.Add(q);
             }
             S.sharp = Math.Max(5, S.sharp - n * .15); Spec("maki", 3); var m = S.AddXP("knife", n); if (m != null) LastNote = m;
-            S.LogStep($"巻き寿司を{n}等分に切る");
+            Snd.P("chop"); S.LogStep($"巻き寿司を{n}等分に切る");
         }
 
         /// <summary>押し寿司（ブラウザ版 makeOshi）</summary>
@@ -180,7 +180,7 @@ namespace CookingLife
                 s.aburi += .32; p.brT += .32; p.ext[7] += p.w * .06; p.ext[4] += p.w * .02; if (s.aburi > 1) p.ext[3] += p.w * .05;
                 foreach (var t in s.topInfo) t.raw = t.raw && s.aburi < .6;
             }
-            State.S.LogStep("ネタを炙る");
+            Snd.P("crack"); State.S.LogStep("ネタを炙る");
         }
         public static void AutoNigiri(List<Piece> sel) { foreach (var p in sel) if (p.sushi != null && p.sushi.stage == "ball") { p.sushi.dens = .62; p.sushi.taps = 5; } }
 
@@ -193,7 +193,7 @@ namespace CookingLife
         /// <summary>握る：指をはなしたとき。軽くタップなら形を整える。知らせる文を返す</summary>
         public static string PressUp(Piece p, bool tap)
         {
-            var s = p.sushi; if (tap) { s.taps++; s.dens += .025; }
+            var s = p.sushi; if (tap) { s.taps++; s.dens += .025; Snd.P("pop"); }
             Spec("nigiri", .5);
             if (s.dens > .95 && !s.warned) { s.warned = true; return "握りすぎてシャリが潰れた…"; }
             return null;

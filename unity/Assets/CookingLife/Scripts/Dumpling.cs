@@ -106,7 +106,7 @@ namespace CookingLife
         public static string Pleat(Piece p)
         {
             var d = p.dump; d.pleats++; var ideal = Types[d.type].pleat;
-            d.seal = Clamp(Eval.Bell(d.pleats, ideal[0], ideal[1]) + State.S.SpecLv("dimsum") * .02, 0, 1); Spec("dimsum", .6);
+            d.seal = Clamp(Eval.Bell(d.pleats, ideal[0], ideal[1]) + State.S.SpecLv("dimsum") * .02, 0, 1); Spec("dimsum", .6); Snd.P("pop");
             return d.pleats == ideal[0] ? $"{Types[d.type].name}：ひだ {d.pleats}（きれいに閉じた）" : $"ひだ {d.pleats}";
         }
         public static void AutoPleat(List<Piece> sel) { foreach (var p in sel) if (p.dump != null) { var i = Types[p.dump.type].pleat; p.dump.pleats = (int)Math.Round((i[0] + i[1]) / 2.0, MidpointRounding.AwayFromZero); p.dump.seal = 1; } }

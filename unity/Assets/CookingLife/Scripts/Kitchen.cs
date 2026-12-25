@@ -254,6 +254,7 @@ namespace CookingLife
                 }
             }
             if (n == 0) return 0;
+            Snd.P("chop");
             var kn = Db.KnifeOf(S.knife);
             S.sharp = Math.Max(5, S.sharp - .12 * n * kn.wear * (parts.Count > 0 ? (parts[0].I?.hard ?? 1) : 1));
             if (S.sharp < 35)

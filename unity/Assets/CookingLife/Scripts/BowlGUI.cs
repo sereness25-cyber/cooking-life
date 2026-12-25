@@ -279,7 +279,7 @@ namespace CookingLife
                     {
                         var r = Cook.CrackEgg(ptrHit, sp);
                         if (r == "weak") Toast("力が弱くてヒビが入らない。もう少し速くなぞる");
-                        else { Toast(r == "shell" ? "強すぎて殻が混じった！" : "きれいに割れた"); S.AddXP("knife", 1); }
+                        else { Snd.P("crack"); Toast(r == "shell" ? "強すぎて殻が混じった！" : "きれいに割れた"); S.AddXP("knife", 1); }
                     }
                 }
                 State.Save(); e.Use();

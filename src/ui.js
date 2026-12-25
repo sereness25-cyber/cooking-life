@@ -26,6 +26,9 @@ const heatName = h => h === 0 ? '消火' : h <= 2 ? 'とろ火' : h <= 4 ? '弱�
 
 /* ---------- audio ---------- */
 const AU = { ctx: null, siz: null, sizG: null };
+// サウンドの ON/OFF はこの端末に覚えておく（Unity 版と同じ）
+try { UI.muted = localStorage.getItem('cookinglife.muted') === '1'; } catch (e) { }
+function setMuted(m) { UI.muted = m; try { localStorage.setItem('cookinglife.muted', m ? '1' : '0'); } catch (e) { } }
 function audioInit() {
   if (AU.ctx || UI.muted) return;
   try {
@@ -313,7 +316,7 @@ function updateDrawer() {
   l.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
     const a = b.dataset.tool;
     if (a === 'sharpen') { S.tools.sharp = Math.min(100, S.tools.sharp + 35); toast('包丁を研いだ（切れ味 ' + Math.round(S.tools.sharp) + '%）'); addXP('knife', 4); }
-    if (a === 'mute') { UI.muted = !UI.muted; if (!UI.muted) audioInit(); }
+    if (a === 'mute') { setMuted(!UI.muted); if (!UI.muted) audioInit(); }
     if (a === 'wipe') return confirmBox('調理中の食材をすべて捨てますか？', '片付ける', () => { const t = K().plate.type; S.kitchen = freshKitchen(); K().plate.type = t; K().used = true; UI.sel.clear(); updateKitchen(); });
     updateDrawer();
   });
