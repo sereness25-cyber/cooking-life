@@ -363,6 +363,29 @@ class Program
                 S.day = day0; S.staff.Clear(); S.recipes.RemoveAt(0); S.rest = new RestState(); Rest.Random01 = old01;
                 Console.WriteLine("スタッフ（応募者・人事・給与・相性・自動営業・シフト）をくらべました");
             }
+            // カフェ・バー
+            {
+                var wC = J.G(exp, "cafe"); S.spec.Clear(); S.cafe = new CafeState(); var c = S.cafe;
+                string DEv(Drink d) { var e = Cafe.Evaluate(S, d); return string.Join("#", e.total, R(e.taste), R(e.texture), R(e.aroma), R(e.look), R(e.tech), R(e.creat), e.cls, e.match, e.name, R(d.ml), R(d.T), d.info, R(e.cost), string.Join(",", e.c.Select(R))); }
+                void CC(string n, string v) => Eq($"カフェ {n}", v, J.Str(J.G(wC, n)));
+                c.mode = "coffee"; var co = c.co; co.roastG = 20; co.heat = 7; co.roasting = true;
+                for (int i = 0; i < 1400; i++) { Cafe.Tick(c, .1, .1, false, false); if (i % 30 == 0) Cafe.Gesture(c, .05, false, .5); }
+                Cafe.Act(S, c, "roast"); CC("beans", R(c.co.beans.g) + "/" + R(c.co.beans.roast) + "/" + R(c.co.beans.even));
+                c.co.grind = 4; for (int i = 0; i < 200 && c.co.ground == null; i++) Cafe.Gesture(c, .1, false, i % 3 != 0 ? 1 : 1.5);
+                CC("ground", R(c.co.ground.g) + "/" + R(c.co.ground.fines));
+                c.co.stage = "brew"; c.co.kettle = 92; for (int i = 0; i < 140; i++) Cafe.Tick(c, .1, .1, true, false); for (int i = 0; i < 1200; i++) Cafe.Tick(c, .1, .1, false, false);
+                for (int i = 0; i < 20; i++) Cafe.Tick(c, .1, .1, true, false); for (int i = 0; i < 600; i++) Cafe.Tick(c, .1, .1, false, false);
+                CC("coffee", DEv(Cafe.FinishCoffee(c)));
+                c.mode = "tea"; var te = c.te; te.leaf = "tea_black"; te.g = 3; te.temp = 96; te.water = 200; te.t = 0; te.ex = 0; te.steeping = true; te.milk = 40;
+                for (int i = 0; i < 1900; i++) { Cafe.Tick(c, .1, .1, false, false); if (i % 100 == 0) Cafe.Gesture(c, .1, false, .3); }
+                CC("tea", DEv(Cafe.FinishTea(c)));
+                c.mode = "bar"; c.bar = new BarState { comp = new Dictionary<string, double> { { "gin", 45 }, { "tonic", 90 }, { "lime", 25 } }, ice = 4 }; for (int i = 0; i < 20; i++) Cafe.Gesture(c, .2, false, .3); CC("gt", DEv(Cafe.FinishCocktail(c)));
+                c.bar = new BarState { comp = new Dictionary<string, double> { { "rum", 45 }, { "lime", 20 }, { "sugar", 8 }, { "mint", 3 } }, ice = 4 }; for (int i = 0; i < 10; i++) Cafe.Gesture(c, .05, true, 1.5); CC("daiq", DEv(Cafe.FinishCocktail(c)));
+                c.mode = "juice"; c.bl = new BlendState { comp = new Dictionary<string, double> { { "strawberry", 95 }, { "milk", 100 } }, ice = 3 }; for (int i = 0; i < 12; i++) Cafe.Gesture(c, .5, false, 1); CC("juice", DEv(Cafe.FinishJuice(c)));
+                CC("spec", "{" + string.Join(",", S.spec.Select(kv => $"\"{kv.Key}\":{R(kv.Value)}")) + "}");
+                var back = Cafe.FromJson(Json.Parse(Cafe.ToJson(c))); Eq("カフェ 保存", Cafe.ToJson(back), Cafe.ToJson(c));
+                S.cafe = new CafeState(); Console.WriteLine("カフェ・バー（焙煎・粉砕・抽出・紅茶・カクテル・スムージーと評価）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }

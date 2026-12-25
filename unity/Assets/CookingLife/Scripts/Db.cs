@@ -10,7 +10,7 @@ namespace CookingLife
     {
         public string id, name, cat, unit, kind, store, col, liq, spr, form, spoonName, prof, license, look, skin, ckCol, green;
         public double[] dims = { 50, 50, 50 }; public bool raw, wholeFish, cookShift, aromaHeat, sol; public double peel, slice, hard = 1, brown = 1, caramel, fat;   // peel = 皮の割合（0 なら皮むき不要）
-        public int shelf, price, buyQty, tier; public double unitW, tsp, water; public bool free;
+        public int shelf, price, buyQty, tier; public double unitW, tsp, water, abv; public bool free;
         public List<string> shops = new List<string>();
         public double[] taste = new double[8];
         public bool main, sashimi, hasPeel, hasBuy; public string alias; public Part part;   // 評価用：主役の調味料・刺身用・部位（ブラウザ版 ING.part）
@@ -109,7 +109,7 @@ namespace CookingLife
                     form = J.S(x, "form", null), spoonName = J.S(x, "spoonName", null), prof = J.S(x, "prof", "none"), license = J.S(x, "license", null), look = J.S(x, "look", "generic"), skin = J.S(x, "skin", null), ckCol = J.S(x, "ckCol", null), green = J.S(x, "green", null),
                     raw = J.B(x, "raw"), wholeFish = J.B(x, "wholeFish"), cookShift = J.B(x, "cookShift"), aromaHeat = J.B(x, "aromaHeat"), sol = J.B(x, "sol"), brown = J.D(x, "brown", 1), caramel = J.D(x, "caramel"), fat = J.D(x, "fat"), peel = J.D(x, "peel"), slice = J.D(x, "slice"), hard = J.D(x, "hard", 1),
                     shelf = J.I(x, "shelf", 7), price = J.I(x, "price", 100), buyQty = J.I(x, "buyQty", 100), tier = J.I(x, "tier"),
-                    unitW = J.D(x, "unitW", 1), tsp = J.D(x, "tsp", 5), water = J.D(x, "water", .7), free = J.B(x, "free"),
+                    unitW = J.D(x, "unitW", 1), abv = J.D(x, "abv"), tsp = J.D(x, "tsp", 5), water = J.D(x, "water", .7), free = J.B(x, "free"),
                 };
                 foreach (var s in J.L(J.G(x, "shops"))) I.shops.Add(J.Str(s));
                 I.main = J.B(x, "main"); I.sashimi = J.B(x, "sashimi"); I.hasPeel = J.G(x, "peel") != null; I.hasBuy = J.D(x, "buyQty") > 0; I.alias = J.S(x, "alias", null);

@@ -238,6 +238,25 @@ const { chromium } = require('playwright');
       autoShift('main'); const ash = st.map(a => a.shift.map(x => x ? x.join('-') : '休').join(' ')).join(',');
       out.staff = { app, hr, cp, sim, ash, wd, wthr, day: S.day };
       S.day = day0; S.weather = w0; S.staff = []; S.recipes.shift(); S.rest.menu = []; Math.random = _mr; }
+    // カフェ・バー
+    { ccv = document.createElement('canvas'); document.body.appendChild(ccv); cctx = ccv.getContext('2d'); UI.speed = 1; S.spec = {}; S.cafe = null; const c = cafeState();
+      let got = null; const _dr = drinkResult; drinkResult = d => { const e = evaluateDrink(d); got = [e.total, R(e.sub.taste), R(e.sub.texture), R(e.sub.aroma), R(e.sub.look), R(e.sub.tech), R(e.sub.creat), e.cls, e.match, e.name, R(d.ml), R(d.T), d.info, R(e.cost), e.c.map(R).join(',')].join('#'); };
+      const res = {};
+      c.mode = 'coffee'; const co = c.co; co.roastG = 20; co.heat = 7; co.roasting = true;
+      for (let i = 0; i < 1400; i++) { cafeTick(.1); if (i % 30 === 0) cafeGesture(.05, 0, .5); }
+      cafeAct('roast'); res.beans = [R(c.co.beans.g), R(c.co.beans.roast), R(c.co.beans.even)].join('/');
+      c.co.grind = 4; for (let i = 0; i < 200 && !c.co.ground; i++) cafeGesture(.1, 0, i % 3 ? 1 : 1.5);
+      res.ground = [R(c.co.ground.g), R(c.co.ground.fines)].join('/');
+      c.co.stage = 'brew'; c.co.kettle = 92; UI.cafePour = true; for (let i = 0; i < 140; i++) cafeTick(.1); UI.cafePour = false; for (let i = 0; i < 1200; i++) cafeTick(.1);
+      UI.cafePour = true; for (let i = 0; i < 20; i++) cafeTick(.1); UI.cafePour = false; for (let i = 0; i < 600; i++) cafeTick(.1);
+      finishCoffee(); res.coffee = got;
+      c.mode = 'tea'; c.te.leaf = 'tea_black'; c.te.g = 3; c.te.temp = 96; c.te.water = 200; c.te.t = 0; c.te.ex = 0; c.te.steeping = true; c.te.milk = 40;
+      for (let i = 0; i < 1900; i++) { cafeTick(.1); if (i % 100 === 0) cafeGesture(.1, 0, .3); } finishTea(); res.tea = got;
+      c.mode = 'bar'; c.bar = { comp: { gin: 45, tonic: 90, lime: 25 }, ice: 4, shake: 0, stir: 0, muddle: 0 }; for (let i = 0; i < 20; i++) cafeGesture(.2, 0, .3); finishCocktail(); res.gt = got;
+      c.bar = { comp: { rum: 45, lime: 20, sugar: 8, mint: 3 }, ice: 4, shake: 0, stir: 0, muddle: 0 }; for (let i = 0; i < 10; i++) cafeGesture(.05, 1, 1.5); finishCocktail(); res.daiq = got;
+      c.mode = 'juice'; c.bl = { comp: { strawberry: 95, milk: 100 }, prog: 0, ice: 3 }; for (let i = 0; i < 12; i++) cafeGesture(.5, 0, 1); finishJuice(); res.juice = got;
+      res.spec = JSON.stringify(S.spec);
+      drinkResult = _dr; ccv.remove(); ccv = null; S.cafe = null; out.cafe = res; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

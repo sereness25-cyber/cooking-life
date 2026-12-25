@@ -177,7 +177,7 @@ namespace CookingLife
                 int total = (int)Rnd(Clamp(r.score * (.55 + .35 * m + Ability(s) * .02) + (R() - .5) * 10, 10, 98));
                 double k = total / (double)Math.Max(1, r.score);
                 var ev = new DishEval { total = total, taste = r.taste * k, texture = r.texture * k, aroma = r.aroma * k, look = r.look * k, tech = r.tech * k, creat = r.creat * k, cls = r.cls, match = r.match, name = r.name,
-                    c = new[] { .3, 1, .2, .1, 1, .1, 1, .5 }, W = r.W, temp = 65, f = new Features(), cost = r.cost, avgQ = 2 };
+                    c = r.c ?? new[] { .3, 1, .2, .1, 1, .1, 1, .5 }, W = r.W, temp = r.temp != 0 ? r.temp : 65, f = new Features(), cost = r.cost, avgQ = 2, drink = r.drink != null, kind = r.drink };
                 foreach (var i in r.ings) ev.f.ingG[i.id] = i.g;
                 s.mastery[r.uid] = Math.Min(1, m + .05); s.xp["heat"] += 8; s.xp["plate"] += 5; s.fatigue += 12; msgs.AddRange(LevelUp(s));
                 msgs.Add($"{s.name}の「{r.name}」が完成（{total}点）→ {c.name}へ");

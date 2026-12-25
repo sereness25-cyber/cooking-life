@@ -27,6 +27,7 @@ namespace CookingLife
     {
         public int total; public double taste, texture, aroma, look, tech, creat;
         public string cls, match, name; public double matchScore, W, temp, meatG, vegG, cost, avgQ, burntShare;
+        public bool drink; public string kind; public string info;   // ドリンク（ブラウザ版 evaluateDrink の drink・kind）
         public double[] c; public Features f; public List<string> notes = new List<string>(), unsafeL = new List<string>(); public bool soup;
     }
 

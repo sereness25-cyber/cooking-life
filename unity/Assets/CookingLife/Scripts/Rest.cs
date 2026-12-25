@@ -59,6 +59,15 @@ namespace CookingLife
             ("焼きたてのパン", d => d.f.G("bflour") >= 40 && d.temp > 35),
             ("魚料理", d => Fish.Any(k => d.f.G(k) >= 30)),
         };
+        /// <summary>ドリンクの注文（ブラウザ版 DRINK_REQS）。ブラウザ版は温度を d.T で見ていて、料理の評価には T がないので「温かい」「冷たい」が通らない。Unity 版は temp で見る</summary>
+        public static readonly (string t, Func<DishEval, bool> f)[] DrinkReqs =
+        {
+            ("温かいコーヒー", d => d.kind == "coffee" && d.temp >= 55),
+            ("紅茶かお茶を一杯", d => d.kind == "tea"),
+            ("カクテルを一杯", d => d.kind == "cocktail"),
+            ("冷たいフルーツドリンク", d => d.kind == "juice" && d.temp <= 12),
+            ("さっぱりした冷たい飲み物", d => d.temp <= 12 && d.c[2] > .2),
+        };
         public static int Weekday(State S) => (S.day - 1) % 7;
         static bool IsSeason(string id) => Db.I(id)?.kind == "season";
 
@@ -84,7 +93,7 @@ namespace CookingLife
             return p;
         }
 
-        /// <summary>お客さんが来る（ブラウザ版 spawnCustomer）。ドリンクの注文は、カフェ・バーがまだ Unity 版にないので来ない</summary>
+        /// <summary>お客さんが来る（ブラウザ版 spawnCustomer）</summary>
         public static string Spawn(State S, double now)
         {
             var R = S.rest; int wk = Weekday(S);
@@ -94,7 +103,8 @@ namespace CookingLife
             string name = ch != null ? ch.name : Surn[(int)(Random01() * Surn.Length)] + "さん";
             Order order; double r = Random01();
             var ids = S.inv.Where(l => l.dish == null && !IsSeason(l.id) && Db.I(l.id) != null).Select(l => l.id).Distinct().ToList();
-            if (R.menu.Count > 0 && r < .6) { var m = R.menu[(int)(Random01() * R.menu.Count)]; order = new Order { type = "menu", text = m.name, price = m.price, rid = m.rid, match = m.match, sig = m.sig, name = m.name }; }
+            if (r > .82 && !(ch != null && ch.vip)) { int q = (int)(Random01() * DrinkReqs.Length); order = new Order { type = "drink", text = "「" + DrinkReqs[q].t + "」", q = q, price = 600 }; }
+            else if (R.menu.Count > 0 && r < .6) { var m = R.menu[(int)(Random01() * R.menu.Count)]; order = new Order { type = "menu", text = m.name, price = m.price, rid = m.rid, match = m.match, sig = m.sig, name = m.name }; }
             else if (r < .85 || ids.Count == 0) { int q = (int)(Random01() * Reqs.Length); order = new Order { type = "req", text = "「" + Reqs[q].t + "」", q = q, price = ch != null && ch.vip ? 2400 : 1100 }; }
             else { string id = ids[(int)(Random01() * ids.Count)]; order = new Order { type = "ing", text = $"{Db.I(id).name}を使った料理", id = id, price = 1000 }; }
             R.cust.Add(new Customer { name = name, cid = ch?.id, vip = ch != null && ch.vip, pref = ch != null ? ch.pref : RandPref(), arrive = now, patience = ch != null && ch.id == "hana" ? 360 : ch != null && ch.vip ? 220 : 260, order = order });
@@ -114,7 +124,9 @@ namespace CookingLife
                 fit = (o.match != null && ev.match == o.match && ev.cls != "創作料理") || ev.name == o.name || jac >= .6 ? 1 : jac >= .35 ? .5 : .15;
             }
             else if (o.type == "req") fit = Reqs[o.q].f(ev) ? 1 : .15;
+            else if (o.type == "drink") fit = ev.drink && DrinkReqs[o.q].f(ev) ? 1 : ev.drink ? .35 : .05;
             else fit = ev.f.G(o.id) >= 20 ? 1 : .1;
+            if (ev.drink && o.type != "drink" && o.type != "menu") fit = .05;
             var p = c.pref ?? new Dictionary<string, double>(); double pf = .65;
             double spicy = G(p, "spicy"), salty = G(p, "salty"), rich = G(p, "rich");
             if (spicy != 0) pf += spicy > 0 ? (ev.c[5] > .25 ? .3 : -.1) : (ev.c[5] > .2 ? -.5 : .15);

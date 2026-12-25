@@ -35,6 +35,7 @@ namespace CookingLife
         public bool restOwned;
         public RestState rest = new RestState();
         public RestAutoState restAuto = new RestAutoState();
+        public CafeState cafe = new CafeState(); public int drinks;   // カフェ・バー（ブラウザ版 S.cafe・S.drinks）
         public List<Staff> staff = new List<Staff>(), applicants = new List<Staff>();   // スタッフと応募者（ブラウザ版 S.staff・S.applicants）
         public Dictionary<int, Att> hrToday = new Dictionary<int, Att>(); public int hrTodayDay, schoolDay, staffIdc; public bool autoShiftMain;
         public double rep = 2.5;
@@ -70,6 +71,7 @@ namespace CookingLife
         public Dictionary<string, double> spec = new Dictionary<string, double>();   // 専門技術の経験値（ブラウザ版 S.spec）
         static readonly Dictionary<string, string> SpecName = new Dictionary<string, string> { { "bread", "製パン" }, { "pastry", "製菓" }, { "coffee", "コーヒー" }, { "tea", "紅茶・日本茶" }, { "cocktail", "カクテル" }, { "juice", "ジュース・スムージー" }, { "world", "世界の料理" }, { "washoku", "和食・魚の下処理" }, { "farm", "農業" }, { "fishing", "釣り" }, { "kaitai", "解体・部位" }, { "kantei", "目利き・鑑定" }, { "ranch", "牧場・畜産" }, { "aqua", "養殖" },
             { "nigiri", "寿司握り" }, { "kiritsuke", "魚の切り付け" }, { "maki", "巻き寿司" }, { "shari", "炊飯・シャリ作り" }, { "wok", "中華鍋操作" }, { "wokheat", "中華火力管理" }, { "dimsum", "点心技術" }, { "seimen", "製麺技術" } };
+        public static string SpecDisplay(string k) => SpecName.TryGetValue(k, out var n) ? n : k;
         public int SpecLv(string k) => Db.Lvl(spec.TryGetValue(k, out var v) ? v : 0);
         /// <summary>専門技術の経験値を足す。レベルが上がったらお知らせの文を返す</summary>
         public string AddSpec(string k, double n)
@@ -203,7 +205,7 @@ namespace CookingLife
             if (S == null) return;
             var sb = new StringBuilder("{");
             sb.Append($"\"env\":{Q(S.env)},\"day\":{S.day},\"min\":{S.min},\"money\":{S.money},\"dishes\":{S.dishes},\"uidc\":{S.uidc},\"waste\":{S.waste},");
-            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"restAuto\":{{\"on\":{(S.restAuto.on ? "true" : "false")},\"autoBuy\":{(S.restAuto.autoBuy ? "true" : "false")},\"open\":{S.restAuto.open},\"close\":{S.restAuto.close}}},\"staff\":[{string.Join(",", S.staff.Select(StaffSys.ToJson))}],\"applicants\":[{string.Join(",", S.applicants.Select(StaffSys.ToJson))}],\"schoolDay\":{S.schoolDay},\"staffIdc\":{S.staffIdc},\"autoShiftMain\":{(S.autoShiftMain ? "true" : "false")},\"inv\":[");
+            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"cafe\":{Cafe.ToJson(S.cafe)},\"drinks\":{S.drinks},\"restAuto\":{{\"on\":{(S.restAuto.on ? "true" : "false")},\"autoBuy\":{(S.restAuto.autoBuy ? "true" : "false")},\"open\":{S.restAuto.open},\"close\":{S.restAuto.close}}},\"staff\":[{string.Join(",", S.staff.Select(StaffSys.ToJson))}],\"applicants\":[{string.Join(",", S.applicants.Select(StaffSys.ToJson))}],\"schoolDay\":{S.schoolDay},\"staffIdc\":{S.staffIdc},\"autoShiftMain\":{(S.autoShiftMain ? "true" : "false")},\"inv\":[");
             sb.Append(string.Join(",", S.inv.Select(l => $"{{\"uid\":{l.uid},\"id\":{Q(l.id)},\"amt\":{N(l.amt)},\"q\":{l.q},\"fresh\":{N(l.fresh)},\"loc\":{Q(l.loc)},\"day\":{l.day},\"frozen\":{(l.frozen ? "true" : "false")}" + (l.dish != null ? $",\"dishName\":{Q(l.dishName)},\"dish\":{Kitchen.ToJson(l.dish)}" : "") + "}")));
             sb.Append("],\"seen\":[").Append(string.Join(",", S.seen.Select(Q))).Append("],\"tools\":[").Append(string.Join(",", S.tools.Select(Q))).Append("],");
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
@@ -245,7 +247,7 @@ namespace CookingLife
             var env0 = Db.EnvOf(S.env);
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
-            S.rest = Rest.FromJson(J.G(o, "rest"));
+            S.rest = Rest.FromJson(J.G(o, "rest")); S.cafe = Cafe.FromJson(J.G(o, "cafe")); S.drinks = J.I(o, "drinks");
             { var ra = J.G(o, "restAuto"); if (J.O(ra) != null) S.restAuto = new RestAutoState { on = J.B(ra, "on"), autoBuy = J.D(ra, "autoBuy", 1) > 0, open = J.I(ra, "open", 660), close = J.I(ra, "close", 1260) }; }
             foreach (var x in J.L(J.G(o, "staff"))) S.staff.Add(StaffSys.FromJson(x));
             foreach (var x in J.L(J.G(o, "applicants"))) S.applicants.Add(StaffSys.FromJson(x));

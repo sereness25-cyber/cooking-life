@@ -18,7 +18,7 @@ namespace CookingLife
         void Update()
         {
             var S = State.S;
-            RestUpdate(); StaffUpdate();
+            RestUpdate(); StaffUpdate(); CafeUpdate();
             if (S == null || screen != "kitchen" || cookPaused) return;
             float dtr = Mathf.Min(.1f, Time.deltaTime);
             double g = dtr * cookSpeed; int n = Math.Max(1, (int)Math.Ceiling(g / .25));

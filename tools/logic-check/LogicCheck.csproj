@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs;UnityStub.cs" />
-    <Compile Include="../../unity/Assets/CookingLife/Scripts/Json.cs;../../unity/Assets/CookingLife/Scripts/Db.cs;../../unity/Assets/CookingLife/Scripts/State.cs;../../unity/Assets/CookingLife/Scripts/Img.cs;../../unity/Assets/CookingLife/Scripts/Kitchen.cs;../../unity/Assets/CookingLife/Scripts/Cook.cs;../../unity/Assets/CookingLife/Scripts/Eval.cs;../../unity/Assets/CookingLife/Scripts/MyRecipe.cs;../../unity/Assets/CookingLife/Scripts/Sushi.cs;../../unity/Assets/CookingLife/Scripts/Dumpling.cs;../../unity/Assets/CookingLife/Scripts/Rest.cs;../../unity/Assets/CookingLife/Scripts/Staff.cs" />
+    <Compile Include="../../unity/Assets/CookingLife/Scripts/Json.cs;../../unity/Assets/CookingLife/Scripts/Db.cs;../../unity/Assets/CookingLife/Scripts/State.cs;../../unity/Assets/CookingLife/Scripts/Img.cs;../../unity/Assets/CookingLife/Scripts/Kitchen.cs;../../unity/Assets/CookingLife/Scripts/Cook.cs;../../unity/Assets/CookingLife/Scripts/Eval.cs;../../unity/Assets/CookingLife/Scripts/MyRecipe.cs;../../unity/Assets/CookingLife/Scripts/Sushi.cs;../../unity/Assets/CookingLife/Scripts/Dumpling.cs;../../unity/Assets/CookingLife/Scripts/Rest.cs;../../unity/Assets/CookingLife/Scripts/Staff.cs;../../unity/Assets/CookingLife/Scripts/Cafe.cs" />
   </ItemGroup>
 </Project>

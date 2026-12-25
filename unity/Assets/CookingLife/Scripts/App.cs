@@ -149,7 +149,8 @@ namespace CookingLife
             Ui.Begin();
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             Ui.Block = askText != null || sheetDraw != null;
-            if (!Ui.Block && screen != "kitchen") DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
+            if (screen == "cafe" && Event.current.type == EventType.MouseDown) cafeHold = cafeSceneR.Contains(Event.current.mousePosition);
+            if (!Ui.Block && screen != "kitchen" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
             switch (screen)
             {
                 case "title": Scroll(TitleGUI); break;
@@ -162,6 +163,7 @@ namespace CookingLife
                 case "layout": LayoutGUI(); break;
                 case "rest": RestGUI(); break;
                 case "staff": StaffGUI(); break;
+                case "cafe": CafeGUI(); break;
                 default: SoonGUI(); break;
             }
             Ui.Block = askText != null;
@@ -348,7 +350,7 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)
