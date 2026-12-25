@@ -688,6 +688,17 @@ class Program
                 S.dishes = d0; S.money = m0; S.day = day0; S.wins = w0; S.ach = a0; S.restOwned = ro1;
                 Console.WriteLine("実績の解除（条件・ごほうび）をくらべました");
             }
+            {
+                int day0 = S.day, m0 = S.money; var e0 = S.evt; var es = new List<string>();
+                for (int d = 1; d <= 125; d++) { var e = SeasonEvent.On(d); if (e != null) es.Add(d + e.id + SeasonEvent.Left(d)); var s = SeasonEvent.Soon(d); if (s.e != null && d % 7 == 0) es.Add("s" + d + s.e.id + s.k); }
+                S.day = 39; S.evt = null; S.money = 0; var sup = Db.Shops.First(x => x.id == "super");
+                es.Add(string.Join(",", new[] { "cabbage", "egg", "pork" }.Select(i => R(S.PriceMul(Db.Ing[i], sup)))));
+                string B(bool b) => b ? "true" : "false";
+                es.Add(B(SeasonEvent.Dish(S, new DishEval { match = "yakisoba", total = 59, cls = "中華" }) != null)); es.Add(B(SeasonEvent.Dish(S, new DishEval { match = "yakisoba", total = 60, cls = "中華" }) != null)); es.Add(B(SeasonEvent.Dish(S, new DishEval { match = "yakisoba", total = 90, cls = "中華" }) != null)); es.Add(S.money.ToString());
+                Eq("季節のイベント", string.Join("|", es), J.Str(J.G(exp, "evt")));
+                S.day = day0; S.money = m0; S.evt = e0;
+                Console.WriteLine("季節のイベント（日にち・割引・ごほうび）をくらべました");
+            }
             {   // ひき肉・すり身
                 var exps = J.Str(J.G(exp, "grind")).Split('|'); var bp = S.board.ToList(); double sk = S.Skill("knife"); var mz = S.research.minces.ToList(); var res = new List<string>();
                 foreach (var (e, kn) in new[] { (exps[0], 0.0), (exps[1], 900.0) })

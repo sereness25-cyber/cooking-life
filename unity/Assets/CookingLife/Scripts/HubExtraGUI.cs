@@ -11,6 +11,7 @@ namespace CookingLife
         static List<string> HubNotes(State S)
         {
             var n = new List<string>();
+            var soon = SeasonEvent.Soon(S.day); if (soon.e != null) n.Add($"<color=#f2c063>あと{soon.k}日で「{soon.e.name}」</color>：お題は「{(Db.RecipeOf.TryGetValue(soon.e.dish, out var rr) ? rr.name : soon.e.dish)}」");
             var bad = S.inv.Where(l => l.fresh < 25).ToList(); if (bad.Count > 0) n.Add("<color=#ff7a6b>傷みかけの食材：</color>" + string.Join("、", bad.Select(l => l.Name)));
             if (S.processing.Any(p => p.ready <= S.day)) n.Add("加工品が完成しています（冷蔵庫・在庫）");
             if (S.wasteDay > 0) n.Add($"今日の食品ロス：{State.Yen(S.wasteDay)}（累計 {S.waste}品）");

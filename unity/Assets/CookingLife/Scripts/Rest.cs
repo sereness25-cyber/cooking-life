@@ -80,7 +80,7 @@ namespace CookingLife
             {
                 msgs.Add(Spawn(S, now));
                 int wk = Weekday(S); double mul = (wk >= 5 ? 1.3 : 1) * (S.Weather == "雨" ? .7 : 1) * (.6 + S.rep * .2);
-                R.nextSpawn = now + (38000 + Random01() * 40000) / mul;
+                R.nextSpawn = now + (38000 + Random01() * 40000) / mul / SeasonEvent.CustMul(S);   // 季節のイベントで客が増える
             }
             return msgs;
         }

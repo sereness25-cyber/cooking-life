@@ -516,6 +516,11 @@ const { chromium } = require('playwright');
       for (const [ds, mo, dy, wi, best, fish, farm, qf, ms] of [[0, 0, 1, 0, 0, 0, 0, 0, 0], [12, 50000, 5, 0, 82, 10, 3, 0, 0], [120, 1200000, 31, 1, 96, 2, 10, 10, 60000]]) {
         S.rest.owned = ds >= 100; S.dishes = ds; S.money = mo; S.day = dy; S.wins = wi; S.ach = { got: {}, best, fish, farm, qfull: qf, maxSales: ms, title: '' }; const m0 = S.money; const nw = achCheck(true); as.push(nw.map(a => a.id).join(',') + '=' + (S.money - m0)); }
       out.ach = as.join('|'); S.rest.owned = sv.ro; Object.assign(S, sv); }
+    { const sv = { day: S.day, money: S.money, evt: S.evt }; const es = [];
+      for (let d = 1; d <= 125; d++) { const e = evtOn(d); if (e) es.push(d + e.id + evtLeft(d)); const s = evtSoon(d); if (s && d % 7 === 0) es.push('s' + d + s[0].id + s[1]); }
+      S.day = 39; S.evt = null; S.money = 0; es.push(['cabbage', 'egg', 'pork'].map(i => R(priceMul(i, 'super'))).join(','));
+      es.push(!!evtDish({ match: 'yakisoba', total: 59, cls: '中華' }), !!evtDish({ match: 'yakisoba', total: 60, cls: '中華' }), !!evtDish({ match: 'yakisoba', total: 90, cls: '中華' }), S.money);
+      out.evt = es.join('|'); S.day = sv.day; S.money = sv.money; S.evt = sv.evt; }
     { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
       S.layout = null; sc.push(f(layoutScore()));
       S.layout = { w: 8, h: 5, cells: { '0,0': 'fridge', '1,0': 'sink', '2,0': 'counter', '3,0': 'stove', '4,0': 'plate', '1,1': 'oven', '0,1': 'proofer', '2,1': 'smoker' } }; sc.push(f(layoutScore()));
