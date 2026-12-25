@@ -149,7 +149,7 @@ namespace CookingLife
             }
             if (p.ing == "kome") return .05;
             if (p.ing == "rice" && p.riceQ != null) { double v = .55 + .4 * p.riceQ.Value; if (G(p.hist, "pan") > 20) v += p.crisp * .1 - (p.moist > .97 ? .08 : 0); if (p.mash > 1) v -= .15; return Clamp(v, 0, 1.05); }
-            if (p.ing == "tofu" || G(p.comp, "tofu") > p.w * .5) return Clamp(.95, 0, 1);
+            if (p.ing == "tofu" || G(p.comp, "tofu") > p.w * .5) return Clamp(.95 - Math.Min(.6, p.broken * .4), 0, 1);
             if (p.ing == "teuchi")
             {
                 var pr = ProfOf("teuchi"); double v = p.soft < .12 ? 0 : p.soft < pr.ideal[0] ? Lerp(.4, 1, p.soft / pr.ideal[0]) : p.soft <= pr.ideal[1] ? 1 : p.soft > pr.over ? .45 : .75;
@@ -195,6 +195,7 @@ namespace CookingLife
             if (pieces.Any(p => p.sushi != null && p.sushi.stage == "nigiri" && p.sushi.dens < .25)) n.Add("握りが弱くシャリが崩れる");
             if (pieces.Any(p => p.ing == "kome")) n.Add("米に芯が残っている");
             if (pieces.Any(p => p.dump != null && p.dump.burst)) n.Add("点心が破れている");
+            if (pieces.Any(p => p.broken > 1)) n.Add("豆腐が崩れている");
             if (pieces.Any(p => G(p.comp, "huajiao") != 0)) n.Add("花椒のしびれ");
             return n;
         }

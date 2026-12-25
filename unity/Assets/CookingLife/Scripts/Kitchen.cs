@@ -32,6 +32,8 @@ namespace CookingLife
         public double[] mixCol;   // 混ぜたものの色（ブラウザ版 mixCol）
         public bool crumble, againstGrain; public double crumbleProg;
         public Sushi sushi; public double mixN, mash, gloss;
+        public double broken;   // 豆腐の崩れ
+        [System.NonSerialized] public double jump;   // 中華鍋で舞っている（絵だけ）
         public Dump dump; public bool sheet; public double restT, koshi; public double? even;   // 点心・伸ばした生地・寝かせ・手打ち麺のコシとそろい   // 寿司（ブラウザ版 sushi.js）・シャリの混ぜすぎ・ツヤ
         public double proof, spring; public bool baked, melted, ramekin, scorch; public int tState;   // オーブン・発酵・チョコ（ブラウザ版 bake.js）   // 煮崩れ・繊維を断つ切り方・ひき肉がほぐれた度合い
 
@@ -404,7 +406,7 @@ namespace CookingLife
             sb.Append($"\"mixN\":{N(p.mixN)},\"mash\":{N(p.mash)},\"gloss\":{N(p.gloss)},");
             if (p.sushi != null) sb.Append("\"sushi\":").Append(p.sushi.ToJson()).Append(",");
             if (p.dump != null) sb.Append("\"dump\":").Append(p.dump.ToJson()).Append(",");
-            sb.Append($"\"sheet\":{B(p.sheet)},\"restT\":{N(p.restT)},\"koshi\":{N(p.koshi)},\"even\":{(p.even == null ? "null" : N(p.even.Value))},");
+            sb.Append($"\"broken\":{N(p.broken)},\"sheet\":{B(p.sheet)},\"restT\":{N(p.restT)},\"koshi\":{N(p.koshi)},\"even\":{(p.even == null ? "null" : N(p.even.Value))},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
         }
@@ -434,7 +436,7 @@ namespace CookingLife
             var mc = Arr("mixCol"); if (mc != null && mc.Length == 3) p.mixCol = mc;
             p.crumble = J.B(o, "crumble"); p.hist.Remove("crumble"); p.againstGrain = J.B(o, "againstGrain"); p.crumbleProg = J.D(o, "crumbleProg");
             p.mixN = J.D(o, "mixN"); p.mash = J.D(o, "mash"); p.gloss = J.D(o, "gloss"); if (J.O(J.G(o, "sushi")) != null) p.sushi = Sushi.FromJson(J.G(o, "sushi"));
-            if (J.O(J.G(o, "dump")) != null) p.dump = Dump.FromJson(J.G(o, "dump")); p.sheet = J.B(o, "sheet"); p.restT = J.D(o, "restT"); p.koshi = J.D(o, "koshi"); if (J.G(o, "even") is double ev) p.even = ev;
+            if (J.O(J.G(o, "dump")) != null) p.dump = Dump.FromJson(J.G(o, "dump")); p.sheet = J.B(o, "sheet"); p.broken = J.D(o, "broken"); p.restT = J.D(o, "restT"); p.koshi = J.D(o, "koshi"); if (J.G(o, "even") is double ev) p.even = ev;
             p.proof = J.D(o, "proof"); p.spring = J.D(o, "spring"); p.baked = J.B(o, "baked"); p.melted = J.B(o, "melted"); p.ramekin = J.B(o, "ramekin"); p.scorch = J.B(o, "scorch"); p.tState = J.I(o, "tState");
             return p;
         }

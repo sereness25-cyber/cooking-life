@@ -41,6 +41,7 @@ namespace CookingLife
         // キッチン（いまはまな板だけ）
         public List<Piece> board = new List<Piece>();
         public bool boardDirty;
+        public HashSet<string> layoutOwned = new HashSet<string>();   // 買った厨房設備（ブラウザ版 S.layoutOwned：発酵器・燻製器・食洗機）
         public List<Debris> debris = new List<Debris>();
         public PanState pan = new PanState();
         public BowlState bowl = new BowlState();
@@ -201,7 +202,7 @@ namespace CookingLife
             sb.Append(string.Join(",", S.inv.Select(l => $"{{\"uid\":{l.uid},\"id\":{Q(l.id)},\"amt\":{N(l.amt)},\"q\":{l.q},\"fresh\":{N(l.fresh)},\"loc\":{Q(l.loc)},\"day\":{l.day},\"frozen\":{(l.frozen ? "true" : "false")}" + (l.dish != null ? $",\"dishName\":{Q(l.dishName)},\"dish\":{Kitchen.ToJson(l.dish)}" : "") + "}")));
             sb.Append("],\"seen\":[").Append(string.Join(",", S.seen.Select(Q))).Append("],\"tools\":[").Append(string.Join(",", S.tools.Select(Q))).Append("],");
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
-            sb.Append($"\"knife\":{Q(S.knife)},\"sharp\":{N(S.sharp)},\"knives\":[{string.Join(",", S.knives.Select(Q))}],\"boardDirty\":{(S.boardDirty ? "true" : "false")},");
+            sb.Append($"\"knife\":{Q(S.knife)},\"sharp\":{N(S.sharp)},\"knives\":[{string.Join(",", S.knives.Select(Q))}],\"boardDirty\":{(S.boardDirty ? "true" : "false")},\"layoutOwned\":[{string.Join(",", S.layoutOwned.Select(Q))}],");
             sb.Append("\"board\":[").Append(string.Join(",", S.board.Select(Kitchen.ToJson))).Append("],");
             sb.Append($"\"bowl\":{Cook.BowlJson(S.bowl)},");
             sb.Append($"\"pot\":{Cook.PotJson(S.pot)},");
@@ -239,7 +240,7 @@ namespace CookingLife
             var env0 = Db.EnvOf(S.env);
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
-            S.boardDirty = J.B(o, "boardDirty");
+            S.boardDirty = J.B(o, "boardDirty"); foreach (var x in J.L(J.G(o, "layoutOwned"))) S.layoutOwned.Add(J.Str(x));
             S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
             foreach (var x in J.L(J.G(o, "log"))) if (x is string ls) S.log.Add(ls);

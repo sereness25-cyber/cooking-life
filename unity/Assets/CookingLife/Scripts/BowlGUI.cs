@@ -66,7 +66,13 @@ namespace CookingLife
             {
                 float b2 = (w - 6) / 2;
                 if (yeast && Ui.Button(new Rect(x, y, b2, 40), "発酵を待つ（30分）", 13)) FastForward(1800);
-                if (moldOk && Ui.Button(new Rect(x + b2 + 6, y, b2, 40), "型に入れる", 13))
+                if (yeast && Tab(new Rect(x + b2 + 6, y, b2, 40), B.proofer ? "発酵器から出す" : "発酵器に入れる", B.proofer, 13))
+                {
+                    if (!State.S.layoutOwned.Contains("proofer")) Toast("発酵器がありません（厨房レイアウトで購入）");
+                    else { B.proofer = !B.proofer; State.Save(); Toast(B.proofer ? "発酵器に入れた（35℃）" : "発酵器から出した"); }
+                }
+                if (yeast) y += 46;
+                if (moldOk && Ui.Button(new Rect(x + (yeast ? 0 : b2 + 6), y, b2, 40), "型に入れる", 13))
                 {
                     double d = Math.Max(90, Math.Min(220, Math.Sqrt(mix.w * 1000 / 35 / Math.PI) * 2)); mix.dims = new[] { d, d, 35 }; mix.fw = mix.fh = d; mix.shaped = true;
                     mix.name = "型に入れた" + Kitchen.PieceName(mix); State.Save(); Toast("型に流し入れた");

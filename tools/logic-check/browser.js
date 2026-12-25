@@ -200,6 +200,17 @@ const { chromium } = require('playwright');
       out.dough.wrapped = dsnap(K().board.pieces);
       K().board.pieces = []; const P = K().pan; P.heat = 6; pans(200); P.fats.oil = 6; for (const q of made.slice(1)) addPieceTo('pan', q); for (let i = 0; i < 2400; i++) simulate(.25);
       out.dough.fried = dsnap(P.pieces); for (const x of [...P.pieces]) { P.pieces.splice(P.pieces.indexOf(x), 1); addPieceTo('plate', x); } out.dough.gyozaEval = evsnap(); }
+    // 中華鍋・発酵器・豆腐
+    out.wok = {};
+    ev0(); S.spec = {}; S.layoutOwned = { proofer: 1 };
+    { for (const p of makePieces('bflour', 200, 3, 90)) addPieceTo('bowl', p); sea('water', 130, 'bowl'); sea('yeast', 3, 'bowl'); for (let i = 0; i < 30; i++) bowlMix(.05, .2, 1, 10);
+      K().bowl.proofer = true; for (let i = 0; i < 600; i++) simulate(2); const m = K().bowl.pieces[0]; out.wok.proofer = R(m.core) + ' ' + R(m.proof); }
+    ev0(); S.spec = {};
+    { for (const p of makePieces('tofu', 150, 3, 90)) addPieceTo('pot', p); for (let i = 0; i < 3; i++) potStir(1); out.wok.tofu = K().pot.pieces.map(p => R(p.broken || 0)).join(',');
+      const Q = K().pot; for (const x of [...Q.pieces]) { Q.pieces.splice(Q.pieces.indexOf(x), 1); addPieceTo('plate', x); } out.wok.tofuEval = evsnap(); }
+    ev0(); S.spec = {}; S.tools.pan = 'wok';
+    { const P = K().pan; P.heat = 9; pans(600); P.fats.oil = 10; for (const p of makePieces('cabbage', 100, 3, 90)) addPieceTo('pan', p); for (let i = 0; i < 400; i++) simulate(.25); out.wok.heat = R(P.T) + ' ' + R(S.spec.wokheat || 0) + ' ' + P.pieces.map(p => R(p.core) + '/' + R(p.brB)).join(','); }
+    S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

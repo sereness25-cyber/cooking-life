@@ -311,6 +311,20 @@ class Program
               S.board.Clear(); var P = S.pan; P.heat = 6; Pans(200); P.fats["oil"] = 6; foreach (var q in made.Skip(1)) Cook.AddToPan(q); for (int i = 0; i < 2400; i++) Cook.Simulate(.25);
               CD("fried", DSnap(P.pieces)); foreach (var x in P.pieces.ToList()) { P.pieces.Remove(x); Cook.AddToPlate(x); } CD("gyozaEval", Ev()); }
             Console.WriteLine("点心・手打ち麺（麺を打って茹でる・焼き餃子）をくらべました");
+            // 中華鍋・発酵器・豆腐
+            var wantW = J.G(exp, "wok");
+            void CW(string n, string v) => Eq($"中華鍋など {n}", v, J.Str(J.G(wantW, n)));
+            Ev0(); S.spec.Clear(); S.layoutOwned.Clear(); S.layoutOwned.Add("proofer");
+            { foreach (var p in Kitchen.MakePieces("bflour", 200, 3, 90)) Cook.AddToBowl(p); Sea("water", 130, "bowl"); Sea("yeast", 3, "bowl"); for (int i = 0; i < 30; i++) Cook.BowlMix(.05, .2, true);
+              S.bowl.proofer = true; for (int i = 0; i < 600; i++) Cook.Simulate(2); var m = S.bowl.pieces[0]; CW("proofer", R(m.core) + " " + R(m.proof)); }
+            Ev0(); S.spec.Clear();
+            { foreach (var p in Kitchen.MakePieces("tofu", 150, 3, 90)) Cook.AddToPot(p); for (int i = 0; i < 3; i++) Cook.PotStir(1); CW("tofu", string.Join(",", S.pot.pieces.Select(p => R(p.broken))));
+              foreach (var x in S.pot.pieces.ToList()) { S.pot.pieces.Remove(x); Cook.AddToPlate(x); } CW("tofuEval", Ev()); }
+            Ev0(); S.spec.Clear(); S.panTool = "wok";
+            { var P = S.pan; P.heat = 9; Pans(600); P.fats["oil"] = 10; foreach (var p in Kitchen.MakePieces("cabbage", 100, 3, 90)) Cook.AddToPan(p); for (int i = 0; i < 400; i++) Cook.Simulate(.25);
+              CW("heat", R(P.T) + " " + R(S.spec.TryGetValue("wokheat", out var wh) ? wh : 0) + " " + string.Join(",", P.pieces.Select(p => R(p.core) + "/" + R(p.brB)))); }
+            S.panTool = "nonstick"; S.layoutOwned.Clear();
+            Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;

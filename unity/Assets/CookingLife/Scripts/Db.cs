@@ -52,7 +52,8 @@ namespace CookingLife
     }
 
     /// <summary>フライパン（ブラウザ版 PANS）</summary>
-    public class PanTool { public string id, name, note; public double resp = .035, cap = .9, stick, hot = 1; public int price; }
+    public class PanTool { public string id, name, note; public double resp = .035, cap = .9, stick, hot = 1; public int price; public bool wok; }
+    public class Gear { public string id, name, note; public int price; }
 
     public class Knife { public string id, name, note; public double wear = 1, peel = 1; public int price; }
 
@@ -62,6 +63,7 @@ namespace CookingLife
         public static readonly List<Ing> IngList = new List<Ing>();
         public static readonly List<Shop> Shops = new List<Shop>();
         public static readonly List<Recipe> Recipes = new List<Recipe>();
+        public static readonly List<Gear> Gears = new List<Gear>(), Equips = new List<Gear>();
         public static readonly Dictionary<string, Recipe> RecipeOf = new Dictionary<string, Recipe>();
         public static readonly List<Env> Envs = new List<Env>();
         public static readonly Dictionary<string, double> Cap = new Dictionary<string, double>();
@@ -153,7 +155,9 @@ namespace CookingLife
                 var x = kv.Value; double[] A(string k) { var l = J.G(x, k) as List<object>; return l == null ? null : l.Select(v => v is double d ? d : 0).ToArray(); }
                 Profs[kv.Key] = new Prof { meat = J.B(x, "meat"), egg = J.B(x, "egg"), rice = J.B(x, "rice"), safe = J.D(x, "safe"), over = J.D(x, "over"), moist = J.D(x, "moist"), softTime = J.D(x, "softTime"), rawOk = J.D(x, "rawOk"), ideal = A("ideal"), ok = A("ok"), label = J.S(x, "label", null) };
             }
-            foreach (var x in J.L(J.G(o, "pans"))) Pans.Add(new PanTool { id = J.S(x, "id"), name = J.S(x, "name"), note = J.S(x, "note"), resp = J.D(x, "resp", .035), cap = J.D(x, "cap", .9), stick = J.D(x, "stick"), hot = J.D(x, "hot", 1), price = J.I(x, "price") });
+            foreach (var x in J.L(J.G(o, "gear"))) Gears.Add(new Gear { id = J.S(x, "id"), name = J.S(x, "name"), note = J.S(x, "note"), price = J.I(x, "price") });
+            foreach (var x in J.L(J.G(o, "equip"))) Equips.Add(new Gear { id = J.S(x, "id"), name = J.S(x, "name"), note = J.S(x, "note"), price = J.I(x, "price") });
+            foreach (var x in J.L(J.G(o, "pans"))) Pans.Add(new PanTool { id = J.S(x, "id"), name = J.S(x, "name"), note = J.S(x, "note"), resp = J.D(x, "resp", .035), cap = J.D(x, "cap", .9), stick = J.D(x, "stick"), wok = J.D(x, "wok") > 0, hot = J.D(x, "hot", 1), price = J.I(x, "price") });
             foreach (var x in J.L(J.G(o, "knives"))) Knives.Add(new Knife { id = J.S(x, "id"), name = J.S(x, "name"), note = J.S(x, "note"), wear = J.D(x, "wear", 1), peel = J.D(x, "peel", 1), price = J.I(x, "price") });
             foreach (var x in J.L(J.G(o, "skills")))
             {

@@ -35,6 +35,7 @@ namespace CookingLife
     {
         public List<Piece> pieces = new List<Piece>();
         public Pool pool = new Pool();
+        public bool proofer;   // 発酵器に入れている（35℃）
     }
 
     /// <summary>鍋。boilMode = water（ゆでる・煮る）／oil（揚げる）／dry（から焼き・炒る）</summary>
@@ -346,6 +347,7 @@ namespace CookingLife
                 double r = Math.Sqrt(p.x * p.x + p.y * p.y); if (r > 85) { p.x *= 85 / r; p.y *= 85 / r; }
                 if (p.soft > 1.6) p.w *= 1 - drev * .01;
             }
+            foreach (var p in Q.pieces) if (IsTofu(p)) p.broken += drev * .25;
         }
 
         /// <summary>鍋に入れる（ブラウザ版 addPieceTo('pot')）</summary>
@@ -522,6 +524,7 @@ namespace CookingLife
                 if (L == Oven.pieces && Oven.T > 45) continue;
                 foreach (var p in L)
                 {
+                    if (L == Bowl.pieces && Bowl.proofer && S.layoutOwned.Contains("proofer")) p.core += (35 - p.core) * Math.Min(1, .004 * dt);
                     if (G(p.comp, "yeast") <= 0 || !IsDough(p) || p.baked) continue;
                     double rate = Clamp((p.core - 8) / 27, 0, 1.25) * (p.core > 45 ? 0 : 1);
                     double yf = Clamp((G(p.comp, "yeast") / p.w) / .012, .3, 1.6);
@@ -549,6 +552,7 @@ namespace CookingLife
             var S = State.S;
             foreach (var L in new[] { S.board, Bowl.pieces, Pan.pieces, Pot.pieces, Oven.pieces, Plate.pieces }) foreach (var p in L) if (G(p.comp, "chocolate") > 0) Note(ChocoTrack(p));
             Note(DumpCook.Step(dt), 1);
+            if (IsWok && Pan.T > 230 && Pan.pieces.Count > 0 && Pan.heat >= 8) Note(State.S.AddSpec("wokheat", dt * .002), 1);
         }
         /// <summary>オーブンに入れる（ブラウザ版 addPieceTo('oven')）。予熱していないときは知らせる文を返す</summary>
         public static string AddToOven(Piece p)
@@ -773,6 +777,7 @@ namespace CookingLife
 
         public static void Toss()
         {
+            if (IsWok) { WokToss(); return; }
             var P = Pan; P.shake = 1; P.T -= 6;
             foreach (var p in P.pieces)
             {
@@ -800,7 +805,24 @@ namespace CookingLife
                 else if (Rand() < drev * 1.6) Flip(p);
                 p.x += (Rand() - .5) * 6; p.y += (Rand() - .5) * 6;
             }
+            foreach (var p in Pan.pieces) if (IsTofu(p)) p.broken += drev * .35;
             return msg;
+        }
+        static bool IsTofu(Piece p) => p.ing == "tofu" || G(p.comp, "tofu") > p.w * .5;
+        public static bool IsWok => Db.PanOf(State.S.panTool).wok;
+        /// <summary>中華鍋を振る（ブラウザ版 sushi.js の toss 上書き）。中身が舞って、230℃より熱いと香ばしくなる</summary>
+        public static void WokToss()
+        {
+            var P = Pan; P.shake = 1; P.T -= 2;
+            foreach (var p in P.pieces)
+            {
+                p.jump = 1; if (Rand() < .75) Flip(p);
+                double ab = (p.brB + p.brT) / 2; p.brB = p.brT = ab * .985; p.dryB *= .7; p.x = (Rand() - .5) * 150; p.y = (Rand() - .5) * 150;
+                if (p.form == "liquid") p.stir += .35;
+                if (P.T > 230) { p.ext[7] += p.w * .003; if (p.ing == "rice") { p.crisp = Clamp(p.crisp + .05, 0, 1); p.moist = Math.Max(.6, p.moist - .008); } }
+                if (p.ing == "tofu") p.broken += .25;
+            }
+            Note(State.S.AddSpec("wok", 1.2), 1); State.S.LogStep("中華鍋を振る");
         }
 
         /// <summary>卵を割る（speed = 下へなぞる速さ mm/ミリ秒）</summary>
@@ -938,11 +960,11 @@ namespace CookingLife
             foreach (var x in J.L(J.G(o, "pieces"))) L.pieces.Add(Kitchen.FromJson(x));
             return L;
         }
-        public static string BowlJson(BowlState B) => $"{{\"pool\":{PoolJson(B.pool)},\"pieces\":[{string.Join(",", B.pieces.Select(Kitchen.ToJson))}]}}";
+        public static string BowlJson(BowlState B) => $"{{\"proofer\":{(B.proofer ? "true" : "false")},\"pool\":{PoolJson(B.pool)},\"pieces\":[{string.Join(",", B.pieces.Select(Kitchen.ToJson))}]}}";
         public static BowlState BowlFrom(object o)
         {
             var B = new BowlState(); if (J.O(o) == null) return B;
-            if (J.O(J.G(o, "pool")) != null) B.pool = PoolFrom(J.G(o, "pool"));
+            if (J.O(J.G(o, "pool")) != null) B.pool = PoolFrom(J.G(o, "pool")); B.proofer = J.B(o, "proofer");
             foreach (var x in J.L(J.G(o, "pieces"))) B.pieces.Add(Kitchen.FromJson(x));
             return B;
         }

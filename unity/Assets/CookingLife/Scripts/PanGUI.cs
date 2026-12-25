@@ -42,7 +42,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + w - 108, y + 2, 50, 30), cookPaused ? "再開" : "停止", 12)) cookPaused = !cookPaused;
             if (Ui.Button(new Rect(x + w - 54, y + 2, 54, 30), "x" + cookSpeed, 13)) cookSpeed = cookSpeed == 1 ? 2 : cookSpeed == 2 ? 4 : 1;
             y += 36;
-            Ui.Text(new Rect(x, y, w, 20), "上へはじいて裏返す・円を描いて炒める・殻つき卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空き場所で上へ素早くスワイプ＝鍋振り{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・円を描いて炒める" : "上へはじいて裏返す・円を描いて炒める・殻つき卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             // フライパン（絵 524×328、1mm = 1.955px、中心は絵の (263,123)）
             float areaH = Ui.H * .30f;
@@ -185,7 +185,8 @@ namespace CookingLife
             {
                 var o = GUI.color; var dst = new Rect(c.x - 263 * f, c.y - 123 * f, 524 * f, 328 * f);
                 GUI.color = new Color(0, 0, 0, .35f); GUI.DrawTexture(new Rect(dst.x, dst.y + 8, dst.width, dst.height), im); GUI.color = o;
-                GUI.DrawTexture(dst, im);
+                if (Cook.IsWok) GUI.color = new Color(.42f, .44f, .47f);   // 中華鍋：黒い鉄の色
+                GUI.DrawTexture(dst, im); GUI.color = o;
             }
             // 熱で赤み・油・煮汁
             float glow = Mathf.Clamp01(((float)P.T - 160) / 140);
@@ -203,6 +204,7 @@ namespace CookingLife
             foreach (var p in P.pieces.OrderBy(q => q.y))
             {
                 var pc = PanPx(p.x, p.y) + new Vector2(0, shake);
+                if (p.jump > 0) { pc.y -= Mathf.Sin((float)p.jump * Mathf.PI) * 90 * ps; if (Event.current.type == EventType.Repaint) p.jump = Math.Max(0, p.jump - .04); }
                 GUI.matrix = m0; GUIUtility.ScaleAroundPivot(new Vector2(1, PanKy), pc);
                 DrawCooked(p, pc, ps);
                 if (sel.Contains(p.id))
@@ -365,6 +367,7 @@ namespace CookingLife
             if (e.type == EventType.MouseUp)
             {
                 ptrOn = false; float dt = Now - ptrT0; ptrLast = e.mousePosition;
+                if (ptrKind == "stir" && Cook.IsWok && dt < 380 && ptrStart.y - ptrLast.y > 40 && Mathf.Abs(ptrLast.x - ptrStart.x) < 80) { Cook.WokToss(); State.Save(); e.Use(); return; }
                 if (!ptrMoved && dt < 450) { if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear(); }
                 else if (ptrKind == "egg")
                 {
