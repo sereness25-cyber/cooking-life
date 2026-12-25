@@ -12,6 +12,8 @@ namespace CookingLife
         public double taste, texture, aroma, look, tech, creat, cost, W;
         public List<(string id, double g)> ings = new List<(string, double)>();
         public List<string> steps = new List<string>();
+        /// <summary>材料の顔ぶれ（ブラウザ版 r.sig：調味料と水をのぞいた食材 id を並べたもの）</summary>
+        public List<string> Sig => ings.Select(i => i.id).Where(id => id != "water" && Db.I(id)?.kind != "season").Distinct().OrderBy(id => id, System.StringComparer.Ordinal).ToList();
         public List<(string ing, string cut)> cuts = new List<(string, string)>();
         public List<SeasonEv> seasonings = new List<SeasonEv>();
 

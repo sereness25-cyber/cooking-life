@@ -210,6 +210,17 @@ const { chromium } = require('playwright');
       const Q = K().pot; for (const x of [...Q.pieces]) { Q.pieces.splice(Q.pieces.indexOf(x), 1); addPieceTo('plate', x); } out.wok.tofuEval = evsnap(); }
     ev0(); S.spec = {}; S.tools.pan = 'wok';
     { const P = K().pan; P.heat = 9; pans(600); P.fats.oil = 10; for (const p of makePieces('cabbage', 100, 3, 90)) addPieceTo('pan', p); for (let i = 0; i < 400; i++) simulate(.25); out.wok.heat = R(P.T) + ' ' + R(S.spec.wokheat || 0) + ' ' + P.pieces.map(p => R(p.core) + '/' + R(p.brB)).join(','); }
+    // レストランで提供
+    { const P = K().pan; for (const x of [...P.pieces]) { P.pieces.splice(P.pieces.indexOf(x), 1); addPieceTo('plate', x); } }
+    S.rest = { owned: true, seats: 4, open: true, rep: 2.5, cust: [], regulars: {}, menu: [], daySales: 0, dayCount: 0, total: 0, nextSpawn: 0 }; S.money = 0;
+    S.recipes.unshift({ uid: 999, name: 'テスト炒め', sig: ['cabbage', 'tofu'], cost: 100 });
+    { const L = K().plate; const res = []; const now = performance.now();
+      const cs = [{ name: 'A', pref: {}, order: { type: 'req', q: 1, price: 1100 } }, { name: 'B', pref: { spicy: .7 }, order: { type: 'ing', id: 'cabbage', price: 1000 } },
+        { name: 'ミオ', cid: 'mio', pref: { veg: 1, rich: -.3 }, order: { type: 'menu', rid: 999, match: null, name: 'テスト炒め', price: 900 } }, { name: '黒川', cid: 'kurokawa', vip: true, pref: { strict: 1 }, order: { type: 'req', q: 2, price: 2400 } },
+        { name: 'C', pref: { portion: 380, soft: 1, salty: -.4 }, order: { type: 'req', q: 9, price: 1100 } }];
+      for (const c of cs) { c.arrive = now; c.patience = 1e9; S.rest.cust.push(c); const ev = evaluateDish(L.pieces, L.pool, L); serveTo(c, ev); closeModal(); res.push(S.money + '/' + R(S.rest.rep)); }
+      out.rest = { serve: res.join(','), reg: Object.entries(S.rest.regulars).map(([k, g]) => k + ':' + g.visits + ':' + R(g.aff) + ':' + g.hist.map(h => h.sat).join('|')).join(','), day: S.rest.daySales + '/' + S.rest.dayCount + '/' + S.rest.total }; }
+    S.recipes.shift(); S.rest.open = false;
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

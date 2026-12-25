@@ -160,6 +160,7 @@ namespace CookingLife
                 case "recipes": RecipesGUI(); break;
                 case "tools": ToolsGUI(); break;
                 case "layout": LayoutGUI(); break;
+                case "rest": RestGUI(); break;
                 default: SoonGUI(); break;
             }
             Ui.Block = askText != null;
@@ -292,7 +293,7 @@ namespace CookingLife
             }
             y += 58;
             float bw = (w - 8) / 2;
-            if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => { S.day++; S.min = 540; S.DecayDay(); State.Save(); Toast($"{S.day}日目の朝になりました。食材の鮮度が少し下がりました"); });
+            if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => { S.day++; S.min = 540; S.DecayDay(); S.rest.open = false; S.rest.cust.Clear(); S.rest.daySales = 0; S.rest.dayCount = 0; State.Save(); Toast($"{S.day}日目の朝になりました。食材の鮮度が少し下がりました"); });
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "タイトルへ", 15)) Go("title");
             y += 52;
 
@@ -331,6 +332,7 @@ namespace CookingLife
             if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店舗を利用可能";
             if (c.id == "inv") c.desc = $"保存・冷凍（{S.inv.Count}品）";
             if (c.id == "kitchen") c.desc = S.board.Count > 0 ? "まな板に食材があります" : "まな板で食材を切る";
+            if (c.id == "rest" && S.restOwned) c.desc = S.rest.open ? $"営業中（お客さん{S.rest.cust.Count}人）" : $"客席{S.rest.seats}席・メニュー{S.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
             Ui.Cover(ir, Img.Get("hub2", "p_" + c.id));
@@ -345,11 +347,12 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)
         {
+            var S0 = State.S; if (c.id == "rest" && S0.restOwned) c.desc = S0.rest.open ? $"営業中（{S0.rest.cust.Count}人）" : $"客席{S0.rest.seats}席・メニュー{S0.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
             Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));

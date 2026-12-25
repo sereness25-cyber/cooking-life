@@ -33,6 +33,7 @@ namespace CookingLife
         public string env = "home";
         public int day = 1, min = 540, money, dishes, uidc = 1, waste;
         public bool restOwned;
+        public RestState rest = new RestState();
         public double rep = 2.5;
         public List<Lot> inv = new List<Lot>();
         public HashSet<string> seen = new HashSet<string>();
@@ -198,7 +199,7 @@ namespace CookingLife
             if (S == null) return;
             var sb = new StringBuilder("{");
             sb.Append($"\"env\":{Q(S.env)},\"day\":{S.day},\"min\":{S.min},\"money\":{S.money},\"dishes\":{S.dishes},\"uidc\":{S.uidc},\"waste\":{S.waste},");
-            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"inv\":[");
+            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"inv\":[");
             sb.Append(string.Join(",", S.inv.Select(l => $"{{\"uid\":{l.uid},\"id\":{Q(l.id)},\"amt\":{N(l.amt)},\"q\":{l.q},\"fresh\":{N(l.fresh)},\"loc\":{Q(l.loc)},\"day\":{l.day},\"frozen\":{(l.frozen ? "true" : "false")}" + (l.dish != null ? $",\"dishName\":{Q(l.dishName)},\"dish\":{Kitchen.ToJson(l.dish)}" : "") + "}")));
             sb.Append("],\"seen\":[").Append(string.Join(",", S.seen.Select(Q))).Append("],\"tools\":[").Append(string.Join(",", S.tools.Select(Q))).Append("],");
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
@@ -240,6 +241,7 @@ namespace CookingLife
             var env0 = Db.EnvOf(S.env);
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
+            S.rest = Rest.FromJson(J.G(o, "rest"));
             S.boardDirty = J.B(o, "boardDirty"); foreach (var x in J.L(J.G(o, "layoutOwned"))) S.layoutOwned.Add(J.Str(x));
             S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");

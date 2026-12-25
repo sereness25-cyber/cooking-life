@@ -42,6 +42,7 @@ namespace CookingLife
                 }
             }
             y += 46;
+            if (S.rest.open) y += Tickets(x, y, w);
             if (station == "pan") { PanGUI(x, y, w); return; }
             if (station == "bowl") { BowlGUI(x, y, w); return; }
             if (station == "pot") { PotGUI(x, y, w); return; }

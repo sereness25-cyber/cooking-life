@@ -323,6 +323,23 @@ class Program
             Ev0(); S.spec.Clear(); S.panTool = "wok";
             { var P = S.pan; P.heat = 9; Pans(600); P.fats["oil"] = 10; foreach (var p in Kitchen.MakePieces("cabbage", 100, 3, 90)) Cook.AddToPan(p); for (int i = 0; i < 400; i++) Cook.Simulate(.25);
               CW("heat", R(P.T) + " " + R(S.spec.TryGetValue("wokheat", out var wh) ? wh : 0) + " " + string.Join(",", P.pieces.Select(p => R(p.core) + "/" + R(p.brB)))); }
+            // レストランで提供
+            foreach (var x in S.pan.pieces.ToList()) { S.pan.pieces.Remove(x); Cook.AddToPlate(x); }
+            S.rest = new RestState { open = true }; S.rep = 2.5; S.money = 0;
+            { var rc = new MyRecipe { uid = 999, name = "テスト炒め", cost = 100 }; rc.ings.Add(("cabbage", 100)); rc.ings.Add(("tofu", 50)); S.recipes.Insert(0, rc); }
+            { var L = S.plate; var res = new List<string>(); double now = 1e6;
+              Dictionary<string, double> Pf(params (string, double)[] a) => a.ToDictionary(t => t.Item1, t => t.Item2);
+              var cs = new[] { new Customer { name = "A", order = new Order { type = "req", q = 1, price = 1100 } }, new Customer { name = "B", pref = Pf(("spicy", .7)), order = new Order { type = "ing", id = "cabbage", price = 1000 } },
+                new Customer { name = "ミオ", cid = "mio", pref = Pf(("veg", 1), ("rich", -.3)), order = new Order { type = "menu", rid = 999, name = "テスト炒め", price = 900 } }, new Customer { name = "黒川", cid = "kurokawa", vip = true, pref = Pf(("strict", 1)), order = new Order { type = "req", q = 2, price = 2400 } },
+                new Customer { name = "C", pref = Pf(("portion", 380), ("soft", 1), ("salty", -.4)), order = new Order { type = "req", q = 9, price = 1100 } } };
+              foreach (var c in cs) { c.arrive = now; c.patience = 1e9; S.rest.cust.Add(c); var ev = Eval.Evaluate(L.pieces, L.pool, L); Rest.Serve(S, c, ev, now); res.Add(S.money + "/" + R(S.rep)); }
+              var wantR = J.G(exp, "rest");
+              Eq("レストラン 提供", string.Join(",", res), J.Str(J.G(wantR, "serve")));
+              Eq("レストラン 常連", string.Join(",", S.rest.regulars.Select(kv => kv.Key + ":" + kv.Value.visits + ":" + R(kv.Value.aff) + ":" + string.Join("|", kv.Value.hist.Select(h => h.sat)))), J.Str(J.G(wantR, "reg")));
+              Eq("レストラン 本日", S.rest.daySales + "/" + S.rest.dayCount + "/" + S.rest.total, J.Str(J.G(wantR, "day")));
+              var back = Rest.FromJson(Json.Parse(Rest.ToJson(S.rest))); Eq("レストラン 保存", Rest.ToJson(back), Rest.ToJson(S.rest)); }
+            S.recipes.RemoveAt(0); S.rest = new RestState();
+            Console.WriteLine("レストランの提供（注文への適合・好み・お会計・評判・常連）をくらべました");
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }

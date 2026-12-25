@@ -45,7 +45,7 @@ namespace CookingLife
 
         float FinishSheet(Rect area)
         {
-            var ev = lastEval; if (ev == null) return 0;
+            var ev = lastEval; if (ev == null) return 0; var S = State.S;
             float x = area.x, w = area.width, y = 0;
             var R = ev.match != null ? Db.RecipeOf[ev.match] : null;
             // 分類・一致・点数
@@ -90,6 +90,15 @@ namespace CookingLife
             if (Ui.Button(new Rect(x, y, w, 46), recipeSaved ? "レシピを保存しました" : "レシピとして保存", 15, false, !recipeSaved))
             { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); SaveRecipe(ev, nm); recipeSaved = true; }
             y += 54;
+            if (S.rest.open && S.rest.cust.Count > 0)
+            {
+                foreach (var c in S.rest.cust.ToList())
+                {
+                    if (Ui.Button(new Rect(x, y, w, 46), $"{c.name}に提供（{c.order.text}）", 14, true, ev.unsafeL.Count == 0))
+                    { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); ev.name = nm; CloseSheet(); var res = Rest.Serve(S, c, ev, RestNow); ClearPlate(); State.Save(); ShowServe(res); return y; }
+                    y += 52;
+                }
+            }
             if (Ui.Button(new Rect(x, y, bw, 50), "試食して片付ける", 15, true)) { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); CloseSheet(); ClearPlate(); Toast($"{nm}を味わった"); }
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 50), "盛り付けに戻る", 15)) CloseSheet();
             y += 58;
