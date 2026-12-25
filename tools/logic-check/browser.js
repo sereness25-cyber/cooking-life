@@ -507,6 +507,11 @@ const { chromium } = require('playwright');
       for (const dd of [1, 61]) { S.day = dd; for (let i = 0; i < 7; i++) { lbState().last = 'x'; const d = lbClaim(); log.push(d + ':' + S.money + ':' + lbLabel(d)); } }
       log.push(S.inv.map(l => [l.id, l.amt, l.q, l.fresh].join(',')).join(';'), JSON.stringify([S.login.step, S.login.total]));
       out.login = log.join('|'); Object.assign(S, sv); save = _sv; }
+    { const sv = { dishes: S.dishes, ro: S.rest.owned, money: S.money, q: S.quest, day: S.day }; const qs = [];
+      for (const [dd, ro, ds] of [[1, false, 0], [2, true, 10], [7, true, 3], [30, false, 6], [123, true, 9]]) { S.rest.owned = ro; S.dishes = ds; qs.push(dd + ':' + questPick(dd).join(',')); }
+      S.day = 5; S.quest = null; S.money = 0; S.rest.owned = true; S.dishes = 10; questState(); for (const it of S.quest.list) { const d = questDef(it.id); if (d.ev !== 'list') questEv(d.ev, d.n); }
+      qs.push(S.quest.list.map(x => x.id + '=' + questProg(x)).join(','), S.quest.list.map((x, i) => questClaim(i) ? 1 : 0).join(''), S.money);
+      out.quest = qs.join('|'); Object.assign(S, { dishes: sv.dishes, money: sv.money, quest: sv.q, day: sv.day }); S.rest.owned = sv.ro; }
     { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
       S.layout = null; sc.push(f(layoutScore()));
       S.layout = { w: 8, h: 5, cells: { '0,0': 'fridge', '1,0': 'sink', '2,0': 'counter', '3,0': 'stove', '4,0': 'plate', '1,1': 'oven', '0,1': 'proofer', '2,1': 'smoker' } }; sc.push(f(layoutScore()));

@@ -670,6 +670,16 @@ class Program
                 Eq("厨房レイアウトの動線効率", string.Join("|", sc), J.Str(J.G(exp, "layout"))); S.layout = L0;
                 Console.WriteLine("厨房レイアウト（動線距離・混雑・効率）をくらべました");
             }
+            {
+                int d0 = S.dishes, m0 = S.money, day0 = S.day; bool ro0 = S.restOwned; var q0 = S.quest; var qs = new List<string>();
+                foreach (var (dd, ro, ds) in new[] { (1, false, 0), (2, true, 10), (7, true, 3), (30, false, 6), (123, true, 9) }) { S.restOwned = ro; S.dishes = ds; qs.Add(dd + ":" + string.Join(",", Quest.Pick(S, dd))); }
+                S.day = 5; S.quest = null; S.money = 0; S.restOwned = true; S.dishes = 10; Quest.Get(S);
+                foreach (var it in S.quest.list) { var d = Quest.DefOf(it.id); if (d.ev != "list") Quest.Ev(S, d.ev, d.n); }
+                qs.Add(string.Join(",", S.quest.list.Select(x => x.id + "=" + Quest.Prog(S, x)))); qs.Add(string.Join("", S.quest.list.Select((x, i) => Quest.Claim(S, i) != null ? "1" : "0"))); qs.Add(S.money.ToString());
+                Eq("今日の依頼", string.Join("|", qs), J.Str(J.G(exp, "quest")));
+                S.dishes = d0; S.money = m0; S.day = day0; S.restOwned = ro0; S.quest = q0;
+                Console.WriteLine("今日の依頼（選び方・進み具合・ごほうび）をくらべました");
+            }
             {   // ひき肉・すり身
                 var exps = J.Str(J.G(exp, "grind")).Split('|'); var bp = S.board.ToList(); double sk = S.Skill("knife"); var mz = S.research.minces.ToList(); var res = new List<string>();
                 foreach (var (e, kn) in new[] { (exps[0], 0.0), (exps[1], 900.0) })

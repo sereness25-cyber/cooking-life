@@ -144,7 +144,8 @@ namespace CookingLife
             if (items.Count == 0) { Toast("カートが空です"); return; }
             if (sum > S.money) { Toast("所持金が足りません"); return; }
             foreach (var c in items) S.InvAdd(c.o.I.id, c.o.I.buyQty * c.n, c.o.q, c.o.fresh);
-            if (S.tut != null && S.tut.on && items.Any()) S.tut.bought = true;   // はじめての案内
+            if (S.tut != null && S.tut.on && items.Any()) S.tut.bought = true;
+            if (items.Any()) Quest.Ev(S, "buy", items.Count());   // 今日の依頼   // はじめての案内
             var over = State.Locs.Where(l => S.StorageUse(l.id) > State.Cap(l.id)).Select(l => l.name).ToList();
             S.money -= sum; S.min += 20; cart.Clear(); State.Save();
             Toast($"{State.Yen(sum)}分を購入。自動で保管場所に収納しました" + (over.Count > 0 ? "（" + string.Join("・", over) + "が容量オーバー）" : ""));
