@@ -180,6 +180,7 @@ namespace CookingLife
                 case "butcher": ButcherGUI(); break;
                 default: SoonGUI(); break;
             }
+            if (!Ui.Block) TutBarGUI();
             Ui.Block = askText != null;
             if (sheetDraw != null) SheetGUI();
             Ui.Block = false;
@@ -257,7 +258,7 @@ namespace CookingLife
                 Ui.Text(new Rect(pr.xMax + 12, r.y + 42, r.width - 160, 50), e.desc, 13, Ui.Ink);
                 if (Ui.Hit(r))
                 {
-                    Action start = () => { State.New(e.id); Go("hub"); };
+                    Action start = () => { State.New(e.id); TutStart(); Go("hub"); };
                     if (has) Ask("セーブデータを上書きして新しく始めますか？", "始める", start); else start();
                 }
                 y += 106;
