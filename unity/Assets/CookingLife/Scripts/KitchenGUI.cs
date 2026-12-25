@@ -71,7 +71,7 @@ namespace CookingLife
             y += 50;
             // 選んでいるもの
             var ss = Selected();
-            float selH = 124;
+            float selH = 140;
             var sr = new Rect(x, y, w, selH);
             Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
             if (ss.Count == 0) Ui.Text(sr, "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
@@ -106,6 +106,11 @@ namespace CookingLife
             Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 50), info, 14, Ui.Ink);
             // できること
             var acts = new List<(string label, Action act, bool hot)>();
+            // 生地・点心（ブラウザ版 sushi.js の specialActs）
+            if (ss.Count == 1 && p.look == "mix" && Cook.IsDough(p) && !p.sheet) acts.Add(("生地を伸ばす", () => DuNote(DumpCook.RollDough(p)), true));
+            if (ss.Count == 1 && p.sheet) { acts.Add(("麺に切る", () => NoodleSheet(p), true)); acts.Add(("皮を型抜き", () => { int n = DumpCook.CutWrappers(p); sel.Clear(); DuNote($"皮を{n}枚型抜きした"); }, false)); }
+            if (ss.Any(q => q.wrap) && ss.Any(q => !q.wrap)) acts.Add(("包む", () => DumpSheet("board", ss), true));
+            if (ss.Any(q => q.dump != null) && S.SpecLv("dimsum") >= 3) acts.Add(("まとめて包む", () => { DumpCook.AutoPleat(ss); Toast("手早く包んだ"); }, false));
             if (ss.Any(q => !q.washed && Kitchen.WashCats.Contains(q.I?.cat))) acts.Add(("洗う", () => { foreach (var q in ss) { q.washed = true; q.contam = false; } Toast("食材を洗った"); }, false));
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss); sel.Clear(); if (g != null) sel.Add(g.id); }, false));
             if (ss.Count == 1 && (p.pile || p.form == "paste" || p.form == "grain") && p.w >= 2) acts.Add(("分ける", () => SplitSheet(p), false));
@@ -118,13 +123,13 @@ namespace CookingLife
             acts.Add(("保存", () => StoreSel(ss), false));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.board.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); }), true));
             // ボタンが多いときは2段にする
-            int rows = acts.Count > 4 ? 2 : 1, per = (acts.Count + rows - 1) / rows; float bh = rows == 2 ? 32 : 42;
+            int rows = acts.Count > 12 ? 3 : acts.Count > 4 ? 2 : 1, per = (acts.Count + rows - 1) / rows; float bh = rows == 3 ? 28 : rows == 2 ? 32 : 42;
             for (int i = 0; i < acts.Count; i++)
             {
                 int row = i / per, col = i % per; int inRow = Math.Min(per, acts.Count - row * per);
                 float bw = (r.width - 20 - (inRow - 1) * 6) / inRow;
                 var br = new Rect(r.x + 10 + col * (bw + 6), r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4, bw, bh);
-                if (Ui.Button(br, acts[i].label, rows == 2 ? 13 : 15)) { acts[i].act(); State.Save(); }
+                if (Ui.Button(br, acts[i].label, FitFont(acts[i].label, bw, rows >= 2 ? 13 : 15), acts[i].hot)) { acts[i].act(); State.Save(); }
             }
         }
 
@@ -268,6 +273,7 @@ namespace CookingLife
         void DrawPiece(Piece p)
         {
             var I = p.I; var pc = ToPx(p.x, p.y);
+            if (p.sushi != null || p.dump != null || p.sheet || p.wrap || p.ing == "teuchi") { DrawCooked(p, pc, bs); return; }
             float w = Mathf.Max(3, (float)p.fw * bs), h = Mathf.Max(3, (float)p.fh * bs);
             var sp = Kitchen.PieceSprite(p);
             if (sp != null && Db.HasSpr(sp.key))
@@ -390,7 +396,8 @@ namespace CookingLife
                 ptrOn = false; float dt = Now - ptrT0; ptrLast = e.mousePosition;
                 if (!ptrMoved && dt < 450)
                 {
-                    if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear();
+                    if (ptrHit != null && ptrHit.dump != null && boardMode != "move") { DuNote(DumpCook.Pleat(ptrHit)); sel.Clear(); sel.Add(ptrHit.id); }
+                    else if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear();
                 }
                 else if (ptrKind == "knife")
                 {

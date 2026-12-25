@@ -31,7 +31,7 @@ namespace CookingLife
             BowlInput();
             y = bowlR.yMax + 6;
             var ss = BowlSelected();
-            float selH = 112;
+            float selH = 124;
             var sr = new Rect(x, y, w, selH);
             Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
             if (ss.Count == 0) Ui.Text(sr, B.pieces.Count == 0 && B.pool.w <= 0 ? "まな板で食材を選んで「→ボウル」で入れます\n牛乳・しょうゆなどは「調味料」から" : "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
@@ -105,6 +105,8 @@ namespace CookingLife
                 ("→フライパン", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPanAny(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }),
             };
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.bowl.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
+            if (ss.Count == 1 && p.look == "mix" && Cook.IsDough(p) && !p.sheet) acts.Add(("生地を伸ばす", () => DuNote(DumpCook.RollDough(p))));
+            if (ss.Any(q => q.wrap) && ss.Any(q => !q.wrap)) acts.Add(("包む", () => DumpSheet("bowl", ss)));
             acts.Add(("→鍋", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPot(q); } sel.Clear(); Toast("鍋へ移した"); }));
             acts.Add(("→寿司台", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; SushiCook.AddToSushi(q); } sel.Clear(); Toast("寿司台へ移した"); }));
             acts.Add(("→オーブン", () => { string w0 = null; foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; w0 = Cook.AddToOven(q) ?? w0; } sel.Clear(); Toast(w0 ?? "オーブンへ移した"); }));
@@ -116,9 +118,14 @@ namespace CookingLife
                 sel.Clear();
             }));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.bowl.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })));
-            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
+            int rows = acts.Count > 6 ? 2 : 1, per = (acts.Count + rows - 1) / rows; float bh = rows == 2 ? 32 : 42;
             for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 50, bw, 42), acts[i].label, FitFont(acts[i].label, bw, 15))) { acts[i].act(); State.Save(); }
+            {
+                int row = i / per, col = i % per, inRow = Math.Min(per, acts.Count - row * per);
+                float bw = (r.width - 20 - (inRow - 1) * 6) / inRow;
+                var br = new Rect(r.x + 10 + col * (bw + 6), r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4, bw, bh);
+                if (Ui.Button(br, acts[i].label, FitFont(acts[i].label, bw, rows == 2 ? 13 : 15))) { acts[i].act(); State.Save(); }
+            }
         }
 
         void ShapeSheet(Piece m)

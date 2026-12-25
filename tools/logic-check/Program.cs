@@ -290,6 +290,27 @@ class Program
             Su0(); { var sh = Shari0(80); var sa = Neta("salmon", 30, 5); SushiCook.MakeOshi(new List<Piece> { sh, sa }); ToPlateS(); CS("oshi", SuSnap()); CS("oshiEval", Ev()); }
             var sj = Kitchen.ToJson(S.plate.pieces[0]); Eq("寿司 セーブして読みもどし", Kitchen.ToJson(Kitchen.FromJson(Json.Parse(sj))).Replace("\"id\":" + S.plate.pieces[0].id, ""), sj.Replace("\"id\":" + S.plate.pieces[0].id, ""));
             Console.WriteLine("寿司（握り・炙り・細巻き・押し寿司）をくらべました");
+            // 点心・手打ち麺
+            var wantD = J.G(exp, "dough");
+            void CD(string n, string v) => Eq($"点心・麺 {n}", v, J.Str(J.G(wantD, n)));
+            string DSnap(IEnumerable<Piece> L) => string.Join("|", L.Select(p => string.Join("/", Kitchen.PieceName(p), R(p.w), R(p.core), R(p.maxCore), R(p.soft), R(p.brB), R(p.brT), R(p.koshi), R(p.even ?? -1), p.n, p.dump != null ? string.Join(":", p.dump.type, R(p.dump.fill), R(p.dump.wrap), p.dump.pleats, R(p.dump.seal), p.dump.burst ? "true" : "false") : "")));
+            Ev0(); S.spec.Clear();
+            { foreach (var p in Kitchen.MakePieces("flour", 100, 3, 90)) Cook.AddToBowl(p); Sea("water", 45, "bowl"); Sea("salt", 1, "bowl"); for (int i = 0; i < 60; i++) Cook.BowlMix(.05, .2, true);
+              var m = S.bowl.pieces[0]; S.bowl.pieces.Clear(); m.x = 0; m.y = 0; S.board.Add(m); for (int i = 0; i < 500; i++) Cook.Simulate(2);
+              CD("rest", R(m.restT) + " " + R(m.elastic) + " " + (Cook.IsDough(m) ? "true" : "false"));
+              DumpCook.RollDough(m); m.even = .7; CD("sheet", string.Join("/", Kitchen.PieceName(m), R(m.fw), R(m.w), R(m.dims[2])));
+              var q = DumpCook.Noodle(m, 4); CD("noodle", DSnap(new[] { q }));
+              S.board.Clear(); Sea("water", 1200, "pot"); S.pot.heat = 9; for (int i = 0; i < 1200; i++) Cook.Simulate(.5); Cook.AddToPot(q); for (int i = 0; i < 400; i++) Cook.Simulate(.5);
+              CD("boiled", DSnap(S.pot.pieces)); foreach (var x in S.pot.pieces.ToList()) { S.pot.pieces.Remove(x); Cook.AddToPlate(x); } CD("noodleEval", Ev()); }
+            Ev0(); S.spec.Clear();
+            { var wraps = new List<Piece>(); for (int i = 0; i < 4; i++) { var w = Kitchen.MakePieces("gyozakawa", 6, 3, 95)[0]; w.x = i * 30; w.y = 0; S.board.Add(w); wraps.Add(w); }
+              var mince = Kitchen.MakePieces("mince", 60, 3, 95)[0]; mince.x = 0; mince.y = 50; S.board.Add(mince);
+              var made = DumpCook.Make("board", new List<Piece>(wraps) { mince }, "gyoza", 12);
+              foreach (var q in made) for (int k = 0; k < (q == made[0] ? 3 : 6); k++) DumpCook.Pleat(q);
+              CD("wrapped", DSnap(S.board));
+              S.board.Clear(); var P = S.pan; P.heat = 6; Pans(200); P.fats["oil"] = 6; foreach (var q in made.Skip(1)) Cook.AddToPan(q); for (int i = 0; i < 2400; i++) Cook.Simulate(.25);
+              CD("fried", DSnap(P.pieces)); foreach (var x in P.pieces.ToList()) { P.pieces.Remove(x); Cook.AddToPlate(x); } CD("gyozaEval", Ev()); }
+            Console.WriteLine("点心・手打ち麺（麺を打って茹でる・焼き餃子）をくらべました");
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;

@@ -173,6 +173,33 @@ const { chromium } = require('playwright');
       toPlate(); out.sushi.maki = susnap(); out.sushi.makiEval = evsnap(); }
     ev0(); S.spec = {}; S.skills.knife = 0; S.tools.sharp = 80;
     { const sh = shari0(80); const sa = neta('salmon', 30, 5); selS([sh, sa]); makeOshi(); toPlate(); out.sushi.oshi = susnap(); out.sushi.oshiEval = evsnap(); }
+    // 点心・手打ち麺
+    out.dough = {};
+    const dsnap = L => L.map(p => [pieceName(p), R(p.w), R(p.core), R(p.maxCore), R(p.soft), R(p.brB), R(p.brT), R(p.koshi || 0), R(p.even != null ? p.even : -1), p.n, p.dump ? [p.dump.type, R(p.dump.fill), R(p.dump.wrap), p.dump.pleats, R(p.dump.seal), !!p.dump.burst].join(':') : ''].join('/')).join('|');
+    ev0(); S.spec = {};
+    { for (const p of makePieces('flour', 100, 3, 90)) addPieceTo('bowl', p); sea('water', 45, 'bowl'); sea('salt', 1, 'bowl'); for (let i = 0; i < 60; i++) bowlMix(.05, .2, 1, 10);
+      const m = K().bowl.pieces[0]; K().bowl.pieces = []; m.x = 0; m.y = 0; K().board.pieces.push(m); for (let i = 0; i < 500; i++) simulate(2);
+      out.dough.rest = R(m.restT) + ' ' + R(m.elastic) + ' ' + isDough(m);
+      rollDough(m); m.even = .7; out.dough.sheet = [pieceName(m), R(m.fw), R(m.w), R(m.dims[2])].join('/');
+      const p = m, w = 4, L = K().board.pieces;
+      const q = clonePiece(p); q.ing = 'teuchi'; { const salt = q.comp.salt || 0; q.comp = { teuchi: q.w - salt }; if (salt) q.comp.salt = salt; } q.look = null; q.mixCol = null; q.sheet = false; q.pile = true; q.form = 'solid'; q.shaped = false; q.cut = true;
+      q.dims = [p.fw, w, 2]; q.n = Math.max(2, Math.round(p.fw / w)); q.koshi = p.elastic + ((p.restT || 0) > 900 ? .3 : 0); q.even = (p.even || .6) * (w < 2 ? .9 : 1); q.var = 1 - q.even; q.name = null;
+      L.splice(L.indexOf(p), 1, q); addSpec('seimen', 4);
+      out.dough.noodle = dsnap([q]);
+      K().board.pieces = []; sea('water', 1200, 'pot'); K().pot.heat = 9; for (let i = 0; i < 1200; i++) simulate(.5); addPieceTo('pot', q); for (let i = 0; i < 400; i++) simulate(.5);
+      out.dough.boiled = dsnap(K().pot.pieces); const Q = K().pot; for (const x of [...Q.pieces]) { Q.pieces.splice(Q.pieces.indexOf(x), 1); addPieceTo('plate', x); } out.dough.noodleEval = evsnap(); }
+    ev0(); S.spec = {};
+    { const wraps = []; for (let i = 0; i < 4; i++) { const w = makePieces('gyozakawa', 6, 3, 95)[0]; w.x = i * 30; w.y = 0; K().board.pieces.push(w); wraps.push(w); }
+      const mince = makePieces('mince', 60, 3, 95)[0]; mince.x = 0; mince.y = 50; K().board.pieces.push(mince);
+      const st = 'board', fills = [mince], type = 'gyoza', fg = 12; const fillW = 60; const n = Math.min(wraps.length, Math.floor(fillW / fg)); const filling = fills[0]; const T = DUMP_T[type]; const made = [];
+      for (let i = 0; i < n; i++) { const w = wraps[i]; const f = clonePiece(filling); scalePiece(f, fg / filling.w); const q = clonePiece(w); absorbInto(q, f); q.maxCore = Math.min(w.maxCore, f.maxCore); q.mxB = q.mxT = q.core;
+        Object.assign(q, { wrap: false, look: 'dump', form: 'dumpling', dims: T.dims.slice(), fw: T.dims[0], fh: T.dims[1], ing: f.ing && ING[f.ing] && ING[f.ing].kind !== 'season' ? f.ing : 'mince', name: null }); q.dump = { type, fill: f.w, wrap: w.w, pleats: 0, seal: 0, burst: false }; q.hist = {}; made.push(q); }
+      removePieces(st, [...wraps.slice(0, n)]); const used = fg * n; if (filling.w - used < 1) removePieces(st, [filling]); else scalePiece(filling, (filling.w - used) / filling.w);
+      for (const q of made) K().board.pieces.push(q); addSpec('dimsum', 2);
+      for (const q of made) for (let k = 0; k < (q === made[0] ? 3 : 6); k++) { const d = q.dump; d.pleats++; const ideal = DUMP_T[d.type].pleat; d.seal = clamp(bell(d.pleats, ideal[0], ideal[1]) + specLv('dimsum') * .02, 0, 1); addSpec('dimsum', .6); }
+      out.dough.wrapped = dsnap(K().board.pieces);
+      K().board.pieces = []; const P = K().pan; P.heat = 6; pans(200); P.fats.oil = 6; for (const q of made.slice(1)) addPieceTo('pan', q); for (let i = 0; i < 2400; i++) simulate(.25);
+      out.dough.fried = dsnap(P.pieces); for (const x of [...P.pieces]) { P.pieces.splice(P.pieces.indexOf(x), 1); addPieceTo('plate', x); } out.dough.gyozaEval = evsnap(); }
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

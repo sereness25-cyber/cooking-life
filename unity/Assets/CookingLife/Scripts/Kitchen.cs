@@ -31,7 +31,8 @@ namespace CookingLife
         public double uni = 1, air, elastic;   // ボウル：混ざり具合 0〜1・泡 0〜1・こね（グルテン）
         public double[] mixCol;   // 混ぜたものの色（ブラウザ版 mixCol）
         public bool crumble, againstGrain; public double crumbleProg;
-        public Sushi sushi; public double mixN, mash, gloss;   // 寿司（ブラウザ版 sushi.js）・シャリの混ぜすぎ・ツヤ
+        public Sushi sushi; public double mixN, mash, gloss;
+        public Dump dump; public bool sheet; public double restT, koshi; public double? even;   // 点心・伸ばした生地・寝かせ・手打ち麺のコシとそろい   // 寿司（ブラウザ版 sushi.js）・シャリの混ぜすぎ・ツヤ
         public double proof, spring; public bool baked, melted, ramekin, scorch; public int tState;   // オーブン・発酵・チョコ（ブラウザ版 bake.js）   // 煮崩れ・繊維を断つ切り方・ひき肉がほぐれた度合い
 
         public Ing I => Db.I(ing);
@@ -39,7 +40,7 @@ namespace CookingLife
         {
             var c = (Piece)MemberwiseClone();
             c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp);
-            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist); c.mixCol = mixCol == null ? null : (double[])mixCol.Clone(); c.sushi = sushi?.Clone();
+            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist); c.mixCol = mixCol == null ? null : (double[])mixCol.Clone(); c.sushi = sushi?.Clone(); c.dump = dump?.Clone();
             c.id = Kitchen.NewId(); c.seed = Kitchen.Rng.Next(1, 1000000000);
             return c;
         }
@@ -130,6 +131,8 @@ namespace CookingLife
         {
             if (p.sushi != null) { var su = p.sushi; var t = string.Join("・", su.tops.Select(i => Db.I(i)?.name ?? ""));
                 switch (su.stage) { case "ball": return "シャリ玉"; case "nigiri": return $"{t}の握り"; case "gunkan": return $"{t}の軍艦"; case "rolling": return "巻いている途中"; case "log": return su.futo ? "太巻き（切る前）" : "細巻き（切る前）"; case "maki": return su.futo ? "太巻き" : "細巻き"; case "temaki": return "手巻き寿司"; case "inari": return "いなり寿司"; case "oshi": return "押し寿司"; default: return "寿司"; } }
+            if (p.dump != null) return DumpCook.Types[p.dump.type].name + (p.dump.burst ? "（破れ）" : "");
+            if (p.sheet) return "伸ばした生地";
             if (p.ing == "rice" && p.comp.TryGetValue("vinegar", out var vin) && vin > 0) return "シャリ（酢飯）";
             if (p.name != null) return p.name;
             if (p.form == "egg") return "卵（殻付き）";
@@ -204,7 +207,7 @@ namespace CookingLife
             double shaky = (1 - KnifeLv / 10.0) * (speed > 1.6 ? 1.6 : 1);
             foreach (var p in Board.ToList())
             {
-                if (p.form == "liquid" || (p.form == "paste" && !p.shaped) || p.wrap) continue;
+                if (p.form == "liquid" || (p.form == "paste" && !p.shaped) || p.wrap || p.dump != null || p.sushi != null) continue;
                 double L = p.x - p.fw / 2, R = p.x + p.fw / 2, T = p.y - p.fh / 2, Bo = p.y + p.fh / 2;
                 if ((p.I?.wholeFish ?? false) && !p.filleted && !p.pile)
                 {
@@ -400,6 +403,8 @@ namespace CookingLife
             sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append($"\"mixN\":{N(p.mixN)},\"mash\":{N(p.mash)},\"gloss\":{N(p.gloss)},");
             if (p.sushi != null) sb.Append("\"sushi\":").Append(p.sushi.ToJson()).Append(",");
+            if (p.dump != null) sb.Append("\"dump\":").Append(p.dump.ToJson()).Append(",");
+            sb.Append($"\"sheet\":{B(p.sheet)},\"restT\":{N(p.restT)},\"koshi\":{N(p.koshi)},\"even\":{(p.even == null ? "null" : N(p.even.Value))},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
         }
@@ -429,6 +434,7 @@ namespace CookingLife
             var mc = Arr("mixCol"); if (mc != null && mc.Length == 3) p.mixCol = mc;
             p.crumble = J.B(o, "crumble"); p.hist.Remove("crumble"); p.againstGrain = J.B(o, "againstGrain"); p.crumbleProg = J.D(o, "crumbleProg");
             p.mixN = J.D(o, "mixN"); p.mash = J.D(o, "mash"); p.gloss = J.D(o, "gloss"); if (J.O(J.G(o, "sushi")) != null) p.sushi = Sushi.FromJson(J.G(o, "sushi"));
+            if (J.O(J.G(o, "dump")) != null) p.dump = Dump.FromJson(J.G(o, "dump")); p.sheet = J.B(o, "sheet"); p.restT = J.D(o, "restT"); p.koshi = J.D(o, "koshi"); if (J.G(o, "even") is double ev) p.even = ev;
             p.proof = J.D(o, "proof"); p.spring = J.D(o, "spring"); p.baked = J.B(o, "baked"); p.melted = J.B(o, "melted"); p.ramekin = J.B(o, "ramekin"); p.scorch = J.B(o, "scorch"); p.tState = J.I(o, "tState");
             return p;
         }

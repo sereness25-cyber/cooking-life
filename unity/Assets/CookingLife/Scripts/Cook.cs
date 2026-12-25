@@ -73,7 +73,7 @@ namespace CookingLife
             if (p.form == "egg") return 34;
             return Math.Max(1.2, Math.Min(p.dims[0], Math.Min(p.dims[1], p.dims[2])));
         }
-        static bool IsDough(Piece p) => (G(p.comp, "bflour") + G(p.comp, "flour")) > p.w * .22 && G(p.comp, "mince") <= 0;
+        public static bool IsDough(Piece p) => (G(p.comp, "bflour") + G(p.comp, "flour")) > p.w * .22 && G(p.comp, "mince") <= 0;
 
         // ================= 1つのピースを温める =================
         public static void HeatPiece(Piece p, double Tb, double Tt, string mode, double dt)
@@ -548,6 +548,7 @@ namespace CookingLife
             OvenStep(dt); Note(ProofStep(dt));
             var S = State.S;
             foreach (var L in new[] { S.board, Bowl.pieces, Pan.pieces, Pot.pieces, Oven.pieces, Plate.pieces }) foreach (var p in L) if (G(p.comp, "chocolate") > 0) Note(ChocoTrack(p));
+            Note(DumpCook.Step(dt), 1);
         }
         /// <summary>オーブンに入れる（ブラウザ版 addPieceTo('oven')）。予熱していないときは知らせる文を返す</summary>
         public static string AddToOven(Piece p)
