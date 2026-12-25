@@ -36,3 +36,63 @@ settingsModal = function () {
     const sv = list.querySelector('[data-x=save]'); (sv ? sv.closest('.item') : list.lastElementChild).after(d); d.querySelector('#slotMng').onclick = () => { closeModal(); slotManage(); }; }
   return r;
 };
+/* ---------- セーブの引っ越し（ブラウザ版どうし）。ファイルは JSON、文字コピーは "CLB1." ＋ base64 ---------- */
+const MOVE_HEAD = 'CLB1.';
+const b64e = s => { const u = new TextEncoder().encode(s); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+function moveRaw(n) { if (n === SLOT && S) save(); try { return localStorage.getItem(slotKey(n)) || ''; } catch (e) { return ''; } }
+function moveFile(n) { const raw = moveRaw(n); if (!raw) return null; const s = JSON.parse(raw); return JSON.stringify({ app: 'cookinglife', kind: 'browser', ver: 1, day: s.day, money: s.money, save: s }); }
+function moveText(n) { const raw = moveRaw(n); return raw ? MOVE_HEAD + b64e(raw) : null; }
+/** 読み込むデータを調べる。{ err } か { raw, desc } */
+function moveCheck(text) {
+  text = String(text || '').trim(); if (!text) return { err: 'データが空です' };
+  let s;
+  try {
+    if (text.startsWith('CLU1.')) return { err: 'Unity 版のデータです。ブラウザ版には読み込めません' };
+    if (text.startsWith(MOVE_HEAD)) s = JSON.parse(b64d(text.slice(MOVE_HEAD.length).replace(/\s+/g, '')));
+    else { const w = JSON.parse(text); if (!w || w.app !== 'cookinglife') return { err: 'COOKING LIFE のデータではありません' }; if (w.kind === 'unity') return { err: 'Unity 版のデータです。ブラウザ版には読み込めません' }; s = w.save; }
+  } catch (e) { return { err: text.startsWith(MOVE_HEAD) || text.startsWith('{') ? 'データが壊れているか、途中で切れています' : 'COOKING LIFE のデータではありません' }; }
+  if (!s || typeof s !== 'object' || s.day == null || !Array.isArray(s.inv)) return { err: 'データが壊れているか、途中で切れています' };
+  return { raw: JSON.stringify(s), desc: `${s.day}日目・${yen(s.money || 0)}` };
+}
+function movePut(n, raw) { localStorage.setItem(slotKey(n), raw); if (n === SLOT && S) { S = migrate(JSON.parse(raw)); registerCustom(); S.rest.open = false; S.rest.cust = []; } }
+function moveExport(n) {
+  const b = modal(`<h3>スロット${n}を書き出す</h3><p class="muted" style="margin:0 0 10px">${slotDesc(n)}</p>
+    <button class="btn pri" style="width:100%" data-x="file">ファイルに保存</button>
+    <button class="btn" style="width:100%;margin-top:8px" data-x="copy">文字をクリップボードにコピー</button>
+    <textarea readonly style="width:100%;height:70px;margin-top:8px;font-size:10px;display:none" id="mvTxt"></textarea>
+    <p class="muted" style="font-size:12px">引っ越し先のブラウザ版で、設定 →「セーブスロット」→「読み込む」を使ってください（Unity 版には読み込めません）。</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-x="close">閉じる</button></div>`);
+  b.querySelector('[data-x=close]').onclick = () => slotManage();
+  b.querySelector('[data-x=file]').onclick = () => { const i = slotInfo(n); const blob = new Blob([moveFile(n)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `cookinglife-slot${n}-day${i ? i.day : 1}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('ファイルを保存しました'); };
+  b.querySelector('[data-x=copy]').onclick = async () => { const t = moveText(n); const ta = b.querySelector('#mvTxt'); ta.value = t; ta.style.display = '';
+    try { await navigator.clipboard.writeText(t); toast('コピーしました。メモやメッセージに貼り付けて送れます'); } catch (e) { ta.select(); try { document.execCommand('copy'); toast('コピーしました'); } catch (e2) { toast('下の文字を長押しでコピーしてください'); } } };
+}
+function moveImport(n) {
+  const b = modal(`<h3>スロット${n}に読み込む</h3>
+    <button class="btn pri" style="width:100%" data-x="file">ファイルを選ぶ</button><input type="file" accept=".json,.txt,application/json,text/plain" id="mvFile" style="display:none">
+    <p class="muted" style="margin:10px 0 4px;font-size:12px">または、コピーした文字をここに貼り付け：</p>
+    <textarea id="mvIn" style="width:100%;height:80px;font-size:11px" placeholder="CLB1. で始まる文字"></textarea>
+    <p id="mvErr" style="color:var(--hot);font-size:13px;margin:6px 0;min-height:1em"></p>
+    <div class="row" style="justify-content:flex-end;gap:6px"><button class="btn" data-x="close">閉じる</button><button class="btn pri" data-x="paste">貼り付けた文字で読み込む</button></div>`);
+  const err = m => { b.querySelector('#mvErr').textContent = m; };
+  const tryIt = text => { const r = moveCheck(text); if (r.err) return err(r.err); const used = !!slotInfo(n);
+    closeModal(); confirmBox(`「${r.desc}」のデータをスロット${n}に読み込みますか？${used ? '（今のスロットのデータは上書きされます）' : ''}`, '読み込む', () => {
+      try { movePut(n, r.raw); } catch (e) { return toast('読み込めませんでした（容量が足りないかもしれません）'); }
+      toast(`スロット${n}に読み込みました`); if (n === SLOT) { closeModal(); UI.screen = 'hub'; render(); } else slotManage(); }); };
+  b.querySelector('[data-x=close]').onclick = () => slotManage();
+  b.querySelector('[data-x=paste]').onclick = () => tryIt(b.querySelector('#mvIn').value);
+  const f = b.querySelector('#mvFile'); b.querySelector('[data-x=file]').onclick = () => f.click();
+  f.onchange = () => { const file = f.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => tryIt(rd.result); rd.onerror = () => err('ファイルを読めませんでした'); rd.readAsText(file); };
+}
+// スロット一覧に「書き出す」「読み込む」
+const _slotManageM = slotManage;
+slotManage = function () {
+  const r = _slotManageM.apply(this, arguments);
+  document.querySelectorAll('#modal .list > .item').forEach((it, i) => { const n = i + 1; const used = !!slotInfo(n);
+    let row = it.querySelector('.row'); if (!row) { row = document.createElement('div'); row.className = 'row'; it.appendChild(row); }
+    row.style.display = ''; row.style.flexWrap = 'wrap'; row.style.gap = '6px'; row.style.width = '100%'; row.style.justifyContent = 'flex-end';
+    row.insertAdjacentHTML('afterbegin', `${used ? `<button class="btn sm" data-ex="${n}">書き出す</button>` : ''}<button class="btn sm" data-im="${n}">読み込む</button>`);
+    const ex = row.querySelector('[data-ex]'); if (ex) ex.onclick = () => moveExport(n); row.querySelector('[data-im]').onclick = () => moveImport(n); });
+  return r;
+};

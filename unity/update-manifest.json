@@ -1,6 +1,6 @@
 {
-"version": "0.33.0",
-"note": "セーブスロット",
+"version": "0.34.0",
+"note": "セーブの引っ越し",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -51,11 +51,13 @@
 "Assets/CookingLife/Scripts/ResearchGUI.cs": "e2fc669659347a2beb1732c7fb2c0649e0aa40f7",
 "Assets/CookingLife/Scripts/Rest.cs": "b5c50c7b94a14d0bbd745c3b41c7e337ae6b7a4d",
 "Assets/CookingLife/Scripts/RestGUI.cs": "74ee1ef78be915ec34d2a57691992696b8643154",
+"Assets/CookingLife/Scripts/SaveMove.cs": "a2e829897eb70fa9823c477e6bc25a68185dd572",
+"Assets/CookingLife/Scripts/SaveMoveGUI.cs": "9651d76a80412c0b26cade8114320bf916170d99",
 "Assets/CookingLife/Scripts/SeasonEvent.cs": "87d8686eda8e832bd8b3f3777852b6b4bb6bfce4",
 "Assets/CookingLife/Scripts/SeasonEventGUI.cs": "b3bdca08ad6db91cf9b1df5821097ea590bec3f2",
 "Assets/CookingLife/Scripts/Sfx.cs": "d47d7e2f04fb248d94f3a40bc8ea34b3833c9f71",
 "Assets/CookingLife/Scripts/ShopGUI.cs": "e96e5a1f9959659e84d1af1d96e1a1fa04fa741e",
-"Assets/CookingLife/Scripts/SlotGUI.cs": "a6d85647e56e4476cb63e3d873c7cdfcd028a6a4",
+"Assets/CookingLife/Scripts/SlotGUI.cs": "a267f61bfdf69db1eae4c8408006677c6aab1cbd",
 "Assets/CookingLife/Scripts/Staff.cs": "be6e2b2ae78ec10b0ec79bf4c23ba77cd3a75ecf",
 "Assets/CookingLife/Scripts/StaffGUI.cs": "74d28a56806a00ed2aae3b135204e532d1e4bcb5",
 "Assets/CookingLife/Scripts/State.cs": "9beb80ef30a86edf974f04117d8beaee59423b43",
@@ -1728,6 +1730,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "cef9bc8aec5036c096cd5db33e25fff74aa04d41"
+"Assets/Resources/CookingLife/version.txt": "eae617a991debc3fec1f72fb809292eeeb5392a6"
 }
 }

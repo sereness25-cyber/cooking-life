@@ -57,11 +57,16 @@ namespace CookingLife
                 for (int n = 1; n <= State.SlotN; n++)
                 {
                     var d = slotDescs[n - 1]; bool used = d != null, cur = n == State.Slot; int nn = n;
-                    float th = Ui.TextH(d ?? "空き", w - 24, 12), h = 32 + th + (cur ? 10 : 56);
+                    float th = Ui.TextH(d ?? "空き", w - 24, 12), h = 32 + th + (cur ? 10 : 56) + 46;
                     var rr = new Rect(r.x, y, w, h);
                     Ui.Box(rr, new Color(.12f, .08f, .05f, .95f), cur ? Ui.Gold : Ui.Hex("#6b5232"), 1f);
                     Ui.Text(new Rect(rr.x + 12, rr.y + 6, w - 24, 24), $"スロット{n}" + (cur ? "（今遊んでいる）" : ""), 15, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(rr.x + 12, rr.y + 30, w - 24, th), d ?? "空き", 12, Ui.Muted, TextAnchor.UpperLeft, true);
+                    {   // 引っ越し（書き出す／読み込む）
+                        float by2 = rr.yMax - 46 - (cur ? 0 : 46), bx2 = rr.xMax - 12;
+                        if (used) { bx2 -= 110; if (Ui.Button(new Rect(bx2, by2, 110, 38), "書き出す", 13)) SaveExportSheet(nn); bx2 -= 8; }
+                        bx2 -= 110; if (Ui.Button(new Rect(bx2, by2, 110, 38), "読み込む", 13)) SaveImportSheet(nn);
+                    }
                     if (!cur)
                     {
                         float bx = rr.xMax - 12, by = rr.yMax - 48;

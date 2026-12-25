@@ -709,6 +709,18 @@ class Program
                 State.S = keep; keep.money = m1; State.SetSlot(slot0);
                 Console.WriteLine("セーブスロット（保存・読み込み・コピー・削除）を確かめました");
             }
+            {
+                // セーブの引っ越し：ファイル・文字で書き出して別の枠に読み込む
+                int slot0 = State.Slot; var keep = State.S; State.SetSlot(1); int m1 = keep.money;
+                var file = SaveMove.FileText(1); var txt = SaveMove.CopyText(1);
+                var e1 = SaveMove.Check(file, out var raw1, out var d1); var e2 = SaveMove.Check(txt, out var raw2, out var d2);
+                State.ClearSlot(2); SaveMove.Put(2, raw1); State.ClearSlot(3); SaveMove.Put(3, raw2);
+                State.SetSlot(2); State.Load(); int a2 = State.S.money; State.SetSlot(3); State.Load(); int a3 = State.S.money;
+                var bad = new[] { SaveMove.Check("CLB1.abc", out _, out _), SaveMove.Check("{\"app\":\"cookinglife\",\"kind\":\"browser\"}", out _, out _), SaveMove.Check(txt.Substring(0, txt.Length / 2), out _, out _), SaveMove.Check("hello", out _, out _), SaveMove.Check("", out _, out _) };
+                Eq("セーブの引っ越し", $"{e1 == null}|{e2 == null}|{a2 == m1}|{a3 == m1}|{d1 == d2}|{bad.All(b => b != null)}", "True|True|True|True|True|True");
+                State.ClearSlot(2); State.ClearSlot(3); State.S = keep; State.SetSlot(slot0);
+                Console.WriteLine("セーブの引っ越し（書き出し・読み込み・壊れたデータ）を確かめました：" + string.Join("／", bad));
+            }
             {   // ひき肉・すり身
                 var exps = J.Str(J.G(exp, "grind")).Split('|'); var bp = S.board.ToList(); double sk = S.Skill("knife"); var mz = S.research.minces.ToList(); var res = new List<string>();
                 foreach (var (e, kn) in new[] { (exps[0], 0.0), (exps[1], 900.0) })
