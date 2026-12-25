@@ -140,6 +140,7 @@ const { chromium } = require('playwright');
     ev0(); { for (const p of makePieces('mince', 200, 3, 90)) addPieceTo('bowl', p); sea('salt', 2, 'bowl'); sea('pepper', .5, 'bowl'); for (let i = 0; i < 40; i++) bowlMix(.05, .2, 1, 10);
       const m = K().bowl.pieces[0]; K().bowl.pieces = []; const P = K().pan; P.heat = 6; pans(240); P.fats.oil = 6; pans(40); addPieceTo('pan', m); pans(800); for (const p of P.pieces) flipPiece(p); pans(800); } panToPlate(); out.eval.hamburg = evsnap();
     ev0(); { for (const p of makePieces('salmon', 100, 3, 90)) addPieceTo('plate', p); } out.eval.rawsalmon = evsnap();
+    ev0(); { const P = K().pan; P.heat = 7; pans(240); P.fats.oil = 6; pans(40); for (const p of makePieces('mince', 60, 3, 90)) addPieceTo('pan', p); pans(300); sea('doubanjiang', 5, 'pan'); for (const p of makePieces('tofu', 150, 3, 90)) addPieceTo('pan', p); pans(400); } K().plate.type = 'deep'; panToPlate(); out.eval.mapo = evsnap();
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();

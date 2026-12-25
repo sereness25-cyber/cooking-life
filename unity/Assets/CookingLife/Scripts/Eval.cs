@@ -347,7 +347,6 @@ namespace CookingLife
                 ["s_oshi"] = f => f.sushiTypes.Contains("oshi") ? 1 : .2,
                 ["s_inari"] = f => f.sushiTypes.Contains("inari") ? 1 : .2,
                 ["ebigyoza"] = f => (f.dump.Contains("xlb") || f.dump.Contains("suigyoza")) && f.G("shrimp") > 10 ? 1 : .25,
-                ["mapo"] = f => double.NaN,   // ブラウザ版は f.c && 1（f.c が無いので判定できない）→ 同じにする
                 ["kurozu"] = f => f.Has("onion") || f.Has("piman") ? .6 : 1,
                 ["kakuni"] = f => 1,
                 ["chukasoup"] = f => f.soup ? 1 : .4,

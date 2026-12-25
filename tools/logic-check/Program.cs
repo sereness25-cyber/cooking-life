@@ -248,7 +248,8 @@ class Program
             Ev0(); { foreach (var p in Kitchen.MakePieces("mince", 200, 3, 90)) Cook.AddToBowl(p); Sea("salt", 2, "bowl"); Sea("pepper", .5, "bowl"); for (int i = 0; i < 40; i++) Cook.BowlMix(.05, .2, true);
               var m = S.bowl.pieces[0]; S.bowl.pieces.Clear(); var P = S.pan; P.heat = 6; Pans(240); P.fats["oil"] = 6; Pans(40); Cook.AddToPan(m); Pans(800); foreach (var p in P.pieces) Cook.Flip(p); Pans(800); } Cook.PanToPlate(null); CE("hamburg");
             Ev0(); { foreach (var p in Kitchen.MakePieces("salmon", 100, 3, 90)) Cook.AddToPlate(p); } CE("rawsalmon");
-            Console.WriteLine("料理の評価（7品）をくらべました");
+            Ev0(); { var P = S.pan; P.heat = 7; Pans(240); P.fats["oil"] = 6; Pans(40); foreach (var p in Kitchen.MakePieces("mince", 60, 3, 90)) Cook.AddToPan(p); Pans(300); Sea("doubanjiang", 5, "pan"); foreach (var p in Kitchen.MakePieces("tofu", 150, 3, 90)) Cook.AddToPan(p); Pans(400); } S.plate.type = "deep"; Cook.PanToPlate(null); CE("mapo");
+            Console.WriteLine("料理の評価（8品）をくらべました");
         }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
