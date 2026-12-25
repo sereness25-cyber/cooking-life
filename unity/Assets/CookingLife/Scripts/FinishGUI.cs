@@ -20,6 +20,7 @@ namespace CookingLife
             if (!L.awarded)
             {
                 L.awarded = true; S.dishes++;
+                var usedParts = Parts.LogDish(S, ev); if (usedParts != null) msgs.Add("使用部位：" + usedParts);
                 void Xp(string k, double n) { var m = S.AddXP(k, n); if (m != null) msgs.Add(m); }
                 Xp("heat", Math.Round(ev.texture * 1.5 + ev.tech, MidpointRounding.AwayFromZero));
                 Xp("plate", Math.Round(ev.look * 2.5, MidpointRounding.AwayFromZero));

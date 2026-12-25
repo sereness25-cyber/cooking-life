@@ -33,6 +33,7 @@ namespace CookingLife
         public bool crumble, againstGrain; public double crumbleProg;
         public Sushi sushi; public double mixN, mash, gloss;
         public double broken;   // 豆腐の崩れ
+        public Ind ind; public double agedTender;   // 個体・熟成で柔らかくなった分（parts.js）
         [System.NonSerialized] public double jump;   // 中華鍋で舞っている（絵だけ）
         public Dump dump; public bool sheet; public double restT, koshi; public double? even;   // 点心・伸ばした生地・寝かせ・手打ち麺のコシとそろい   // 寿司（ブラウザ版 sushi.js）・シャリの混ぜすぎ・ツヤ
         public double proof, spring; public bool baked, melted, ramekin, scorch; public int tState;   // オーブン・発酵・チョコ（ブラウザ版 bake.js）   // 煮崩れ・繊維を断つ切り方・ひき肉がほぐれた度合い
@@ -73,6 +74,7 @@ namespace CookingLife
             return p;
         }
 
+        public static Ind PendingInd;   // ブラウザ版 PTX.pendingInd
         public static List<Piece> MakePieces(string id, double g, int q, double fresh)
         {
             var I = Db.I(id); var o = new List<Piece>();
@@ -98,6 +100,10 @@ namespace CookingLife
             if (id == "ikura" || id == "tobiko") { p.pile = true; p.n = (int)Math.Round(g * 4); p.dims = new double[] { 5, 5, 5 }; double a = Math.Sqrt(g * 1000 / 8); p.fw = a; p.fh = a; }
             if (id == "tofu") p.washed = true;
             if (id == "ara") p.look = "ara";
+            // parts.js の makePieces の上書き：熟成した食材の中身・柔らかさ、個体
+            if (I.mixComp != null) { p.comp.Clear(); foreach (var kv in I.mixComp) p.comp[kv.Key] = kv.Value * p.w; }
+            if (I.agedTender != 0) p.agedTender = I.agedTender;
+            if (PendingInd != null && (I.part != null || I.mixComp != null)) { p.ind = PendingInd; if (I.fat != 0 && p.ind.fatMul != 1) p.ext[6] += I.taste[6] * p.w * (p.ind.fatMul - 1) * .8; }
             o.Add(p);
             return o;
         }
@@ -107,10 +113,12 @@ namespace CookingLife
         {
             var S = State.S; var I = Db.I(id);
             bool frozen = S.inv.Any(l => l.id == id && l.frozen);
-            var t = S.InvTake(id, amt); if (t.got <= 0) return null;
+            var lot0 = S.inv.Where(l => l.id == id && l.dish == null).OrderBy(l => l.fresh).FirstOrDefault(); PendingInd = lot0?.ind;
+            var t = S.InvTake(id, amt); if (t.got <= 0) { PendingInd = null; return null; }
             var ps = new List<Piece>();
             if (I.ByWeight) ps.AddRange(MakePieces(id, t.got, (int)Math.Round(t.q), t.fresh));
             else for (int i = 0; i < (int)Math.Round(t.got); i++) ps.AddRange(MakePieces(id, I.unitW * (.9 + Rand() * .2), (int)Math.Round(t.q), t.fresh));
+            PendingInd = null;
             foreach (var p in ps) { if (frozen) { p.core = -5; p.frozen = true; } if (p.form == "liquid") continue; Place(p); Board.Add(p); }
             return $"{I.name}{(I.ByWeight ? " " + Math.Round(t.got) + I.unit : " " + Math.Round(t.got) + I.unit)}をまな板へ";
         }
@@ -406,6 +414,7 @@ namespace CookingLife
             sb.Append($"\"mixN\":{N(p.mixN)},\"mash\":{N(p.mash)},\"gloss\":{N(p.gloss)},");
             if (p.sushi != null) sb.Append("\"sushi\":").Append(p.sushi.ToJson()).Append(",");
             if (p.dump != null) sb.Append("\"dump\":").Append(p.dump.ToJson()).Append(",");
+            sb.Append($"\"ind\":{Parts.IndJson(p.ind)},\"agedTender\":{N(p.agedTender)},");
             sb.Append($"\"broken\":{N(p.broken)},\"sheet\":{B(p.sheet)},\"restT\":{N(p.restT)},\"koshi\":{N(p.koshi)},\"even\":{(p.even == null ? "null" : N(p.even.Value))},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
@@ -436,7 +445,7 @@ namespace CookingLife
             var mc = Arr("mixCol"); if (mc != null && mc.Length == 3) p.mixCol = mc;
             p.crumble = J.B(o, "crumble"); p.hist.Remove("crumble"); p.againstGrain = J.B(o, "againstGrain"); p.crumbleProg = J.D(o, "crumbleProg");
             p.mixN = J.D(o, "mixN"); p.mash = J.D(o, "mash"); p.gloss = J.D(o, "gloss"); if (J.O(J.G(o, "sushi")) != null) p.sushi = Sushi.FromJson(J.G(o, "sushi"));
-            if (J.O(J.G(o, "dump")) != null) p.dump = Dump.FromJson(J.G(o, "dump")); p.sheet = J.B(o, "sheet"); p.broken = J.D(o, "broken"); p.restT = J.D(o, "restT"); p.koshi = J.D(o, "koshi"); if (J.G(o, "even") is double ev) p.even = ev;
+            if (J.O(J.G(o, "dump")) != null) p.dump = Dump.FromJson(J.G(o, "dump")); p.sheet = J.B(o, "sheet"); p.broken = J.D(o, "broken"); p.ind = Parts.IndFrom(J.G(o, "ind")); p.agedTender = J.D(o, "agedTender"); p.restT = J.D(o, "restT"); p.koshi = J.D(o, "koshi"); if (J.G(o, "even") is double ev) p.even = ev;
             p.proof = J.D(o, "proof"); p.spring = J.D(o, "spring"); p.baked = J.B(o, "baked"); p.melted = J.B(o, "melted"); p.ramekin = J.B(o, "ramekin"); p.scorch = J.B(o, "scorch"); p.tState = J.I(o, "tState");
             return p;
         }

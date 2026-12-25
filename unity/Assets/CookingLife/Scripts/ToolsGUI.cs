@@ -67,7 +67,7 @@ namespace CookingLife
                     var gid = g.id;
                     y += ItemRow(x, y, w, g.name, g.note ?? "", br => S.tools.Contains(gid)
                         ? Tab(br, "所有", true, 14, false)
-                        : Ui.Button(br, $"{State.Yen(g.price)}で購入", 13) && Do(() => Buy(g.name, g.price, () => S.tools.Add(gid))));
+                        : Ui.Button(br, $"{State.Yen(g.price)}で購入", 13) && Do(() => { if (gid == "license_fugu" && S.SpecLv("washoku") < 2) { Toast("受験資格：和食・魚の下処理 Lv2 以上"); return; } Buy(g.name, g.price, () => S.tools.Add(gid)); if (gid == "license_fugu" && S.tools.Contains(gid)) Toast("ふぐ処理師免許を取得した！ふぐの仕入れ・解体・提供が可能に"); }));
                 }
                 return y + 20;
             });

@@ -302,6 +302,38 @@ const { chromium } = require('playwright');
       log.push(S.bait, S.min, S.inv.filter(l => fishes.includes(l.id) && l.day === S.day).map(l => l.id + 'q' + l.q).join('/'), R((S.spec || {}).fishing || 0));
       out.fish = log.join('|'); el.remove(); FS.state = 'idle'; PTX.nextInd = null; drawFishing = _dfz;
       S.day = day0; S.weather = w0; S.min = min0; S.inv = inv0; S.spec = spec0; S.bait = 0; S.dishes = d0; Math.random = _mr; }
+    // 部位研究・解体
+    { let seed = 2024; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const sv = JSON.stringify({ inv: S.inv, spec: S.spec || {}, skills: S.skills, money: S.money, min: S.min, day: S.day, tools: S.tools, research: S.research, custom: S.custom || {} });
+      S.inv = []; S.spec = {}; S.skills = { knife: 0, heat: 0, taste: 0, plate: 0 }; S.money = 100000; S.min = 540; S.day = 50; S.tools.agingfridge = true; S.tools.analyzer = true;
+      S.research = { parts: {}, butchery: [], dishes: [], aging: [], minces: [], labs: [] }; UI.btPrev = null;
+      const log = []; const lot = id => S.inv.filter(l => l.id === id).sort((a, b) => b.uid - a.uid)[0];
+      const invs = () => S.inv.map(l => [l.id, R(l.amt), l.q, R(l.fresh), l.ind ? l.ind.no + '/' + l.ind.breed + '/' + l.ind.fatMul + '/' + l.ind.tenderMul + '/' + l.ind.sex : '-', l.rem ? R(remWeight(l.rem)) + ':' + Object.keys(l.rem.parts).length : '', l.age ? l.age.days + ':' + R(l.age.lost) + ':' + !!l.age.spoiled : ''].join(',')).sort().join(';');
+      const rec = r => r.err ? 'E:' + r.err : [r.total, r.meat, r.target, r.yield, r.waste, r.toxic, r.remain, r.mins, r.out.map(o => o.join(':')).join('/')].join(',');
+      try {
+      invAdd('beef_loin', 2, 4, 95); let b = lot('beef_loin');
+      log.push(rec(autoButcher(b.uid, ['b_sirloin', 'b_fillet'], null)));
+      b = S.inv.find(l => l.rem); log.push(rec(autoButcher(b.uid, Object.keys(b.rem.parts).filter(k => !isWasteKey(k)), null)));
+      log.push(rec(autoButcher(lot('beef_loin').uid, ['WASTE'], null)));
+      subSplit(lot('b_fillet').uid, 'b_chateau'); subSplit(lot('b_fillet').uid, 'b_chateau');
+      invAdd('salmon_whole', 1, 3, 90); b = lot('salmon_whole'); log.push(rec(autoButcher(b.uid, Object.keys(lotState(b).parts).filter(k => !isWasteKey(k)), null)));
+      invAdd('tuna_belly', 1, 5, 98); b = lot('tuna_belly'); log.push(rec(autoButcher(b.uid, Object.keys(lotState(b).parts).filter(k => !isWasteKey(k)), '店長', { knife: 5, kaitai: 3 })));
+      log.push(invs());
+      const sir = lot('b_sirloin'); sir.age = { type: 'dry', plan: 14, days: 0, startAmt: sir.amt, lost: 0 }; sir.loc = 'fridge';
+      const ak = lot('t_akami'); ak.age = { type: 'fish', plan: 3, days: 0, startAmt: ak.amt, lost: 0 }; ak.loc = 'fridge';
+      const ch = lot('t_chutoro'); ch.age = { type: 'fish', plan: 2, days: 0, startAmt: ch.amt, lost: 0 }; ch.loc = 'fridge';
+      for (let d = 0; d < 5; d++) { decayDay(); S.day++; } let fa = finishAge(ak); log.push([fa.name, fa.out, fa.lost, fa.trim, fa.spoiled].join(','));
+      for (let d = 0; d < 20; d++) { decayDay(); S.day++; } fa = finishAge(sir); log.push([fa.name, fa.out, fa.lost, fa.trim, fa.spoiled].join(',')); fa = finishAge(ch); log.push([fa.name, fa.out, fa.lost, fa.trim, fa.spoiled].join(','));
+      for (const id in S.custom) log.push(id + ':' + ING[id].name + ':' + ING[id].taste.map(R).join('/') + ':' + R(ING[id].agedTender) + ':' + JSON.stringify(ING[id].mixComp));
+      log.push(invs());
+      const ot = lot('t_otoro'); const ap = apprText(ot, .2); log.push([ap.look, ap.smell, ap.touch, ap.use, R(ap.est.fat), R(ap.est.ten), R(ap.est.col), R(ap.est.fr)].join(','));
+      const tp = trueProps(lot('b_ribloin')); log.push([R(tp.fat), R(tp.water), R(tp.protein), R(tp.coll), R(tp.tender), R(tp.umami), tp.sp].join(','));
+      const agId = Object.keys(S.custom).find(k => k.includes('sirloin')); if (agId && lot(agId)) { const tp2 = trueProps(lot(agId)); log.push([R(tp2.fat), R(tp2.tender), R(tp2.umami)].join(',')); }
+      log.push(S.min, JSON.stringify(S.spec), R(S.skills.knife), S.research.butchery.length);
+      out.parts = log.join('|');
+      } catch (e) { out.parts = 'ERR ' + e.stack + ' LOG ' + log.join('|'); }
+      const cust = S.custom; const o = JSON.parse(sv); for (const id in cust) if (!o.custom[id]) delete ING[id];
+      Object.assign(S, { inv: o.inv, spec: o.spec, skills: o.skills, money: o.money, min: o.min, day: o.day, tools: o.tools, research: o.research, custom: o.custom }); UI.btPrev = null; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

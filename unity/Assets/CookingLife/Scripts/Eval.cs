@@ -105,7 +105,8 @@ namespace CookingLife
             }
             if (w < 1) return null;
             a.fat /= w; a.tender /= w; a.coll /= w; a.grain /= w; a.crunchy /= w; a.umami /= w;
-            a.tender = Clamp(a.tender, 0, 1.15);
+            if (p.ind != null) { a.fat *= p.ind.fatMul; a.tender = Clamp(a.tender * p.ind.tenderMul, 0, 1.1); }
+            a.tender = Clamp(a.tender + p.agedTender, 0, 1.15);
             return a;
         }
         static string AliasOf(string id) { var I = Db.I(id); if (I == null) return id; return I.alias ?? id; }

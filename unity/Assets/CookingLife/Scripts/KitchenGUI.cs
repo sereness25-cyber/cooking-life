@@ -207,6 +207,7 @@ namespace CookingLife
                 p.x = 0; p.y = 0; S.board.Add(p); State.Save(); CloseSheet(); Toast($"{l.dishName}を取り出した"); return;
             }
             var I = Db.I(l.id);
+            if (I.anat != null) { CloseSheet(); OpenButcher(l.uid, "kitchen"); return; }   // 丸ごと・ブロックは解体の画面へ
             if (!I.ByWeight) { var m = Kitchen.TakeToBoard(l.id, 1); State.Save(); CloseSheet(); if (m != null) Toast(m); return; }
             int max = (int)Math.Round(S.InvAmt(l.id));
             float v = Math.Min(max, I.buyQty <= 100 ? I.buyQty : I.id == "pasta" ? 100 : I.id == "rice" ? 200 : I.buyQty);

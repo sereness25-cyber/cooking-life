@@ -12,6 +12,8 @@ namespace CookingLife
         public double[] dims = { 50, 50, 50 }; public bool raw, wholeFish, cookShift, aromaHeat, sol; public double peel, slice, hard = 1, brown = 1, caramel, fat;   // peel = 皮の割合（0 なら皮むき不要）
         public int shelf, price, buyQty, tier; public double unitW, tsp, water, abv; public bool free;
         public List<string> shops = new List<string>();
+        public string anat; public Dictionary<string, double> mixComp; public double agedTender; public string agedOf;   // 丸ごと・ブロック（ANAT）と熟成したもの
+        public Ing Clone() => (Ing)MemberwiseClone();
         public string origin, seasonBest, obtain; public List<string> seasons = new List<string>();   // 食材図鑑（原産地・旬・入手方法）
         public double[] taste = new double[8];
         public bool main, sashimi, hasPeel, hasBuy; public string alias; public Part part;   // 評価用：主役の調味料・刺身用・部位（ブラウザ版 ING.part）
@@ -82,6 +84,15 @@ namespace CookingLife
         public static readonly List<Knife> Knives = new List<Knife>();
         public static readonly Dictionary<string, Prof> Profs = new Dictionary<string, Prof>();
         public static readonly List<PanTool> Pans = new List<PanTool>();
+        /// <summary>熟成などで作った食材を登録する（ブラウザ版 registerCustom）</summary>
+        public static void AddCustom(CustomIng c)
+        {
+            var b = I(c.baseId); if (b == null) return;
+            var n = b.Clone(); n.id = c.id; n.name = c.name; n.taste = c.taste.ToArray(); n.shops = new List<string>(); n.price = 0; n.tier = 9; n.part = null; n.anat = null;
+            n.agedOf = c.baseId; n.agedTender = c.agedTender; n.mixComp = new Dictionary<string, double>(c.mixComp);
+            if (!Ing.ContainsKey(c.id)) IngList.Add(n); else IngList[IngList.FindIndex(x => x.id == c.id)] = n;
+            Ing[c.id] = n; if (IngSpr.TryGetValue(c.baseId, out var sp)) IngSpr[c.id] = sp;
+        }
         public static readonly Dictionary<string, string> DrinkSpr = new Dictionary<string, string>();   // ドリンクの絵（ブラウザ版 recipeSpr(ドリンクid)）
         public static readonly List<ContestDef> Contests = new List<ContestDef>(); public static readonly List<JudgeDef> Judges = new List<JudgeDef>();
         public static Prof ProfOf(string ingId) { var i = I(ingId); return i != null && i.prof != null && Profs.TryGetValue(i.prof, out var p) ? p : Prof.None; }
@@ -119,6 +130,7 @@ namespace CookingLife
                     unitW = J.D(x, "unitW", 1), abv = J.D(x, "abv"), tsp = J.D(x, "tsp", 5), water = J.D(x, "water", .7), free = J.B(x, "free"),
                 };
                 foreach (var s in J.L(J.G(x, "shops"))) I.shops.Add(J.Str(s));
+                I.anat = J.S(x, "anat", null);
                 I.origin = J.S(x, "origin", null); I.seasonBest = J.S(x, "seasonBest", null); I.obtain = J.S(x, "obtain", null); foreach (var s in J.L(J.G(x, "seasons"))) I.seasons.Add(J.Str(s));
                 I.main = J.B(x, "main"); I.sashimi = J.B(x, "sashimi"); I.hasPeel = J.G(x, "peel") != null; I.hasBuy = J.D(x, "buyQty") > 0; I.alias = J.S(x, "alias", null);
                 var pt = J.G(x, "part"); if (pt != null) I.part = new Part { fat = J.D(pt, "fat"), tender = J.D(pt, "tender"), coll = J.D(pt, "coll"), grain = J.D(pt, "grain"), crunchy = J.D(pt, "crunchy"), umami = J.D(pt, "umami"), byp = J.B(pt, "byp"), toxic = J.B(pt, "toxic"), sp = J.S(pt, "sp", null), lb = J.S(pt, "lb", null) };
@@ -173,7 +185,7 @@ namespace CookingLife
                 if (J.O(J.G(x, "unlocks")) != null) foreach (var kv in J.O(J.G(x, "unlocks"))) if (int.TryParse(kv.Key, out var lv)) u[lv] = J.Str(kv.Value);
                 Unlocks[id] = u;
             }
-            Farm.Load(o); Fish.Load(o);
+            Farm.Load(o); Fish.Load(o); Parts.Load(o);
             if (J.O(J.G(o, "drinkSpr")) != null) foreach (var kv in J.O(J.G(o, "drinkSpr"))) DrinkSpr[kv.Key] = J.Str(kv.Value);
             foreach (var x in J.L(J.G(o, "contests")))
             {

@@ -67,7 +67,8 @@ namespace CookingLife
             IngIcon(new Rect(r.x + 8, r.y + 8, 50, 50), l.id);
             float tx = r.x + 66, tw = r.width - 66 - 110;
             Ui.Text(new Rect(tx, r.y + 6, tw, 26), l.Name + (l.frozen ? "  <size=11><color=#9cc3d8>冷凍</color></size>" : ""), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
-            Ui.Text(new Rect(tx, r.y + 34, tw, 26), $"{Amount(l, I)}・<color=#f2b552>{Stars(l.q)}</color>", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            string tag = l.rem != null ? $"・<color=#8bf>未解体の残り {Math.Round(Parts.RemWeight(l.rem))}g</color>" : l.age != null ? $"・<color=#9cd>熟成{l.age.days}/{l.age.plan}日</color>" : I.anat != null ? "・<color=#7cc483>解体できる</color>" : "";
+            Ui.Text(new Rect(tx, r.y + 34, tw, 26), $"{Amount(l, I)}・<color=#f2b552>{Stars(l.q)}</color>{tag}", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             // 鮮度
             var fb = new Rect(r.xMax - 102, r.y + 40, 90, 8);
             Ui.Fill(fb, Ui.Hex("#160e09")); Ui.Fill(new Rect(fb.x, fb.y, fb.width * (float)(l.fresh / 100), fb.height), FreshCol(l.fresh));
@@ -87,6 +88,7 @@ namespace CookingLife
                 string info = $"{(l.dish != null ? "下ごしらえした食材（3日ほどで傷みます）" : I.cat)}\n量　{Amount(l, I)}\n品質　<color=#f2b552>{Stars(l.q)}</color>\n鮮度　<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>{Math.Round(l.fresh)}</color>\n保存場所　{State.LocName(l.loc)}（向いているのは{State.LocName(I.store)}）";
                 Ui.Text(new Rect(x + 110, y, w - 110, 130), info, 14, Ui.Ink);
                 y += 136;
+                y += LotPartsUI(x, y, w, l);
                 Ui.Text(new Rect(x, y, w, 24), "保存場所を移す", 15, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
                 var others = State.Locs.Where(c => c.id != l.loc).ToList();
                 float bw = (w - 8) / 2;
@@ -98,7 +100,7 @@ namespace CookingLife
                         bool thaw = l.frozen && id != "freezer";
                         l.loc = id; if (thaw) l.frozen = false;
                         // 同じ場所に同じものがあればまとめる
-                        var same = l.dish != null ? null : S.inv.FirstOrDefault(o => o != l && o.dish == null && o.id == l.id && o.q == l.q && o.loc == l.loc && o.frozen == l.frozen && Math.Abs(o.fresh - l.fresh) < 3);
+                        var same = l.dish != null || Parts.Held(l) || l.age != null ? null : S.inv.FirstOrDefault(o => o != l && o.dish == null && !Parts.Held(o) && o.age == null && o.id == l.id && o.q == l.q && o.loc == l.loc && o.frozen == l.frozen && Math.Abs(o.fresh - l.fresh) < 3);
                         if (same != null) { same.fresh = (same.fresh * same.amt + l.fresh * l.amt) / (same.amt + l.amt); same.amt += l.amt; S.inv.Remove(l); }
                         State.Save(); CloseSheet();
                         Toast(thaw ? $"{l.Name}を解凍して{name}へ移しました（食感が少し落ちます）" : $"{l.Name}を{name}へ移しました");

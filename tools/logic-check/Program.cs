@@ -449,6 +449,40 @@ class Program
                 S.day = day0; S.min = min0; S.dishes = d0; S.bait = 0; S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; Rest.Random01 = old01;
                 Console.WriteLine("釣り場（キャスト・アタリ・早すぎ・リールとテンション・釣果）をくらべました");
             }
+            // 部位研究・解体
+            {
+                long seed = 2024; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                var inv0 = S.inv.ToList(); var spec0 = new Dictionary<string, double>(S.spec); var sk0 = new Dictionary<string, double>(S.skills); int m0 = S.money, min0 = S.min, day0 = S.day; var tools0 = new HashSet<string>(S.tools);
+                S.inv.Clear(); S.spec.Clear(); foreach (var k in S.skills.Keys.ToList()) S.skills[k] = 0; S.money = 100000; S.min = 540; S.day = 50; S.tools.Add("agingfridge"); S.tools.Add("analyzer"); S.research = new ResearchState(); S.custom.Clear();
+                var log = new List<string>();
+                Lot Lt(string id) => S.inv.Where(l => l.id == id).OrderByDescending(l => l.uid).FirstOrDefault();
+                string Invs() => string.Join(";", S.inv.Select(l => string.Join(",", l.id, R(l.amt), l.q, R(l.fresh), l.ind != null ? $"{l.ind.no}/{l.ind.breed}/{R(l.ind.fatMul)}/{R(l.ind.tenderMul)}/{l.ind.sex}" : "-", l.rem != null ? R(Parts.RemWeight(l.rem)) + ":" + l.rem.parts.Count : "", l.age != null ? $"{l.age.days}:{R(l.age.lost)}:{(l.age.spoiled ? "true" : "false")}" : "")).OrderBy(x => x, StringComparer.Ordinal));
+                string Rec((string err, ButchRec r, List<string> m) x) => x.err != null ? "E:" + x.err : string.Join(",", x.r.total, x.r.meat, x.r.target, R(x.r.yield), x.r.waste, x.r.toxic, x.r.remain, x.r.mins, string.Join("/", x.r.outs.Select(o => $"{o.n}:{o.g}:{o.t}")));
+                List<string> NonWaste(Lot l) => Parts.LotState(l).parts.Keys.Where(k => !Parts.IsWasteKey(k)).ToList();
+                S.InvAdd("beef_loin", 2, 4, 95); var b = Lt("beef_loin");
+                log.Add(Rec(Parts.AutoButcher(S, b.uid, new[] { "b_sirloin", "b_fillet" })));
+                b = S.inv.First(l => l.rem != null); log.Add(Rec(Parts.AutoButcher(S, b.uid, b.rem.parts.Keys.Where(k => !Parts.IsWasteKey(k)).ToList())));
+                log.Add(Rec(Parts.AutoButcher(S, Lt("beef_loin").uid, new[] { "WASTE" })));
+                Parts.SubSplit(S, Lt("b_fillet").uid, "b_chateau"); Parts.SubSplit(S, Lt("b_fillet").uid, "b_chateau");
+                S.InvAdd("salmon_whole", 1, 3, 90); b = Lt("salmon_whole"); log.Add(Rec(Parts.AutoButcher(S, b.uid, NonWaste(b))));
+                S.InvAdd("tuna_belly", 1, 5, 98); b = Lt("tuna_belly"); log.Add(Rec(Parts.AutoButcher(S, b.uid, NonWaste(b), "店長", (5, 3))));
+                log.Add(Invs());
+                var sir = Lt("b_sirloin"); Parts.StartAge(sir, "dry", 14); var ak = Lt("t_akami"); Parts.StartAge(ak, "fish", 3); var chu = Lt("t_chutoro"); Parts.StartAge(chu, "fish", 2);
+                string Fa(AgeRec r) => string.Join(",", r.name, r.outG, r.lost, r.trim, r.spoiled ? "true" : "false");
+                for (int d = 0; d < 5; d++) { S.DecayDay(); S.day++; } log.Add(Fa(Parts.FinishAge(S, ak).rec));
+                for (int d = 0; d < 20; d++) { S.DecayDay(); S.day++; } log.Add(Fa(Parts.FinishAge(S, sir).rec)); log.Add(Fa(Parts.FinishAge(S, chu).rec));
+                foreach (var c in S.custom) { var I = Db.I(c.id); log.Add(c.id + ":" + I.name + ":" + string.Join("/", I.taste.Select(R)) + ":" + R(I.agedTender) + ":{" + string.Join(",", I.mixComp.Select(kv => $"\"{kv.Key}\":{R(kv.Value)}")) + "}"); }
+                log.Add(Invs());
+                var ap = Parts.ApprText(Lt("t_otoro"), .2); log.Add(string.Join(",", ap.look, ap.smell, ap.touch, ap.use, R(ap.fat), R(ap.ten), R(ap.col), R(ap.fr)));
+                var tp = Parts.TrueProps(Lt("b_ribloin")); log.Add(string.Join(",", R(tp.fat), R(tp.water), R(tp.protein), R(tp.coll), R(tp.tender), R(tp.umami), tp.sp));
+                var agc = S.custom.FirstOrDefault(c => c.id.Contains("sirloin")); if (agc != null && Lt(agc.id) != null) { var tp2 = Parts.TrueProps(Lt(agc.id)); log.Add(string.Join(",", R(tp2.fat), R(tp2.tender), R(tp2.umami))); }
+                log.Add(S.min.ToString()); log.Add("{" + string.Join(",", S.spec.Select(kv => $"\"{kv.Key}\":{R(kv.Value)}")) + "}"); log.Add(R(S.skills["knife"])); log.Add(S.research.butchery.Count.ToString());
+                Eq("部位研究・解体", string.Join("|", log), J.Str(J.G(exp, "parts")));
+                var rb = Parts.FromJson(Json.Parse(Parts.ToJson(S.research))); Eq("研究ノート 保存", Parts.ToJson(rb), Parts.ToJson(S.research));
+                foreach (var l in S.inv) { var l2 = new Lot(); Parts.LotExtraFrom(l2, Json.Parse("{" + Parts.LotExtra(l).TrimStart(',') + "}")); Eq("在庫の部位情報 保存", Parts.LotExtra(l2), Parts.LotExtra(l)); }
+                S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; foreach (var kv in sk0) S.skills[kv.Key] = kv.Value; S.money = m0; S.min = min0; S.day = day0; S.tools.Clear(); S.tools.UnionWith(tools0); S.research = new ResearchState(); S.custom.Clear(); Rest.Random01 = old01;
+                Console.WriteLine("部位研究・解体（個体・解体・子部位・熟成・目利き・成分）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }

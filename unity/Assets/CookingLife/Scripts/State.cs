@@ -13,6 +13,7 @@ namespace CookingLife
     public class Lot
     {
         public int uid; public string id; public double amt, fresh; public int q; public string loc; public int day; public bool frozen;
+        public Ind ind; public AnatSt rem; public List<string> subTaken; public AgeSt age;   // 個体・未解体の残り・取り出した子部位・熟成（parts.js）
         public Piece dish; public string dishName;   // 切ったものなどを保存したとき（ブラウザ版の dish）。null なら ふつうの食材
         public double Grams => dish != null ? dish.w : (Db.I(id)?.Grams(amt) ?? amt);
         public string Name => dish != null ? dishName : Db.I(id)?.name ?? id;
@@ -37,6 +38,7 @@ namespace CookingLife
         public RestAutoState restAuto = new RestAutoState();
         public CafeState cafe = new CafeState(); public int drinks;
         public string contest; public int wins;
+        public ResearchState research = new ResearchState(); public List<CustomIng> custom = new List<CustomIng>(); public double wasteDay;   // 部位研究・熟成で作った食材
         public FarmState farm = new FarmState(); public ForageState forage; public int bait;   // 農場・食材採集・釣りのエサ   // 農場・食材採集   // 料理コンテスト（出場中の大会・優勝回数）   // カフェ・バー（ブラウザ版 S.cafe・S.drinks）
         public List<Staff> staff = new List<Staff>(), applicants = new List<Staff>();   // スタッフと応募者（ブラウザ版 S.staff・S.applicants）
         public Dictionary<int, Att> hrToday = new Dictionary<int, Att>(); public int hrTodayDay, schoolDay, staffIdc; public bool autoShiftMain;
@@ -114,22 +116,22 @@ namespace CookingLife
         }
 
         // ================= 在庫 =================
-        public double InvAmt(string id) { double a = 0; foreach (var l in inv) if (l.id == id && l.dish == null) a += l.amt; return a; }
+        public double InvAmt(string id) { double a = 0; foreach (var l in inv) if (l.id == id && l.dish == null && (l.rem == null || l.subTaken != null)) a += l.amt; return a; }   // 未解体の残りは数えない（子部位を取ったものは数える）
 
         public Lot InvAdd(string id, double amt, int q, double fresh, string loc = null)
         {
             var I = Db.I(id); loc = loc ?? I?.store ?? "fridge";
-            var same = inv.FirstOrDefault(x => x.dish == null && x.id == id && x.q == q && x.loc == loc && Math.Abs(x.fresh - fresh) < 3);
-            if (same != null) { same.fresh = (same.fresh * same.amt + fresh * amt) / (same.amt + amt); same.amt += amt; return same; }
+            var same = inv.FirstOrDefault(x => x.dish == null && !Parts.Held(x) && x.id == id && x.q == q && x.loc == loc && Math.Abs(x.fresh - fresh) < 3);
+            if (same != null) { same.fresh = (same.fresh * same.amt + fresh * amt) / (same.amt + amt); same.amt += amt; Parts.AfterAdd(this, same, id, q); return same; }
             var l = new Lot { uid = ++uidc, id = id, amt = amt, q = q, fresh = fresh, loc = loc, day = day };
-            inv.Add(l); seen.Add(id); return l;
+            inv.Add(l); seen.Add(id); Parts.AfterAdd(this, l, id, q); return l;
         }
 
         /// <summary>古いものから使う。取れた量と、平均の品質・鮮度を返す</summary>
         public (double got, double q, double fresh) InvTake(string id, double amt)
         {
             double need = amt, qs = 0, fs = 0, got = 0;
-            foreach (var l in inv.Where(x => x.id == id && x.dish == null).OrderBy(x => x.fresh).ToList())
+            foreach (var l in inv.Where(x => x.id == id && x.dish == null && x.rem == null).OrderBy(x => x.fresh).ToList())
             {
                 if (need <= 1e-6) break;
                 var t = Math.Min(l.amt, need); l.amt -= t; need -= t; got += t; qs += l.q * t; fs += l.fresh * t;
@@ -141,14 +143,15 @@ namespace CookingLife
         public double StorageUse(string loc)
         {
             double a = 0;
-            foreach (var l in inv) if (l.loc == loc) a += l.Grams;
+            foreach (var l in inv) if (l.loc == loc) a += l.Grams - (l.rem != null ? (Db.I(l.id)?.unitW ?? 0) - Parts.RemWeight(l.rem) : 0);
             return a;
         }
-        public static double Cap(string loc) => Db.Cap.TryGetValue(loc, out var c) ? c : loc == "room" ? 15000 : loc == "fridge" ? 9000 : 4000;
+        public static double Cap(string loc) => (Db.Cap.TryGetValue(loc, out var c) ? c : loc == "room" ? 15000 : loc == "fridge" ? 9000 : 4000) + (loc == "fridge" && S != null && S.tools.Contains("bigfridge") ? 12000 : 0);   // 大型冷蔵庫（parts.js の applyCap）
 
         /// <summary>一日たつと鮮度が下がる（冷凍はほぼ止まる、冷蔵向きを常温に置くと早く落ちる）</summary>
         public void DecayDay()
         {
+            var ageBefore = inv.Where(l => l.age != null).ToDictionary(l => l, l => l.fresh);
             foreach (var l in inv)
             {
                 var I = Db.I(l.id); double shelf = l.dish != null ? 3 : I != null && I.shelf > 0 ? I.shelf : 30, mult = 1;
@@ -156,6 +159,7 @@ namespace CookingLife
                 l.fresh = Math.Max(0, l.fresh - 100 / shelf * mult * (l.dish != null ? 1 : .9));
                 if (l.loc == "freezer") l.frozen = true;
             }
+            Parts.AgeDay(this, ageBefore);
         }
 
         // ================= 店 =================
@@ -201,6 +205,7 @@ namespace CookingLife
         }
 
         static string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+        static string NR(double v) => v.ToString("R", CultureInfo.InvariantCulture);
         static string Q(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
         public static void Save()
@@ -208,8 +213,8 @@ namespace CookingLife
             if (S == null) return;
             var sb = new StringBuilder("{");
             sb.Append($"\"env\":{Q(S.env)},\"day\":{S.day},\"min\":{S.min},\"money\":{S.money},\"dishes\":{S.dishes},\"uidc\":{S.uidc},\"waste\":{S.waste},");
-            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"cafe\":{Cafe.ToJson(S.cafe)},\"drinks\":{S.drinks},\"contest\":{(S.contest == null ? "null" : Q(S.contest))},\"wins\":{S.wins},\"farm\":{Farm.ToJson(S.farm)},\"bait\":{S.bait},\"forage\":{Farm.ToJson(S.forage)},\"restAuto\":{{\"on\":{(S.restAuto.on ? "true" : "false")},\"autoBuy\":{(S.restAuto.autoBuy ? "true" : "false")},\"open\":{S.restAuto.open},\"close\":{S.restAuto.close}}},\"staff\":[{string.Join(",", S.staff.Select(StaffSys.ToJson))}],\"applicants\":[{string.Join(",", S.applicants.Select(StaffSys.ToJson))}],\"schoolDay\":{S.schoolDay},\"staffIdc\":{S.staffIdc},\"autoShiftMain\":{(S.autoShiftMain ? "true" : "false")},\"inv\":[");
-            sb.Append(string.Join(",", S.inv.Select(l => $"{{\"uid\":{l.uid},\"id\":{Q(l.id)},\"amt\":{N(l.amt)},\"q\":{l.q},\"fresh\":{N(l.fresh)},\"loc\":{Q(l.loc)},\"day\":{l.day},\"frozen\":{(l.frozen ? "true" : "false")}" + (l.dish != null ? $",\"dishName\":{Q(l.dishName)},\"dish\":{Kitchen.ToJson(l.dish)}" : "") + "}")));
+            sb.Append($"\"restOwned\":{(S.restOwned ? "true" : "false")},\"rep\":{N(S.rep)},\"rest\":{Rest.ToJson(S.rest)},\"cafe\":{Cafe.ToJson(S.cafe)},\"drinks\":{S.drinks},\"contest\":{(S.contest == null ? "null" : Q(S.contest))},\"wins\":{S.wins},\"farm\":{Farm.ToJson(S.farm)},\"research\":{Parts.ToJson(S.research)},\"wasteDay\":{NR(S.wasteDay)},\"custom\":[{string.Join(",", S.custom.Select(c => $"{{\"id\":{Q(c.id)},\"base\":{Q(c.baseId)},\"name\":{Q(c.name)},\"agedTender\":{NR(c.agedTender)},\"taste\":[{string.Join(",", c.taste.Select(NR))}],\"mixComp\":{{{string.Join(",", c.mixComp.Select(kv => Q(kv.Key) + ":" + NR(kv.Value)))}}}}}"))}],\"bait\":{S.bait},\"forage\":{Farm.ToJson(S.forage)},\"restAuto\":{{\"on\":{(S.restAuto.on ? "true" : "false")},\"autoBuy\":{(S.restAuto.autoBuy ? "true" : "false")},\"open\":{S.restAuto.open},\"close\":{S.restAuto.close}}},\"staff\":[{string.Join(",", S.staff.Select(StaffSys.ToJson))}],\"applicants\":[{string.Join(",", S.applicants.Select(StaffSys.ToJson))}],\"schoolDay\":{S.schoolDay},\"staffIdc\":{S.staffIdc},\"autoShiftMain\":{(S.autoShiftMain ? "true" : "false")},\"inv\":[");
+            sb.Append(string.Join(",", S.inv.Select(l => $"{{\"uid\":{l.uid},\"id\":{Q(l.id)},\"amt\":{N(l.amt)},\"q\":{l.q},\"fresh\":{N(l.fresh)},\"loc\":{Q(l.loc)},\"day\":{l.day},\"frozen\":{(l.frozen ? "true" : "false")}" + (l.dish != null ? $",\"dishName\":{Q(l.dishName)},\"dish\":{Kitchen.ToJson(l.dish)}" : "") + Parts.LotExtra(l) + "}")));
             sb.Append("],\"seen\":[").Append(string.Join(",", S.seen.Select(Q))).Append("],\"tools\":[").Append(string.Join(",", S.tools.Select(Q))).Append("],");
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append($"\"knife\":{Q(S.knife)},\"sharp\":{N(S.sharp)},\"knives\":[{string.Join(",", S.knives.Select(Q))}],\"boardDirty\":{(S.boardDirty ? "true" : "false")},\"layoutOwned\":[{string.Join(",", S.layoutOwned.Select(Q))}],");
@@ -241,8 +246,16 @@ namespace CookingLife
                 env = J.S(o, "env", "home"), day = J.I(o, "day", 1), min = J.I(o, "min", 540), money = J.I(o, "money"), dishes = J.I(o, "dishes"),
                 uidc = J.I(o, "uidc", 1), waste = J.I(o, "waste"), restOwned = J.B(o, "restOwned"), rep = J.D(o, "rep", 2.5)
             };
+            foreach (var x in J.L(J.G(o, "custom")))   // 熟成で作った食材は在庫より先に登録する
+            {
+                var c = new CustomIng { id = J.S(x, "id"), baseId = J.S(x, "base"), name = J.S(x, "name"), agedTender = J.D(x, "agedTender"), taste = J.L(J.G(x, "taste")).Select(v => v is double d ? d : 0).ToArray(), mixComp = new Dictionary<string, double>() };
+                if (J.O(J.G(x, "mixComp")) != null) foreach (var kv in J.O(J.G(x, "mixComp"))) c.mixComp[kv.Key] = kv.Value is double d2 ? d2 : 0;
+                S.custom.Add(c); Db.AddCustom(c);
+            }
             foreach (var x in J.L(J.G(o, "inv")))
-                S.inv.Add(new Lot { uid = J.I(x, "uid"), id = J.S(x, "id"), amt = J.D(x, "amt"), q = J.I(x, "q", 2), fresh = J.D(x, "fresh", 100), loc = J.S(x, "loc", "fridge"), day = J.I(x, "day", 1), frozen = J.B(x, "frozen"), dishName = J.S(x, "dishName", null), dish = J.O(J.G(x, "dish")) != null ? Kitchen.FromJson(J.G(x, "dish")) : null });
+            {
+                S.inv.Add(new Lot { uid = J.I(x, "uid"), id = J.S(x, "id"), amt = J.D(x, "amt"), q = J.I(x, "q", 2), fresh = J.D(x, "fresh", 100), loc = J.S(x, "loc", "fridge"), day = J.I(x, "day", 1), frozen = J.B(x, "frozen"), dishName = J.S(x, "dishName", null), dish = J.O(J.G(x, "dish")) != null ? Kitchen.FromJson(J.G(x, "dish")) : null }); Parts.LotExtraFrom(S.inv[S.inv.Count - 1], x);
+            }
             foreach (var x in J.L(J.G(o, "seen"))) S.seen.Add(J.Str(x));
             if (J.G(o, "tools") != null) foreach (var x in J.L(J.G(o, "tools"))) S.tools.Add(J.Str(x));
             else foreach (var t in Db.EnvOf(S.env).tools) S.tools.Add(t);
@@ -250,7 +263,7 @@ namespace CookingLife
             var env0 = Db.EnvOf(S.env);
             S.knife = J.S(o, "knife", env0.knife ?? "santoku"); S.sharp = J.D(o, "sharp", env0.sharp);
             if (J.G(o, "knives") != null) S.knives = J.L(J.G(o, "knives")).Select(J.Str).ToList(); else if (env0.knives.Count > 0) S.knives = new List<string>(env0.knives);
-            S.rest = Rest.FromJson(J.G(o, "rest")); S.cafe = Cafe.FromJson(J.G(o, "cafe")); S.drinks = J.I(o, "drinks"); S.contest = J.S(o, "contest", null); S.wins = J.I(o, "wins"); S.farm = Farm.FarmFromJson(J.G(o, "farm")); S.bait = J.I(o, "bait"); S.forage = Farm.ForageFromJson(J.G(o, "forage"));
+            S.rest = Rest.FromJson(J.G(o, "rest")); S.cafe = Cafe.FromJson(J.G(o, "cafe")); S.drinks = J.I(o, "drinks"); S.contest = J.S(o, "contest", null); S.wins = J.I(o, "wins"); S.farm = Farm.FarmFromJson(J.G(o, "farm")); S.research = Parts.FromJson(J.G(o, "research")); S.wasteDay = J.D(o, "wasteDay"); S.bait = J.I(o, "bait"); S.forage = Farm.ForageFromJson(J.G(o, "forage"));
             { var ra = J.G(o, "restAuto"); if (J.O(ra) != null) S.restAuto = new RestAutoState { on = J.B(ra, "on"), autoBuy = J.D(ra, "autoBuy", 1) > 0, open = J.I(ra, "open", 660), close = J.I(ra, "close", 1260) }; }
             foreach (var x in J.L(J.G(o, "staff"))) S.staff.Add(StaffSys.FromJson(x));
             foreach (var x in J.L(J.G(o, "applicants"))) S.applicants.Add(StaffSys.FromJson(x));

@@ -170,6 +170,8 @@ namespace CookingLife
                 case "farm": FarmGUI(); break;
                 case "forage": ForageGUI(); break;
                 case "fish": FishGUI(); break;
+                case "research": ResearchGUI(); break;
+                case "butcher": ButcherGUI(); break;
                 default: SoonGUI(); break;
             }
             Ui.Block = askText != null;
@@ -357,7 +359,7 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex" || id == "farm" || id == "forage" || id == "fish") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex" || id == "farm" || id == "forage" || id == "fish" || id == "research") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)
