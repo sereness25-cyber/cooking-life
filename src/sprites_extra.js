@@ -13,3 +13,18 @@ sprCanvas = function (key) {
   if (im) { if (SPR.cv[key] && SPR.cv[key]._x) return SPR.cv[key]; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); c._x = 1; return (SPR.cv[key] = c); }
   return _sprCanvasX.apply(this, arguments);
 };
+// 生卵 → 目玉焼き：白身が固まり始めたら、目玉焼きの絵をだんだん重ねる（ぱっと切りかわらないように）
+function eggFry(p) { return clamp((p.mxB - 60) / 14, 0, 1) * clamp((p.maxCore - 25) / 37, 0, 1); }
+const _spriteDrawX = spriteDraw;
+spriteDraw = function (g, p, s, w, h, view, br) {
+  if (p.ing === 'egg' && p.form === 'liquid' && p.look !== 'mix') {
+    const sp = pieceSprite(p); const f = sp && sp.key === 'n_egg_rawcrack' ? eggFry(p) : 0;
+    if (f > .01) {
+      const r = _spriteDrawX.apply(this, arguments); if (!r) return r;
+      const keep = [p.mxB, p.maxCore]; p.mxB = 75; p.maxCore = 63;   // 目玉焼きの絵を選ばせる
+      g.save(); g.globalAlpha *= f; try { _spriteDrawX.apply(this, arguments); } finally { g.restore(); p.mxB = keep[0]; p.maxCore = keep[1]; }
+      return r;
+    }
+  }
+  return _spriteDrawX.apply(this, arguments);
+};

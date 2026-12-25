@@ -1,6 +1,6 @@
 {
-"version": "0.36.3",
-"note": "生卵の絵を差しかえ",
+"version": "0.36.4",
+"note": "生卵がだんだん目玉焼きに",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -42,7 +42,7 @@
 "Assets/CookingLife/Scripts/Market.cs": "9bfeed0fe02c8b3e314fb9c2a57637d4092ab5ec",
 "Assets/CookingLife/Scripts/MyRecipe.cs": "1b8ce533ccb7dfad4f839bafc71fccf47e529f0a",
 "Assets/CookingLife/Scripts/OvenGUI.cs": "8d43ebd178e5663964e3ee371db114d9f3e89028",
-"Assets/CookingLife/Scripts/PanGUI.cs": "bb1fbc7d5bf0bedd6d92f17d932ad81ba85c2327",
+"Assets/CookingLife/Scripts/PanGUI.cs": "32bd16f27e5d5bd511027e549e88a73b14ccc356",
 "Assets/CookingLife/Scripts/Parts.cs": "ece043f9d6dc4949694b7195dbaa58999cabe643",
 "Assets/CookingLife/Scripts/PlateGUI.cs": "9cc4034028f1d38068545bda3f1dfe2cd08cc6ff",
 "Assets/CookingLife/Scripts/PotGUI.cs": "3ff9c1737a4b5ff978ac70de034624224e41eebb",
@@ -1733,6 +1733,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "e4b5ff3d7f67122d9e218710cecf75e7174dfcbd"
+"Assets/Resources/CookingLife/version.txt": "e5caed1097de9b296e11a7a952b7618cfb746ca1"
 }
 }

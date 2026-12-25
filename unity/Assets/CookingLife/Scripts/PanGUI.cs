@@ -304,6 +304,18 @@ namespace CookingLife
                 foreach (var k in new[] { "soy", "ketchup", "curry", "miso" }) if (p.comp.TryGetValue(k, out var gg) && gg > 0) tints.Add(Rgb(Hx(Db.I(k)?.liq ?? Db.I(k)?.col), (float)Cl(gg / p.w * (k == "soy" ? 6 : 3.5), 0, .5)));
                 if (br > .05) tints.Add(Rgb(BrownCol(new double[] { 200, 160, 110 }, br, p), (float)Cl(br * .85, 0, .93)));
             }
+            // 生卵 → 目玉焼き：白身が固まり始めたら、目玉焼きの絵をだんだん重ねる（ブラウザ版 eggFry）
+            if (sp != null && sp.key == "n_egg_rawcrack" && Db.HasSpr(sp.key) && Db.HasSpr("n_medamayaki"))
+            {
+                float fr = (float)(Cl((p.mxB - 60) / 14, 0, 1) * Cl((p.maxCore - 25) / 37, 0, 1));
+                if (fr > .01f)
+                {
+                    DrawSpr(sp, p, pc, w, h, false, false, 1.08f, null);
+                    var o0 = GUI.color; GUI.color = new Color(o0.r, o0.g, o0.b, o0.a * fr);
+                    DrawSpr(new Kitchen.Spr { key = "n_medamayaki", egg = true }, p, pc, w, h, false, false, 1.08f, null);
+                    GUI.color = o0; return;
+                }
+            }
             if (sp != null && Db.HasSpr(sp.key))
             {
                 float fm = sp.pile ? 1.15f : sp.clip ? 1 : 1.08f;
