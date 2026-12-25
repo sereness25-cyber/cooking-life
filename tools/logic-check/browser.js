@@ -287,6 +287,21 @@ const { chromium } = require('playwright');
       fl.push(fs.stamina, S.inv.filter(l => ['fukinoto', 'shiitake', 'basil', 'mint', 'wakame', 'asari', 'strawberry'].includes(l.id) && l.day === S.day).map(l => l.id + R(l.amt) + 'q' + l.q).join('/'));
       out.farm = log.join('|'); out.forage = fl.join('|');
       el.remove(); renderFarm = _rf; renderForage = _rfg; S.farm = null; S.forage = null; S.day = day0; S.weather = w0; S.money = m0; S.min = min0; S.inv = inv0; S.spec = spec0; Math.random = _mr; }
+    // 釣り場
+    { let seed = 99; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const day0 = S.day, w0 = S.weather, min0 = S.min, inv0 = JSON.parse(JSON.stringify(S.inv)), spec0 = JSON.parse(JSON.stringify(S.spec || {})), d0 = S.dishes;
+      S.day = 100; S.weather = weatherFor(100); S.min = 540; S.bait = 6; S.dishes = 5; PTX.nextInd = { test: 1 }; const _dfz = drawFishing; drawFishing = () => {}; const el = document.createElement('div'); document.body.appendChild(el); renderFishing(el);
+      const log = []; const fishes = ['aji', 'saba', 'tai', 'ayu'];
+      for (const [spot, early] of [['pier', false], ['rocks', false], ['rocks', true], ['pier', false], ['river', false]]) {
+        FS.spot = spot; FS.state = 'idle'; fishPress(true); fishPress(false); if (FS.state !== 'wait') { log.push('x'); continue; }
+        if (early) { fishTick(.05); fishPress(true); fishPress(false); log.push('E' + FS.state); continue; }
+        let n = 0; while (FS.state === 'wait' && n++ < 400) fishTick(.05);
+        fishTick(.05); fishPress(true); fishPress(false);
+        n = 0; while (FS.state === 'reel' && n++ < 3000) { if (FS.tension < .7) { if (!FS.reel) fishPress(true); } else if (FS.reel) fishPress(false); fishTick(.05); }
+        fishPress(false); log.push([FS.fish, FS.w, FS.state, FS.result, R(FS.prog), R(FS.tension)].join(':')); }
+      log.push(S.bait, S.min, S.inv.filter(l => fishes.includes(l.id) && l.day === S.day).map(l => l.id + 'q' + l.q).join('/'), R((S.spec || {}).fishing || 0));
+      out.fish = log.join('|'); el.remove(); FS.state = 'idle'; PTX.nextInd = null; drawFishing = _dfz;
+      S.day = day0; S.weather = w0; S.min = min0; S.inv = inv0; S.spec = spec0; S.bait = 0; S.dishes = d0; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

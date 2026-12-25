@@ -29,7 +29,8 @@ const ROOT = path.dirname(__dirname);
     const contests = CONTESTS.map(c => pick(c, ['id', 'name', 'fee', 'prize', 'w', 'desc', 'reqText', 'qual', 'need', 'drink'])); const judges = JUDGES.map(j => pick(j, ['name', 'bias', 'note']));
     const drinkSpr = {}; if (typeof DRINKS === 'object') for (const d of DRINKS) { const k = has(typeof recipeSpr === 'function' ? recipeSpr(d.id) : null); if (k) drinkSpr[d.id] = k; }
     const crops = Object.entries(CROPS).map(([id, c]) => Object.assign({ id }, pick(c, ['days', 'seasons', 'seed', 'yield', 'note']))); const forage = Object.entries(FORAGE).map(([id, f]) => ({ id, name: f.name, items: f.items }));
-    return { crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
+    const spots = Object.entries(SPOTS).map(([id, sp]) => Object.assign({ id }, pick(sp, ['name', 'fish', 'desc', 'need']))); const fishStat = Object.entries(FISHSTAT).map(([id, f]) => ({ id, pull: f.pull, size: f.size }));
+    return { spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
   });
   await b.close();
   if (errs.length) console.log('ページのエラー:', errs.slice(0, 3));

@@ -173,7 +173,7 @@ namespace CookingLife
                 if (J.O(J.G(x, "unlocks")) != null) foreach (var kv in J.O(J.G(x, "unlocks"))) if (int.TryParse(kv.Key, out var lv)) u[lv] = J.Str(kv.Value);
                 Unlocks[id] = u;
             }
-            Farm.Load(o);
+            Farm.Load(o); Fish.Load(o);
             if (J.O(J.G(o, "drinkSpr")) != null) foreach (var kv in J.O(J.G(o, "drinkSpr"))) DrinkSpr[kv.Key] = J.Str(kv.Value);
             foreach (var x in J.L(J.G(o, "contests")))
             {

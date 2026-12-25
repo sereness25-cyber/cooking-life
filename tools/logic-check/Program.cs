@@ -430,6 +430,25 @@ class Program
                 S.farm = new FarmState(); S.forage = null; S.day = day0; S.money = m0; S.min = min0; S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; Rest.Random01 = old01;
                 Console.WriteLine("農場（植える・水やり・肥料・害虫・成長・収穫）と食材採集（印の中身・見つけたもの）をくらべました");
             }
+            // 釣り場
+            {
+                long seed = 99; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                int day0 = S.day, min0 = S.min, d0 = S.dishes; var inv0 = S.inv.ToList(); var spec0 = new Dictionary<string, double>(S.spec);
+                S.day = 100; S.min = 540; S.bait = 6; S.dishes = 5; var F = new FishState(); var log = new List<string>(); var fishes = new[] { "aji", "saba", "tai", "ayu" };
+                foreach (var (spot, early) in new[] { ("pier", false), ("rocks", false), ("rocks", true), ("pier", false), ("river", false) })
+                {
+                    F.spot = spot; F.state = "idle"; Fish.Press(S, F, true); Fish.Press(S, F, false); if (F.state != "wait") { log.Add("x"); continue; }
+                    if (early) { Fish.Tick(S, F, .05); Fish.Press(S, F, true); Fish.Press(S, F, false); log.Add("E" + F.state); continue; }
+                    int nn = 0; while (F.state == "wait" && nn++ < 400) Fish.Tick(S, F, .05);
+                    Fish.Tick(S, F, .05); Fish.Press(S, F, true); Fish.Press(S, F, false);
+                    nn = 0; while (F.state == "reel" && nn++ < 3000) { if (F.tension < .7) { if (!F.reel) Fish.Press(S, F, true); } else if (F.reel) Fish.Press(S, F, false); Fish.Tick(S, F, .05); }
+                    Fish.Press(S, F, false); log.Add($"{F.fish}:{F.w}:{F.state}:{F.result}:{R(F.prog)}:{R(F.tension)}");
+                }
+                log.Add(S.bait.ToString()); log.Add(S.min.ToString()); log.Add(string.Join("/", S.inv.Where(l => fishes.Contains(l.id) && l.day == S.day).Select(l => l.id + "q" + l.q))); log.Add(R(S.spec.TryGetValue("fishing", out var fx) ? fx : 0));
+                Eq("釣り場", string.Join("|", log), J.Str(J.G(exp, "fish")));
+                S.day = day0; S.min = min0; S.dishes = d0; S.bait = 0; S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; Rest.Random01 = old01;
+                Console.WriteLine("釣り場（キャスト・アタリ・早すぎ・リールとテンション・釣果）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }
