@@ -45,26 +45,34 @@ namespace CookingLife
             State.Save();
             Toast($"{d.name}の材料をボウルに入れた。{d.how}と{d.name}になるよ" + (d.note != null ? "（" + d.note + "）" : ""));
         }
+        int bowlOpen = -1;   // 押して「次に」を開いている行
         void BowlGuideSheet()
         {
+            bowlOpen = -1;
             Sheet("ボウルでできるもの", r =>
             {
                 float y = r.y, w = r.width, x = r.x;
-                const string lead = "入れるものと混ぜ方で、できるものが変わります。「材料を出す」を押すと、材料がボウルに入ります（量は目安）。";
-                float lh = Ui.TextH(lead, w, 12); Ui.Text(new Rect(x, y, w, lh), lead, 12, Ui.Muted, TextAnchor.UpperLeft, true); y += lh + 8;
-                foreach (var d in BowlDefs)
+                Ui.Text(new Rect(x, y, w, 18), "名前を押すと、次にすることが出ます", 11, Ui.Muted, TextAnchor.MiddleLeft, false); y += 22;
+                for (int i = 0; i < BowlDefs.Length; i++)
                 {
-                    bool ok = d.items.All(BowlHave); var miss = d.items.Where(i => !BowlHave(i)).Select(i => IngNm(i.id)).ToList();
-                    string body = $"入れるもの：{d.inn}\n混ぜ方：<b>{d.how}</b>\n次に：{d.next}" + (miss.Count > 0 ? $"\n<color=#ff7a6b>足りない：{string.Join("・", miss)}</color>" : "");
-                    float bh = Ui.TextH(body, w - 24, 12), h = 34 + bh + 52;
+                    var d = BowlDefs[i]; bool ok = d.items.All(BowlHave); var miss = d.items.Where(it => !BowlHave(it)).Select(it => IngNm(it.id)).ToList();
+                    float tw = w - 24 - 122;
+                    string head = d.name + (ok ? "　<size=11><color=#7fd18a>材料あり</color></size>" : $"　<size=11><color=#ff7a6b>足りない：{string.Join("・", miss)}</color></size>");
+                    string sub = $"{d.inn} → <b>{d.how}</b>";
+                    float sh = Ui.TextH(sub, tw, 11);
+                    string nx = "次に：" + d.next + (d.note != null ? "\n" + d.note : "");
+                    float nh = bowlOpen == i ? Ui.TextH(nx, w - 20, 11) + 4 : 0;
+                    float h = Mathf.Max(48, 22 + sh + 8) + nh;
                     var rr = new Rect(x, y, w, h);
-                    Ui.Box(rr, new Color(.12f, .08f, .05f, .95f), ok ? Ui.Gold : Ui.Hex("#6b5232"), 1f);
-                    Ui.Text(new Rect(rr.x + 12, rr.y + 6, w - 24, 24), d.name + (ok ? "　<color=#7fd18a>材料あり</color>" : ""), 15, Ui.Ink, TextAnchor.MiddleLeft, false);
-                    Ui.Text(new Rect(rr.x + 12, rr.y + 32, w - 24, bh), body, 12, Ui.Muted, TextAnchor.UpperLeft, true);
-                    var br = new Rect(rr.xMax - 140, rr.yMax - 46, 128, 38);
-                    if (ok) { if (Ui.Button(br, "材料を出す", 14, true)) BowlPut(d); }
-                    else { Ui.Box(br, new Color(0, 0, 0, .2f), Ui.Hex("#5a4630"), 1f); Ui.Text(br, "材料を出す", 13, Ui.Muted, TextAnchor.MiddleCenter, false); }
-                    y += h + 8;
+                    Ui.Box(rr, new Color(.12f, .08f, .05f, .95f), ok ? Ui.Gold : Ui.Hex("#5a4630"), 1f);
+                    Ui.Text(new Rect(rr.x + 10, rr.y + 4, tw, 20), head, 14, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(rr.x + 10, rr.y + 24, tw, sh), sub, 11, Ui.Hex("#d8c4a6"), TextAnchor.UpperLeft, true);
+                    if (nh > 0) Ui.Text(new Rect(rr.x + 10, rr.y + h - nh - 2, w - 20, nh), nx, 11, Ui.Hex("#f0dcc0"), TextAnchor.UpperLeft, true);
+                    var br = new Rect(rr.xMax - 118, rr.y + 6, 110, 36);
+                    if (ok) { if (Ui.Button(br, "材料を出す", 13, true)) BowlPut(d); }
+                    else { Ui.Box(br, new Color(0, 0, 0, .2f), Ui.Hex("#5a4630"), 1f); Ui.Text(br, "材料を出す", 12, Ui.Muted, TextAnchor.MiddleCenter, false); }
+                    if (GUI.Button(new Rect(rr.x, rr.y, tw + 10, h), GUIContent.none, GUIStyle.none)) bowlOpen = bowlOpen == i ? -1 : i;
+                    y += h + 5;
                 }
                 return y - r.y;
             });

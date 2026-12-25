@@ -11055,12 +11055,15 @@ function bowlPut(d) {
 }
 function bowlGuideSheet() {
   const rows = BOWL_DEFS.map((d, i) => { const ok = d.items.every(bowlHave); const miss = d.items.filter(x => !bowlHave(x)).map(([id]) => ING[id] ? ING[id].name : id);
-    return `<div class="item" style="flex-wrap:wrap"><div class="grow" style="flex-basis:100%"><div class="t">${esc(d.name)} ${ok ? '<span class="pill ok">材料あり</span>' : ''}</div>
-      <div class="s">入れるもの：${esc(d.in)}<br>混ぜ方：<b style="color:var(--fg)">${esc(d.how)}</b><br>次に：${esc(d.next)}${miss.length ? `<br><span style="color:var(--hot)">足りない：${esc(miss.join('・'))}</span>` : ''}</div></div>
-      <div class="row" style="width:100%;justify-content:flex-end"><button class="btn sm ${ok ? 'pri' : ''}" data-bp="${i}" ${ok ? '' : 'disabled'}>材料を出す</button></div></div>`; }).join('');
-  const b = modal(`<h3>ボウルでできるもの</h3><p class="muted" style="margin:0 0 8px;font-size:12px">入れるものと混ぜ方で、できるものが変わります。「材料を出す」を押すと、材料がボウルに入ります（量は目安）。</p><div class="list">${rows}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-x="close">閉じる</button></div>`);
+    return `<div class="bg-row" data-bx="${i}" style="padding:7px 9px;border:1px solid ${ok ? 'var(--gold,#d9a441)' : '#5a4630'};border-radius:10px;margin-bottom:5px;cursor:pointer">
+      <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0;line-height:1.35"><b style="font-size:14px">${esc(d.name)}</b>${ok ? ' <span style="color:#7fd18a;font-size:11px">材料あり</span>' : ` <span style="color:var(--hot,#ff7a6b);font-size:11px">足りない：${esc(miss.join('・'))}</span>`}
+        <div style="font-size:11.5px;color:#d8c4a6">${esc(d.in)} → <b style="color:#fff">${esc(d.how)}</b></div></div>
+        <button class="btn sm ${ok ? 'pri' : ''}" data-bp="${i}" ${ok ? '' : 'disabled'} style="flex:none">材料を出す</button></div>
+      <div class="bg-next" style="display:none;font-size:11.5px;color:#f0dcc0;margin-top:4px">次に：${esc(d.next)}${d.note ? '<br>' + esc(d.note) : ''}</div></div>`; }).join('');
+  const b = modal(`<div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1;margin:0">ボウルでできるもの</h3><button class="btn sm" data-x="close">閉じる</button></div><p class="muted" style="margin:4px 0 8px;font-size:11.5px">入れるものと混ぜ方で、できるものが変わります。名前を押すと、次にすることが出ます。</p>${rows}`);
   b.querySelector('[data-x=close]').onclick = closeModal;
-  b.querySelectorAll('[data-bp]').forEach(x => x.onclick = () => bowlPut(BOWL_DEFS[+x.dataset.bp]));
+  b.querySelectorAll('[data-bp]').forEach(x => x.onclick = e => { e.stopPropagation(); bowlPut(BOWL_DEFS[+x.dataset.bp]); });
+  b.querySelectorAll('[data-bx]').forEach(x => x.onclick = () => { const n = x.querySelector('.bg-next'); n.style.display = n.style.display === 'none' ? 'block' : 'none'; });
 }
 /** 今のボウルの様子：[一行目, ヒント] */
 function bowlStatus() {
