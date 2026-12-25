@@ -358,5 +358,5 @@ namespace CookingLife
     }
 
     /// <summary>自分で作った食材（熟成したもの。ブラウザ版 S.custom）。元の食材を写して、名前・味・柔らかさを変える</summary>
-    public class CustomIng { public string id, baseId, name, alias; public double[] taste; public double agedTender; public Dictionary<string, double> mixComp; public double? water, shelf; }
+    public class CustomIng { public string id, baseId, name, alias; public double[] taste; public double agedTender; public Dictionary<string, double> mixComp; public double? water, shelf; public double fpW; public string fpStore, fpSpr; }   // fpW>0：工場の自社製品（fp_）
 }

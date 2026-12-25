@@ -173,6 +173,7 @@ namespace CookingLife
                 case "research": ResearchGUI(); break;
                 case "ranch": RanchGUI(); break;
                 case "aqua": AquaGUI(); break;
+                case "factory": FactoryGUI(); break;
                 case "butcher": ButcherGUI(); break;
                 default: SoonGUI(); break;
             }
@@ -325,6 +326,7 @@ namespace CookingLife
             float sw3 = (w - 2 * 6) / 3;
             for (int i = 4; i < 7; i++) SmallCard(new Rect(x + (i - 4) * (sw3 + 6), y, sw3, 112), HubMng[i]);
             y += 120;
+            y = FactoryCard(x, y, w);
             var orn = Img.Get("hub2", "orn");
             if (orn != null) { Ui.Fit(new Rect(x + w * 0.2f, y, w * 0.6f, 40), orn); y += 46; }
             return y + 20;
@@ -361,7 +363,23 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex" || id == "farm" || id == "forage" || id == "fish" || id == "research" || id == "ranch" || id == "aqua") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex" || id == "farm" || id == "forage" || id == "fish" || id == "research" || id == "ranch" || id == "aqua" || id == "factory") Go(id); else Go("soon:" + id + ":" + name);
+        }
+
+        /// <summary>食品工場の横長カード（factoryui.js の renderHub 上書き）</summary>
+        float FactoryCard(float x, float y, float w)
+        {
+            var S = State.S; var F = Factory.F(S); if (F.size != null && facTick++ % 60 == 0) Factory.Tick(S, false);
+            var conds = Factory.UnlockConds(S);
+            string sub = !F.unlocked ? $"解放条件 {conds.Count(c => c.v >= c.need)}/{conds.Length}" : F.size == null ? "解放済み・建設できます" : $"{F.lines.Count(L => L.batch != null)}/{F.lines.Count}ライン稼働・注文{F.orders.Count(o => o.status == "offer" || o.status == "accepted")}";
+            var r = new Rect(x, y, w, 70); Ui.Fill(r, F.unlocked ? Ui.Gold : Ui.Hex("#6a5a44"));
+            var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3); Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));
+            var hd = Img.Get("factory", "head"); if (hd != null) { Ui.Cover(new Rect(ir.xMax - ir.width * .4f, ir.y, ir.width * .4f, ir.height), hd); Ui.Grad(new Rect(ir.xMax - ir.width * .4f, ir.y, ir.width * .2f, ir.height), Ui.Hex("#2c1d12"), new Color(.17f, .11f, .07f, 0)); }
+            var ic = Img.Get("factory", "fac"); if (ic != null) Ui.Fit(new Rect(ir.x + 8, ir.y + 10, 46, 46), ic);
+            Ui.Text(new Rect(ir.x + 62, ir.y + 6, ir.width * .55f, 30), "食品工場" + (F.unlocked ? "" : "  <size=11>（未解放）</size>"), 17, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(ir.x + 62, ir.y + 36, ir.width * .55f, 24), sub, 12, Ui.Ink, TextAnchor.MiddleLeft, false);
+            if (Ui.Hit(r)) Go("factory");
+            return y + 78;
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)

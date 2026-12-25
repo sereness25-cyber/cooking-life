@@ -102,8 +102,8 @@ namespace CookingLife
                 // 担当（ranch.js の staffExtras）
                 if (s.husb == 0) { s.husb = Math.Round(2 + UnityEngine.Random.value * 5); State.Save(); }
                 Ui.Text(new Rect(x, y, w, 22), $"担当（飼育技術 {Ranch.R1(s.husb)}）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
-                float b3a = (w - 8) / 3; i = 0;
-                foreach (var (ak, an) in new[] { ((string)null, "キッチン"), ("ranch", "牧場"), ("aqua", "養殖場") }) { if (Tab(new Rect(x + i * (b3a + 4), y, b3a, 38), an, s.assign == ak, 13)) { s.assign = ak; State.Save(); Toast($"{s.name}を{an}担当にした"); } i++; }
+                float b3a = (w - 12) / 4; i = 0;
+                foreach (var (ak, an) in new[] { ((string)null, "キッチン"), ("ranch", "牧場"), ("aqua", "養殖場"), ("factory", "工場") }) { if (Tab(new Rect(x + i * (b3a + 4), y, b3a, 38), an, s.assign == ak, 13)) { s.assign = ak; if (ak == "factory" && s.frole == null) s.frole = "prod"; State.Save(); Toast($"{s.name}を{an}担当にした"); } i++; }
                 y += 46;
                 // 研修
                 Ui.Text(new Rect(x, y, w, 22), $"研修（{State.Yen(2000)}）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;

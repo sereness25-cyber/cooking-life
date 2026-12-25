@@ -32,7 +32,9 @@ const ROOT = path.dirname(__dirname);
     const spots = Object.entries(SPOTS).map(([id, sp]) => Object.assign({ id }, pick(sp, ['name', 'fish', 'desc', 'need']))); const fishStat = Object.entries(FISHSTAT).map(([id, f]) => ({ id, pull: f.pull, size: f.size }));
     const anat = Object.values(ANAT).map(A => pick(A, ['id', 'name', 'sp', 'w', 'map', 'key', 'th', 'proc', 'license'])); const parts = Object.values(PARTS).map(P => pick(P, ['id', 'sp', 'lb', 'fat', 'tender', 'coll', 'umami', 'grain', 'crunchy', 'byp', 'toxic'])); const psp = Object.fromEntries(Object.entries(PSP).map(([k, v]) => [k, { base: v.base }]));
     const ranch = { feeds: FEEDS, rfNeed: RF_NEED, rsp: RSP, rfac: RFAC, stageN: STAGE_N, aqs: AQS, aqf: AQF, aqUp: AQ_UP, aqExtra: AQ_EXTRA, seaT: SEA_T, pondT: POND_T, art: AQ_ART };
-    return { ranch, anat, parts, psp, spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
+    const recSpr = {}; for (const k in RECIPE) { const v = recipeSpr(k); if (v) recSpr[k] = v; }
+    const factory = { cfg: FCFG, eq: FEQ, zones: FZONES, tpl: FTPL, pack: FPACK, mat: FMAT, seal: FSEAL, veh: FVEH, tempOk: TEMP_OK, cust0: FCUST0, ctype: FCTYPE, sup: FSUP, prio: PRIO, oemCo: OEM_CO, shelfBase: SHELF_BASE, forms: FORMS, lic: FLIC, recSpr };
+    return { factory, ranch, anat, parts, psp, spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
   });
   await b.close();
   if (errs.length) console.log('ページのエラー:', errs.slice(0, 3));

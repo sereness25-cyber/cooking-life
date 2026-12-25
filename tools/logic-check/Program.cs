@@ -525,6 +525,65 @@ class Program
                 S.ranch = new RanchState(); S.aqua = new AquaState(); S.prod.Clear(); S.processing.Clear(); S.custom.Clear(); Rest.Random01 = old01;
                 Console.WriteLine("牧場・養殖場（20日の飼育・繁殖・搾乳・集卵・食肉加工・養殖・収穫・チーズ）をくらべました");
             }
+            // 食品工場
+            {
+                long seed = 4242; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                var inv0 = S.inv.ToList(); int m0 = S.money, min0 = S.min, day0 = S.day, uid0 = S.uidc; var staff0 = S.staff.ToList(); var rec0 = S.recipes.ToList(); var pn0 = S.prodNotes;
+                S.inv.Clear(); S.money = 100000000; S.min = 540; S.day = 40; S.uidc = 3000; S.staff.Clear(); S.factory = null; S.biz = new BizState(); S.prodNotes = new List<string>(); S.custom.Clear();
+                var log = new List<string>(); string Rr(double v) => R(v);
+                var F = Factory.F(S); F.unlocked = true; Factory.Build(S, "m", null);
+                F.customers[1].status = "active"; F.customers[4].status = "active";
+                foreach (var k in new[] { "mixer", "fermenter", "former", "oven", "cooler", "packer", "qc", "mincer", "blastfreezer", "shipping" }) { Factory.Spend(S, "capex", Factory.Eq[k].price); F.eq[k] = new FEq(); }
+                F.eq["oven"].lv = 2; F.eq["mixer"].lv = 3; F.eq["packer"].lv = 2;
+                var p1 = Factory.NewProduct(S, "bread"); var p2 = Factory.NewProduct(S, "hamburg"); Factory.CurVer(p2).@params["heat"] = 170;
+                string EStr(Factory.Eval e) => string.Join("/", e.ax.Values.Select(Rr));
+                var e0 = Factory.EvalVer(S, p2, Factory.CurVer(p2)); log.Add(string.Join(",", e0.score, e0.safe ? "true" : "false", e0.cost, e0.shelf, EStr(e0)));
+                Factory.CloneVer(S, p2, "加熱を上げた"); Factory.CurVer(p2).@params["heat"] = 205; Factory.CurVer(p2).ings[0].g = 115; Factory.CurVer(p2).final = true; Factory.CurVer(p1).final = true; p1.design.logo = "国産小麦";
+                p1.versions[0].pack.type = "box";
+                foreach (var p in new[] { p1, p2 }) foreach (var v in p.versions) { var e = Factory.EvalVer(S, p, v); log.Add(string.Join(",", p.id, v.v, e.score, e.safe ? "true" : "false", e.cost, e.shelf, EStr(e))); }
+                var rc = new MyRecipe { uid = 77, name = "テスト煮込み", score = 80, cost = 300 }; rc.ings.Add(("beef", 120)); rc.ings.Add(("onion", 80)); rc.ings.Add(("salt", 2)); rc.ings.Add(("water", 100));
+                var p3 = Factory.ProductFromRecipe(S, rc, "retort"); { var e = Factory.EvalVer(S, p3, Factory.CurVer(p3)); var T3 = Factory.Tpl[p3.tpl]; log.Add(string.Join(",", p3.id, p3.tpl, T3.content, T3.basePrice, e.score, e.safe ? "true" : "false", e.cost, e.shelf, string.Join("/", T3.steps.Select(st => st.n + (st.p != null ? ":" + st.p.key + R(st.p.def) : ""))))); }
+                foreach (var (id, a) in new[] { ("bflour", 100000.0), ("water", 0), ("milk", 10000), ("yeast", 1500), ("sugar", 5000), ("salt", 800), ("butter", 5000), ("mince", 30000), ("onion", 8000), ("egg", 300), ("pepper", 200) }) if (a != 0) Factory.RawAdd(S, id, a, id == "butter" ? 4 : 3, null);
+                F.procure["salt"] = new FProc { on = true, min = 1500, qty = 5000, sup = "premium" };
+                F.jobs.Add(new FJob { id = Factory.NewId(S, "J"), pid = p1.id, ver = 1, mode = "reserve", qty = 120, day = S.day, status = "waiting" });
+                F.jobs.Add(new FJob { id = Factory.NewId(S, "J"), pid = p2.id, ver = 2, mode = "reserve", qty = 300, day = S.day, status = "waiting", prio = "high", due = S.day + 3 });
+                p1.auto = new FAuto { on = true, min = 40, qty = 50 };
+                Factory.Spend(S, "capex", Factory.Veh["small"].price); F.vehicles.Add(new FVehicle { id = Factory.NewId(S, "V"), type = "small", cond = 1 }); Factory.Spend(S, "capex", Factory.Veh["freezer"].price); F.vehicles.Add(new FVehicle { id = Factory.NewId(S, "V"), type = "freezer", cond = .9 });
+                int wdk = Rest.Weekday(S); F.sched[wdk == 6 ? 0 : wdk + 1].Add(new FSched { pid = "maint", qty = 0 });
+                for (int d = 0; d < 7; d++)
+                {
+                    S.min = 900; Factory.Tick(S, false); S.min = 1200; Factory.Tick(S, false);
+                    var offer = F.orders.FirstOrDefault(o => o.status == "offer"); if (offer != null) offer.status = "accepted";
+                    foreach (var o in F.orders.Where(o => o.status == "accepted").ToList()) { var e = d % 2 == 1 ? Factory.ExtShip(S, o) : Factory.ShipOrder(S, o, Factory.AutoVeh(S, o)); log.Add(d + ":" + o.id + ":" + (e ?? "ok")); }
+                    if (d == 3 && F.batches.Count > 0) log.Add("recall:" + (Factory.RecallLot(S, F.batches[F.batches.Count - 1].id) ?? "ok"));
+                    if (d == 2) { var of = F.oem.FirstOrDefault(o => o.status == "offer"); if (of != null) { Factory.AcceptOem(S, of); log.Add("oem:" + of.id + ":" + of.tpl); } }
+                    var fm = Factory.BeforeEndDay(S); S.day++; S.min = 540; Factory.AfterEndDay(S, fm);
+                    log.Add(S.money.ToString());
+                }
+                string O(int? v) => v.HasValue ? v.Value.ToString() : "";
+                log.Add(string.Join(";", F.batches.Select(b => string.Join(",", b.id, b.pid, b.ver, b.made, b.produced, b.accepted, b.rejected, b.rework, b.rank, b.score, b.safe ? "true" : "false", R(b.q), b.cost, O(b.exp), O(b.alert), O(b.recalled), string.Join("/", b.recs.Select(x => x.ok)), string.Join("/", b.lots.Select(l => l.lot + ":" + Rr(l.amt)))))));
+                log.Add(string.Join(";", F.wh.Select(l => string.Join(",", l.lot, l.pid, l.qty, l.rank, l.made, Rr(l.fresh), O(l.exp)))));
+                log.Add(string.Join(";", F.quarantine.Select(q => string.Join(",", q.lot, q.rej, q.rework, q.@unsafe ? "true" : "false", q.rank, q.why ?? ""))));
+                log.Add(string.Join(";", F.orders.Select(o => string.Join(",", o.id, o.cust, o.pid, o.qty, o.price, o.due, o.status, o.delivered, o.revenue))));
+                log.Add(string.Join(";", F.deliveries.Select(d => string.Join(",", d.id, d.order, d.qty, d.cost, d.status, R(d.arrive), string.Join("/", d.events)))));
+                log.Add(string.Join(";", F.jobs.Select(j => string.Join(",", j.id, j.pid, j.mode, j.qty, j.done, j.status, j.block ?? "", j.auto ? 1 : 0))));
+                log.Add(string.Join(";", F.lines.Select(L => string.Join(",", L.id, L.status, L.msg, L.batch != null ? L.batch.id + ":" + Rr(L.batch.prog) + ":" + Rr(L.batch.mins) : "-"))));
+                log.Add(string.Join(";", F.raw.Keys.Select(id => id + ":" + Rr(Factory.RawAmt(S, id)))));
+                log.Add(string.Join(";", F.customers.Select(c => string.Join(",", c.id, Rr(c.trust), R(c.sales)))));
+                log.Add(string.Join(";", F.brands.Select(b => string.Join(",", b.id, Rr(b.aware), Rr(b.trust), Rr(b.pop), R(b.sales)))));
+                log.Add(string.Join(";", F.oem.Select(o => string.Join(",", o.id, o.co, o.tpl, o.qty, o.due, o.reward, o.status))));
+                log.Add(string.Join(";", F.fin.Select(kv => kv.Key + ":" + Rr(kv.Value))));
+                log.Add(string.Join(";", F.daily.Select(d => string.Join(",", d.day, R(d.sales), R(d.cost)))));
+                log.Add(string.Join(";", S.biz.ar.Select(a => string.Join(",", R(a.amt), a.due, O(a.paid))))); log.Add(Rr(S.biz.profit)); log.Add(F.seq.ToString()); log.Add(S.uidc.ToString()); log.Add(S.money.ToString());
+                log.Add(string.Join(";", F.log.Select(l => l.day + " " + l.t)));
+                log.Add(string.Join(";", S.prodNotes));
+                log.Add(string.Join(";", F.products.Select(p => string.Join(",", p.id, p.made, p.sold, Rr(p.pop)))));
+                Eq("食品工場", string.Join("|", log), J.Str(J.G(exp, "factory")));
+                var js = Factory.ToJson(S); var S2 = new State(); Factory.FromJson(S2, Json.Parse(js)); Eq("食品工場 保存", Factory.ToJson(S2), js);
+                foreach (var k in Factory.TplOrder.Where(k => k.StartsWith("orig_")).ToList()) { Factory.Tpl.Remove(k); Factory.TplOrder.Remove(k); }
+                S.inv.Clear(); S.inv.AddRange(inv0); S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.staff.Clear(); S.staff.AddRange(staff0); S.factory = null; S.biz = null; S.prodNotes = pn0; S.custom.Clear(); Rest.Random01 = old01;
+                Console.WriteLine("食品工場（建設・商品開発・評価・製造ライン・品質・倉庫・出荷・受注・リコール・OEM・料理の商品化）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }

@@ -380,6 +380,67 @@ const { chromium } = require('playwright');
       out.ranch = log.join('|');
       for (const id in S.custom) if (!sv.custom || !sv.custom[id]) delete ING[id];
       Object.assign(S, sv); render = _r; renderTop = _rt; save = _sv; toast = _t; Math.random = _mr; }
+    // 食品工場
+    { let seed = 4242; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const sv = { inv: S.inv, money: S.money, min: S.min, day: S.day, uidc: S.uidc, staff: S.staff, factory: S.factory, biz: S.biz, recipes: S.recipes, prodNotes: S.prodNotes, custom: S.custom };
+      const _r = render, _rt = renderTop, _sv = save, _t = toast; render = () => {}; renderTop = () => {}; save = () => {}; toast = () => {};
+      S.inv = []; S.money = 100000000; S.min = 540; S.day = 40; S.uidc = 3000; S.staff = []; S.factory = null; S.biz = { sales: 0, profit: 0, ar: [] }; S.prodNotes = []; S.custom = {};
+      const log = []; const Rr = v => Math.round(v * 1000) / 1000;
+      try {
+        const F = FS2(); F.unlocked = true; const sz = FCFG.sizes.m; fspend('capex', sz.price); F.size = 'm'; F.clock = nowT();
+        F.customers = FCUST0.map(([n, t, d], i) => ({ id: 'C' + (i + 1), name: n, type: t, dist: d, trust: 30, status: i < 1 ? 'active' : 'none' }));
+        F.brands.push({ id: fNewId('BR'), name: F.name.replace('工場', '') + 'フーズ', color: '#c0392b', concept: '家庭的', target: 'ファミリー', logo: '★', aware: 5, trust: 30, pop: 10, repeat: 10 }); F.workers = 4; flog(`${sz.name}「${F.name}」を建設`);
+        F.customers[1].status = 'active'; F.customers[4].status = 'active';
+        for (const k of ['mixer', 'fermenter', 'former', 'oven', 'cooler', 'packer', 'qc', 'mincer', 'blastfreezer', 'shipping']) { fspend('capex', FEQ[k].price); F.eq[k] = { lv: 1, cond: 1, broken: false }; }
+        F.eq.oven.lv = 2; F.eq.mixer.lv = 3; F.eq.packer.lv = 2;
+        const p1 = newProduct('bread'); const p2 = newProduct('hamburg'); curVer(p2).params.heat = 170;
+        const e0 = evalVer(p2, curVer(p2)); log.push([e0.score, e0.safe, e0.cost, e0.shelf, Object.values(e0.ax).map(Rr).join('/')].join(','));
+        cloneVer(p2, '加熱を上げた'); curVer(p2).params.heat = 205; curVer(p2).ings[0].g = 115; curVer(p2).final = true; curVer(p1).final = true; p1.design.logo = '国産小麦';
+        p1.versions[0].pack.type = 'box';
+        for (const p of [p1, p2]) for (const v of p.versions) { const e = evalVer(p, v); log.push([p.id, v.v, e.score, e.safe, e.cost, e.shelf, Object.values(e.ax).map(Rr).join('/')].join(',')); }
+        const r = { uid: 77, name: 'テスト煮込み', score: 80, cost: 300, ings: [{ id: 'beef', g: 120 }, { id: 'onion', g: 80 }, { id: 'salt', g: 2 }, { id: 'water', g: 100 }], match: null };
+        const p3 = productFromRecipe(r, 'retort'); { const e = evalVer(p3, curVer(p3)); log.push([p3.id, p3.tpl, FTPL[p3.tpl].content, FTPL[p3.tpl].basePrice, e.score, e.safe, e.cost, e.shelf, FTPL[p3.tpl].steps.map(s => s.n + (s.p ? ':' + s.p.key + s.p.def : '')).join('/')].join(',')); }
+        for (const [id, a] of [['bflour', 100000], ['water', 0], ['milk', 10000], ['yeast', 1500], ['sugar', 5000], ['salt', 800], ['butter', 5000], ['mince', 30000], ['onion', 8000], ['egg', 300], ['pepper', 200]]) if (a) rawAdd(id, a, id === 'butter' ? 4 : 3, null);
+        F.procure = F.procure || {}; F.po = F.po || []; F.oem = F.oem || []; F.procure.salt = { on: true, min: 1500, qty: 5000, sup: 'premium' };
+        F.jobs.push({ id: fNewId('J'), pid: p1.id, ver: 1, mode: 'reserve', qty: 120, done: 0, day: S.day, status: 'waiting' });
+        F.jobs.push({ id: fNewId('J'), pid: p2.id, ver: 2, mode: 'reserve', qty: 300, done: 0, day: S.day, status: 'waiting', prio: 'high', due: S.day + 3 });
+        p1.auto = { on: true, min: 40, qty: 50 };
+        fspend('capex', FVEH.small.price); F.vehicles.push({ id: fNewId('V'), type: 'small', cond: 1 }); fspend('capex', FVEH.freezer.price); F.vehicles.push({ id: fNewId('V'), type: 'freezer', cond: .9 });
+        F.sched[weekday() === 6 ? 0 : weekday() + 1].push({ pid: 'maint', qty: 0 });
+        for (let d = 0; d < 7; d++) {
+          S.min = 900; factoryTick(false); S.min = 1200; factoryTick(false);
+          const offers = F.orders.filter(o => o.status === 'offer'); if (offers[0]) offers[0].status = 'accepted';
+          for (const o of F.orders.filter(o => o.status === 'accepted')) { const e = d % 2 ? extShip(o) : shipOrder(o, autoVeh(o)); log.push(d + ':' + o.id + ':' + (e || 'ok')); }
+          if (d === 3 && F.batches.length) log.push('recall:' + (recallLot(F.batches[F.batches.length - 1].id) || 'ok'));
+          if (d === 2) { const of = F.oem.find(o => o.status === 'offer'); if (of) { acceptOem(of); log.push('oem:' + of.id + ':' + of.tpl); } }
+          // 一日の締め（Unity の Factory.BeforeEndDay / AfterEndDay と同じ順）
+          const B = S.biz; const m0 = B.m0 != null ? B.m0 : S.money; factoryTick(true); S.day++; S.min = 540;
+          B.profit += S.money - m0; factoryDay(); B.m0 = S.money;
+          for (const x of B.ar.filter(x => !x.paid && x.due <= S.day)) { S.money += x.amt; x.paid = S.day; } B.ar = B.ar.filter(x => !x.paid || x.paid > S.day - 30);
+          log.push(S.money);
+        }
+        const W = s => s.replace(/⚠ /g, '注意：');
+        log.push(F.batches.map(b => [b.id, b.pid, b.ver, b.made, b.produced, b.accepted, b.rejected, b.rework, b.rank, b.score, b.safe, b.q, b.cost, b.exp, b.alert || '', b.recalled || '', b.recs.map(x => x.ok).join('/'), b.lots.map(l => l.lot + ':' + Rr(l.amt)).join('/')].join(',')).join(';'));
+        log.push(F.wh.map(l => [l.lot, l.pid, l.qty, l.rank, l.made, Rr(l.fresh), l.exp].join(',')).join(';'));
+        log.push(F.quarantine.map(q => [q.lot, q.rej, q.rework, q.unsafe, q.rank, q.why || ''].join(',')).join(';'));
+        log.push(F.orders.map(o => [o.id, o.cust, o.pid, o.qty, o.price, o.due, o.status, o.delivered || 0, o.revenue || 0].join(',')).join(';'));
+        log.push(F.deliveries.map(d => [d.id, d.order, d.qty, d.cost, d.status, d.arrive, d.events.join('/')].join(',')).join(';'));
+        log.push(F.jobs.map(j => [j.id, j.pid, j.mode, j.qty, j.done, j.status, j.block || '', j.auto ? 1 : 0].join(',')).join(';'));
+        log.push(F.lines.map(L => [L.id, L.status, L.msg, L.batch ? L.batch.id + ':' + Rr(L.batch.prog) + ':' + Rr(L.batch.mins) : '-'].join(',')).join(';'));
+        log.push(Object.keys(F.raw).map(id => id + ':' + Rr(rawAmt(id))).join(';'));
+        log.push(F.customers.map(c => [c.id, Rr(c.trust), c.sales || 0].join(',')).join(';'));
+        log.push(F.brands.map(b => [b.id, Rr(b.aware), Rr(b.trust), Rr(b.pop), b.sales || 0].join(',')).join(';'));
+        log.push(F.oem.map(o => [o.id, o.co, o.tpl, o.qty, o.due, o.reward, o.status].join(',')).join(';'));
+        log.push(Object.entries(F.fin).map(([k, v]) => k + ':' + Rr(v)).join(';'));
+        log.push(F.daily.map(d => [d.day, d.sales, d.cost].join(',')).join(';'));
+        log.push(S.biz.ar.map(a => [a.amt, a.due, a.paid || ''].join(',')).join(';'), Rr(S.biz.profit), F.seq, S.uidc, S.money);
+        log.push(F.log.map(l => l.day + ' ' + W(l.t)).join(';'));
+        log.push(S.prodNotes.map(n => n.replace('🏭', '工場：')).join(';'));
+        log.push(F.products.map(p => [p.id, p.made, p.sold, Rr(p.pop)].join(',')).join(';'));
+      } catch (e) { log.push('ERR ' + e.stack); }
+      out.factory = log.join('|');
+      for (const k in FTPL) if (/^orig_/.test(k)) delete FTPL[k];
+      Object.assign(S, sv); render = _r; renderTop = _rt; save = _sv; toast = _t; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

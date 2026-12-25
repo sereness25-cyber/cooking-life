@@ -88,12 +88,14 @@ namespace CookingLife
         /// <summary>熟成などで作った食材を登録する（ブラウザ版 registerCustom）</summary>
         public static void AddCustom(CustomIng c)
         {
-            var b = I(c.baseId); if (b == null) return;
+            var b = I(c.baseId); if (b == null && c.fpW > 0) b = I("bread"); if (b == null) return;
             var n = b.Clone(); n.id = c.id; n.name = c.name; n.taste = c.taste.ToArray(); n.shops = new List<string>(); n.price = 0; n.tier = 9; n.part = null; n.anat = null;
             n.agedOf = c.baseId; n.agedTender = c.agedTender; n.mixComp = c.mixComp != null ? new Dictionary<string, double>(c.mixComp) : null;
             if (c.alias != null) n.alias = c.alias; if (c.water.HasValue) n.water = c.water.Value; if (c.shelf.HasValue) n.shelf = (int)c.shelf.Value; n.milkFat = 0;
             if (!Ing.ContainsKey(c.id)) IngList.Add(n); else IngList[IngList.FindIndex(x => x.id == c.id)] = n;
-            Ing[c.id] = n; if (IngSpr.TryGetValue(c.baseId, out var sp)) IngSpr[c.id] = sp;
+            if (c.fpW > 0)   // 工場の自社製品（factoryui.js fStock の「レストランへ回す」）
+            { n.cat = "自社製品"; n.kind = "solid"; n.unit = "個"; n.unitW = c.fpW; n.prof = "none"; n.store = c.fpStore; n.shelf = 20; n.buyQty = 1; n.agedOf = null; if (I(c.baseId) == null) { n.water = .5; n.taste = new double[8]; } }
+            Ing[c.id] = n; if (c.fpW > 0) { if (c.fpSpr != null) IngSpr[c.id] = c.fpSpr; } else if (c.baseId != null && IngSpr.TryGetValue(c.baseId, out var sp)) IngSpr[c.id] = sp;
         }
         public static readonly Dictionary<string, string> DrinkSpr = new Dictionary<string, string>();   // ドリンクの絵（ブラウザ版 recipeSpr(ドリンクid)）
         public static readonly List<ContestDef> Contests = new List<ContestDef>(); public static readonly List<JudgeDef> Judges = new List<JudgeDef>();
@@ -187,7 +189,7 @@ namespace CookingLife
                 if (J.O(J.G(x, "unlocks")) != null) foreach (var kv in J.O(J.G(x, "unlocks"))) if (int.TryParse(kv.Key, out var lv)) u[lv] = J.Str(kv.Value);
                 Unlocks[id] = u;
             }
-            Farm.Load(o); Fish.Load(o); Parts.Load(o); Ranch.Load(o);
+            Farm.Load(o); Fish.Load(o); Parts.Load(o); Ranch.Load(o); Factory.Load(o);
             if (J.O(J.G(o, "drinkSpr")) != null) foreach (var kv in J.O(J.G(o, "drinkSpr"))) DrinkSpr[kv.Key] = J.Str(kv.Value);
             foreach (var x in J.L(J.G(o, "contests")))
             {
