@@ -57,7 +57,10 @@ function renderTop() {
 const SCREEN_NAME = { cafe: 'カフェ・バー', farm: '農場', fish: '釣り場', forage: '食材採集', layout: '厨房レイアウト', kitchen: 'キッチン', shop: '食材ショップ', inv: '冷蔵庫・在庫', recipes: 'レシピ図鑑', dex: '食材図鑑', rest: 'レストラン', contest: '料理コンテスト', staff: 'スタッフ', tools: '調理器具・設備', status: '料理人ステータス' };
 function go(sc) {
   if (UI.screen === 'kitchen' && sc !== 'kitchen') { UI.sel.clear(); if (S.rest.open) toast('営業中：キッチンを離れている間もお客さんは待っています'); }
+  const changed = UI.screen !== sc;
   UI.screen = sc; save(); render();
+  // 画面が変わったときだけ、ふわっと出す（アプリっぽい切りかえ）
+  const M = $('#main'); if (changed && M) { M.classList.remove('app-in'); void M.offsetWidth; M.classList.add('app-in'); clearTimeout(go._t); go._t = setTimeout(() => M.classList.remove('app-in'), 260); }
 }
 function render() {
   renderTop();

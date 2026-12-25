@@ -5,3 +5,5 @@ FILES="data.js data2.js sim.js draw.js bake.js title_assets.js hub_assets.js spr
 { cat src/shell.html; echo '<script>'; for f in $FILES; do cat "src/$f"; done; echo '</script>'; } > cooking-life.html
 { for f in $FILES; do cat "src/$f"; done; } > /tmp/cooking-life-all.js
 node --check /tmp/cooking-life-all.js && echo SYNTAX_OK
+# アプリ版（GitHub Pages の docs/）にも同じものを置く
+cp cooking-life.html docs/index.html

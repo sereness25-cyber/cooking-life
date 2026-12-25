@@ -1,3 +1,15 @@
+<meta charset="utf-8">
+<!-- アプリとしてホーム画面に追加したとき用（GitHub Pages 版：docs/） -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#17110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="COOKING LIFE">
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 <title>COOKING LIFE</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -672,6 +684,23 @@ tr.cur{background:rgba(242,192,99,.15)}
 .ux-auto.on{border-color:#7cc483}
 .ux-auto-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ux-auto-h .grow{flex:1;min-width:150px}.ux-auto-h b{display:block}.ux-auto-h small{display:block;font-size:11px;color:var(--muted)}
 body:has(#modal .box.sheet) #toast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
+
+/* ===== アプリっぽい さわり心地 =====
+   ・ページ全体がびよーんと伸びたり、引っぱって再読みこみ・ダブルタップで拡大したりしない
+   ・長押しで画像の保存メニューや文字選択が出ない
+   ・押したボタンが少し沈む（指で押した感じ）。スマホでは「マウスを乗せた」色が残らない
+   ・ホーム画面から開いたとき、上のノッチ・下のバーに重ならない */
+html,body{margin:0;overscroll-behavior:none;height:100%;height:100dvh}
+body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
+#app{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+*{-webkit-tap-highlight-color:transparent}
+.btn,.card,.tab,button,[data-act],[data-go]{transition:transform .08s ease,filter .08s ease}
+.btn:active:not([disabled]),.card:active,.tab:active,button:active:not([disabled]),[data-go]:active{transform:scale(.96);filter:brightness(1.12)}
+@media (hover:none){.btn:hover{border-color:var(--line)}.btn.on:hover,.btn.pri:hover{border-color:var(--accent)}}
+#main.app-in>*{animation:appIn .18s ease-out}
+@keyframes appIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#main.app-in>*{animation:none}.btn,.card,.tab,button{transition:none}}
 </style>
 <div id="app">
   <header id="top"></header>
