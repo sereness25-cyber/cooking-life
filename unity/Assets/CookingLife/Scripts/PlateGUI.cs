@@ -63,7 +63,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x, y, b3, 50), "調味料", 16, true)) SeasonSheet("plate");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
                 Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
-            Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！（次の版）", 13, false, false);
+            if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！", 18, true, L.pieces.Count > 0 || L.pool.w > 2)) FinishDish();
         }
 
         void PlateSelPanel(Rect r, List<Piece> ss)

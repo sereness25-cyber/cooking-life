@@ -29,13 +29,15 @@ namespace CookingLife
         public double dry, absorb, cookR, rinsed, murashi; public double? riceQ; public bool cooked, murashiDone;   // 米を炊く
         public double ex;   // 煮汁にうま味が出た割合
         public double uni = 1, air, elastic;   // ボウル：混ざり具合 0〜1・泡 0〜1・こね（グルテン）
+        public double[] mixCol;   // 混ぜたものの色（ブラウザ版 mixCol）
+        public bool crumble, againstGrain; public double crumbleProg;   // 煮崩れ・繊維を断つ切り方・ひき肉がほぐれた度合い
 
         public Ing I => Db.I(ing);
         public Piece Clone()
         {
             var c = (Piece)MemberwiseClone();
             c.dims = (double[])dims.Clone(); c.src = src == null ? null : (double[])src.Clone(); c.comp = new Dictionary<string, double>(comp);
-            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist);
+            c.ext = (double[])ext.Clone(); c.hist = new Dictionary<string, double>(hist); c.mixCol = mixCol == null ? null : (double[])mixCol.Clone();
             c.id = Kitchen.NewId(); c.seed = Kitchen.Rng.Next(1, 1000000000);
             return c;
         }
@@ -170,6 +172,7 @@ namespace CookingLife
                 if (!p.cut && RingLooks.Contains(p.I?.look)) q.ringish = axis == 'x' ? (p.dims[p.ax] >= p.dims[p.ay]) : (p.dims[p.ay] > p.dims[p.ax]);
                 else q.ringish = p.ringish && p.ringAxis == axis.ToString();
                 q.ringAxis = p.ringAxis ?? axis.ToString();
+                if (p.I?.part != null || Eval.PiecePart(p) != null) q.againstGrain = p.againstGrain || di == 0;   // 部位：繊維（向き 0）を断つように切ったか
             }
             Board.RemoveAt(idx); Board.InsertRange(idx, new[] { A, B });
             return new[] { A, B };
@@ -294,7 +297,7 @@ namespace CookingLife
             string dom = null; double dg = -1; foreach (var kv in m.comp) { var I = Db.I(kv.Key); if (I != null && !I.IsSeason && kv.Value > dg) { dg = kv.Value; dom = kv.Key; } }
             m.ing = keepIng ? list[0].ing : (dom ?? list[0].ing);
             m.x = list[0].x; m.y = list[0].y;
-            if (!keepIng) m.look = "mix";
+            if (!keepIng) { m.look = "mix"; m.mixCol = Cook.CompColD(m.comp); }
             return m;
         }
 
@@ -388,7 +391,7 @@ namespace CookingLife
             sb.Append($"\"w\":{N(p.w)},\"fresh\":{N(p.fresh)},\"fw\":{N(p.fw)},\"fh\":{N(p.fh)},\"x\":{N(p.x)},\"y\":{N(p.y)},\"rot\":{N(p.rot)},\"var\":{N(p.var)},\"core\":{N(p.core)},\"maxCore\":{N(p.maxCore)},");
             sb.Append($"\"peel\":{(p.peel == null ? "null" : N(p.peel.Value))},\"dims\":{A(p.dims)},\"src\":{A(p.src)},");
             sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
-            sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"ex\":{N(p.ex)},\"dry\":{N(p.dry)},\"absorb\":{N(p.absorb)},\"cookR\":{N(p.cookR)},\"rinsed\":{N(p.rinsed)},\"murashi\":{N(p.murashi)},\"riceQ\":{(p.riceQ == null ? "null" : N(p.riceQ.Value))},\"cooked\":{B(p.cooked)},\"murashiDone\":{B(p.murashiDone)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},");
+            sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"ex\":{N(p.ex)},\"dry\":{N(p.dry)},\"absorb\":{N(p.absorb)},\"cookR\":{N(p.cookR)},\"rinsed\":{N(p.rinsed)},\"murashi\":{N(p.murashi)},\"riceQ\":{(p.riceQ == null ? "null" : N(p.riceQ.Value))},\"cooked\":{B(p.cooked)},\"murashiDone\":{B(p.murashiDone)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},\"mixCol\":{A(p.mixCol)},\"crumble\":{B(p.crumble)},\"againstGrain\":{B(p.againstGrain)},\"crumbleProg\":{N(p.crumbleProg)},");
             sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"comp\":{").Append(string.Join(",", p.comp.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("}}");
             return sb.ToString();
@@ -416,6 +419,8 @@ namespace CookingLife
             p.dry = J.D(o, "dry"); p.absorb = J.D(o, "absorb"); p.cookR = J.D(o, "cookR"); p.rinsed = J.D(o, "rinsed"); p.murashi = J.D(o, "murashi");
             p.riceQ = J.G(o, "riceQ") is double rq ? rq : (double?)null; p.cooked = J.B(o, "cooked"); p.murashiDone = J.B(o, "murashiDone"); p.air = J.D(o, "air"); p.elastic = J.D(o, "elastic");
             var ex = Arr("ext"); if (ex != null && ex.Length == 8) p.ext = ex;
+            var mc = Arr("mixCol"); if (mc != null && mc.Length == 3) p.mixCol = mc;
+            p.crumble = J.B(o, "crumble"); p.hist.Remove("crumble"); p.againstGrain = J.B(o, "againstGrain"); p.crumbleProg = J.D(o, "crumbleProg");
             return p;
         }
     }

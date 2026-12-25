@@ -13,6 +13,7 @@ namespace CookingLife
         public int shelf, price, buyQty, tier; public double unitW, tsp, water; public bool free;
         public List<string> shops = new List<string>();
         public double[] taste = new double[8];
+        public bool main, sashimi, hasPeel, hasBuy; public string alias; public Part part;   // 評価用：主役の調味料・刺身用・部位（ブラウザ版 ING.part）
         public bool IsSeason => kind == "season";
         public bool ByWeight => unit == "g" || unit == "ml";
         /// <summary>量 → g（個・本などは1つの重さをかける）</summary>
@@ -24,7 +25,15 @@ namespace CookingLife
         public string id, name, desc; public double mul; public int q0, q1, f0, f1, need;
     }
 
-    public class Recipe { public string id, name, genre, spr; }
+    /// <summary>肉・魚の部位の性質（ブラウザ版 PARTS）</summary>
+    public class Part { public double fat, tender, coll, grain, crunchy, umami; public bool byp, toxic; public string sp, lb; }
+
+    public class Need { public string i, m; public double g; public string[] ids; }
+    public class Recipe
+    {
+        public string id, name, genre, spr, spec; public bool partLevel;
+        public List<Need> need = new List<Need>(); public List<string> opt = new List<string>();
+    }
 
     public class Env
     {
@@ -53,6 +62,7 @@ namespace CookingLife
         public static readonly List<Ing> IngList = new List<Ing>();
         public static readonly List<Shop> Shops = new List<Shop>();
         public static readonly List<Recipe> Recipes = new List<Recipe>();
+        public static readonly Dictionary<string, Recipe> RecipeOf = new Dictionary<string, Recipe>();
         public static readonly List<Env> Envs = new List<Env>();
         public static readonly Dictionary<string, double> Cap = new Dictionary<string, double>();
         // 絵の対応（ブラウザ版の ING_SPR / CUT_SPR / CHUNK_ING）
@@ -100,6 +110,8 @@ namespace CookingLife
                     unitW = J.D(x, "unitW", 1), tsp = J.D(x, "tsp", 5), water = J.D(x, "water", .7), free = J.B(x, "free"),
                 };
                 foreach (var s in J.L(J.G(x, "shops"))) I.shops.Add(J.Str(s));
+                I.main = J.B(x, "main"); I.sashimi = J.B(x, "sashimi"); I.hasPeel = J.G(x, "peel") != null; I.hasBuy = J.D(x, "buyQty") > 0; I.alias = J.S(x, "alias", null);
+                var pt = J.G(x, "part"); if (pt != null) I.part = new Part { fat = J.D(pt, "fat"), tender = J.D(pt, "tender"), coll = J.D(pt, "coll"), grain = J.D(pt, "grain"), crunchy = J.D(pt, "crunchy"), umami = J.D(pt, "umami"), byp = J.B(pt, "byp"), toxic = J.B(pt, "toxic"), sp = J.S(pt, "sp", null), lb = J.S(pt, "lb", null) };
                 var dm = J.L(J.G(x, "dims")); if (dm.Count >= 3) I.dims = new[] { (double)dm[0], (double)dm[1], (double)dm[2] };
                 var t = J.L(J.G(x, "taste")); for (int i = 0; i < 8 && i < t.Count; i++) I.taste[i] = t[i] is double d ? d : 0;
                 Ing[I.id] = I; IngList.Add(I);
@@ -114,7 +126,13 @@ namespace CookingLife
                     f0 = f.Count > 0 ? (int)(double)f[0] : 80, f1 = f.Count > 1 ? (int)(double)f[1] : 100,
                 });
             }
-            foreach (var x in J.L(J.G(o, "recipes"))) Recipes.Add(new Recipe { id = J.S(x, "id"), name = J.S(x, "name"), genre = J.S(x, "genre"), spr = J.S(x, "spr", null) });
+            foreach (var x in J.L(J.G(o, "recipes")))
+            {
+                var r = new Recipe { id = J.S(x, "id"), name = J.S(x, "name"), genre = J.S(x, "genre"), spr = J.S(x, "spr", null), spec = J.S(x, "spec", null), partLevel = J.B(x, "partLevel") };
+                foreach (var n in J.L(J.G(x, "need"))) { var nd = new Need { i = J.S(n, "i"), m = J.S(n, "m", null), g = J.D(n, "g") }; nd.ids = nd.i.Split('|'); r.need.Add(nd); }
+                foreach (var t in J.L(J.G(x, "opt"))) r.opt.Add(J.Str(t));
+                Recipes.Add(r); RecipeOf[r.id] = r;
+            }
             foreach (var x in J.L(J.G(o, "envs")))
             {
                 var e = new Env { id = J.S(x, "id"), name = J.S(x, "name"), tag = J.S(x, "tag"), desc = J.S(x, "desc"), money = J.I(x, "money"), upkeep = J.I(x, "upkeep"), rentFee = J.I(x, "rentFee"), rest = J.B(x, "rest") };

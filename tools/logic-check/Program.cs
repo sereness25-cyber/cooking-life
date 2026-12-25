@@ -227,6 +227,29 @@ class Program
             Eq("皿 セーブして読みもどし", a2, a1);
             Console.WriteLine("皿に盛る・さめる をくらべました");
         }
+
+        {
+            // 評価
+            string R(double v) => (Math.Floor(v * 1000 + .5) / 1000).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var wantE = J.G(exp, "eval");
+            string Ev() { var L = S.plate; for (int i = 0; i < L.pieces.Count; i++) { var p = L.pieces[i]; p.x = (i % 3 - 1) * 40; p.y = Math.Floor(i / 3.0) * 30 - 20; p.rot = 0; }
+                var e = Eval.Evaluate(L.pieces, L.pool, L);
+                return string.Join("#", e.total, R(e.taste), R(e.texture), R(e.aroma), R(e.look), R(e.tech), R(e.creat), e.cls, e.match, R(e.matchScore), e.name, string.Join("、", e.notes), string.Join("／", e.unsafeL), R(e.temp), R(e.cost), string.Join(",", e.c.Select(R))); }
+            void Ev0() { S.pan = new PanState(); S.pot = new PotState(); S.plate = new PlateState(); S.bowl = new BowlState(); S.kt = 0; S.panTool = "nonstick"; S.hotLog.Clear(); S.seasonEv.Clear(); S.board.Clear(); }
+            void Pans(int n) { for (int i = 0; i < n; i++) Cook.PanStep(.25); }
+            void Sea(string id, double g, string st) { S.InvAdd(id, 2000, 2, 100); Cook.AddSeasoning(id, g, st, null); }
+            void CE(string n) => Eq("評価 " + n, Ev(), J.Str(J.G(wantE, n)));
+            Ev0(); { var P = S.pan; P.heat = 7; Pans(240); P.fats["oil"] = 8; foreach (var p in Kitchen.MakePieces("beef", 200, 3, 90)) Cook.AddToPan(p); Sea("salt", 1.5, "pan"); Pans(400); foreach (var p in P.pieces) Cook.Flip(p); Pans(300); Sea("soy", 6, "pan"); Pans(40); } Cook.PanToPlate(null); CE("steak");
+            Ev0(); { var P = S.pan; P.heat = 5; Pans(240); P.fats["butter"] = 10; Pans(40); var ps = Kitchen.MakePieces("egg", 60, 3, 90); Cook.CrackEgg(ps[0], .3); foreach (var p in ps) Cook.AddToPan(p); Pans(300); } Cook.PanToPlate(null); Sea("salt", .5, "plate"); CE("egg");
+            Ev0(); { var Q = S.pot; Q.heat = 10; Sea("water", 600, "pot"); Sea("consomme", 5, "pot"); for (int i = 0; i < 1200; i++) Cook.PotStep(.25); foreach (var p in Kitchen.MakePieces("potato", 150, 3, 90)) Cook.AddToPot(p); for (int i = 0; i < 1600; i++) Cook.PotStep(.25); Sea("salt", 2, "pot"); for (int i = 0; i < 40; i++) Cook.PotStep(.25);
+              S.plate.type = "deep"; double tot = Q.pool.w + Q.pieces.Sum(p => p.w); Cook.Ladle(tot, true); } CE("soup");
+            Ev0(); { foreach (var id in new[] { "cabbage", "tomato" }) foreach (var p in Kitchen.MakePieces(id, id == "cabbage" ? 200 : 1, 3, 90)) { p.washed = true; Cook.AddToPlate(p); } Sea("oliveoil", 10, "plate"); Sea("salt", 1, "plate"); } CE("salad");
+            Ev0(); { var P = S.pan; P.heat = 8; Pans(240); P.fats["oil"] = 5; Pans(40); foreach (var p in Kitchen.MakePieces("b_tongue", 150, 3, 90)) Cook.AddToPan(p); Sea("salt", .8, "pan"); Pans(240); foreach (var p in P.pieces) Cook.Flip(p); Pans(200); } Cook.PanToPlate(null); CE("tongue");
+            Ev0(); { foreach (var p in Kitchen.MakePieces("mince", 200, 3, 90)) Cook.AddToBowl(p); Sea("salt", 2, "bowl"); Sea("pepper", .5, "bowl"); for (int i = 0; i < 40; i++) Cook.BowlMix(.05, .2, true);
+              var m = S.bowl.pieces[0]; S.bowl.pieces.Clear(); var P = S.pan; P.heat = 6; Pans(240); P.fats["oil"] = 6; Pans(40); Cook.AddToPan(m); Pans(800); foreach (var p in P.pieces) Cook.Flip(p); Pans(800); } Cook.PanToPlate(null); CE("hamburg");
+            Ev0(); { foreach (var p in Kitchen.MakePieces("salmon", 100, 3, 90)) Cook.AddToPlate(p); } CE("rawsalmon");
+            Console.WriteLine("料理の評価（7品）をくらべました");
+        }
         Console.WriteLine(bad == 0 ? $"OK：店の品 {n} 件・天気・鮮度・容量・セーブ・在庫の出し入れが、すべてブラウザ版と同じでした" : $"ちがうところが {bad} 件ありました");
         return bad == 0 ? 0 : 1;
     }

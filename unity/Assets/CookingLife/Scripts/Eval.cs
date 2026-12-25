@@ -1,0 +1,582 @@
+// 料理の評価（ブラウザ版 sim.js の evaluateDish / texScore / features / matchRecipe と、
+// parts.js・sushi.js・bake.js・debug.js・ranch.js の上書きをまとめて移したもの）
+// 寿司・点心・おにぎり・オーブン・発酵・ひき肉の配合は Unity 版にまだないので「ない」として計算する（ブラウザ版でそれらを使わないときと同じ答え）
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace CookingLife
+{
+    public class Features
+    {
+        public Dictionary<string, double> ingG = new Dictionary<string, double>();
+        public Dictionary<string, HashSet<string>> meth = new Dictionary<string, HashSet<string>>();
+        public Dictionary<string, string> cutOf = new Dictionary<string, string>();
+        public double eggStir, beefThick, proofMax, glutenMax, airMax, braise, oni; public int oniN;
+        public bool eggMixed, eggWhole, kneaded, soup, filleted, tempered, teuchi, burst;
+        public Dictionary<string, double> parts = new Dictionary<string, double>();
+        public Features raw;
+        // 寿司・点心（Unity 版ではまだ作れないので空）
+        public HashSet<string> sushiTypes = new HashSet<string>(), sushiTops = new HashSet<string>(), dump = new HashSet<string>();
+        public bool sushiAburi; public int sushiN;
+        public double G(string k) => ingG.TryGetValue(k, out var v) ? v : 0;
+        public bool Has(string k) => G(k) != 0;
+    }
+
+    public class DishEval
+    {
+        public int total; public double taste, texture, aroma, look, tech, creat;
+        public string cls, match, name; public double matchScore, W, temp, meatG, vegG, cost, avgQ, burntShare;
+        public double[] c; public Features f; public List<string> notes = new List<string>(), unsafeL = new List<string>(); public bool soup;
+    }
+
+    public static class Eval
+    {
+        static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
+        static double Lerp(double a, double b, double t) => a + (b - a) * t;
+        static double G(Dictionary<string, double> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
+        public static double Bell(double x, double lo, double hi) { if (x >= lo && x <= hi) return 1; double tol = Math.Max(hi - lo, Math.Max(Math.Abs(lo) * .5, 1e-3)) * .8; return Clamp(1 - (x < lo ? lo - x : x - hi) / tol, 0, 1); }
+        static double[] Hx(string h) { var c = (h ?? "#cccccc").TrimStart('#'); int v = Convert.ToInt32(c.Substring(0, Math.Min(6, c.Length)), 16); return new double[] { (v >> 16) & 255, (v >> 8) & 255, v & 255 }; }
+        static double[] MixC(double[] a, double[] b, double t) => new[] { Lerp(a[0], b[0], t), Lerp(a[1], b[1], t), Lerp(a[2], b[2], t) };
+        static string ReplaceFirst(string s, string a, string b) { int i = s.IndexOf(a, StringComparison.Ordinal); return i < 0 ? s : s.Substring(0, i) + b + s.Substring(i + a.Length); }
+        static bool IsSeason(string id) { var I = Db.I(id); return I != null && I.kind == "season"; }
+        static bool MainIng(string k) { var I = Db.I(k); return I != null && (I.kind != "season" || I.main); }
+        static Prof ProfOf(string ing) => Db.ProfOf(ing);
+        static bool IsDough(Piece p) => (G(p.comp, "bflour") + G(p.comp, "flour")) > p.w * .22 && G(p.comp, "mince") <= 0;
+
+        // ---------- 味 ----------
+        public static double[] TasteVec(Piece p)
+        {
+            var v = (double[])p.ext.Clone();
+            double[] qmT = { .82, .82, .95, 1.05, 1.15, 1.25 };
+            double qm = qmT[(int)Clamp(Math.Round((double)(p.q == 0 ? 2 : p.q), MidpointRounding.AwayFromZero), 1, 5)];
+            double fr = p.fresh < 40 ? .8 : p.fresh < 70 ? .92 : 1;
+            foreach (var kv in p.comp)
+            {
+                var I = Db.I(kv.Key); if (I == null) continue; double g = kv.Value; var T = I.taste;
+                double ck = 0; if (I.cookShift) ck = Clamp((p.maxCore - 50) / 30, 0, 1);
+                for (int d = 0; d < 8; d++)
+                {
+                    double t = T[d];
+                    if (I.cookShift) { if (d == 5) t *= (1 - ck * .9); if (d == 0) t *= (1 + ck * .9); if (d == 7 && I.aromaHeat) t *= (1 - ck * .3); }
+                    if (I.kind != "season") { if (d == 4 || d == 6 || d == 7) t *= qm * fr; }
+                    v[d] += g * t;
+                }
+            }
+            return v;
+        }
+        public static double[] PoolVec(Pool pl)
+        {
+            var v = (double[])pl.ext.Clone();
+            foreach (var kv in pl.comp) { var I = Db.I(kv.Key); if (I == null) continue; for (int d = 0; d < 8; d++) v[d] += kv.Value * I.taste[d]; }
+            return v;
+        }
+        public static (double[] c, double W) TasteOf(List<Piece> pieces, IEnumerable<Pool> pools)
+        {
+            var v = new double[8]; double W = 0;
+            foreach (var p in pieces) { var t = TasteVec(p); for (int d = 0; d < 8; d++) v[d] += t[d]; W += p.w; }
+            foreach (var pl in pools) if (pl != null && pl.w > .5) { var t = PoolVec(pl); for (int d = 0; d < 8; d++) v[d] += t[d]; W += pl.w; }
+            return (v.Select(x => W > 0 ? Math.Max(0, x / W) : 0).ToArray(), W);
+        }
+        public static List<string> TasteComments(double[] c)
+        {
+            var o = new List<string>(); double s = c[1];
+            o.Add(s < .45 ? "塩味がかなり足りない" : s < .75 ? "やや薄味" : s <= 1.25 ? "ちょうどいい塩加減" : s <= 1.6 ? "塩味が少し強い" : "しょっぱい！");
+            if (c[4] < .45) o.Add("うま味が物足りない"); else if (c[4] > 1.1) o.Add("うま味がしっかり感じられる");
+            if (c[0] > 1.5) o.Add("甘すぎる"); else if (c[0] > .7) o.Add("甘みがある");
+            if (c[2] > .9) o.Add("酸っぱい"); else if (c[2] > .3) o.Add("ほどよい酸味");
+            if (c[3] > .3) o.Add("焦げたような苦味がある");
+            if (c[5] > 1) o.Add("かなり辛い"); else if (c[5] > .25) o.Add("ピリッと辛い");
+            if (c[6] > 2.2) o.Add("油っぽい"); else if (c[6] > .8) o.Add("コクがある");
+            if (c[7] > .5) o.Add("香りがよい"); else if (c[7] < .15) o.Add("香りが弱い");
+            return o;
+        }
+
+        // ---------- 部位（parts.js） ----------
+        public class PartA { public double fat, tender, coll, grain, crunchy, umami; }
+        public static PartA PiecePart(Piece p)
+        {
+            double w = 0; var a = new PartA();
+            foreach (var kv in p.comp)
+            {
+                var pd = Db.I(kv.Key)?.part; if (pd == null || pd.byp) continue; double g = kv.Value; w += g;
+                a.fat += pd.fat * g; a.tender += pd.tender * g; a.coll += pd.coll * g; a.grain += pd.grain * g; a.crunchy += pd.crunchy * g; a.umami += pd.umami * g;
+            }
+            if (w < 1) return null;
+            a.fat /= w; a.tender /= w; a.coll /= w; a.grain /= w; a.crunchy /= w; a.umami /= w;
+            a.tender = Clamp(a.tender, 0, 1.15);
+            return a;
+        }
+        static string AliasOf(string id) { var I = Db.I(id); if (I == null) return id; return I.alias ?? id; }
+
+        // ---------- 食感 ----------
+        static double? SpecialTex(Piece p)
+        {
+            if (p.ing == "kome") return .05;
+            if (p.ing == "rice" && p.riceQ != null) { double v = .55 + .4 * p.riceQ.Value; if (G(p.hist, "pan") > 20) v += p.crisp * .1 - (p.moist > .97 ? .08 : 0); return Clamp(v, 0, 1.05); }
+            if (p.ing == "tofu" || G(p.comp, "tofu") > p.w * .5) return Clamp(.95, 0, 1);
+            if (Cook.IsChoco(p)) { double s = p.core > 30 ? .65 : .55; return s; }
+            if (IsDough(p))
+            {
+                if (G(p.hist, "oven") < 30 && G(p.hist, "pan") < 30 && G(p.hist, "fry") < 20) return .15;
+                double s = p.maxCore >= 92 ? .72 : .35; double br = Math.Max(p.brT, p.brB);
+                if (G(p.comp, "yeast") > 0) { if (p.elastic >= .6 && p.elastic <= 2.4) s += .1; else s -= .08; s -= .15; if (br >= .4 && br <= .95) s += .08; }
+                else if (G(p.comp, "egg") > p.w * .25) { s += p.air > .5 ? .22 : -.1; if (br >= .25 && br <= .8) s += .06; }
+                else { if (br >= .35 && br <= .9) s += .2; if (p.elastic > 1) s -= .1; }
+                if (p.moist < .72) s -= .15;
+                return s;
+            }
+            return null;
+        }
+        static double SpecialPenalty(Piece p)
+        {
+            var I = p.I; double d = 0;
+            if (I != null && I.wholeFish && !p.filleted) { if (!p.gutted) d += .35; if ((p.peel ?? 0) < .8) d += .15; }
+            if (p.ing == "shrimp") { if ((p.peel ?? 0) < .8 && !(G(p.hist, "fry") > 0)) d += .2; d += .1; }   // 背わた取りはまだない
+            if (p.ing == "ara") d += .5;
+            return d;
+        }
+        static List<string> SpecialNotes(List<Piece> pieces)
+        {
+            var n = new List<string>();
+            if (pieces.Any(p => (p.I?.wholeFish ?? false) && !p.gutted && !p.filleted)) n.Add("魚の内臓が残っている");
+            if (pieces.Any(p => p.ing == "shrimp")) n.Add("エビの背わたが残っている");
+            if (pieces.Any(p => Cook.IsChoco(p) && p.core < 28)) n.Add("チョコにブルーム（テンパリング失敗）");
+            if (pieces.Any(p => p.ing == "kome")) n.Add("米に芯が残っている");
+            if (pieces.Any(p => G(p.comp, "huajiao") != 0)) n.Add("花椒のしびれ");
+            return n;
+        }
+        static double TexBase(Piece p)
+        {
+            var sx = SpecialTex(p);
+            if (sx != null) { double s2 = sx.Value; double b2 = Math.Max(p.brB, p.brT); if (b2 > 1.15) s2 *= Math.Max(.15, 1 - (b2 - 1.15) * 1.3); return Clamp(s2 - SpecialPenalty(p), 0, 1.1); }
+            var I = p.I; var pr = ProfOf(p.ing);
+            double s = .8;
+            if (p.look == "mix" && p.form == "paste")
+            {
+                var mp = Db.Profs.TryGetValue("mince", out var m0) ? m0 : Prof.None; double mc = p.maxCore;
+                s = mc < mp.safe ? .25 : mc <= mp.ideal[1] ? 1 : mc <= mp.ok[1] ? .8 : .55;
+                s *= Lerp(.7, 1, Clamp((p.moist - .65) / .25, 0, 1));
+                if (p.elastic < .3) s -= .15; else if (p.elastic > 1.8) s -= .1;
+                if (p.form == "paste" && !p.shaped && G(p.hist, "pan") > 0) s -= .05;
+            }
+            else if (pr.meat)
+            {
+                double mc = p.maxCore;
+                if (mc < 40) s = .2;
+                else if (pr.safe > 0 && mc < pr.safe) s = .3;
+                else if (mc >= pr.ideal[0] && mc <= pr.ideal[1]) s = 1;
+                else if (mc >= pr.ok[0] && mc <= pr.ok[1]) s = .78;
+                else if (mc > pr.over) s = .42; else s = .6;
+                s *= Lerp(.72, 1, Clamp((p.moist - .68) / .25, 0, 1));
+                double cooked = G(p.hist, "pan") + G(p.hist, "fry"); double br = Math.Max(p.brB, p.brT);
+                if (cooked > 20) { if (br >= .35 && br <= 1) s += .08; else if (br < .15) s -= .08; }
+                if (p.crisp > .5) s += .06;
+            }
+            else if (pr.egg)
+            {
+                if (p.form == "egg") { double mc = p.maxCore; s = mc < 55 ? .4 : mc < 62 ? .75 : mc <= 80 ? 1 : mc <= 88 ? .85 : .7; }
+                else
+                {
+                    bool set = p.mxB > 74 && p.maxCore > 64;
+                    if (!set) s = p.maxCore < 45 ? .35 : .55; else s = p.maxCore > 96 ? .68 : p.maxCore > 88 ? .85 : 1;
+                    if (p.air > .4) s += .05;
+                    if (p.look == "mix" && p.uni < .7) s -= .1;
+                }
+            }
+            else if (pr.rice) { s = .85 + (G(p.hist, "pan") > 20 ? .1 : 0) + p.crisp * .05; if (p.moist < .7) s -= .2; }
+            else if (pr.softTime > 0)
+            {
+                double so = p.soft;
+                if (so < .12) s = pr.rawOk;
+                else if (so >= pr.ideal[0] && so <= pr.ideal[1]) s = 1;
+                else if (so < pr.ideal[0]) s = Lerp(Math.Max(pr.rawOk, .4), 1, so / pr.ideal[0]);
+                else if (so > pr.over) s = .45; else s = Lerp(1, .6, (so - pr.ideal[1]) / (pr.over - pr.ideal[1]));
+                if (p.crumble) s -= .1;
+                if (p.crisp > .5) s += .05;
+                if (I != null && I.peel > 0 && p.peel != null && p.peel < .7 && p.ing != "potato") s -= .2;
+            }
+            double brr = Math.Max(p.brB, p.brT);
+            if (brr > 1.15) s *= Math.Max(.15, 1 - (brr - 1.15) * 1.3);
+            if (p.shell > 0) s -= .25 * Math.Min(1, p.shell);
+            s -= SpecialPenalty(p);
+            return Clamp(s, 0, 1.1);
+        }
+        public static double TexScore(Piece p)
+        {
+            double s = TexBase(p);
+            var a = PiecePart(p); if (a == null) return s;
+            if (p.maxCore < 40)
+            {
+                bool sash = p.comp.Keys.Any(k => Db.I(k)?.sashimi ?? false);
+                if (sash) s = Math.Max(s, .68 + Clamp(a.tender, 0, 1) * .28 - (p.fresh < 70 ? .25 : 0));
+                s += (a.tender - .7) * .15 + (a.fat - .1) * .1; if (a.crunchy != 0) s += .02; return Clamp(s, 0, 1.1);
+            }
+            double longT = G(p.hist, "boil") + G(p.hist, "steam") + G(p.hist, "oven") * .4;
+            double gel = Clamp(longT / 5400, 0, 1);
+            if (a.crunchy != 0) s += .04;
+            else if (a.coll > .45) { if (gel > .45) s = Math.Max(s, Lerp(.72, 1.05, gel) - (a.coll < .6 ? .05 : 0)); else s -= a.coll * .45 * (1 - gel / .45); }
+            else if (gel > .6 && a.tender > .7 && a.coll < .25) s -= .1;
+            if (gel < .3) s *= Lerp(.84, 1.04, Clamp(a.tender, 0, 1));
+            if (p.cut && a.grain > .4) s += p.againstGrain ? .04 * a.grain : -.08 * a.grain;
+            s += Clamp((a.fat - .15) * .14, -.03, .05);
+            return Clamp(s, 0, 1.12);
+        }
+
+        // ---------- 安全 ----------
+        public static List<string> PieceSafe(Piece p)
+        {
+            var iss = new List<string>();
+            foreach (var kv in p.comp)
+            {
+                var I = Db.I(kv.Key); var pr = ProfOf(kv.Key);
+                if (I != null && pr.meat && pr.safe > 0 && kv.Value > 1 && p.maxCore < pr.safe) iss.Add($"{I.name}の加熱不足（中心{Math.Round(p.maxCore, MidpointRounding.AwayFromZero)}℃ / 基準{pr.safe}℃）");
+            }
+            if (p.contam && p.maxCore < 75) iss.Add($"{Kitchen.PieceName(p)}に生肉からの交差汚染");
+            if (p.fresh < 12) iss.Add($"{Kitchen.PieceName(p)}が傷んでいる");
+            if (G(p.comp, "egg") > 0 && p.form == "liquid" && p.maxCore < 60 && p.fresh < 60) iss.Add("古い卵の生食");
+            // 生の魚・貝
+            var Ii = p.I; var pi = ProfOf(p.ing);
+            if (Ii != null && Ii.raw && pi.meat && pi.safe == 0 && p.maxCore < 45 && (Ii.prof == "fish" || Ii.prof == "shell"))
+            { if (!(Ii.sashimi || p.q >= 3)) iss.Add($"{Ii.name}は刺身用ではない（生食不可）"); else if (p.fresh < 70) iss.Add($"{Ii.name}の鮮度が刺身に不十分"); }
+            // 部位
+            foreach (var kv in p.comp)
+            {
+                var pd = Db.I(kv.Key)?.part; if (pd == null) continue;
+                if (pd.toxic) iss.Add("ふぐの有毒部位（テトロドトキシン）が含まれている");
+                if (pd.sp == "fugu" && !State.S.tools.Contains("license_fugu")) iss.Add("ふぐの調理・提供には免許が必要");
+                var nm = Db.I(kv.Key).name;
+                if (pd.sp != null && pd.sp.EndsWith("O") && p.maxCore < 75 && !iss.Any(x => x.Contains(nm))) iss.Add($"{nm}（内臓）の生食・加熱不足");
+            }
+            iss = iss.Distinct().ToList();
+            if ((G(p.comp, "unagi_mi") > 0 || G(p.comp, "unagi_kimo") > 0) && p.maxCore < 70) iss.Add("うなぎは生食不可（血液に毒性たんぱく）・中心70℃以上に");
+            if (G(p.comp, "koi") > 0 && p.maxCore < 63) iss.Add("川魚（コイ）の加熱不足");
+            if (G(p.comp, "eggyolk") + G(p.comp, "eggwhite") > 0 && p.form == "liquid" && p.maxCore < 60 && p.fresh < 60 && !iss.Contains("古い卵の生食")) iss.Add("古い卵の生食");
+            return iss;
+        }
+
+        // ---------- 特徴 ----------
+        static Features FeatBase(List<Piece> pieces, Pool pool, Pool extra)
+        {
+            var f = new Features(); var cutW = new Dictionary<string, double>();
+            void AddM(string i, string m) { if (!f.meth.TryGetValue(i, out var s)) f.meth[i] = s = new HashSet<string>(); s.Add(m); }
+            foreach (var p in pieces)
+            {
+                var ms = new List<string>();
+                if (G(p.hist, "pan") > 15) ms.Add("pan");
+                if (G(p.hist, "boil") > 20) ms.Add("boil");
+                if (G(p.hist, "fry") > 15) ms.Add("fry");
+                if (ms.Count == 0 && p.maxCore < 50) ms.Add("raw");
+                if (G(p.hist, "mix") > 0 || p.look == "mix") ms.Add("mix");
+                foreach (var kv in p.comp) { f.ingG[kv.Key] = f.G(kv.Key) + kv.Value; foreach (var m in ms) AddM(kv.Key, m); }
+                var cs = Kitchen.CutStyle(p); if (!string.IsNullOrEmpty(cs) && (!cutW.ContainsKey(p.ing) || p.w > cutW[p.ing])) { cutW[p.ing] = p.w; f.cutOf[p.ing] = cs; }
+                if (G(p.comp, "egg") != 0) { f.eggStir = Math.Max(f.eggStir, p.stir); if (p.look == "mix") f.eggMixed = true; if (p.form == "egg") f.eggWhole = true; }
+                if (p.elastic > .3) f.kneaded = true;
+                if (G(p.hist, "oven") > 30) foreach (var k in p.comp.Keys) AddM(k, "oven");
+                if (p.filleted) f.filleted = true;
+                f.glutenMax = Math.Max(f.glutenMax, G(p.comp, "yeast") != 0 ? p.elastic : 0); f.airMax = Math.Max(f.airMax, p.air);
+                if (p.ing == "beef") f.beefThick = Math.Max(f.beefThick, p.dims[2]);
+            }
+            if (pool != null && pool.w > .5) foreach (var kv in pool.comp) { f.ingG[kv.Key] = f.G(kv.Key) + kv.Value; if (pool.boil > 20) AddM(kv.Key, "boil"); }
+            if (extra != null && extra.w > .2) foreach (var kv in extra.comp) f.ingG[kv.Key] = f.G(kv.Key) + kv.Value;
+            f.soup = pool != null && pool.w >= 90 && pool.water / pool.w > .45;
+            // sushi.js：蒸した・手打ち
+            foreach (var p in pieces)
+            {
+                if (G(p.hist, "steam") > 30) foreach (var k in p.comp.Keys) AddM(k, "steam");
+                if (p.ing == "teuchi") f.teuchi = true;
+            }
+            return f;
+        }
+        public static Features GetFeatures(List<Piece> pieces, Pool pool, Pool extra)
+        {
+            var raw = FeatBase(pieces, pool, extra);
+            bool need = pieces.Any(p => p.comp.Keys.Any(k => AliasOf(k) != k)) || (pool != null && pool.comp.Keys.Any(k => AliasOf(k) != k));
+            var parts = new Dictionary<string, double>(); double braise = 0;
+            foreach (var p in pieces)
+            {
+                foreach (var kv in p.comp) if (Db.I(kv.Key)?.part != null) parts[kv.Key] = G(parts, kv.Key) + kv.Value;
+                var pp = PiecePart(p); if (pp != null && pp.coll > .45) braise = Math.Max(braise, G(p.hist, "boil") + G(p.hist, "steam") + G(p.hist, "oven") * .4);
+            }
+            Features f;
+            if (!need) { f = raw; f.raw = raw; }
+            else
+            {
+                Dictionary<string, double> Remap(Dictionary<string, double> c) { var o = new Dictionary<string, double>(); foreach (var kv in c) { var a = AliasOf(kv.Key); o[a] = G(o, a) + kv.Value; } return o; }
+                var ps = pieces.Select(p => { var q = (Piece)p.Clone(); q.id = p.id; q.comp = Remap(p.comp); q.ing = AliasOf(p.ing); return q; }).ToList();
+                Pool pl = pool == null ? null : new Pool { comp = Remap(pool.comp), ext = pool.ext, w = pool.w, water = pool.water, T = pool.T, boil = pool.boil };
+                f = FeatBase(ps, pl, extra); f.raw = raw;
+            }
+            f.parts = parts; f.braise = braise; raw.parts = parts; raw.braise = braise;
+            return f;
+        }
+
+        // ---------- レシピの判定 ----------
+        static readonly Dictionary<string, Func<Features, double>> Chk = BuildChk();
+        static Dictionary<string, Func<Features, double>> BuildChk()
+        {
+            var d = new Dictionary<string, Func<Features, double>>
+            {
+                ["medamayaki"] = f => f.eggStir < .6 && !f.eggMixed ? 1 : .3,
+                ["scrambled"] = f => f.eggStir >= 1.2 ? 1 : .35,
+                ["tamagoyaki"] = f => f.eggMixed && f.eggStir < 1.2 ? 1 : .4,
+                ["yudetamago"] = f => f.eggWhole ? 1 : .3,
+                ["steak"] = f => f.beefThick >= 10 ? 1 : .6,
+                ["fries"] = f => { f.cutOf.TryGetValue("potato", out var c); return c == "細切り" || c == "ぶつ切り" || c == "角切り" ? 1 : .7; },
+                ["misosoup"] = f => f.soup ? 1 : .3,
+                ["hamburg"] = f => f.kneaded ? 1 : .6,
+                ["vegsoup"] = f => f.soup ? 1 : .4,
+                ["cabbagesalad"] = f => { f.cutOf.TryGetValue("cabbage", out var c); return c == "千切り" ? 1 : .5; },
+                ["roll"] = f => Clamp((f.proofMax > .6 ? .5 : 0) + (f.glutenMax > .6 ? .5 : 0), 0, 1),
+                ["sponge"] = f => f.airMax > .5 ? 1 : .4,
+                ["tempered"] = f => f.tempered ? 1 : .35,
+                ["sashimi"] = f => f.filleted ? 1 : .4,
+                ["roastbeef"] = f => f.beefThick >= 15 ? 1 : .6,
+                ["nikomihamburg"] = f => f.kneaded ? 1 : .6,
+                ["ramen"] = f => f.soup ? (f.teuchi && f.Has("mirin") ? .8 : 1) : .4,
+                ["tsukemen"] = f => f.soup ? .5 : 1,
+                ["udon"] = f => f.soup ? 1 : .4,
+                ["cornpotage"] = f => f.soup ? 1 : .4,
+                ["clamchowder"] = f => f.soup ? 1 : .4,
+                ["tomatosoup"] = f => f.soup ? 1 : .4,
+                ["s_moriawase"] = f => f.sushiTypes.Contains("nigiri") && f.sushiTops.Count >= 4 ? 1 : .3,
+                ["s_tokujo"] = f => f.sushiTypes.Contains("nigiri") && f.sushiTops.Count >= 5 ? 1 : .3,
+                ["s_temaki"] = f => f.sushiTypes.Contains("temaki") ? 1 : .2,
+                ["s_hosomaki"] = f => f.sushiTypes.Contains("maki") ? 1 : .2,
+                ["s_futomaki"] = f => f.sushiTypes.Contains("maki") && f.sushiTops.Count >= 3 ? 1 : .35,
+                ["s_oshi"] = f => f.sushiTypes.Contains("oshi") ? 1 : .2,
+                ["s_inari"] = f => f.sushiTypes.Contains("inari") ? 1 : .2,
+                ["ebigyoza"] = f => (f.dump.Contains("xlb") || f.dump.Contains("suigyoza")) && f.G("shrimp") > 10 ? 1 : .25,
+                ["mapo"] = f => double.NaN,   // ブラウザ版は f.c && 1（f.c が無いので判定できない）→ 同じにする
+                ["kurozu"] = f => f.Has("onion") || f.Has("piman") ? .6 : 1,
+                ["kakuni"] = f => 1,
+                ["chukasoup"] = f => f.soup ? 1 : .4,
+                ["kanitama"] = f => f.G("rice") > 50 ? .5 : 1,
+                ["fukahiresoup"] = f => f.soup ? 1 : .5,
+                ["fukahirenikomi"] = f => f.soup ? .6 : 1,
+                ["teuchiudon"] = f => f.soup ? 1 : .5,
+                ["gyutan"] = f => f.Has("b_tongue") ? 1 : .5,
+                ["yakiniku"] = f => Clamp(f.parts.Keys.Count(k => k.StartsWith("b_")) / 3.0, .4, 1),
+                ["motsuni"] = f => Clamp(f.braise / 2400, .3, 1),
+                ["tailsoup"] = f => Clamp(f.braise / 5400, .2, 1),
+                ["gyusujini"] = f => Clamp(f.braise / 5400, .2, 1),
+                ["yakitori"] = f => Clamp(f.parts.Keys.Count(k => k.StartsWith("c_")) / 2.0, .5, 1),
+                ["tessa"] = f => f.raw != null && f.raw.cutOf.ContainsKey("fg_mi") ? 1 : .7,
+                ["katsuotataki"] = f => f.raw != null && f.raw.meth.TryGetValue("n_katsuo", out var m) && m.Contains("pan") ? 1 : .6,
+                ["sashimimori"] = f => Clamp(f.ingG.Keys.Count(k => new[] { "tuna", "chutoro", "otoro", "salmon", "tai", "aji", "n_buri", "n_katsuo", "squid", "scallop", "kinmedai" }.Contains(k)) / 2.0, .6, 1),
+                ["shirayaki"] = f => f.G("soy") > 4 ? .6 : 1,
+                ["hitsumabushi"] = f => f.G("negi") + f.G("wasabi") > 2 ? 1 : .6,
+                ["homecheese"] = f => (f.raw ?? f).ingG.Keys.Any(k => k.StartsWith("ch_")) ? 1 : .55,
+                ["meringue"] = f => Clamp((f.raw ?? f).airMax / .6, .3, 1),
+            };
+            foreach (var id in new[] { "shionigiri", "shakenigiri", "tunamayonigiri", "umenigiri", "konbunigiri" }) d[id] = f => f.oniN > 0 ? .6 + f.oni * .4 : .3;
+            // 握り寿司（sushi.js のネタ別）・点心はまだ作れないので、ブラウザ版で作っていないときと同じ値
+            foreach (var id in new[] { "s_maguro", "s_salmon", "s_ebi", "s_ika", "s_tamago", "s_ikura", "s_uni", "s_negitoro", "s_kani", "s_anago", "s_aburisalmon", "s_otoro", "s_chutoro", "s_awabi", "s_hotate", "s_kinmedai", "s_oyako", "s_aburiuni", "s_wagyu", "s_kanigunkan", "s_tobiko" }) d[id] = f => .2;
+            foreach (var id in new[] { "gyoza", "suigyoza", "shumai", "xlb", "harumaki", "nikuman" }) d[id] = f => .25;
+            return d;
+        }
+        public static double ScoreRecipe(Recipe r, Features f)
+        {
+            var main = f.ingG.Keys.Where(k => MainIng(k) && f.ingG[k] >= 6).ToList();
+            double mainW = main.Sum(k => f.ingG[k]); if (mainW == 0) mainW = 1;
+            double tot = 0, got = 0;
+            foreach (var n in r.need)
+            {
+                double w = n.ids.All(IsSeason) ? .6 : 1; tot += w;
+                double g = n.ids.Sum(id => f.G(id)); if (g < n.g * .6) continue;
+                if (n.m != null) { var ms = n.m.Split('|'); if (n.ids.Any(id => f.meth.TryGetValue(id, out var mm) && ms.Any(mm.Contains))) got += w; else got += w * .35; }
+                else got += w;
+            }
+            double sc = got / tot;
+            if (Chk.TryGetValue(r.id, out var chk)) sc *= Lerp(.55, 1, chk(f));
+            var allowed = new HashSet<string>(r.need.SelectMany(n => n.ids).Concat(r.opt));
+            double extra = 0; foreach (var i in main) if (!allowed.Contains(i)) { double sh = f.ingG[i] / mainW; if (sh > .08) extra += sh > .3 ? .28 : .13; }
+            return sc - Math.Min(.5, extra);
+        }
+        public static (Recipe r, double s) MatchRecipe(Features f)
+        {
+            Recipe best = null; double bs = -1;
+            foreach (var r in Db.Recipes) { double sc = ScoreRecipe(r, f); if (sc > bs) { bs = sc; best = r; } }
+            if (f.raw != null && f.raw != f)
+                foreach (var r in Db.Recipes) if (r.partLevel) { double s = ScoreRecipe(r, f.raw) + .02; if (s > bs) { bs = s; best = r; } }
+            return (best, bs);
+        }
+        static string ShortName(string id) => ReplaceFirst(ReplaceFirst(ReplaceFirst(Db.I(id).name, "薄切り", ""), "切り身", ""), "ステーキ肉", "肉");
+        public static string CreativeName(Features f)
+        {
+            var main = f.ingG.Keys.Where(k => MainIng(k) && k != "water").OrderByDescending(k => f.ingG[k]).ToList();
+            var nm = main.Take(2).Select(ShortName).ToList();
+            var ms = new HashSet<string>(); foreach (var k in main) if (f.meth.TryGetValue(k, out var m)) ms.UnionWith(m);
+            string tail = "盛り合わせ";
+            if (ms.Contains("fry")) tail = "揚げ";
+            else if (f.soup) tail = "スープ";
+            else if (ms.Contains("boil")) tail = "煮込み";
+            else if (ms.Contains("pan")) tail = (f.Has("soy") || f.Has("miso")) ? "炒め" : "ソテー";
+            else if (ms.Contains("raw")) tail = (f.Has("oliveoil") || f.Has("vinegar")) ? "サラダ" : "和え";
+            if (nm.Count == 0) return f.soup ? "特製スープ" : "特製ソース";
+            return string.Join("と", nm) + "の" + tail;
+        }
+
+        // ---------- 見た目の色（draw.js pieceCol / brownCol） ----------
+        static readonly HashSet<string> LightLooks = new HashSet<string> { "egg", "potato", "rice", "pasta", "onion", "cabbage", "chicken", "salmon", "pork", "negi", "garlic" };
+        public static double[] BrownCol(double[] c, double br, Piece p)
+        {
+            if (br <= .02) return c;
+            bool light = p != null && LightLooks.Contains(p.I?.look ?? "");
+            var gold = light ? new double[] { 214, 156, 66 } : new double[] { 150, 88, 42 };
+            double t1 = Clamp(br / .6, 0, 1), t2 = Clamp((br - .6) / .5, 0, 1), t3 = Clamp((br - 1.1) / .45, 0, 1);
+            var o = MixC(c, gold, t1 * .92); o = MixC(o, new double[] { 98, 54, 24 }, t2 * .85); o = MixC(o, new double[] { 34, 25, 20 }, t3 * .95);
+            return o;
+        }
+        public static double[] PieceCol(Piece p)
+        {
+            var I = p.I; var c = p.mixCol != null ? (double[])p.mixCol.Clone() : Hx(I?.col ?? "#cccccc");
+            var pr = ProfOf(p.ing); double mx = Math.Max(p.mxT, p.mxB);
+            if (p.look == "mix")
+            {
+                double cook = Clamp((Math.Max(mx, p.maxCore) - 55) / 30, 0, 1);
+                if (p.form == "paste") c = MixC(c, new double[] { 138, 100, 80 }, cook);
+                else if (G(p.comp, "egg") != 0) c = MixC(c, new double[] { 246, 214, 110 }, cook * .7);
+            }
+            else if (pr.meat && I?.ckCol != null)
+            {
+                double th = Cook.Thick(p);
+                double lv = Clamp((Math.Max(mx * (th < 6 ? .9 : .55) + p.maxCore * (th < 6 ? .1 : .45), p.maxCore) - 42) / 30, 0, 1);
+                c = MixC(c, Hx(I.ckCol), lv);
+            }
+            else if (I?.ckCol != null && p.ing != "egg") c = MixC(c, Hx(I.ckCol), Clamp(p.soft, 0, 1) * .85);
+            if (p.peel != null && p.peel < 1 && I?.skin != null && p.form != "liquid") c = MixC(Hx(I.skin), c, Clamp(p.peel.Value, 0, 1));
+            double tint = 0; var tc = new double[] { 0, 0, 0 };
+            foreach (var k in new[] { "soy", "ketchup", "curry", "miso" })
+            {
+                double g = G(p.comp, k); if (g == 0) continue; var lq = Db.I(k)?.liq; if (lq == null) continue;
+                double a = Clamp(g / p.w * (k == "soy" ? 7 : 4), 0, .55);
+                tc = tint != 0 ? MixC(tc, Hx(lq), a / (tint + a)) : Hx(lq); tint += a;
+            }
+            if (tint > 0) c = MixC(c, tc, Clamp(tint, 0, .6));
+            return c;
+        }
+        static (double h, double s, double l) RgbHue(double[] c)
+        {
+            double r = c[0] / 255, g = c[1] / 255, b = c[2] / 255; double mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b)); double l = (mx + mn) / 2, h = 0, s = 0;
+            if (mx != mn) { double d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+            return (h, s, l);
+        }
+        static double JsRound(double v) => Math.Round(v, MidpointRounding.AwayFromZero);
+        static string ColKey(double[] cc) { var h = RgbHue(cc); return h.s < .18 ? (h.l > .7 ? "w" : h.l < .25 ? "k" : "g") : (((long)JsRound(h.h / 30)) % 12).ToString(); }
+        public static double UnitCost(string id) { var I = Db.I(id); if (I == null || !I.hasBuy) return 0; double per = (double)I.price / I.buyQty; return I.unit == "g" || I.unit == "ml" ? per : per / (I.unitW != 0 ? I.unitW : 1); }
+
+        // ---------- 評価 ----------
+        public static DishEval Evaluate(List<Piece> pieces0, Pool pool, PlateState plate)
+        {
+            var pieces = pieces0.Where(p => p.w > .2).ToList();
+            bool hasPool = pool != null && pool.w > 2;
+            if (pieces.Count == 0 && !hasPool) return null;
+            var sauceP = plate?.sauceP;
+            var tv = TasteOf(pieces, new[] { pool, sauceP }); var c = tv.c; double W = tv.W;
+            var f = GetFeatures(pieces, pool, sauceP);
+            var ev = new DishEval { c = c, W = W, f = f };
+            var notes = ev.notes;
+            // 味（30）
+            double salt = c[1]; bool dessert = c[0] > 1.4 && salt < .6;
+            double tS = dessert ? 9 * Bell(c[0], 2.5, 8) + 5 * (salt > .02 && salt < .45 ? 1 : .6) : salt < .2 ? 1 : salt < 1 ? 8 * Math.Exp(-Math.Pow((salt - 1) / .42, 2)) : 8 * Math.Exp(-Math.Pow((salt - 1.05) / .3, 2));
+            tS += dessert ? 6 * Clamp(c[6] / 1.1, 0, 1) : 7 * Clamp(c[4] / 1, 0, 1);
+            tS += 5 * Clamp(c[6] / .7, 0, 1) - (c[6] > 2.4 ? Math.Min(3, (c[6] - 2.4) * 2) : 0);
+            tS += 4 * Clamp(c[7] / .45, 0, 1);
+            double bal = 6; double bitterOk = f.G("chocolate") > 10 ? .9 : .25;
+            if (c[3] > bitterOk) bal -= Math.Min(5, (c[3] - bitterOk) * 6);
+            if (c[0] > 1.6 && !dessert) bal -= Math.Min(3, (c[0] - 1.6) * 2.5);
+            if (c[2] > .9) bal -= Math.Min(3, (c[2] - .9) * 3);
+            if (c[5] > 1.4) bal -= Math.Min(3, (c[5] - 1.4) * 2);
+            if (c[2] > .12 && c[2] < .7 && c[4] > .6) bal += .5;
+            if (c[0] > .25 && c[0] < 1.2 && c[1] > .6) bal += .5;
+            tS += Clamp(bal, 0, 6);
+            notes.AddRange(SpecialNotes(pieces));
+            if (salt < .45 && !dessert) notes.Add("味が薄い"); else if (salt > 1.45) notes.Add("塩辛い");
+            if (c[3] > .35) notes.Add("焦げの苦味");
+            ev.taste = Clamp(tS, 0, 30);
+            // 食感（20）
+            double tw = 0, ts = 0;
+            foreach (var p in pieces) { double s = TexScore(p); ts += s * p.w; tw += p.w; }
+            if (hasPool) { double ps = 1; if (f.soup && pool.T < 45) ps = .85; ts += ps * pool.w * .5; tw += pool.w * .5; }
+            ev.texture = Clamp(20 * (tw != 0 ? ts / tw : .5), 0, 20);
+            // 香り（15）
+            double burntW = pieces.Sum(p => Math.Max(p.brB, p.brT) > 1.2 ? p.w : 0); double burntShare = W != 0 ? burntW / W : 0;
+            double aroma = 15 * Clamp(c[7] / .5, 0, 1) - burntShare * 10 - (c[3] > .4 ? 3 : 0);
+            if (f.soup && pool.T > 60) aroma += 1;
+            ev.aroma = Clamp(aroma, 0, 15);
+            // 見た目（15）
+            double look = 0; double R = Cook.PlateInner(plate != null ? plate.type : "flat");
+            var cols = new HashSet<string>(); double area = 0, cx = 0, cy = 0, aw = 0, outside = 0; int overlaps = 0;
+            foreach (var p in pieces)
+            {
+                var cc = BrownCol(PieceCol(p), Math.Max(p.brB, p.brT), p); double a = p.fw * p.fh;
+                if (a > 60 || pieces.Count < 3) cols.Add(ColKey(cc));
+                area += a; cx += p.x * a; cy += p.y * a; aw += a;
+                double dd = Math.Sqrt(p.x * p.x + p.y * p.y) + Math.Max(p.fw, p.fh) / 2;
+                if (dd > R) outside += Math.Min(1, (dd - R) / Math.Max(p.fw, p.fh)) * a;
+            }
+            for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++)
+                { var a = pieces[i]; var b = pieces[j]; if (Math.Abs(a.x - b.x) < (a.fw + b.fw) / 2.4 && Math.Abs(a.y - b.y) < (a.fh + b.fh) / 2.4) overlaps++; }
+            if (hasPool) { cols.Add((((long)JsRound(RgbHue(Cook.CompColD(pool.comp)).h / 30)) % 12).ToString()); area += Math.Min(Math.PI * R * R * .7, pool.w * 1000 / 9); }
+            bool sauced = plate != null && plate.sauces.Count > 0;
+            if (sauced) cols.Add("sauce");
+            double[] colT = { 0, 1.5, 3, 4, 4.5 }; look += cols.Count == 0 ? 4.5 : colT[Math.Min(4, cols.Count)];   // ブラウザ版は 0 のとき || 4.5 になる
+            double cov = area / (Math.PI * R * R);
+            look += cov < .12 ? 1 : cov < .2 ? 2.2 : cov <= .62 ? 3 : cov <= .85 ? 2 : 1;
+            if (aw != 0) { double d = Math.Sqrt((cx / aw) * (cx / aw) + (cy / aw) * (cy / aw)) / R; look += 3 * Clamp(1 - d * 1.6, 0, 1); } else look += 2;
+            look += overlaps > 0 ? 1.5 : pieces.Count == 1 ? 1 : .5;
+            if (sauced) look += 1;
+            if (pieces.Any(p => p.I?.prof == "herb" || G(p.comp, "parsley") != 0 || G(p.comp, "basil") != 0)) look += 1;
+            if (plate != null) { if (f.soup && plate.type == "flat") { look -= 4; notes.Add("汁物を平皿に盛っている"); } if (f.soup && plate.type != "flat") look += 1; }
+            look -= burntShare * 6; look -= (aw != 0 ? outside / aw : 0) * 6;
+            ev.look = Clamp(look, 0, 15);
+            // 調理技術（15）
+            double tech = 0; var groups = new Dictionary<string, List<double>>();
+            foreach (var p in pieces) if (p.cut && !p.pile && p.look != "mix") { if (!groups.ContainsKey(p.ing)) groups[p.ing] = new List<double>(); groups[p.ing].Add(p.w); }
+            var cvs = new List<double>();
+            foreach (var a in groups.Values) if (a.Count >= 2) { double m = a.Average(); double sd = Math.Sqrt(a.Sum(y => (y - m) * (y - m)) / a.Count); cvs.Add(sd / m); }
+            foreach (var p in pieces.Where(p => p.pile && p.cut)) cvs.Add(p.var * 1.2);
+            tech += cvs.Count > 0 ? 3 * Clamp(1 - cvs.Average() / .55, 0, 1) : 2.2;
+            var proteins = State.S.hotLog.Where(e => e.protein).ToList();
+            tech += proteins.Count > 0 ? 2 * Clamp(proteins.Sum(e => Clamp((e.T - 100) / 70, 0, 1)) / proteins.Count, 0, 1) : 1.6;
+            var prot = pieces.Where(p => ProfOf(p.ing).meat || G(p.comp, "egg") != 0).ToList();
+            tech += prot.Count > 0 ? 3 * prot.Sum(TexScore) / prot.Count : 2.4;
+            tech += 2 * Clamp(1 - burntShare * 2.5, 0, 1);
+            var sev = State.S.seasonEv; int during = sev.Count(e => e.when != "plate");
+            tech += sev.Count > 0 ? (during > 0 ? 2 : 1.2) : .8;
+            double hyg = 2; if (pieces.Any(p => p.contam)) hyg -= 1;
+            if (pieces.Any(p => p.shell > 0)) { hyg -= .8; notes.Add("卵の殻が混入"); }
+            if (pieces.Any(p => !p.washed && p.I != null && !p.I.hasPeel && p.maxCore < 60 && p.I.cat == "野菜")) hyg -= .5;
+            tech += Clamp(hyg, 0, 2);
+            tech += State.S.sharp > 45 ? 1 : .4;
+            ev.tech = Clamp(tech, 0, 15);
+            // 分類
+            foreach (var p in pieces) ev.unsafeL.AddRange(PieceSafe(p));
+            var mr = MatchRecipe(f);
+            string cls = mr.s >= .85 ? "定番料理" : mr.s >= .55 ? "アレンジ料理" : "創作料理";
+            var nonSea = f.ingG.Keys.Where(k => MainIng(k) && k != "water").ToList();
+            // 独創性（5）
+            double creat = cls == "定番料理" ? 1 + Math.Min(1.5, (nonSea.Count - (mr.r != null ? mr.r.need.Count : 1)) * .5 + (sauced ? .5 : 0)) : cls == "アレンジ料理" ? 3 + Math.Min(1, nonSea.Count * .2) : 3.6 + Math.Min(1.4, nonSea.Count * .35);
+            creat = Clamp(creat, 0, 5);
+            double total = ev.taste + ev.texture + ev.aroma + ev.look + ev.tech + creat;
+            if (burntShare > .5 || total < 25 || (nonSea.Count == 0 && !hasPool)) cls = "調理失敗";
+            if (cls == "調理失敗") { creat = 0; total = ev.taste + ev.texture + ev.aroma + ev.look + ev.tech; }
+            ev.creat = creat; ev.total = (int)JsRound(total); ev.cls = cls; ev.match = mr.r?.id; ev.matchScore = mr.s;
+            if (cls == "定番料理") ev.name = mr.r.name;
+            else if (cls == "アレンジ料理")
+            {
+                var ex = nonSea.Where(k => mr.r != null && !mr.r.need.Any(n => n.ids.Contains(k))).OrderByDescending(k => f.ingG[k]).FirstOrDefault();
+                ev.name = ex != null ? $"{ReplaceFirst(ReplaceFirst(Db.I(ex).name, "薄切り", ""), "切り身", "")}入り{mr.r.name}" : $"アレンジ{mr.r.name}";
+            }
+            else ev.name = cls == "調理失敗" ? "失敗作" : CreativeName(f);
+            { double a = 0, w = 0; foreach (var p in pieces) { a += p.core * p.w; w += p.w; } if (hasPool) { a += pool.T * pool.w; w += pool.w; } ev.temp = w != 0 ? a / w : 22; }
+            ev.meatG = f.ingG.Where(kv => ProfOf(kv.Key).meat).Sum(kv => kv.Value);
+            ev.vegG = f.ingG.Where(kv => new[] { "野菜", "香味野菜", "ハーブ" }.Contains(Db.I(kv.Key)?.cat)).Sum(kv => kv.Value);
+            ev.cost = f.ingG.Sum(kv => kv.Value * UnitCost(kv.Key));
+            ev.avgQ = pieces.Count > 0 ? pieces.Sum(p => p.q * p.w) / pieces.Sum(p => p.w) : 2;
+            ev.burntShare = burntShare; ev.soup = f.soup;
+            return ev;
+        }
+    }
+}

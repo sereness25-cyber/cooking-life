@@ -48,6 +48,10 @@ namespace CookingLife
         public PlateState plate = new PlateState();
         public string panTool = "nonstick"; public List<string> pans = new List<string> { "nonstick" };
         public double kt, minF = 540;   // キッチンの経過時間（秒）と、分の端数まで持った時刻
+        // 評価に使う記録（ブラウザ版 K().log の addHot と K().seasonEv）・見つけた料理（S.discovered）
+        public List<HotLog> hotLog = new List<HotLog>();
+        public List<SeasonEv> seasonEv = new List<SeasonEv>();
+        public Dictionary<string, double> discovered = new Dictionary<string, double>();
         public HashSet<string> tools = new HashSet<string>();   // 持っている設備・免許（ブラウザ版の S.tools のうち はい/いいえ のもの）
 
         public static readonly string[] Week = { "月", "火", "水", "木", "金", "土", "日" };
@@ -183,6 +187,9 @@ namespace CookingLife
             sb.Append($"\"pot\":{Cook.PotJson(S.pot)},");
             sb.Append($"\"plate\":{Cook.PlateJson(S.plate)},");
             sb.Append($"\"pan\":{Cook.PanJson(S.pan)},\"panTool\":{Q(S.panTool)},\"pans\":[{string.Join(",", S.pans.Select(Q))}],\"kt\":{N(S.kt)},");
+            sb.Append("\"hotLog\":[").Append(string.Join(",", S.hotLog.Select(h => $"{{\"T\":{N(h.T)},\"protein\":{(h.protein ? "true" : "false")}}}"))).Append("],");
+            sb.Append("\"seasonEv\":[").Append(string.Join(",", S.seasonEv.Select(e => $"{{\"id\":{Q(e.id)},\"g\":{N(e.g)},\"st\":{Q(e.st)},\"T\":{N(e.T)},\"when\":{Q(e.when)}}}"))).Append("],");
+            sb.Append("\"discovered\":{").Append(string.Join(",", S.discovered.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append("\"debris\":[").Append(string.Join(",", S.debris.Select(d => $"{{\"key\":{Q(d.key)},\"x\":{N(d.x)},\"y\":{N(d.y)},\"w\":{N(d.w)}}}"))).Append("]}");
             PlayerPrefs.SetString(SaveKey, sb.ToString());
             PlayerPrefs.Save();
@@ -210,6 +217,9 @@ namespace CookingLife
             S.boardDirty = J.B(o, "boardDirty");
             S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
+            foreach (var x in J.L(J.G(o, "hotLog"))) S.hotLog.Add(new HotLog { T = J.D(x, "T"), protein = J.B(x, "protein") });
+            foreach (var x in J.L(J.G(o, "seasonEv"))) S.seasonEv.Add(new SeasonEv { id = J.S(x, "id"), g = J.D(x, "g"), st = J.S(x, "st"), T = J.D(x, "T"), when = J.S(x, "when") });
+            if (J.O(J.G(o, "discovered")) != null) foreach (var kv in J.O(J.G(o, "discovered"))) S.discovered[kv.Key] = kv.Value is double d ? d : 0;
             if (J.G(o, "pans") != null) S.pans = J.L(J.G(o, "pans")).Select(J.Str).ToList(); else if (env0.pans.Count > 0) S.pans = new List<string>(env0.pans);
             foreach (var x in J.L(J.G(o, "board"))) S.board.Add(Kitchen.FromJson(x));
             foreach (var x in J.L(J.G(o, "debris"))) S.debris.Add(new Debris { key = J.S(x, "key"), x = J.D(x, "x"), y = J.D(x, "y"), w = J.D(x, "w", 90) });

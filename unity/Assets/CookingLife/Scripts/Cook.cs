@@ -9,6 +9,9 @@ using System.Text;
 namespace CookingLife
 {
     /// <summary>液体（煮汁・ソース）。comp = 中身、water = 水分、ext = 増えた味</summary>
+    public class HotLog { public double T; public bool protein; }
+    public class SeasonEv { public string id, st, when; public double g, T; }
+
     public class Pool
     {
         public Dictionary<string, double> comp = new Dictionary<string, double>();
@@ -52,6 +55,7 @@ namespace CookingLife
         public List<Sauce> sauces = new List<Sauce>();
         public List<Speck> specks = new List<Speck>();
         public double[] poolPos = { 0, 0 };
+        public bool awarded;   // 完成で経験値をもらった（同じ皿で何度ももらえない）
     }
     public class Sauce { public double[] c; public double w; public List<double[]> pts = new List<double[]>(); }
     public class Speck { public double x, y, r; public string c; }
@@ -267,7 +271,7 @@ namespace CookingLife
                 {
                     double Tt = sub >= 1 ? Q.T : (Q.lid ? Math.Min(Q.T, 98) : Lerp(30, Q.T, sub));
                     HeatPiece(p, Q.T, Tt, "boil", dt);
-                    if (p.ing == "potato" && p.soft > 1.9 && !p.hist.ContainsKey("crumble")) { p.hist["crumble"] = 1; msg = "じゃがいもが煮崩れてきた"; }
+                    if (p.ing == "potato" && p.soft > 1.9 && !p.crumble) { p.crumble = true; msg = "じゃがいもが煮崩れてきた"; }
                     if (p.ing == "potato" && p.soft > 1.5) { double m2 = Math.Min(p.w * .002 * dt, p.w * .3); p.w -= m2; p.comp["potato"] = G(p.comp, "potato") * (p.w / (p.w + m2)); pool.comp["potato"] = G(pool.comp, "potato") + m2; pool.w += m2; }
                 }
                 Exchange(pool, Q.pieces, dt, Q.T);
@@ -500,7 +504,10 @@ namespace CookingLife
         public static void AddToPan(Piece p)
         {
             var P = Pan; var tool = Db.PanOf(State.S.panTool);
+            double T0 = P.T;
             P.T -= p.w * Math.Max(0, P.T - p.core) / (tool.cap * 1000) * 1.2;
+            var pr = Db.ProfOf(p.ing); State.S.hotLog.Add(new HotLog { T = T0, protein = pr.meat || pr.egg });
+            if (State.S.hotLog.Count > 300) State.S.hotLog.RemoveAt(0);
             if (p.form == "liquid") { double th = G(p.comp, "egg") > 0 ? (p.look == "mix" ? 7 : 9) : 6; double d = Clamp(Math.Sqrt(4 * p.w * 1000 / th / Math.PI), 60, 225); p.fw = p.fh = d; p.dims = new[] { d, d, th }; }
             Place(P.pieces, p, 118);
             P.pieces.Add(p);
@@ -611,7 +618,7 @@ namespace CookingLife
                 if (mix.form == "paste" && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) msg = "こねすぎて肉が温まってきた"; }
                 if (G(mix.comp, "flour") + G(mix.comp, "bflour") > 0 && mix.air > 0 && G(mix.comp, "yeast") <= 0) mix.air = Math.Max(0, mix.air - drev * (speed > .35 ? .12 : .045));
                 if (mix.form == "liquid" && G(mix.comp, "cream") > mix.w * .5 && speed > .35) mix.air = Clamp(mix.air + drev * .06, 0, 1);
-                mix.name = MixtureName(mix);
+                mix.mixCol = CompColD(mix.comp); mix.name = MixtureName(mix);
             }
             if (chunks.Count > 0 && ((mix != null && mix.form == "liquid") || B.pool.w > 0))
             {
@@ -692,8 +699,8 @@ namespace CookingLife
                 if (p.form == "liquid") p.stir += drev * 1.4;
                 if (p.form == "paste" && !p.shaped)
                 {
-                    p.hist["crumble"] = G(p.hist, "crumble") + drev;
-                    if (p.hist["crumble"] > .6) { p.pile = true; p.n = (int)Math.Round(p.w / .4); p.dims = new double[] { 7, 6, 6 }; p.form = "solid"; msg = "ひき肉がそぼろ状にほぐれた"; }
+                    p.crumbleProg += drev;
+                    if (p.crumbleProg > .6) { p.pile = true; p.n = (int)Math.Round(p.w / .4); p.dims = new double[] { 7, 6, 6 }; p.form = "solid"; msg = "ひき肉がそぼろ状にほぐれた"; }
                 }
                 if (p.pile) { double a = (p.brB + p.brT) / 2; p.brB += (a - p.brB) * .3; p.brT += (a - p.brT) * .3; }
                 else if (Rand() < drev * 1.6) Flip(p);
@@ -736,6 +743,7 @@ namespace CookingLife
         {
             var S = State.S; var I = Db.I(id); if (I == null) return null;
             if (!I.free) { double have = S.InvAmt(id); if (have <= 0) return $"{I.name}がありません"; g = Math.Min(g, have); S.InvTake(id, g); }
+            S.seasonEv.Add(new SeasonEv { id = id, g = g, st = st, T = st == "pan" ? Pan.T : st == "pot" ? Pot.T : 22, when = st == "plate" ? "plate" : (st == "board" || st == "bowl") ? "pre" : "during" });
             double wpart = g * I.water; bool isFat = I.form == "oil" || I.form == "fat";
             string amtTxt = S.tools.Contains("scale") ? $"{Math.Round(g, 1)}{(I.unit == "ml" ? "ml" : "g")}" : Approx(I, g);
             string extra = null;
@@ -820,12 +828,12 @@ namespace CookingLife
         {
             string Sc(Sauce c) => $"{{\"c\":[{string.Join(",", c.c.Select(N))}],\"w\":{N(c.w)},\"pts\":[{string.Join(",", c.pts.Select(q => "[" + N(q[0]) + "," + N(q[1]) + "]"))}]}}";
             string Sp(Speck k) => $"{{\"x\":{N(k.x)},\"y\":{N(k.y)},\"r\":{N(k.r)},\"c\":\"{k.c}\"}}";
-            return $"{{\"type\":\"{L.type}\",\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
+            return $"{{\"type\":\"{L.type}\",\"awarded\":{(L.awarded ? "true" : "false")},\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
         }
         public static PlateState PlateFrom(object o)
         {
             var L = new PlateState(); if (J.O(o) == null) return L;
-            L.type = J.S(o, "type", "flat");
+            L.type = J.S(o, "type", "flat"); L.awarded = J.B(o, "awarded");
             var pp = J.L(J.G(o, "poolPos")); if (pp.Count == 2) L.poolPos = new[] { (double)pp[0], (double)pp[1] };
             if (J.O(J.G(o, "pool")) != null) L.pool = PoolFrom(J.G(o, "pool"));
             if (J.O(J.G(o, "sauceP")) != null) L.sauceP = PoolFrom(J.G(o, "sauceP"));

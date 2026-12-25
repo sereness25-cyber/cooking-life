@@ -1,0 +1,95 @@
+// 料理の完成画面（ブラウザ版 finishDish）：点数・6つの評価・ひとこと・気になった点・安全性
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace CookingLife
+{
+    public partial class App
+    {
+        DishEval lastEval; string dishName;
+
+        /// <summary>皿の料理を評価して、完成画面を出す</summary>
+        void FinishDish()
+        {
+            var S = State.S; var L = S.plate; sel.Clear();
+            var ev = Eval.Evaluate(L.pieces, L.pool, L);
+            if (ev == null) { Toast("皿に料理がありません"); return; }
+            var msgs = new List<string>();
+            if (!L.awarded)
+            {
+                L.awarded = true; S.dishes++;
+                void Xp(string k, double n) { var m = S.AddXP(k, n); if (m != null) msgs.Add(m); }
+                Xp("heat", Math.Round(ev.texture * 1.5 + ev.tech, MidpointRounding.AwayFromZero));
+                Xp("plate", Math.Round(ev.look * 2.5, MidpointRounding.AwayFromZero));
+                Xp("taste", Math.Round(ev.taste, MidpointRounding.AwayFromZero));
+                if (ev.match != null && ev.cls != "調理失敗" && ev.cls != "創作料理")
+                {
+                    if (!S.discovered.ContainsKey(ev.match)) msgs.Insert(0, $"新しい料理を発見！「{Db.RecipeOf[ev.match].name}」が料理図鑑に登録された");
+                    S.discovered[ev.match] = Math.Max(S.discovered.TryGetValue(ev.match, out var old) ? old : 0, ev.total);
+                }
+                State.Save();
+            }
+            if (msgs.Count > 0) Toast(string.Join("　", msgs));
+            lastEval = ev; dishName = ev.name;
+            Sheet("料理完成", FinishSheet);
+        }
+
+        /// <summary>皿を片付ける（ブラウザ版 clearPlate）。皿の種類はそのまま</summary>
+        void ClearPlate()
+        {
+            var S = State.S; var t = S.plate.type; S.plate = new PlateState { type = t }; S.seasonEv.Clear(); S.hotLog.Clear(); sel.Clear(); State.Save();
+        }
+
+        float FinishSheet(Rect area)
+        {
+            var ev = lastEval; if (ev == null) return 0;
+            float x = area.x, w = area.width, y = 0;
+            var R = ev.match != null ? Db.RecipeOf[ev.match] : null;
+            // 分類・一致・点数
+            Color cc = ev.cls == "調理失敗" ? Ui.Hex("#e45a3d") : ev.cls == "定番料理" ? Ui.Hex("#7cc483") : Ui.Gold;
+            var pr = new Rect(x, y + 6, 116, 30); Ui.Box(pr, new Color(cc.r, cc.g, cc.b, .18f), cc, 1.2f); Ui.Text(pr, ev.cls, 15, cc, TextAnchor.MiddleCenter, false);
+            if (R != null && ev.cls != "創作料理") Ui.Text(new Rect(x + 124, y + 6, w - 124 - 130, 30), $"一致：{R.name} {Math.Round(ev.matchScore * 100, MidpointRounding.AwayFromZero)}%", 13, Ui.Muted, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + w - 130, y - 6, 130, 54), $"<b>{ev.total}</b><size=18>/100</size>", 44, Ui.Gold2, TextAnchor.MiddleRight, false);
+            y += 56;
+            // レシピに70%以上一致したら、レシピの絵を大きく
+            var tex = R != null && ev.cls != "調理失敗" && ev.matchScore >= .7 && R.spr != null ? Img.Spr(R.spr) : null;
+            if (tex != null)
+            {
+                float h = Mathf.Min(w * .62f, 240); var box = new Rect(x, y, w, h);
+                Ui.Box(box, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .6f), 1.2f);
+                var dst = Ui.Fit(new Rect(box.x + 10, box.y + 8, box.width - 20, box.height - 40), tex); GUI.DrawTexture(dst, tex);
+                string cap = ev.total >= 80 ? "最高の出来！" : ev.total >= 60 ? "とても美味しそう！" : "美味しそうに完成！";
+                Ui.Text(new Rect(box.x, box.yMax - 32, box.width, 28), $"<b>{R.name}</b>　{cap}", 15, Ui.Ink, TextAnchor.MiddleCenter, false);
+                y += h + 10;
+            }
+            // 料理名
+            Ui.Text(new Rect(x, y, w, 20), "料理名（自由に命名できます）", 12, Ui.Muted); y += 22;
+            dishName = Field(new Rect(x, y, w, 42), dishName, ev.name); y += 50;
+            // 6つの評価
+            var sub = new (string n, double v, double m)[] { ("味", ev.taste, 30), ("食感", ev.texture, 20), ("香り", ev.aroma, 15), ("見た目", ev.look, 15), ("調理技術", ev.tech, 15), ("独創性", ev.creat, 5) };
+            foreach (var (n, v, m) in sub)
+            {
+                Ui.Text(new Rect(x, y, 80, 24), n, 14, Ui.Ink, TextAnchor.MiddleLeft, false);
+                var bar = new Rect(x + 84, y + 8, w - 84 - 70, 10); Ui.Fill(bar, Ui.Hex("#3a2a1d")); Ui.Fill(new Rect(bar.x, bar.y, bar.width * (float)(v / m), bar.height), Ui.Gold);
+                Ui.Text(new Rect(x + w - 66, y, 66, 24), $"{Math.Round(v, 1)}/{m}", 13, Ui.Gold2, TextAnchor.MiddleRight, false);
+                y += 28;
+            }
+            y += 6;
+            // ひとこと・重さ・温度・原価
+            string cm = "「" + string.Join("。", Eval.TasteComments(ev.c).Take(4)) + "」";
+            string t1 = $"{cm}　<color=#9aa49e>{Math.Round(ev.W)}g・提供温度 {Math.Round(ev.temp)}℃・原価 {State.Yen(ev.cost)}</color>";
+            float h1 = Ui.TextH(t1, w, 14) + 4; Ui.Text(new Rect(x, y, w, h1), t1, 14, Ui.Ink); y += h1 + 6;
+            if (ev.notes.Count > 0) { string t2 = "気になった点：" + string.Join("、", ev.notes); float h2 = Ui.TextH(t2, w, 13) + 4; Ui.Text(new Rect(x, y, w, h2), t2, 13, Ui.Muted); y += h2 + 6; }
+            string t3 = ev.unsafeL.Count > 0 ? "安全基準：" + string.Join("／", ev.unsafeL) + "（提供・出品できません）" : "安全性：問題なし";
+            float h3 = Ui.TextH(t3, w, 13) + 4; Ui.Text(new Rect(x, y, w, h3), t3, 13, ev.unsafeL.Count > 0 ? Ui.Hex("#e45a3d") : Ui.Muted); y += h3 + 12;
+            // ボタン
+            float bw = (w - 8) / 2;
+            if (Ui.Button(new Rect(x, y, bw, 50), "試食して片付ける", 15, true)) { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); CloseSheet(); ClearPlate(); Toast($"{nm}を味わった"); }
+            if (Ui.Button(new Rect(x + bw + 8, y, bw, 50), "盛り付けに戻る", 15)) CloseSheet();
+            y += 58;
+            return y;
+        }
+    }
+}

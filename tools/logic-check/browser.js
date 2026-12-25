@@ -124,6 +124,22 @@ const { chromium } = require('playwright');
       const tot = Q.pool.w + Q.pieces.reduce((a, p) => a + p.w, 0); const g = tot; const L = K().plate; L.type = 'deep';
       const f = 1; addPool(L.pool, splitPool(Q.pool, f)); for (const p of [...Q.pieces].sort((a, b2) => b2.w - a.w)) { Q.pieces.splice(Q.pieces.indexOf(p), 1); addPieceTo('plate', p); } }
     out.plate.push(lsnap()); for (let i = 0; i < 480; i++) plateStep(.25); out.plate.push(lsnap());
+    // 評価：決まった手順で作って皿に盛り、evaluateDish の答えをくらべる（置き場所は同じ位置にそろえる）
+    const evsnap = () => { const L = K().plate; L.pieces.forEach((p, i) => { p.x = (i % 3 - 1) * 40; p.y = Math.floor(i / 3) * 30 - 20; p.rot = 0; }); const e = evaluateDish(L.pieces, L.pool, L);
+      return [e.total, R(e.sub.taste), R(e.sub.texture), R(e.sub.aroma), R(e.sub.look), R(e.sub.tech), R(e.sub.creat), e.cls, e.match, R(e.matchScore), e.name, e.notes.join('、'), e.unsafe.map(x => x.replace('☠ ', '')).join('／'), R(e.temp), R(e.cost), e.c.map(R).join(',')].join('#'); };
+    const ev0 = () => { S.kitchen = freshKitchen(); K().t = 0; S.tools.pan = 'nonstick'; };
+    const pans = n => { for (let i = 0; i < n; i++) panStep(.25); };
+    const sea = (id, g, st) => { invAdd(id, 2000, 2, 100); addSeasoning(id, g, st, false); };
+    out.eval = {};
+    ev0(); { const P = K().pan; P.heat = 7; pans(240); P.fats.oil = 8; for (const p of makePieces('beef', 200, 3, 90)) addPieceTo('pan', p); sea('salt', 1.5, 'pan'); pans(400); for (const p of P.pieces) flipPiece(p); pans(300); sea('soy', 6, 'pan'); pans(40); } panToPlate(); out.eval.steak = evsnap();
+    ev0(); { const P = K().pan; P.heat = 5; pans(240); P.fats.butter = 10; pans(40); const ps = makePieces('egg', 60, 3, 90); crackEgg(ps[0], .3); for (const p of ps) addPieceTo('pan', p); pans(300); } panToPlate(); sea('salt', .5, 'plate'); out.eval.egg = evsnap();
+    ev0(); { const Q = K().pot; Q.heat = 10; sea('water', 600, 'pot'); sea('consomme', 5, 'pot'); for (let i = 0; i < 1200; i++) potStep(.25); for (const p of makePieces('potato', 150, 3, 90)) addPieceTo('pot', p); for (let i = 0; i < 1600; i++) potStep(.25); sea('salt', 2, 'pot'); for (let i = 0; i < 40; i++) potStep(.25);
+      const L = K().plate; L.type = 'deep'; addPool(L.pool, splitPool(Q.pool, 1)); for (const p of [...Q.pieces].sort((a, b2) => b2.w - a.w)) { Q.pieces.splice(Q.pieces.indexOf(p), 1); addPieceTo('plate', p); } } out.eval.soup = evsnap();
+    ev0(); { for (const id of ['cabbage', 'tomato']) for (const p of makePieces(id, id === 'cabbage' ? 200 : 1, 3, 90)) { p.washed = true; addPieceTo('plate', p); } sea('oliveoil', 10, 'plate'); sea('salt', 1, 'plate'); } out.eval.salad = evsnap();
+    ev0(); { const P = K().pan; P.heat = 8; pans(240); P.fats.oil = 5; pans(40); for (const p of makePieces('b_tongue', 150, 3, 90)) addPieceTo('pan', p); sea('salt', .8, 'pan'); pans(240); for (const p of P.pieces) flipPiece(p); pans(200); } panToPlate(); out.eval.tongue = evsnap();
+    ev0(); { for (const p of makePieces('mince', 200, 3, 90)) addPieceTo('bowl', p); sea('salt', 2, 'bowl'); sea('pepper', .5, 'bowl'); for (let i = 0; i < 40; i++) bowlMix(.05, .2, 1, 10);
+      const m = K().bowl.pieces[0]; K().bowl.pieces = []; const P = K().pan; P.heat = 6; pans(240); P.fats.oil = 6; pans(40); addPieceTo('pan', m); pans(800); for (const p of P.pieces) flipPiece(p); pans(800); } panToPlate(); out.eval.hamburg = evsnap();
+    ev0(); { for (const p of makePieces('salmon', 100, 3, 90)) addPieceTo('plate', p); } out.eval.rawsalmon = evsnap();
     return out;
   });
   fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(r)); await b.close();
