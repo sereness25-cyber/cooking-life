@@ -64,7 +64,14 @@ function moveExport(n) {
     <p class="muted" style="font-size:12px">引っ越し先のブラウザ版で、設定 →「セーブスロット」→「読み込む」を使ってください（Unity 版には読み込めません）。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="close">閉じる</button></div>`);
   b.querySelector('[data-x=close]').onclick = () => slotManage();
-  b.querySelector('[data-x=file]').onclick = () => { const i = slotInfo(n); const blob = new Blob([moveFile(n)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `cookinglife-slot${n}-day${i ? i.day : 1}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('ファイルを保存しました'); };
+  b.querySelector('[data-x=file]').onclick = async () => { const i = slotInfo(n); const name = `cookinglife-slot${n}-day${i ? i.day : 1}.json`; const data = moveFile(n);
+    // claude.ai の Artifact の中では、ふつうのダウンロードができないので downloads を使う
+    if (window.claude && typeof window.claude.use === 'function') {
+      const dl = await window.claude.use('downloads').catch(() => null);
+      if (dl) { try { await dl.save({ filename: name, data }); toast('ファイルを保存しました'); } catch (e) { toast(e && e.code === 'declined' ? '保存をやめました' : e && e.code === 'host_unavailable' ? 'このアプリではファイルを保存できません。ブラウザかパソコンで開くか、「文字をコピー」を使ってください' : 'ファイルを保存できませんでした。「文字をコピー」を使ってください'); } return; }
+      toast('ここではファイルを保存できません。「文字をコピー」を使ってください'); return;
+    }
+    const blob = new Blob([data], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('ファイルを保存しました'); };
   b.querySelector('[data-x=copy]').onclick = async () => { const t = moveText(n); const ta = b.querySelector('#mvTxt'); ta.value = t; ta.style.display = '';
     try { await navigator.clipboard.writeText(t); toast('コピーしました。メモやメッセージに貼り付けて送れます'); } catch (e) { ta.select(); try { document.execCommand('copy'); toast('コピーしました'); } catch (e2) { toast('下の文字を長押しでコピーしてください'); } } };
 }
