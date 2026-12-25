@@ -23,6 +23,8 @@ function bowlPut(d) {
   closeModal(); UI.station = 'bowl'; if (UI.screen !== 'kitchen') go('kitchen');
   for (const [id, n] of d.items) { const I = ING[id]; if (I.kind === 'season') addSeasoning(id, n, 'bowl', false); else takeIng(id, n); }
   for (const p of K().bowl.pieces) if (p.ing === 'egg' && p.form === 'egg') crackEgg(p, .3);
+  // 割った卵が目玉焼きの絵に見えないよう、液体はまだ混ざっていない1つの液にしておく
+  bowlMix(0.001, 0, false, 0); const mx = K().bowl.pieces.find(p => p.look === 'mix'); if (mx) { mx.uni = 0; mx.air = 0; }
   toast(`${d.name}の材料をボウルに入れた。${d.how}と${d.name}になるよ${d.note ? '（' + d.note + '）' : ''}`, 4500); updateKitchen();
 }
 function bowlGuideSheet() {

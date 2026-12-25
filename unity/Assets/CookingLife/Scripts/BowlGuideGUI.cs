@@ -42,6 +42,8 @@ namespace CookingLife
                 }
             }
             foreach (var p in S.bowl.pieces.Where(p => p.ing == "egg" && p.form == "egg").ToList()) Cook.CrackEgg(p, .3);
+            // 割った卵が目玉焼きの絵に見えないよう、液体はまだ混ざっていない1つの液にしておく
+            Cook.BowlMix(0.001, 0, false); var mx = S.bowl.pieces.FirstOrDefault(p => p.look == "mix"); if (mx != null) { mx.uni = 0; mx.air = 0; }
             State.Save();
             Toast($"{d.name}の材料をボウルに入れた。{d.how}と{d.name}になるよ" + (d.note != null ? "（" + d.note + "）" : ""));
         }

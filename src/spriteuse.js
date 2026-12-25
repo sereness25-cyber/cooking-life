@@ -94,6 +94,7 @@ function mixTexKey(c, w) {
   const fl = (c.flour || 0) + (c.bflour || 0) + (c.katakuri || 0);
   if (fl / w > .12) { if (c.egg && c.sugar && !c.milk) return 'm_cake'; if (c.egg || c.milk) return 'm_pancake'; return 'm_tempura'; }
   if ((c.egg || 0) / w > .35) return 'm_egg';
+  if ((c.egg || 0) / w > .2 && c.milk) return 'm_egg';   // プリン液（白い汁に見えないよう、卵の色で）
   return poolTexKey(c);
 }
 function poolTexKey(c) {

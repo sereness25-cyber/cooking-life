@@ -1,6 +1,6 @@
 {
-"version": "0.36.1",
-"note": "ボウルの一覧を短く",
+"version": "0.36.2",
+"note": "材料を出した卵を液に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -9,7 +9,7 @@
 "Assets/CookingLife/Scripts/App.cs": "103376df203511833a79333f4a256a0f60b3c9e7",
 "Assets/CookingLife/Scripts/BizGUI.cs": "e094daba8512f8f396ab093469ca27703d66c8ee",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "3ee5f2d3c1f4797639d3b459dc987e5aec664388",
-"Assets/CookingLife/Scripts/BowlGuideGUI.cs": "dbafc854820a136f9a27fc04d8057ee07ae105f5",
+"Assets/CookingLife/Scripts/BowlGuideGUI.cs": "e34e5fe1160066b4ca4f5a0b62d81a46a4b5348f",
 "Assets/CookingLife/Scripts/Cafe.cs": "49f14f0036094b4aea687f45be5a8fd2310ced57",
 "Assets/CookingLife/Scripts/CafeGUI.cs": "3df3224e7a39e8195fb6ea937b309bb2d312e019",
 "Assets/CookingLife/Scripts/Contest.cs": "43c02371fb87537757bbf0dfb471f6589e01ad94",
@@ -1733,6 +1733,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "b2486b2fd7b2f2a753fd3b5b85650d8df0a48c91"
+"Assets/Resources/CookingLife/version.txt": "1addac5af6416f2981983c7859f26e98324205c7"
 }
 }
