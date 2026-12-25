@@ -334,6 +334,52 @@ const { chromium } = require('playwright');
       } catch (e) { out.parts = 'ERR ' + e.stack + ' LOG ' + log.join('|'); }
       const cust = S.custom; const o = JSON.parse(sv); for (const id in cust) if (!o.custom[id]) delete ING[id];
       Object.assign(S, { inv: o.inv, spec: o.spec, skills: o.skills, money: o.money, min: o.min, day: o.day, tools: o.tools, research: o.research, custom: o.custom }); UI.btPrev = null; Math.random = _mr; }
+    // 牧場・養殖場
+    { let seed = 777; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const sv = { inv: S.inv, spec: S.spec || {}, money: S.money, min: S.min, day: S.day, uidc: S.uidc, staff: S.staff, ranch: S.ranch, aqua: S.aqua, prod: S.prod, processing: S.processing, custom: S.custom, weather: S.weather };
+      const _r = render, _rt = renderTop, _sv = save, _t = toast; render = () => {}; renderTop = () => {}; save = () => {}; toast = () => {};
+      S.inv = []; S.spec = {}; S.money = 10000000; S.min = 540; S.day = 40; S.uidc = 1000; S.staff = []; S.ranch = null; S.aqua = null; S.prod = null; S.processing = []; S.custom = {}; S.weather = weatherFor(S.day);
+      const log = [];
+      try {
+      const R0 = ranchState(); for (const h of ['cowshed', 'henhouse', 'sheepfold', 'pigsty']) R0.fac[h] = { lv: 1, dirt: 0 }; for (const k of ['pasture', 'autowater', 'milker', 'beehive']) R0.fac[k] = { lv: 1 };
+      R0.feed = { hay: 150, mix: 150, layer: 60 };
+      const buyA = (sp, bk, sx, ad) => { const B = RSP[sp].breeds[bk]; const price = ad ? Math.round(B.price * 1.6) : B.price; S.money -= price; const T = RSP[sp]; const a = makeAnimal(sp, bk, ad ? { sex: sx, age: T.stages[3], w: B.maxW * .88, buyCost: price } : { sex: sx, w: lerp(T.w0, B.maxW, .12), buyCost: price }); if (ad && sx === '♀') { if (T.milk && B.milk) a.milkPend = Math.round(B.milk * (sp === 'cattle' ? 2200 : 700)); if (T.egg) a.eggPend = 1; } R0.animals.push(a); prodLog({ kind: 'buy', name: `${B.name}${sx}`, cost: B.price }); return a; };
+      const cow = buyA('cattle', 'holstein', '♀', 1), wag = buyA('cattle', 'kuroge', '♂', 1), h1 = buyA('chicken', 'boris', '♀', 1), h2 = buyA('chicken', 'cochin', '♀', 1), rooster = buyA('chicken', 'boris', '♂', 1), sheep = buyA('sheep', 'suffolk', '♀', 1), pigF = buyA('pig', 'duroc', '♀', 0), pigM = buyA('pig', 'duroc', '♂', 1);
+      pigM.lastFeed = 'grain'; R0.feed.grain = 80; wag.lastFeed = 'mix';
+      const A0 = aquaState(); const buyF = k => { const D0 = AQF[k]; S.money -= D0.price; A0.facs.push({ id: nid(), type: k, up: {}, T: (D0.water === 'fresh' || (D0.land && k !== 'shrimppond')) ? POND_T[season()] : SEA_T[season()], wq: 92, o2: 95, lot: null, bought: S.day }); return A0.facs[A0.facs.length - 1]; };
+      const pond = buyF('pond'), cage = buyF('cage'), raft = buyF('raft'); pond.up.heater = 1; A0.feed = { fishpellet: 400 };
+      const stock = (f, k, n) => { const S0 = AQS[k]; const own = Math.min(A0.seedStock[k] || 0, n); const c = (n - own) * S0.seed; S.money -= c; A0.seedStock[k] = (A0.seedStock[k] || 0) - own; f.lot = { no: `${k.toUpperCase().slice(0, 3)}-${String(S.day).padStart(3, '0')}-${String(nid()).slice(-3)}`, sp: k, count: n, w: S0.w0, health: 90, age: 0, age0: 0, gm: clamp(1 + (Math.random() - .5) * .16, .88, 1.12), lastFeed: S0.feed || null, cost: c, hist: [], qAcc: 0, fatAcc: 0, start: S.day, seedOwn: own }; f.wq = Math.max(f.wq || 90, 85); prodLog({ kind: 'aqua', name: `${S0.name}（種苗投入）`, qty: `${n.toLocaleString()}`, cost: c, info: own ? `自家種苗${own}` : '購入' }); addSpec('aqua', 3); };
+      stock(pond, 'trout', 180); stock(cage, 'madai', 240); stock(raft, 'oyster', 2400);
+      // ニワトリを繁殖
+      h1.preg = { due: S.day + RSP.chicken.gest, sire: rooster.id, breed: h1.breed, gm: rooster.gm };
+      const aSum = () => R0.animals.map(a => [a.id, a.sp, a.sex, a.age, Math.round(a.w * 1000), R(a.health), R(a.stress), Math.round(a.milkPend || 0), a.eggPend || 0, a.sick ? a.sick.name : '', a.preg ? a.preg.due : '', R(a.wool || 0), R(a.cost || 0), a.hist.length ? a.hist[a.hist.length - 1].join('/') : ''].join(',')).join(';');
+      const fSum = () => A0.facs.map(f => [f.type, f.T, R(f.wq), R(f.o2), f.lot ? [f.lot.no, f.lot.count, R(f.lot.w), R(f.lot.health), R(f.lot.cost), R(f.lot.qAcc), harvestable(f.lot), aqStage(f.lot), f.lot.hist.length ? f.lot.hist[f.lot.hist.length - 1].join('/') : ''].join(':') : '-'].join(',')).join(';');
+      for (let d = 0; d < 20; d++) {
+        S.weather = weatherFor(S.day);
+        if (d % 3 !== 2) ranchAct('careall'); if (d === 2) ranchAct('grazeall'); if (d === 1) collectMilk(false); if (d === 3) collectEggs(false); if (d === 5) rnAct('pet'); if (d === 6) rnAct('omakase'); if (d === 8) rnAct('collect');
+        if (d % 2 === 0) for (const f of A0.facs) if (f.lot && AQS[f.lot.sp].feed && f.lot.fedDay !== S.day) aqFeed(f, true); if (d % 4 === 1) for (const f of A0.facs) aqWater(f);
+        const n1 = ranchDay(), n2 = aquaDay(); log.push(n1.length + n2.length);
+        if (d === 9 || d === 19) { log.push(aSum()); log.push(fSum()); }
+        S.day++;
+      }
+      log.push(Math.round(R0.honey)); collectHoney(false);
+      const mr = slaughter(pigM); log.push([mr.out.join('/'), mr.sale, mr.fee, mr.q, mr.ind.grade, mr.ind.fatMul, mr.ind.tenderMul, mr.ind.cost].join(','));
+      const mr2 = slaughter(wag); log.push([mr2.out.join('/'), mr2.sale, mr2.fee, mr2.q, mr2.ind.grade, mr2.ind.fatMul, mr2.ind.tenderMul].join(','));
+      shearAll();
+      for (const f of A0.facs) if (f.lot) { const hv = harvestable(f.lot); log.push(f.type + ':' + hv); if (hv > 0) log.push(aqHarvest(f, Math.min(hv, 30), f.type === 'cage' ? 'sell' : 'inv')); }
+      const ml = S.inv.find(l => ING[l.id] && ING[l.id].milkFat && l.amt >= 100);
+      if (ml) { const l = ml, k = 'ch_7'; const I = ING[l.id]; const g = Math.round(l.amt * (.09 + I.milkFat / 120)); const base = ING.cheese; const fat = I.milkFat; const age = 7; const id = `ch_${l.id.replace('rm_', '')}_${age}`;
+        if (!ING[id]) { const t = base.taste.slice(); t[4] *= .6 + age * .05; t[6] *= .7 + fat / 8; t[7] *= .6 + age * .04 + (I.taste[7] || 0); t[1] *= age ? 1 : .6; S.custom[id] = Object.assign(JSON.parse(JSON.stringify(base)), { id, name: `自家製${age ? `熟成${age}日` : 'フレッシュ'}チーズ（${I.name.replace(/自家製|（|）/g, '')}）`, taste: t, shops: [], price: 0, tier: 9, alias: 'cheese', water: age ? .38 : .58, shelf: age ? 40 : 7 }); registerCustom(); ING_SPR[id] = 'cheese'; }
+        const q = clamp(l.q, 1, 5); S.processing.push({ out: id, amt: g, q, ready: S.day + 7 - 1 }); S.inv.splice(S.inv.indexOf(l), 1); S.min += 30; addSpec('ranch', 4); prodLog({ kind: 'milk', name: `${ING[id].name}（仕込み）`, qty: `${g}g`, q, info: `原料 ${I.name} ${Math.round(l.amt)}ml` });
+        log.push(id + ':' + ING[id].name + ':' + ING[id].taste.map(R).join('/') + ':' + g);
+        S.day += 6; for (const pr of S.processing.slice()) if (pr.ready <= S.day + 1) { invAdd(pr.out, pr.amt, pr.q, 100, ING[pr.out]?.store || 'fridge'); S.processing.splice(S.processing.indexOf(pr), 1); } }
+      log.push(S.inv.map(l => [l.id, R(l.amt), l.q, R(l.fresh), l.loc, l.ind ? [l.ind.no, l.ind.grade, R(l.ind.fatMul), R(l.ind.tenderMul), R(l.ind.yolk || 0), R(l.ind.wMul || 0)].join('/') : '-'].join(',')).sort().join(';'));
+      log.push(S.money, S.min, JSON.stringify(S.spec), S.uidc);
+      log.push(S.prod.hist.map(h => [h.day, h.kind, h.name, h.qty || '', h.q || 0, h.cost != null ? h.cost : '', h.feed || '', h.info || ''].join(',')).join(';'));
+      } catch (e) { log.push('ERR ' + e.stack); }
+      out.ranch = log.join('|');
+      for (const id in S.custom) if (!sv.custom || !sv.custom[id]) delete ING[id];
+      Object.assign(S, sv); render = _r; renderTop = _rt; save = _sv; toast = _t; Math.random = _mr; }
     S.tools.pan = 'nonstick'; S.layoutOwned = {};
     return out;
   });

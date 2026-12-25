@@ -103,6 +103,7 @@ namespace CookingLife
             // parts.js の makePieces の上書き：熟成した食材の中身・柔らかさ、個体
             if (I.mixComp != null) { p.comp.Clear(); foreach (var kv in I.mixComp) p.comp[kv.Key] = kv.Value * p.w; }
             if (I.agedTender != 0) p.agedTender = I.agedTender;
+            if (PendingInd != null && PendingInd.yolk > 0 && (id == "egg" || id == "uzura_egg")) { p.ind = PendingInd; p.ext[6] += I.taste[6] * p.w * (PendingInd.yolk - 1) * 1.2; p.ext[4] += I.taste[4] * p.w * (PendingInd.yolk - 1) * .6; }   // 自家製の卵の黄身（ranch.js）
             if (PendingInd != null && (I.part != null || I.mixComp != null)) { p.ind = PendingInd; if (I.fat != 0 && p.ind.fatMul != 1) p.ext[6] += I.taste[6] * p.w * (p.ind.fatMul - 1) * .8; }
             o.Add(p);
             return o;

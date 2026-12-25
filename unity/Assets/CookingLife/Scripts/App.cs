@@ -171,6 +171,8 @@ namespace CookingLife
                 case "forage": ForageGUI(); break;
                 case "fish": FishGUI(); break;
                 case "research": ResearchGUI(); break;
+                case "ranch": RanchGUI(); break;
+                case "aqua": AquaGUI(); break;
                 case "butcher": ButcherGUI(); break;
                 default: SoonGUI(); break;
             }
@@ -359,12 +361,14 @@ namespace CookingLife
         /// <summary>行き先のカードを押したとき（できている画面へ。まだのものは「準備中」）</summary>
         void Open(string id, string name)
         {
-            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex" || id == "farm" || id == "forage" || id == "fish" || id == "research") Go(id); else Go("soon:" + id + ":" + name);
+            if (id == "shop" || id == "inv" || id == "kitchen" || id == "recipes" || id == "tools" || id == "layout" || id == "rest" || id == "staff" || id == "cafe" || id == "contest" || id == "status" || id == "dex" || id == "farm" || id == "forage" || id == "fish" || id == "research" || id == "ranch" || id == "aqua") Go(id); else Go("soon:" + id + ":" + name);
         }
 
         void SmallCard(Rect r, (string id, string name, string desc) c)
         {
             var S0 = State.S; if (c.id == "contest" && S0.contest != null) c.desc = "出場中";
+            if (c.id == "ranch" && S0.ranch.animals.Count > 0) c.desc = $"{S0.ranch.animals.Count}頭羽を飼育中";
+            if (c.id == "aqua" && S0.aqua.facs.Count > 0) { int rdy = S0.aqua.facs.Sum(f => f.lot != null ? Ranch.Harvestable(f.lot) : 0); c.desc = $"Lv{Ranch.AqLevel(S0)}・設備{S0.aqua.facs.Count}" + (rdy > 0 ? $"・出荷可{rdy}" : ""); }
             if (c.id == "rest" && S0.restOwned) c.desc = S0.rest.open ? $"営業中（{S0.rest.cust.Count}人）" : $"客席{S0.rest.seats}席・メニュー{S0.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);

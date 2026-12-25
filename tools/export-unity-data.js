@@ -16,7 +16,7 @@ const ROOT = path.dirname(__dirname);
     const pick = (o, ks) => { const r = {}; for (const k of ks) if (o[k] !== undefined) r[k] = o[k]; return r; };
     const has = k => k && typeof SPRITE_MAP === 'object' && SPRITE_MAP[k] ? k : undefined;
     const ing = Object.values(ING).filter(I => !(S && S.custom && S.custom[I.id])).map(I => Object.assign(
-      pick(I, ['id', 'name', 'cat', 'unit', 'kind', 'store', 'shelf', 'price', 'buyQty', 'unitW', 'tier', 'shops', 'col', 'liq', 'free', 'taste', 'form', 'tsp', 'spoonName', 'water', 'prof', 'license', 'dims', 'raw', 'peel', 'look', 'slice', 'hard', 'skin', 'wholeFish', 'ckCol', 'green', 'brown', 'caramel', 'cookShift', 'aromaHeat', 'sol', 'fat', 'main', 'sashimi', 'abv', 'anat']),
+      pick(I, ['id', 'name', 'cat', 'unit', 'kind', 'store', 'shelf', 'price', 'buyQty', 'unitW', 'tier', 'shops', 'col', 'liq', 'free', 'taste', 'form', 'tsp', 'spoonName', 'water', 'prof', 'license', 'dims', 'raw', 'milkFat', 'peel', 'look', 'slice', 'hard', 'skin', 'wholeFish', 'ckCol', 'green', 'brown', 'caramel', 'cookShift', 'aromaHeat', 'sol', 'fat', 'main', 'sashimi', 'abv', 'anat']),
       { origin: I.origin, seasonBest: I.seasonBest, seasons: typeof CROPS === 'object' && CROPS[I.id] ? CROPS[I.id].seasons : undefined, obtain: typeof obtainText === 'function' ? obtainText(I) : undefined, spr: has(ING_SPR[I.id]), alias: typeof I.alias === 'string' ? I.alias : undefined, part: I.part ? pick(I.part, ['fat', 'tender', 'coll', 'grain', 'crunchy', 'umami', 'byp', 'sp', 'toxic', 'lb']) : undefined }));
     const shops = Object.entries(SHOPS).map(([id, s]) => Object.assign({ id }, pick(s, ['name', 'desc', 'mul', 'q', 'fresh', 'need'])));
     const recipes = RECIPES.map(r => Object.assign(pick(r, ['id', 'name', 'genre', 'need', 'opt', 'spec', 'partLevel', 'steps']), { spr: has(typeof recipeSpr === 'function' ? recipeSpr(r.id) : null) }));
@@ -31,7 +31,8 @@ const ROOT = path.dirname(__dirname);
     const crops = Object.entries(CROPS).map(([id, c]) => Object.assign({ id }, pick(c, ['days', 'seasons', 'seed', 'yield', 'note']))); const forage = Object.entries(FORAGE).map(([id, f]) => ({ id, name: f.name, items: f.items }));
     const spots = Object.entries(SPOTS).map(([id, sp]) => Object.assign({ id }, pick(sp, ['name', 'fish', 'desc', 'need']))); const fishStat = Object.entries(FISHSTAT).map(([id, f]) => ({ id, pull: f.pull, size: f.size }));
     const anat = Object.values(ANAT).map(A => pick(A, ['id', 'name', 'sp', 'w', 'map', 'key', 'th', 'proc', 'license'])); const parts = Object.values(PARTS).map(P => pick(P, ['id', 'sp', 'lb', 'fat', 'tender', 'coll', 'umami', 'grain', 'crunchy', 'byp', 'toxic'])); const psp = Object.fromEntries(Object.entries(PSP).map(([k, v]) => [k, { base: v.base }]));
-    return { anat, parts, psp, spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
+    const ranch = { feeds: FEEDS, rfNeed: RF_NEED, rsp: RSP, rfac: RFAC, stageN: STAGE_N, aqs: AQS, aqf: AQF, aqUp: AQ_UP, aqExtra: AQ_EXTRA, seaT: SEA_T, pondT: POND_T, art: AQ_ART };
+    return { ranch, anat, parts, psp, spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
   });
   await b.close();
   if (errs.length) console.log('ページのエラー:', errs.slice(0, 3));

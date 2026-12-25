@@ -8,7 +8,7 @@ using System.Text;
 namespace CookingLife
 {
     /// <summary>個体（ブラウザ版 ind）</summary>
-    public class Ind { public string no, breed, grade, origin, sex, feed; public double fatMul = 1, tenderMul = 1, wMul; public int day; public bool farm; }
+    public class Ind { public string no, breed, grade, origin, sex, feed; public double fatMul = 1, tenderMul = 1, wMul, yolk; public int day, days, cost; public bool farm; }
     /// <summary>未解体の残り（ブラウザ版 l.rem）</summary>
     public class AnatSt { public Dictionary<string, double> parts = new Dictionary<string, double>(); public double start; public bool clean; public List<string> taken = new List<string>(); }
     /// <summary>熟成中（ブラウザ版 l.age）</summary>
@@ -320,8 +320,8 @@ namespace CookingLife
         // ---- 保存 ----
         static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
         static string Q(string s) => s == null ? "null" : "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
-        public static string IndJson(Ind i) => i == null ? "null" : $"{{\"no\":{Q(i.no)},\"breed\":{Q(i.breed)},\"grade\":{Q(i.grade)},\"origin\":{Q(i.origin)},\"sex\":{Q(i.sex)},\"feed\":{Q(i.feed)},\"fatMul\":{N(i.fatMul)},\"tenderMul\":{N(i.tenderMul)},\"wMul\":{N(i.wMul)},\"day\":{i.day},\"farm\":{(i.farm ? "true" : "false")}}}";
-        public static Ind IndFrom(object o) => o == null || J.O(o) == null ? null : new Ind { no = J.S(o, "no", null), breed = J.S(o, "breed", null), grade = J.S(o, "grade", null), origin = J.S(o, "origin", null), sex = J.S(o, "sex", null), feed = J.S(o, "feed", null), fatMul = J.D(o, "fatMul", 1), tenderMul = J.D(o, "tenderMul", 1), wMul = J.D(o, "wMul"), day = J.I(o, "day"), farm = J.B(o, "farm") };
+        public static string IndJson(Ind i) => i == null ? "null" : $"{{\"no\":{Q(i.no)},\"breed\":{Q(i.breed)},\"grade\":{Q(i.grade)},\"origin\":{Q(i.origin)},\"sex\":{Q(i.sex)},\"feed\":{Q(i.feed)},\"fatMul\":{N(i.fatMul)},\"tenderMul\":{N(i.tenderMul)},\"wMul\":{N(i.wMul)},\"yolk\":{N(i.yolk)},\"days\":{i.days},\"cost\":{i.cost},\"day\":{i.day},\"farm\":{(i.farm ? "true" : "false")}}}";
+        public static Ind IndFrom(object o) => o == null || J.O(o) == null ? null : new Ind { no = J.S(o, "no", null), breed = J.S(o, "breed", null), grade = J.S(o, "grade", null), origin = J.S(o, "origin", null), sex = J.S(o, "sex", null), feed = J.S(o, "feed", null), fatMul = J.D(o, "fatMul", 1), tenderMul = J.D(o, "tenderMul", 1), wMul = J.D(o, "wMul"), yolk = J.D(o, "yolk"), days = J.I(o, "days"), cost = J.I(o, "cost"), day = J.I(o, "day"), farm = J.B(o, "farm") };
         static string Dict(Dictionary<string, double> d) => "{" + string.Join(",", d.Select(kv => Q(kv.Key) + ":" + N(kv.Value))) + "}";
         static Dictionary<string, double> DictFrom(object o) { var d = new Dictionary<string, double>(); if (J.O(o) != null) foreach (var kv in J.O(o)) d[kv.Key] = kv.Value is double v ? v : 0; return d; }
         static string Strs(IEnumerable<string> l) => "[" + string.Join(",", l.Select(Q)) + "]";
@@ -358,5 +358,5 @@ namespace CookingLife
     }
 
     /// <summary>自分で作った食材（熟成したもの。ブラウザ版 S.custom）。元の食材を写して、名前・味・柔らかさを変える</summary>
-    public class CustomIng { public string id, baseId, name; public double[] taste; public double agedTender; public Dictionary<string, double> mixComp; }
+    public class CustomIng { public string id, baseId, name, alias; public double[] taste; public double agedTender; public Dictionary<string, double> mixComp; public double? water, shelf; }
 }

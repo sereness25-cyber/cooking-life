@@ -483,6 +483,48 @@ class Program
                 S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; foreach (var kv in sk0) S.skills[kv.Key] = kv.Value; S.money = m0; S.min = min0; S.day = day0; S.tools.Clear(); S.tools.UnionWith(tools0); S.research = new ResearchState(); S.custom.Clear(); Rest.Random01 = old01;
                 Console.WriteLine("部位研究・解体（個体・解体・子部位・熟成・目利き・成分）をくらべました");
             }
+            // 牧場・養殖場
+            {
+                long seed = 777; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                var inv0 = S.inv.ToList(); var spec0 = new Dictionary<string, double>(S.spec); int m0 = S.money, min0 = S.min, day0 = S.day, uid0 = S.uidc; var staff0 = S.staff.ToList();
+                S.inv.Clear(); S.spec.Clear(); S.money = 10000000; S.min = 540; S.day = 40; S.uidc = 1000; S.staff.Clear(); S.ranch = new RanchState(); S.aqua = new AquaState(); S.prod.Clear(); S.processing.Clear(); S.custom.Clear();
+                var log = new List<string>(); var R0 = S.ranch;
+                foreach (var h in new[] { "cowshed", "henhouse", "sheepfold", "pigsty" }) R0.fac[h] = new RFac { lv = 1 }; foreach (var k in new[] { "pasture", "autowater", "milker", "beehive" }) R0.fac[k] = new RFac { lv = 1 };
+                R0.feed["hay"] = 150; R0.feed["mix"] = 150; R0.feed["layer"] = 60;
+                Animal BuyA(string sp, string bk, string sx, bool ad) { Ranch.BuyAnimal(S, sp, bk, sx, ad); return R0.animals[R0.animals.Count - 1]; }
+                var cow = BuyA("cattle", "holstein", "♀", true); var wag = BuyA("cattle", "kuroge", "♂", true); var h1 = BuyA("chicken", "boris", "♀", true); var h2 = BuyA("chicken", "cochin", "♀", true); var rooster = BuyA("chicken", "boris", "♂", true); var sheep = BuyA("sheep", "suffolk", "♀", true); var pigF = BuyA("pig", "duroc", "♀", false); var pigM = BuyA("pig", "duroc", "♂", true);
+                pigM.lastFeed = "grain"; R0.feed["grain"] = 80; wag.lastFeed = "mix";
+                var A0 = S.aqua; AqFac BuyF(string k) { Ranch.BuyFac(S, k); return A0.facs[A0.facs.Count - 1]; }
+                var pond = BuyF("pond"); var cage = BuyF("cage"); var raft = BuyF("raft"); pond.up["heater"] = 1; A0.feed["fishpellet"] = 400;
+                Ranch.Stock(S, pond, "trout", 180); Ranch.Stock(S, cage, "madai", 240); Ranch.Stock(S, raft, "oyster", 2400);
+                h1.preg = new Preg { due = S.day + Ranch.Sp["chicken"].gest, sire = rooster.id, breed = h1.breed, gm = rooster.gm };
+                string ASum() => string.Join(";", R0.animals.Select(a => string.Join(",", a.id, a.sp, a.sex, a.age, Math.Round(a.w * 1000, MidpointRounding.AwayFromZero), R(a.health), R(a.stress), Math.Round(a.milkPend, MidpointRounding.AwayFromZero), a.eggPend, a.sick?.name ?? "", a.preg != null ? a.preg.due.ToString() : "", R(a.wool), R(a.cost),
+                    a.hist.Count > 0 ? $"{a.hist[^1].day}/{R(a.hist[^1].w)}/{a.hist[^1].h}/{a.hist[^1].feed}/{a.hist[^1].fed}/{a.hist[^1].graze}" : "")));
+                string FSum() => string.Join(";", A0.facs.Select(f => string.Join(",", f.type, R(f.T.Value), R(f.wq), R(f.o2), f.lot != null ? string.Join(":", f.lot.no, f.lot.count, R(f.lot.w), R(f.lot.health), R(f.lot.cost), R(f.lot.qAcc), Ranch.Harvestable(f.lot), Ranch.Stage(f.lot), f.lot.hist.Count > 0 ? string.Join("/", f.lot.hist[^1].Select(R)) : "") : "-")));
+                for (int d = 0; d < 20; d++)
+                {
+                    if (d % 3 != 2) Ranch.CareAll(S); if (d == 2) Ranch.GrazeAll(S); if (d == 1) Ranch.CollectMilk(S, false); if (d == 3) Ranch.CollectEggs(S, false); if (d == 5) Ranch.PetAll(S); if (d == 6) Ranch.Omakase(S); if (d == 8) Ranch.Collect(S);
+                    if (d % 2 == 0) foreach (var f in A0.facs) if (f.lot != null && Ranch.Aq[f.lot.sp].feed != null && f.lot.fedDay != S.day) Ranch.AqFeed(S, f, true, out _); if (d % 4 == 1) foreach (var f in A0.facs) Ranch.AqWater(S, f);
+                    var n1 = Ranch.Day(S); var n2 = Ranch.AquaDay(S); log.Add((n1.Count + n2.Count).ToString());
+                    if (d == 9 || d == 19) { log.Add(ASum()); log.Add(FSum()); }
+                    S.day++;
+                }
+                log.Add(Math.Round(R0.honey, MidpointRounding.AwayFromZero).ToString()); Ranch.CollectHoney(S, false);
+                var mrA = Ranch.Slaughter(S, pigM); log.Add(string.Join(",", string.Join("/", mrA.outs), mrA.sale, mrA.fee, mrA.q, mrA.ind.grade, R(mrA.ind.fatMul), R(mrA.ind.tenderMul), mrA.ind.cost));
+                var mr2 = Ranch.Slaughter(S, wag); log.Add(string.Join(",", string.Join("/", mr2.outs), mr2.sale, mr2.fee, mr2.q, mr2.ind.grade, R(mr2.ind.fatMul), R(mr2.ind.tenderMul)));
+                Ranch.ShearAll(S);
+                foreach (var f in A0.facs.ToList()) if (f.lot != null) { int hv = Ranch.Harvestable(f.lot); log.Add(f.type + ":" + hv); if (hv > 0) log.Add(Ranch.AqHarvest(S, f, Math.Min(hv, 30), f.type == "cage" ? "sell" : "inv")); }
+                var ml = S.inv.FirstOrDefault(l => Db.I(l.id) != null && Db.I(l.id).milkFat > 0 && l.amt >= 100);
+                if (ml != null) { var g = Math.Round(ml.amt * (.09 + Db.I(ml.id).milkFat / 120), MidpointRounding.AwayFromZero); Ranch.MakeDairy(S, ml, "ch_7"); var c = S.custom[S.custom.Count - 1]; var I = Db.I(c.id); log.Add(c.id + ":" + I.name + ":" + string.Join("/", I.taste.Select(R)) + ":" + g); S.day += 6; Ranch.PickProcessing(S); }
+                log.Add(string.Join(";", S.inv.Select(l => string.Join(",", l.id, R(l.amt), l.q, R(l.fresh), l.loc, l.ind != null ? string.Join("/", l.ind.no, l.ind.grade, R(l.ind.fatMul), R(l.ind.tenderMul), R(l.ind.yolk), R(l.ind.wMul)) : "-")).OrderBy(x => x, StringComparer.Ordinal)));
+                log.Add(S.money.ToString()); log.Add(S.min.ToString()); log.Add("{" + string.Join(",", S.spec.Select(kv => $"\"{kv.Key}\":{R(kv.Value)}")) + "}"); log.Add(S.uidc.ToString());
+                log.Add(string.Join(";", S.prod.Select(h => string.Join(",", h.day, h.kind, h.name, h.qty ?? "", h.q, h.cost.HasValue ? h.cost.Value.ToString() : "", h.feed ?? "", h.info ?? ""))));
+                Eq("牧場・養殖場", string.Join("|", log), J.Str(J.G(exp, "ranch")));
+                var js = Ranch.ToJson(S); var S2 = new State(); Ranch.FromJson(S2, Json.Parse(js)); Eq("牧場・養殖場 保存", Ranch.ToJson(S2), js);
+                S.inv.Clear(); S.inv.AddRange(inv0); S.spec.Clear(); foreach (var kv in spec0) S.spec[kv.Key] = kv.Value; S.money = m0; S.min = min0; S.day = day0; S.uidc = uid0; S.staff.Clear(); S.staff.AddRange(staff0);
+                S.ranch = new RanchState(); S.aqua = new AquaState(); S.prod.Clear(); S.processing.Clear(); S.custom.Clear(); Rest.Random01 = old01;
+                Console.WriteLine("牧場・養殖場（20日の飼育・繁殖・搾乳・集卵・食肉加工・養殖・収穫・チーズ）をくらべました");
+            }
             S.panTool = "nonstick"; S.layoutOwned.Clear();
             Console.WriteLine("中華鍋・発酵器・豆腐の崩れをくらべました");
         }
