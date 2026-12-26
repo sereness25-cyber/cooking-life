@@ -337,16 +337,22 @@ namespace CookingLife
             for (int i = 0; i < HubMain.Length; i++) BigCard(new Rect(x + (i % 2) * (mw + 8), y + (i / 2) * 118, mw, 110), HubMain[i]);
             y += 3 * 118 + 6;
             y = Section(x, y, w, "i_secProd", "生産・調達");
-            float sw5 = (w - 4 * 6) / 5;
-            for (int i = 0; i < HubProd.Length; i++) SmallCard(new Rect(x + i * (sw5 + 6), y, sw5, 150), HubProd[i]);
-            y += 160;
+            // 生産・調達：3列＋2列（せまくして文字が折れないように）
+            float sw3p = (w - 2 * 8) / 3, sw2 = (w - 8) / 2;
+            for (int i = 0; i < HubProd.Length; i++)
+            {
+                bool top = i < 3; var rr = top ? new Rect(x + i * (sw3p + 8), y, sw3p, 140) : new Rect(x + (i - 3) * (sw2 + 8), y + 148, sw2, 140);
+                SmallCard(rr, HubProd[i], false);
+            }
+            y += 296;
+            // 育成・管理：2列（最後があまったら横いっぱい）
             y = Section(x, y, w, "i_secMng", "育成・管理");
-            float sw4 = (w - 3 * 6) / 4;
-            for (int i = 0; i < 4; i++) SmallCard(new Rect(x + i * (sw4 + 6), y, sw4, 136), HubMng[i]);
-            y += 144;
-            float sw3 = (w - 2 * 6) / 3;
-            for (int i = 4; i < 7; i++) SmallCard(new Rect(x + (i - 4) * (sw3 + 6), y, sw3, 112), HubMng[i]);
-            y += 120;
+            for (int i = 0; i < HubMng.Length; i++)
+            {
+                bool last = i == HubMng.Length - 1 && HubMng.Length % 2 == 1;
+                SmallCard(new Rect(x + (last ? 0 : (i % 2) * (sw2 + 8)), y + (i / 2) * 106, last ? w : sw2, 98), HubMng[i], true);
+            }
+            y += (HubMng.Length + 1) / 2 * 106 + 6;
             y = BizCards(x, y, w);
             y = FactoryCard(x, y, w);
             y = HubNotesGUI(x, y, w);
@@ -375,12 +381,13 @@ namespace CookingLife
             if (c.id == "rest" && S.restOwned) c.desc = S.rest.open ? $"営業中（お客さん{S.rest.cust.Count}人）" : $"客席{S.rest.seats}席・メニュー{S.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
-            Ui.Cover(ir, Img.Get("hub2", "p_" + c.id));
-            Ui.Grad(new Rect(ir.x, ir.y, ir.width * 0.75f, ir.height), new Color(0.13f, 0.08f, 0.05f, 0.85f), new Color(0.13f, 0.08f, 0.05f, 0.55f));
+            Ui.Fill(ir, new Color(0.13f, 0.08f, 0.05f, 1f));
+            Ui.Cover(new Rect(ir.xMax - ir.width * 0.44f, ir.y, ir.width * 0.44f, ir.height), Img.Get("hub2", "p_" + c.id));   // 絵は右に寄せる
+            Ui.GradH(new Rect(ir.xMax - ir.width * 0.44f, ir.y, ir.width * 0.3f, ir.height), new Color(0.13f, 0.08f, 0.05f, 1f), new Color(0.13f, 0.08f, 0.05f, 0f));   // 文字の後ろを暗く
             var ic = Img.Get("hub2", "i_" + c.id);
             if (ic != null) Ui.Fit(new Rect(ir.x + 6, ir.y + 8, 34, 34), ic);
             Ui.Text(new Rect(ir.x + 44, ir.y + 10, ir.width - 50, 30), c.name, 18, Ui.Gold2, TextAnchor.MiddleLeft, false);
-            Ui.Text(new Rect(ir.x + 10, ir.y + 48, ir.width * 0.62f, 56), c.desc, 12, Ui.Ink);
+            Ui.Text(new Rect(ir.x + 10, ir.y + 48, ir.width * 0.62f, 56), c.desc, 13, Ui.Ink);
             if (Ui.Hit(r)) Open(c.id, c.name);
         }
 
@@ -396,6 +403,15 @@ namespace CookingLife
             var S = State.S; var F = Factory.F(S); if (F.size != null && facTick++ % 60 == 0) Factory.Tick(S, false);
             var conds = Factory.UnlockConds(S);
             string sub = !F.unlocked ? $"解放条件 {conds.Count(c => c.v >= c.need)}/{conds.Length}" : F.size == null ? "解放済み・建設できます" : $"{F.lines.Count(L => L.batch != null)}/{F.lines.Count}ライン稼働・注文{F.orders.Count(o => o.status == "offer" || o.status == "accepted")}";
+            if (!F.unlocked)
+            {
+                // まだ使えないときは小さい1行
+                var lr = new Rect(x, y, w, 40); Ui.Box(lr, new Color(.12f, .08f, .05f, .7f), Ui.Hex("#6b5230"), 1f);
+                Ui.Text(new Rect(lr.x + 14, lr.y, lr.width * .6f, lr.height), "食品工場（未解放）", 14, Ui.Muted, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(lr.x, lr.y, lr.width - 14, lr.height), sub, 12, Ui.Muted, TextAnchor.MiddleRight, false);
+                if (Ui.Hit(lr)) Go("factory");
+                return y + 48;
+            }
             var r = new Rect(x, y, w, 70); Ui.Fill(r, F.unlocked ? Ui.Gold : Ui.Hex("#6a5a44"));
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3); Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));
             var hd = Img.Get("factory", "head"); if (hd != null) { Ui.Cover(new Rect(ir.xMax - ir.width * .4f, ir.y, ir.width * .4f, ir.height), hd); Ui.Grad(new Rect(ir.xMax - ir.width * .4f, ir.y, ir.width * .2f, ir.height), Ui.Hex("#2c1d12"), new Color(.17f, .11f, .07f, 0)); }
@@ -406,7 +422,7 @@ namespace CookingLife
             return y + 78;
         }
 
-        void SmallCard(Rect r, (string id, string name, string desc) c)
+        void SmallCard(Rect r, (string id, string name, string desc) c, bool side)
         {
             var S0 = State.S; if (c.id == "contest" && S0.contest != null) c.desc = "出場中";
             if (c.id == "ranch" && S0.ranch.animals.Count > 0) c.desc = $"{S0.ranch.animals.Count}頭羽を飼育中";
@@ -417,12 +433,26 @@ namespace CookingLife
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
             Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));
             var ph = Img.Get("hub2", "p_" + c.id);
-            float ph_h = ir.height * 0.45f;
-            if (ph != null) Ui.Cover(new Rect(ir.x, ir.yMax - ph_h, ir.width, ph_h), ph);
             var ic = Img.Get("hub2", "i_" + c.id);
-            if (ic != null) Ui.Fit(new Rect(ir.x + 4, ir.y + 4, 22, 22), ic);
-            Ui.Text(new Rect(ir.x + 26, ir.y + 2, ir.width - 28, 28), c.name, c.name.Length > 5 ? 11 : 13, Ui.Gold2, TextAnchor.MiddleLeft, true);
-            Ui.Text(new Rect(ir.x + 5, ir.y + 32, ir.width - 8, ir.height - ph_h - 34), c.desc, 10, Ui.Ink);
+            if (side)
+            {
+                // 育成・管理：絵は右下、文字は左（文字の後ろを暗く）
+                float pw = Mathf.Min(ir.width * 0.4f, ir.height * 1.1f);
+                if (ph != null) { var pr = new Rect(ir.xMax - pw, ir.y + ir.height * 0.25f, pw, ir.height * 0.75f); Ui.Fit(pr, ph); Ui.GradH(new Rect(pr.x, ir.y, pw * 0.4f, ir.height), Ui.Hex("#3a281a"), new Color(0.23f, 0.16f, 0.1f, 0f)); }
+                if (ic != null) Ui.Fit(new Rect(ir.x + 8, ir.y + 8, 24, 24), ic);
+                Ui.Text(new Rect(ir.x + 36, ir.y + 4, ir.width - 40, 32), c.name, 16, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(ir.x + 10, ir.y + 40, ir.width - pw - 12, ir.height - 44), c.desc, 12, Ui.Ink);
+            }
+            else
+            {
+                // 生産・調達：名前と説明は上、絵は下
+                float ph_h = ir.height * 0.42f;
+                if (ph != null) Ui.Cover(new Rect(ir.x, ir.yMax - ph_h, ir.width, ph_h), ph);
+                float tw = 22 + 4 + Ui.TextW(c.name, 16); float tx = ir.x + Mathf.Max(4, (ir.width - tw) / 2);
+                if (ic != null) Ui.Fit(new Rect(tx, ir.y + 7, 22, 22), ic);
+                Ui.Text(new Rect(tx + 26, ir.y + 2, ir.width - 30, 32), c.name, 16, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(ir.x + 6, ir.y + 34, ir.width - 12, ir.height - ph_h - 36), c.desc, 12, Ui.Ink, TextAnchor.UpperCenter);
+            }
             if (Ui.Hit(r)) Open(c.id, c.name);
         }
 

@@ -266,6 +266,7 @@ renderHub = function (el) {
   _renderHubFC(el);
   const g = document.querySelector('#hub .hb-g3'); if (!g) return; const F = FS2(); const u = unlockState();
   const sub = !F.unlocked ? `🔒 解放条件 ${u.conds.filter(c => c[1] >= c[2]).length}/${u.conds.length}` : !F.size ? '解放済み・建設できます' : `${F.lines.filter(L => L.batch).length}/${F.lines.length}ライン稼働・注文${F.orders.filter(o => o.status === 'offer' || o.status === 'accepted').length}`;
+  if (!F.unlocked) { g.insertAdjacentHTML('afterend', `<button class="hb-fac hb-fac-lk" data-go="factory">🔒 <b>食品工場</b><small>解放条件 ${u.conds.filter(c => c[1] >= c[2]).length}/${u.conds.length}</small></button>`); document.querySelector('#hub .hb-fac').onclick = () => go('factory'); return; }   // まだ使えないときは小さい1行
   g.insertAdjacentHTML('afterend', `<button class="hb-s m w hb-fac ${F.unlocked ? '' : 'locked'}" data-go="factory"><span class="hb-hd"><span style="font-size:clamp(16px,4.4vw,26px)">🏭</span><b>食品工場</b></span><small>${esc(sub)}</small><span class="hb-fac-em">${F.size ? '🍞🍖🧀🍛🧃' : '🏭'}</span></button>`);
   document.querySelector('#hub .hb-fac').onclick = () => go('factory');
 };

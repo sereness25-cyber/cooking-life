@@ -37,7 +37,7 @@ renderHub = function () {
       <div class="hb-btns"><button id="endDay">📅 一日を終える</button><button id="settings">⚙ 設定</button></div></div>
     ${sec('i_secMain', 'メイン')}<div class="hb-main">${['kitchen', 'cafe', 'rest', 'shop', 'inv', 'recipes'].map(big).join('')}</div>
     ${sec('i_secProd', '生産・調達')}<div class="hb-g5">${['farm', 'ranch', 'aqua', 'fish', 'forage'].map(id => sm(id, 'v')).join('')}</div>
-    ${sec('i_secMng', '育成・管理')}<div class="hb-g4">${['staff', 'tools', 'layout', 'status'].map(id => sm(id, 'm')).join('')}</div><div class="hb-g3">${['research', 'dex', 'contest'].map(id => sm(id, 'm w')).join('')}</div>
+    ${sec('i_secMng', '育成・管理')}<div class="hb-g4 hb-g2">${['staff', 'tools', 'layout', 'status'].map(id => sm(id, 'm')).join('')}</div><div class="hb-g3 hb-g2">${['research', 'dex', 'contest'].map(id => sm(id, 'm w')).join('')}</div>
     ${notes.length ? `<details class="hb-notes" ${UI.hubNotesOpen ? 'open' : ''}><summary>📝 今日のメモ（${notes.length}）</summary>${notes.map(n => `<p>${n}</p>`).join('')}</details>` : ''}
     <img class="hb-orn" src="${I.orn}" alt="">
   </div></div>`;

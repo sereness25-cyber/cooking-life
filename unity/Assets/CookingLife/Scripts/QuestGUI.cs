@@ -1,19 +1,25 @@
 // 今日の依頼の画面（ホームの「一日を終える」の下）
+using System.Linq;
 using UnityEngine;
 
 namespace CookingLife
 {
     public partial class App
     {
+        bool hubQuestOpen;
         float QuestGUI(float x, float y, float w)
         {
             var S = State.S; var Q = Quest.Get(S);
             if (Quest.Notify == null) Quest.Notify = m => Toast(m);
-            float rh = 52, h = 36 + Q.list.Count * (rh + 6) + 4;
+            int done = Q.list.Count(it => it.got); bool canClaim = Q.list.Any(it => !it.got && Quest.Prog(S, it) >= Quest.DefOf(it.id).n);
+            bool open = hubQuestOpen || canClaim;   // ふだんは1行だけ。受け取れるときは開いておく
+            float rh = 52, h = open ? 36 + Q.list.Count * (rh + 6) + 4 : 40;
             var r = new Rect(x, y, w, h);
             Ui.Grad(r, Ui.Hex("#3a2716"), Ui.Hex("#22160e")); Ui.Box(r, new Color(0, 0, 0, 0), Ui.Hex("#8a6a3a"), 1.5f);
-            Ui.Text(new Rect(x + 12, y + 6, 160, 24), "今日の依頼", 16, Ui.Gold2, TextAnchor.MiddleLeft, false);
-            Ui.Text(new Rect(x + w - 232, y + 6, 220, 24), $"3つ全部で {State.Yen(Quest.Bonus)}" + (Q.bonus ? "（受取済み）" : ""), 11, Ui.Muted, TextAnchor.MiddleRight, false);
+            Ui.Text(new Rect(x + 12, y + 6, 260, 26), $"今日の依頼 {done}/{Q.list.Count}" + (canClaim ? "  <size=12>受け取れる！</size>" : ""), 16, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + w - 232, y + 6, 220, 26), $"全部で {State.Yen(Quest.Bonus)}" + (Q.bonus ? "（受取済み）" : "") + (open ? "  ▲" : "  ▼"), 11, Ui.Muted, TextAnchor.MiddleRight, false);
+            if (!canClaim && Ui.Hit(new Rect(x, y, w, 36))) hubQuestOpen = !hubQuestOpen;
+            if (!open) return y + h + 10;
             float yy = y + 36;
             for (int i = 0; i < Q.list.Count; i++)
             {

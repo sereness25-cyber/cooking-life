@@ -707,6 +707,29 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 #main.app-in>*{animation:appIn .18s ease-out}
 @keyframes appIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#main.app-in>*{animation:none}.btn,.card,.tab,button{transition:none}}
+
+/* ハブ：文字を読みやすく（絵は右に寄せ、文字の後ろを暗く）・せまいカードを広く */
+.hb-m .hb-ph{width:44%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}
+.hb-m::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(28,18,10,.96) 0,rgba(28,18,10,.9) 62%,rgba(28,18,10,0) 92%);pointer-events:none}
+.hb-m .hb-ic,.hb-m .hb-tx{z-index:1}
+.hb-tx b{white-space:nowrap;font-size:clamp(15px,4.1vw,27px);letter-spacing:.02em}
+.hb-tx small{max-width:none;padding-right:18%}
+.hb-g5{grid-template-columns:repeat(6,1fr);gap:6px}
+.hb-g5>.hb-s{grid-column:span 2}.hb-g5>.hb-s:nth-child(n+4){grid-column:span 3}
+.hb-g5 .hb-hd b{font-size:clamp(14px,3.8vw,19px)!important;white-space:nowrap}
+.hb-g5 .hb-hd img{height:clamp(16px,4.2vw,24px)!important}
+.hb-s.v small{font-size:clamp(11px,2.9vw,13px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:0 2px}
+.hb-g2{grid-template-columns:1fr 1fr!important;gap:8px!important}.hb-g4.hb-g2{margin-bottom:8px}
+.hb-g3.hb-g2>.hb-s:last-child:nth-child(odd){grid-column:1/-1}
+.hb-g2 .hb-s.m{min-height:clamp(84px,22vw,150px)}
+.hb-g2 .hb-hd b{font-size:clamp(14px,3.9vw,19px);white-space:nowrap}
+.hb-g2 .hb-s small{font-size:clamp(11px,2.9vw,13px);max-width:58%}
+.hb-s.m .hb-ph{height:72%;max-width:44%}
+.hb-s.m::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(28,18,10,.9) 0,rgba(28,18,10,.75) 50%,rgba(28,18,10,0) 75%);pointer-events:none}
+.hb-s.m .hb-hd,.hb-s.m small{position:relative;z-index:1}
+.hb-fac.hb-fac-lk{min-height:0!important}.hb-g3.hb-g2{margin-top:0}.hb-fac-lk{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:9px 14px;border:1px dashed #6b5230;border-radius:12px;background:rgba(30,20,12,.7);color:#bfa883;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.hb-fac-lk small{margin-left:auto;font-size:12px}
+.hb-quest summary::-webkit-details-marker{display:none}.hb-quest[open] .hbq-arw{display:inline-block;transform:rotate(180deg)}
 </style>
 <div id="app">
   <header id="top"></header>

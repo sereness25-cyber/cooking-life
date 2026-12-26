@@ -73,6 +73,20 @@ namespace CookingLife
             GUI.Label(r, s, st);
         }
 
+        /// <summary>1行で書いたときの幅</summary>
+        public static float TextW(string s, int size)
+        {
+            var st = Lbl; st.fontSize = size; st.wordWrap = false;
+            return st.CalcSize(new GUIContent(s)).x;
+        }
+
+        /// <summary>左から右へのグラデーション</summary>
+        public static void GradH(Rect r, Color left, Color right, int steps = 10)
+        {
+            float w = r.width / steps;
+            for (int i = 0; i < steps; i++) Fill(new Rect(r.x + i * w, r.y, w + 0.6f, r.height), Color.Lerp(left, right, (i + 0.5f) / steps));
+        }
+
         public static float TextH(string s, float w, int size)
         {
             var st = Lbl; st.fontSize = size; st.wordWrap = true;

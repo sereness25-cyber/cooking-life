@@ -33,9 +33,10 @@ function questClaim(i) {
 }
 function questHTML() {
   const Q = questState();
+  const done = Q.list.filter(it => it.got).length, canClaim = Q.list.some(it => !it.got && questProg(it) >= questDef(it.id).n);   // ふだんは1行だけ。受け取れるときは開いておく
   const rows = Q.list.map((it, i) => { const d = questDef(it.id); const p = questProg(it); const ok = p >= d.n;
     return `<div class="item" style="padding:8px 10px"><div class="grow"><div class="t" style="${it.got ? 'opacity:.55;text-decoration:line-through' : ''}">${esc(d.t)}</div><div class="s">${p}/${d.n}・ごほうび ${yen(d.r)}</div></div>${it.got ? '<span class="pill ok">受取済み</span>' : `<button class="btn sm ${ok ? 'hot' : ''}" data-qc="${i}" ${ok ? '' : 'disabled'}>受け取る</button>`}</div>`; }).join('');
-  return `<section class="hb-quest" style="margin:12px 0;border:1.5px solid #8a6a3a;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(58,39,22,.92),rgba(34,22,14,.92))"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="color:#f2c063;font-size:16px">今日の依頼</b><small class="muted">3つ全部で ${yen(QUEST_BONUS)}${Q.bonus ? '（受取済み）' : ''}</small></div><div class="list" style="margin-top:6px">${rows}</div></section>`;
+  return `<details class="hb-quest" ${UI.hubQuestOpen || canClaim ? 'open' : ''} style="margin:12px 0;border:1.5px solid #8a6a3a;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(58,39,22,.92),rgba(34,22,14,.92))"><summary style="display:flex;justify-content:space-between;align-items:baseline;cursor:pointer;list-style:none"><b style="color:#f2c063;font-size:16px">今日の依頼 <span class="num">${done}/${Q.list.length}</span>${canClaim ? ' <span class="pill ok">受け取れる！</span>' : ''}</b><small class="muted">全部で ${yen(QUEST_BONUS)}${Q.bonus ? '（受取済み）' : ''} <span class="hbq-arw">▼</span></small></summary><div class="list" style="margin-top:6px">${rows}</div></details>`;
 }
 // 達成のきっかけ
 const _finishDishQ = finishDish; let _qCap = null, _qCapOn = false;
@@ -53,6 +54,6 @@ const _invAddQ = invAdd; invAdd = function () { if (S && UI.screen === 'shop') q
 const _renderHubQ = renderHub;
 renderHub = function () {
   const r = _renderHubQ.apply(this, arguments); const sec = document.querySelector('#hub .hb-sec');
-  if (S && sec) { sec.insertAdjacentHTML('beforebegin', questHTML()); document.querySelectorAll('#hub [data-qc]').forEach(b => b.onclick = () => { const m = questClaim(+b.dataset.qc); if (m) { toast(m, 4000); if (typeof sfx === 'function') sfx('ding'); } render(); }); }
+  if (S && sec) { sec.insertAdjacentHTML('beforebegin', questHTML()); const qd = document.querySelector('#hub .hb-quest'); if (qd) qd.ontoggle = () => UI.hubQuestOpen = qd.open; document.querySelectorAll('#hub [data-qc]').forEach(b => b.onclick = () => { const m = questClaim(+b.dataset.qc); if (m) { toast(m, 4000); if (typeof sfx === 'function') sfx('ding'); } render(); }); }
   return r;
 };
