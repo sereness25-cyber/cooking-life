@@ -46,7 +46,62 @@ namespace CookingLife
             SfxInit(); State.InitSlot();
         }
 
-        public void Go(string s) { screen = s; scroll = Vector2.zero; sheetDraw = null; }
+        public void Go(string s)
+        {
+            if (!swBackNow && s != screen && screen != "title") { hist.Add(screen); if (hist.Count > 30) hist.RemoveAt(0); }   // 戻る用の履歴
+            if (s == "title") hist.Clear();
+            screen = s; scroll = Vector2.zero; sheetDraw = null;
+        }
+
+        // ---- 左はしから右へなぞると、ひとつ前の画面に戻る（ブラウザ版 swipeback.js）----
+        readonly System.Collections.Generic.List<string> hist = new System.Collections.Generic.List<string>();
+        bool swBackNow; Vector2? swStart; float swDx, swDy;
+        /// <summary>確認・ポップアップが開いていれば閉じる。なければひとつ前の画面へ</summary>
+        public bool GoBack()
+        {
+            if (askText != null) { askText = null; return true; }
+            if (sheetDraw != null) { CloseSheet(); return true; }
+            if (screen == "title") return false;
+            string to = null;
+            while (hist.Count > 0 && (to == null || to == screen)) { to = hist[hist.Count - 1]; hist.RemoveAt(hist.Count - 1); }
+            if (to == null || to == screen) { if (screen == "hub") return false; to = "hub"; }
+            swBackNow = true; try { Go(to); } finally { swBackNow = false; }
+            return true;
+        }
+        /// <summary>キッチンの台の場所（ここから始めたときは戻らない）</summary>
+        Rect KitchenStageR()
+        {
+            switch (station) { case "pan": return panR; case "bowl": return bowlR; case "pot": return potR; case "plate": return plateR; case "oven": return ovenR; case "sushi": return suR; default: return boardR; }
+        }
+        /// <summary>画面を描く前に呼ぶ。なぞり終わりで戻ったら、その指の操作はほかに渡さない</summary>
+        void SwipeBackInput()
+        {
+            var e = Event.current; if (screen == "title") { swStart = null; return; }
+            if (e.type == EventType.MouseDown)
+            {
+                swStart = null;
+                var m = e.mousePosition;
+                if (m.x <= 24 && !(screen == "kitchen" && m.y >= KitchenStageR().y && m.y <= KitchenStageR().yMax)) { swStart = m; swDx = swDy = 0; }
+            }
+            else if (e.type == EventType.MouseDrag && swStart.HasValue)
+            {
+                swDx = e.mousePosition.x - swStart.Value.x; swDy = e.mousePosition.y - swStart.Value.y;
+                if (Mathf.Abs(swDy) > 30 && Mathf.Abs(swDy) > swDx) swStart = null;   // たてになぞったらスクロールにまかせる
+            }
+            else if (e.type == EventType.MouseUp && swStart.HasValue)
+            {
+                swStart = null;
+                if (swDx >= 70 && Mathf.Abs(swDy) < swDx * .6f && GoBack()) e.Use();
+            }
+        }
+        /// <summary>なぞっているあいだの矢印</summary>
+        void SwipeBackDraw()
+        {
+            if (!swStart.HasValue || swDx < 8) return;
+            float t = Mathf.Min(1, swDx / 70f), s = 34 + 10 * t; var r = new Rect(Mathf.Min(swDx, 70) * .6f - 30 + (44 - s) / 2, swStart.Value.y - s / 2, s, s);
+            Ui.Box(r, t >= 1 ? Ui.Gold : new Color(.12f, .08f, .05f, .9f), Ui.Gold, 1.5f);
+            Ui.Text(r, "<", 22, t >= 1 ? Ui.Hex("#22160e") : Ui.Gold2, TextAnchor.MiddleCenter, false);
+        }
 
         public void Ask(string text, string ok, Action doIt) { askText = text; askOk = ok; askDo = doIt; }
         public void Toast(string msg) { toastMsg = msg; toastUntil = Time.realtimeSinceStartup + 2.8f; }
@@ -151,6 +206,7 @@ namespace CookingLife
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             Ui.Block = askText != null || sheetDraw != null;
             TutTargetUpdate();
+            SwipeBackInput();
             if (screen == "cafe" && Event.current.type == EventType.MouseDown) cafeHold = cafeSceneR.Contains(Event.current.mousePosition);
             if (!Ui.Block && screen != "kitchen" && screen != "fish" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
             switch (screen)
@@ -186,6 +242,7 @@ namespace CookingLife
             if (sheetDraw != null) SheetGUI();
             Ui.Block = false;
             if (askText != null) AskGUI();
+            SwipeBackDraw();
             // 料理完成の画面が開いているあいだは知らせを待たせる（点数にかぶせない）。閉じたら出す
             if (toastMsg != null && sheetDraw != null && sheetTitle == "料理完成") toastUntil = Mathf.Max(toastUntil, Time.realtimeSinceStartup + 2.8f);
             else if (toastMsg != null && Time.realtimeSinceStartup < toastUntil)
