@@ -203,7 +203,16 @@ namespace CookingLife
                 {
                     // 混ぜた液体：色のだ円（混ざり切っていないと、まだらに見える）
                     var col = CompCol(p.comp); float rr = (float)p.fw / 2 * bws;
-                    Ellipse(pc, rr, rr * .95f, col);
+                    double Cg(string k) => p.comp.TryGetValue(k, out var v) ? v : 0;
+                    double fl = Cg("flour") + Cg("bflour") + Cg("katakuri");
+                    var eggTex = fl / p.w <= .12 && (Cg("egg") / p.w > .35 || (Cg("egg") / p.w > .2 && Cg("milk") > 0)) ? Img.Spr("m_egg_top") : null;
+                    if (eggTex != null)
+                    {
+                        // 溶き卵・プリン液：真上から見た溶き卵の絵（ブラウザ版 drawLiquidTex の m_egg_top）
+                        GUI.DrawTexture(new Rect(pc.x - rr, pc.y - rr * .95f, rr * 2, rr * 1.9f), eggTex, ScaleMode.StretchToFill, true);
+                        if (Cg("milk") > 0) Ellipse(pc, rr, rr * .95f, new Color(col.r, col.g, col.b, .3f));
+                    }
+                    else Ellipse(pc, rr, rr * .95f, col);
                     if (p.air > .05) Ellipse(pc + new Vector2(-rr * .2f, -rr * .25f), rr * .55f, rr * .4f, new Color(1, 1, 1, (float)p.air * .35f));
                     if (p.uni < .9) for (int i = 0; i < 5; i++) { float a = i * 1.26f + p.id; Ellipse(pc + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr * .45f, rr * .22f, rr * .16f, new Color(1, 1, 1, (float)(1 - p.uni) * .25f)); }
                 }

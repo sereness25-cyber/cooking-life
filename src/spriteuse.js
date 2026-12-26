@@ -89,7 +89,7 @@ const CHUNKS = {};
 function chunkKeys(prefix) { if (!CHUNKS[prefix]) CHUNKS[prefix] = Object.keys(SPRITE_MAP).filter(k => k.startsWith(prefix + '_')); return CHUNKS[prefix]; }
 const CHUNK_ING = { kyuri: 'k_kyuri', tomato: 'k_tomato', onion: 'k_onion', potato: 'k_potato', carrot: 'k_carrot', cabbage: 'k_cabbage', beef: 'k_meat', pork: 'k_meat' };
 // liquid-surface textures (normalized crop of each bowl sprite)
-const TEX = { m_egg: [.22, .3, .78, .62], m_pancake: [.06, .4, .42, .66], m_cake: [.1, .42, .48, .64], m_tempura: [.06, .4, .42, .66], m_sauce: [.2, .3, .8, .62], m_soup: [.12, .4, .62, .72], m_dressing: [.2, .35, .78, .65] };
+const TEX = { m_egg_top: [0, 0, 1, 1], m_egg: [.22, .3, .78, .62], m_pancake: [.06, .4, .42, .66], m_cake: [.1, .42, .48, .64], m_tempura: [.06, .4, .42, .66], m_sauce: [.2, .3, .8, .62], m_soup: [.12, .4, .62, .72], m_dressing: [.2, .35, .78, .65] };
 function mixTexKey(c, w) {
   const fl = (c.flour || 0) + (c.bflour || 0) + (c.katakuri || 0);
   if (fl / w > .12) { if (c.egg && c.sugar && !c.milk) return 'm_cake'; if (c.egg || c.milk) return 'm_pancake'; return 'm_tempura'; }
@@ -106,6 +106,7 @@ function poolTexKey(c) {
   return null;
 }
 function drawLiquidTex(g, key, cx, cy, rx, ry, tintCol, tintA) {
+  if (key === 'm_egg' && SPR.extra && SPR.extra.m_egg_top) key = 'm_egg_top';   // 真上から見た溶き卵の絵があれば、そちらを使う
   const cv = key && sprCanvas(key); const t = TEX[key]; if (!cv || !t) return false;
   g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.clip();
   const sw = cv.width * (t[2] - t[0]), sh = cv.height * (t[3] - t[1]);
