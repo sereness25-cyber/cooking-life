@@ -204,6 +204,7 @@ function drawSpriteTinted(g, key, w, h, tints, fitMul = 1.08, opt = {}) {
   t.save(); if (opt.flip) { t.translate(tw, 0); t.scale(-1, 1); } t.drawImage(c, sx, sy, sw, sh, 0, 0, tw, th); t.restore();
   if (opt.over) { const o = sprCanvas(opt.over); if (o) { t.globalAlpha = opt.overA; t.globalCompositeOperation = 'source-atop'; { const ob = sprBox(opt.over) || [0, 0, o.width, o.height]; t.drawImage(o, ob[0], ob[1], ob[2], ob[3], 0, 0, tw, th); } t.globalAlpha = 1; } }
   for (const [col, a, mode] of tints) { if (a <= .01) continue; t.globalCompositeOperation = mode || 'source-atop'; t.fillStyle = rgb(col, a); t.fillRect(0, 0, tw, th); }
+  if (tints.some(x => x[2] && x[1] > .01)) { t.globalCompositeOperation = 'destination-in'; t.save(); if (opt.flip) { t.translate(tw, 0); t.scale(-1, 1); } t.drawImage(c, sx, sy, sw, sh, 0, 0, tw, th); t.restore(); }   // 合成モードの色が外にはみ出さないよう、形で切り抜く
   t.globalCompositeOperation = 'source-over';
   g.save(); g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = Math.min(10, 3 + dw * .03); g.shadowOffsetY = Math.min(5, 1 + dw * .015);
   if (rot90) g.rotate(Math.PI / 2);
@@ -218,7 +219,7 @@ function spriteDraw(g, p, s, w, h, view, br) {
   const mx = view === 'top' ? p.mxT : Math.max(p.mxT, p.mxB);
   if (sp.done || sp.egg) { if (Math.max(p.brB, p.brT) > (sp.egg ? .8 : 1.15)) tints.push([[35, 25, 18], clamp((Math.max(p.brB, p.brT) - (sp.egg ? .8 : 1.15)) * .9, 0, .85)]); }
   else if (!sp.section) {
-    if (pr.meat && I.ckCol) tints.push([hx(sp.fish ? '#efe6dc' : I.ckCol), clamp((Math.max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .8]);
+    if (pr.meat && I.ckCol) { const ca = clamp((Math.max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .8, cc = hx(sp.fish ? '#efe6dc' : I.ckCol); tints.push([cc, ca, 'color'], [cc, ca * .45]); }   // 焼けた色：模様と輪郭を残して色だけ変える
     else if (I.ckCol && p.soft > .1) tints.push([hx(I.ckCol), clamp(p.soft, 0, 1) * .45]);
     if (p.look === 'mix' && p.comp.mince) tints.push([[138, 100, 80], clamp((Math.max(mx, p.maxCore) - 50) / 30, 0, 1) * .75]);
     if (p.ing === 'tai') tints.push([[235, 120, 120], .45, 'color']); else if (p.ing === 'ayu') tints.push([[150, 160, 110], .35, 'color']);

@@ -3078,6 +3078,7 @@ function drawSpriteTinted(g, key, w, h, tints, fitMul = 1.08, opt = {}) {
   t.save(); if (opt.flip) { t.translate(tw, 0); t.scale(-1, 1); } t.drawImage(c, sx, sy, sw, sh, 0, 0, tw, th); t.restore();
   if (opt.over) { const o = sprCanvas(opt.over); if (o) { t.globalAlpha = opt.overA; t.globalCompositeOperation = 'source-atop'; { const ob = sprBox(opt.over) || [0, 0, o.width, o.height]; t.drawImage(o, ob[0], ob[1], ob[2], ob[3], 0, 0, tw, th); } t.globalAlpha = 1; } }
   for (const [col, a, mode] of tints) { if (a <= .01) continue; t.globalCompositeOperation = mode || 'source-atop'; t.fillStyle = rgb(col, a); t.fillRect(0, 0, tw, th); }
+  if (tints.some(x => x[2] && x[1] > .01)) { t.globalCompositeOperation = 'destination-in'; t.save(); if (opt.flip) { t.translate(tw, 0); t.scale(-1, 1); } t.drawImage(c, sx, sy, sw, sh, 0, 0, tw, th); t.restore(); }   // 合成モードの色が外にはみ出さないよう、形で切り抜く
   t.globalCompositeOperation = 'source-over';
   g.save(); g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = Math.min(10, 3 + dw * .03); g.shadowOffsetY = Math.min(5, 1 + dw * .015);
   if (rot90) g.rotate(Math.PI / 2);
@@ -3092,7 +3093,7 @@ function spriteDraw(g, p, s, w, h, view, br) {
   const mx = view === 'top' ? p.mxT : Math.max(p.mxT, p.mxB);
   if (sp.done || sp.egg) { if (Math.max(p.brB, p.brT) > (sp.egg ? .8 : 1.15)) tints.push([[35, 25, 18], clamp((Math.max(p.brB, p.brT) - (sp.egg ? .8 : 1.15)) * .9, 0, .85)]); }
   else if (!sp.section) {
-    if (pr.meat && I.ckCol) tints.push([hx(sp.fish ? '#efe6dc' : I.ckCol), clamp((Math.max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .8]);
+    if (pr.meat && I.ckCol) { const ca = clamp((Math.max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .8, cc = hx(sp.fish ? '#efe6dc' : I.ckCol); tints.push([cc, ca, 'color'], [cc, ca * .45]); }   // 焼けた色：模様と輪郭を残して色だけ変える
     else if (I.ckCol && p.soft > .1) tints.push([hx(I.ckCol), clamp(p.soft, 0, 1) * .45]);
     if (p.look === 'mix' && p.comp.mince) tints.push([[138, 100, 80], clamp((Math.max(mx, p.maxCore) - 50) / 30, 0, 1) * .75]);
     if (p.ing === 'tai') tints.push([[235, 120, 120], .45, 'color']); else if (p.ing === 'ayu') tints.push([[150, 160, 110], .35, 'color']);
@@ -9142,7 +9143,7 @@ function hudChips(st) {
   if (st === 'bowl') h += `<div class="chip">円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へスワイプで割る</div>`;
   if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div>`; }
   if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div>`; }
-  if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'ドラッグでソースを描く' : 'ドラッグで配置・選択して回転'}</div>`; }
+  if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'なぞってソースを描く' : 'なぞって動かす・選んで回す（⟲⟳）'}</div>`; }
   return h;
 }
 function refreshHud() {
@@ -9197,9 +9198,9 @@ function updateActions() {
     const L = k.plate;
     h += actBtn('pm_move', '配置', { cls: UI.plateMode === 'move' ? 'on' : '' }) + actBtn('pm_sauce', 'ソース', { cls: UI.plateMode === 'sauce' ? 'on' : '' });
     h += actBtn('dish_flat', '平皿', { cls: L.type === 'flat' ? 'on' : '' }) + actBtn('dish_deep', '深皿', { cls: L.type === 'deep' ? 'on' : '' }) + actBtn('dish_bowl', '茶碗', { cls: L.type === 'bowl' ? 'on' : '' });
-    h += actBtn('taste', '味見');
+    h += actBtn('finish', '完成！', { cls: 'pri' }) + actBtn('taste', '味見');
     if (lvl(S.skills.plate) >= 3) h += actBtn('tpl', 'テンプレート');
-    h += actBtn('cleanplate', '皿を空にする') + actBtn('finish', '完成！', { cls: 'pri' });
+    h += actBtn('cleanplate', '皿を空にする');
   }
   const X2 = k[st]; const hasStuff = X2.pieces.length || (X2.pool && X2.pool.w > .5);
   h += actBtn('trash', UI.sel.size ? `🗑 選択した${UI.sel.size}品を廃棄` : `🗑 ${ST_NAME[st]}を全部廃棄`, { cls: 'hot', dis: !hasStuff });
@@ -11316,10 +11317,10 @@ function stgStatus(st) {
     return ['にぎり：①シャリを取ろう', '「シャリを取る」で、にぎり1個分（15〜20g）を取ろう'];
   }
   if (st === 'plate') {
-    const L = X; if (!ps.length && L.pool.w < 1) return ['皿は空です', '各機材の「皿に盛る」で料理を移そう'];
-    const t = Math.round(dishTemp(L)); h.push('並べたら「完成！」で点数が出るよ');
-    if (t < 45 && ps.some(p => p.maxCore > 70)) h.unshift('冷めてきた…早めに「完成！」');
-    return [`今：${names}・${t}℃`, h.slice(0, 2).join('／')];
+    const L = X; if (!ps.length && L.pool.w < 1) { L.tasted = false; return ['皿は空です', '各機材の「皿に盛る」で料理を移そう']; }
+    const t = Math.round(dishTemp(L)); const cold = t < 45 && ps.some(p => p.maxCore > 70);
+    if (!L.tasted) return ['盛り付け：①味見しよう', cold ? '冷めてきた…早めに「完成！」' : '「味見」で味をたしかめよう。なぞって動かすと並べられるよ'];
+    return ['盛り付け：②仕上げて「完成！」', cold ? '冷めてきた…早めに「完成！」' : '味が足りなければ「調味料」から塩などをかけよう。できたら「完成！」'];
   }
   return null;
 }
@@ -11348,6 +11349,23 @@ setInterval(() => { try {
 } catch (e) { } }, 800);
 const _doActionS = doAction;
 doAction = function (a) { if (a === 'stguide') return stgSheet(UI.station); return _doActionS.apply(this, arguments); };
+
+// 盛り付けで味見したかを覚える（皿が空になると忘れる）
+const _doTasteS = doTaste;
+doTaste = function (st) { const r = _doTasteS.apply(this, arguments); if (st === 'plate' && K().plate) K().plate.tasted = true; return r; };
+
+// 料理完成の画面が開いているあいだは、知らせを画面の中に小さく並べる（点数やボタンにかぶせない）
+function resNotesBox() {
+  const m = $('#modal'); const box = m && !m.hidden && m.querySelector('.box'); const e = box && box.querySelector('.eyebrow');
+  if (!e || e.textContent !== '料理完成') return null;
+  let n = box.querySelector('.res-notes'); if (!n) { n = document.createElement('div'); n.className = 'res-notes'; n.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin:8px 0 4px'; box.firstElementChild.after(n); }
+  return n;
+}
+function resNote(n, msg) { const d = document.createElement('div'); d.textContent = msg; d.style.cssText = 'font-size:12px;line-height:1.4;color:#f0dcc0;background:rgba(255,210,122,.1);border:1px solid rgba(255,210,122,.3);border-radius:8px;padding:5px 10px'; n.appendChild(d); }
+const _toastRN = toast;
+toast = function (msg) { const n = resNotesBox(); if (n) return resNote(n, msg); const r = _toastRN.apply(this, arguments); const l = $('#toast').lastElementChild; if (l) l.dataset.t = Date.now(); return r; };
+const _modalRN = modal;
+modal = function () { const b = _modalRN.apply(this, arguments); const n = resNotesBox(); if (n) { const t = $('#toast'); for (const d of [...t.children]) { if (Date.now() - (+d.dataset.t || 0) < 1500 && !/皿に盛った|へ$/.test(d.textContent)) resNote(n, d.textContent); d.remove(); } } return b; };
 /* =========================================================
    COOKING LIFE — キッチンのボタンをわかりやすく
    ・機材のボタン（#kAct）：「なぞると」（指の操作の切りかえ）／「操作」／「片づけ」に分けて、折り返して全部見せる
@@ -11379,14 +11397,16 @@ const KB_GUIDE = ['stguide', 'bowlguide'];
 function kbRow(lab, btns, extra) { const r = document.createElement('div'); r.className = 'kb-row'; if (lab) { const l = document.createElement('span'); l.className = 'kb-lab'; l.textContent = lab; r.appendChild(l); } const sc = document.createElement('div'); sc.className = 'kb-sc'; for (const b of btns) sc.appendChild(b); r.appendChild(sc); if (extra) { extra.style.flex = '0 0 auto'; r.appendChild(extra); } return r; }
 function kbArrange() {
   const el = $('#kAct'); if (!el) return; const bs = [...el.querySelectorAll(':scope > button, :scope > .kb-row button')]; if (!bs.length) return;
-  const mode = [], guide = [], tidy = [], main = [];
+  const mode = [], guide = [], tidy = [], main = [], dish = [];
   for (const b of bs) { const a = b.dataset.a || ''; if (a === 'guide') continue;   // 切る位置のガイドは、自由に切らなくなったので出さない
+    if (/^dish_/.test(a)) { dish.push(b); continue; }
     if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
   el.innerHTML = ''; el.classList.add('kb');
   if (mode.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; mode.forEach(b => seg.appendChild(b)); guide.forEach(b => b.classList.add('kb-guide')); el.appendChild(kbRow('指で', [seg], guide[0])); }
   else if (guide.length) { if (UI.station === 'pan' || UI.station === 'pot') main.splice(Math.min(4, main.length), 0, ...guide); else if (UI.station === 'oven') main.splice(Math.min(2, main.length), 0, ...guide); else main.unshift(...guide); }   // フライパン・鍋は、よく使う4つを先に
   const row = [...main]; if (tidy.length) { const s = document.createElement('span'); s.className = 'kb-sep'; row.push(s, ...tidy); }
   if (row.length) el.appendChild(kbRow('操作', row));
+  if (dish.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; dish.forEach(b => seg.appendChild(b)); el.appendChild(kbRow('皿', [seg])); }   // 皿えらびは別の列に
 }
 function kbArrangeSel() {
   const el = $('#kSel'); if (!el || el.hidden) return; const bar = el.querySelector('.bar'); if (!bar || bar.classList.contains('kb')) return;

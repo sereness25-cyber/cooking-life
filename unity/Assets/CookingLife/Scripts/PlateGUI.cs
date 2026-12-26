@@ -43,7 +43,7 @@ namespace CookingLife
                 { int i = srcs.IndexOf(src); sauceSrcId = srcs[(i + 1) % srcs.Count].id; }
                 else if (src != null) sauceSrcId = src.id;
             }
-            else Ui.Text(new Rect(x + 170, y, w - 170, 34), L.type == "flat" && L.pool.w > 1 ? "食材や汁だまりをつかんで動かす" : "食材をつかんで動かす・タップで選ぶ", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            else Ui.Text(new Rect(x + 170, y, w - 170, 34), L.type == "flat" && L.pool.w > 1 ? "食材や汁だまりをなぞって動かす" : "なぞって動かす・タップで選ぶ", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             y += 40;
             float areaH = Ui.H * .36f;
             ls = Mathf.Min(Ui.W - 16, areaH) / 2 / 148f;

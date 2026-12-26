@@ -226,9 +226,8 @@ namespace CookingLife
             if (st == "plate")
             {
                 var L = S.plate; if (ps.Count == 0 && L.pool.w < 1) return ("皿は空です", "各機材の「皿に盛る」で料理を移そう", null);
-                double t = Math.Round(Cook.DishTemp(L)); h.Add("並べたら「完成！」で点数が出るよ");
-                if (t < 45 && ps.Any(p => p.maxCore > 70)) h.Insert(0, "冷めてきた…早めに「完成！」");
-                return ($"今：{names}・{t}℃", J2(), null);
+                double t = Math.Round(Cook.DishTemp(L)); bool cold = t < 45 && ps.Any(p => p.maxCore > 70);
+                return ("盛り付け：仕上げて「完成！」", cold ? "冷めてきた…早めに「完成！」" : "味が足りなければ「調味料」から塩などをかけよう。できたら「完成！」", null);
             }
             return (null, null, null);
         }

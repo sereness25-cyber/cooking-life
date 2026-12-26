@@ -137,7 +137,7 @@ function hudChips(st) {
   if (st === 'bowl') h += `<div class="chip">円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へスワイプで割る</div>`;
   if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div>`; }
   if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div>`; }
-  if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'ドラッグでソースを描く' : 'ドラッグで配置・選択して回転'}</div>`; }
+  if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'なぞってソースを描く' : 'なぞって動かす・選んで回す（⟲⟳）'}</div>`; }
   return h;
 }
 function refreshHud() {
@@ -192,9 +192,9 @@ function updateActions() {
     const L = k.plate;
     h += actBtn('pm_move', '配置', { cls: UI.plateMode === 'move' ? 'on' : '' }) + actBtn('pm_sauce', 'ソース', { cls: UI.plateMode === 'sauce' ? 'on' : '' });
     h += actBtn('dish_flat', '平皿', { cls: L.type === 'flat' ? 'on' : '' }) + actBtn('dish_deep', '深皿', { cls: L.type === 'deep' ? 'on' : '' }) + actBtn('dish_bowl', '茶碗', { cls: L.type === 'bowl' ? 'on' : '' });
-    h += actBtn('taste', '味見');
+    h += actBtn('finish', '完成！', { cls: 'pri' }) + actBtn('taste', '味見');
     if (lvl(S.skills.plate) >= 3) h += actBtn('tpl', 'テンプレート');
-    h += actBtn('cleanplate', '皿を空にする') + actBtn('finish', '完成！', { cls: 'pri' });
+    h += actBtn('cleanplate', '皿を空にする');
   }
   const X2 = k[st]; const hasStuff = X2.pieces.length || (X2.pool && X2.pool.w > .5);
   h += actBtn('trash', UI.sel.size ? `🗑 選択した${UI.sel.size}品を廃棄` : `🗑 ${ST_NAME[st]}を全部廃棄`, { cls: 'hot', dis: !hasStuff });

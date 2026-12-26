@@ -298,7 +298,7 @@ namespace CookingLife
             else
             {
                 double mx = p.mxT;
-                if (pr.meat && I?.ckCol != null) tints.Add(Rgb(Hx(I.ckCol), (float)(Cl((Math.Max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .8)));
+                if (pr.meat && I?.ckCol != null) tints.Add(Rgb(Hx(I.ckCol), (float)(Cl((Math.Max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .55)));   // 焼けた色は薄めに重ねて、肉の模様と輪郭を残す
                 else if (I?.ckCol != null && p.soft > .1) tints.Add(Rgb(Hx(I.ckCol), (float)(Cl(p.soft, 0, 1) * .45)));
                 if (p.look == "mix" && p.comp.ContainsKey("mince")) tints.Add(Rgb(new double[] { 138, 100, 80 }, (float)(Cl((Math.Max(mx, p.maxCore) - 50) / 30, 0, 1) * .75)));
                 foreach (var k in new[] { "soy", "ketchup", "curry", "miso" }) if (p.comp.TryGetValue(k, out var gg) && gg > 0) tints.Add(Rgb(Hx(Db.I(k)?.liq ?? Db.I(k)?.col), (float)Cl(gg / p.w * (k == "soy" ? 6 : 3.5), 0, .5)));

@@ -186,7 +186,9 @@ namespace CookingLife
             if (sheetDraw != null) SheetGUI();
             Ui.Block = false;
             if (askText != null) AskGUI();
-            if (toastMsg != null && Time.realtimeSinceStartup < toastUntil)
+            // 料理完成の画面が開いているあいだは知らせを待たせる（点数にかぶせない）。閉じたら出す
+            if (toastMsg != null && sheetDraw != null && sheetTitle == "料理完成") toastUntil = Mathf.Max(toastUntil, Time.realtimeSinceStartup + 2.8f);
+            else if (toastMsg != null && Time.realtimeSinceStartup < toastUntil)
             {
                 float w = Mathf.Min(500, Ui.W - 24), th = Ui.TextH(toastMsg, w - 28, 15) + 22;
                 var r = new Rect((Ui.W - w) / 2, 66, w, th);

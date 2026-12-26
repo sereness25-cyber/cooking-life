@@ -168,10 +168,10 @@ function stgStatus(st) {
     return ['にぎり：①シャリを取ろう', '「シャリを取る」で、にぎり1個分（15〜20g）を取ろう'];
   }
   if (st === 'plate') {
-    const L = X; if (!ps.length && L.pool.w < 1) return ['皿は空です', '各機材の「皿に盛る」で料理を移そう'];
-    const t = Math.round(dishTemp(L)); h.push('並べたら「完成！」で点数が出るよ');
-    if (t < 45 && ps.some(p => p.maxCore > 70)) h.unshift('冷めてきた…早めに「完成！」');
-    return [`今：${names}・${t}℃`, h.slice(0, 2).join('／')];
+    const L = X; if (!ps.length && L.pool.w < 1) { L.tasted = false; return ['皿は空です', '各機材の「皿に盛る」で料理を移そう']; }
+    const t = Math.round(dishTemp(L)); const cold = t < 45 && ps.some(p => p.maxCore > 70);
+    if (!L.tasted) return ['盛り付け：①味見しよう', cold ? '冷めてきた…早めに「完成！」' : '「味見」で味をたしかめよう。なぞって動かすと並べられるよ'];
+    return ['盛り付け：②仕上げて「完成！」', cold ? '冷めてきた…早めに「完成！」' : '味が足りなければ「調味料」から塩などをかけよう。できたら「完成！」'];
   }
   return null;
 }
@@ -200,3 +200,20 @@ setInterval(() => { try {
 } catch (e) { } }, 800);
 const _doActionS = doAction;
 doAction = function (a) { if (a === 'stguide') return stgSheet(UI.station); return _doActionS.apply(this, arguments); };
+
+// 盛り付けで味見したかを覚える（皿が空になると忘れる）
+const _doTasteS = doTaste;
+doTaste = function (st) { const r = _doTasteS.apply(this, arguments); if (st === 'plate' && K().plate) K().plate.tasted = true; return r; };
+
+// 料理完成の画面が開いているあいだは、知らせを画面の中に小さく並べる（点数やボタンにかぶせない）
+function resNotesBox() {
+  const m = $('#modal'); const box = m && !m.hidden && m.querySelector('.box'); const e = box && box.querySelector('.eyebrow');
+  if (!e || e.textContent !== '料理完成') return null;
+  let n = box.querySelector('.res-notes'); if (!n) { n = document.createElement('div'); n.className = 'res-notes'; n.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin:8px 0 4px'; box.firstElementChild.after(n); }
+  return n;
+}
+function resNote(n, msg) { const d = document.createElement('div'); d.textContent = msg; d.style.cssText = 'font-size:12px;line-height:1.4;color:#f0dcc0;background:rgba(255,210,122,.1);border:1px solid rgba(255,210,122,.3);border-radius:8px;padding:5px 10px'; n.appendChild(d); }
+const _toastRN = toast;
+toast = function (msg) { const n = resNotesBox(); if (n) return resNote(n, msg); const r = _toastRN.apply(this, arguments); const l = $('#toast').lastElementChild; if (l) l.dataset.t = Date.now(); return r; };
+const _modalRN = modal;
+modal = function () { const b = _modalRN.apply(this, arguments); const n = resNotesBox(); if (n) { const t = $('#toast'); for (const d of [...t.children]) { if (Date.now() - (+d.dataset.t || 0) < 1500 && !/皿に盛った|へ$/.test(d.textContent)) resNote(n, d.textContent); d.remove(); } } return b; };

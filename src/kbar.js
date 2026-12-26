@@ -29,14 +29,16 @@ const KB_GUIDE = ['stguide', 'bowlguide'];
 function kbRow(lab, btns, extra) { const r = document.createElement('div'); r.className = 'kb-row'; if (lab) { const l = document.createElement('span'); l.className = 'kb-lab'; l.textContent = lab; r.appendChild(l); } const sc = document.createElement('div'); sc.className = 'kb-sc'; for (const b of btns) sc.appendChild(b); r.appendChild(sc); if (extra) { extra.style.flex = '0 0 auto'; r.appendChild(extra); } return r; }
 function kbArrange() {
   const el = $('#kAct'); if (!el) return; const bs = [...el.querySelectorAll(':scope > button, :scope > .kb-row button')]; if (!bs.length) return;
-  const mode = [], guide = [], tidy = [], main = [];
+  const mode = [], guide = [], tidy = [], main = [], dish = [];
   for (const b of bs) { const a = b.dataset.a || ''; if (a === 'guide') continue;   // 切る位置のガイドは、自由に切らなくなったので出さない
+    if (/^dish_/.test(a)) { dish.push(b); continue; }
     if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
   el.innerHTML = ''; el.classList.add('kb');
   if (mode.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; mode.forEach(b => seg.appendChild(b)); guide.forEach(b => b.classList.add('kb-guide')); el.appendChild(kbRow('指で', [seg], guide[0])); }
   else if (guide.length) { if (UI.station === 'pan' || UI.station === 'pot') main.splice(Math.min(4, main.length), 0, ...guide); else if (UI.station === 'oven') main.splice(Math.min(2, main.length), 0, ...guide); else main.unshift(...guide); }   // フライパン・鍋は、よく使う4つを先に
   const row = [...main]; if (tidy.length) { const s = document.createElement('span'); s.className = 'kb-sep'; row.push(s, ...tidy); }
   if (row.length) el.appendChild(kbRow('操作', row));
+  if (dish.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; dish.forEach(b => seg.appendChild(b)); el.appendChild(kbRow('皿', [seg])); }   // 皿えらびは別の列に
 }
 function kbArrangeSel() {
   const el = $('#kSel'); if (!el || el.hidden) return; const bar = el.querySelector('.bar'); if (!bar || bar.classList.contains('kb')) return;
