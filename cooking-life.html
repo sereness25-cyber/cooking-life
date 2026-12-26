@@ -11149,8 +11149,8 @@ setInterval(() => { try {
    ========================================================= */
 const STG = {
   board: { title: 'まな板でできること', defs: [
-    { name: '切る', in: 'にんじん・じゃがいもなど', how: '「包丁」にして、食材の端から端までスワイプ', next: '切ったら選んで「→フライパン」「→鍋」などで次の機材へ', items: [['carrot', 1]] },
-    { name: 'みじん切り', in: '玉ねぎなど', how: '縦・横に何回も細かく切る', next: 'ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）', items: [['onion', 1]] },
+    { name: '切る', in: '野菜・肉', how: '「切る」にして食材をなぞる。野菜は1回で千切り、肉は1回で半分・2回で3等分・3回で角切り', next: '切ったら選んで「→フライパン」「→鍋」などで次の機材へ', items: [['carrot', 1]] },
+    { name: 'みじん切り', in: '玉ねぎなどの野菜', how: '「切る」にして2回なぞる', next: 'ハンバーグだねや炒め物に使えるよ', items: [['onion', 1]] },
     { name: '皮をむく', in: 'じゃがいも・にんじんなど', how: '「皮むき」にして、食材の上をこする', next: 'むけたら切って、鍋でゆでたり煮たりしよう', items: [['potato', 1]] },
     { name: '野菜を洗う', in: '野菜', how: '食材を選んで「洗う」', next: '洗うと、料理がきれいで安全になるよ' },
     { name: '魚をおろす', in: '丸ごとの魚', how: '選んで「内臓を取る」→「三枚におろす」', next: '切り身にしたら、焼いたり寿司にしたりできるよ' }
@@ -11219,7 +11219,7 @@ function stgStatus(st) {
   if (st === 'board') {
     if (!ps.length) return ['まな板は空です', '下の「食材」から出すか、「まな板でできること」を見よう'];
     if (ps.some(p => !p.washed && ['野菜', '香味野菜', 'ハーブ'].includes((ING[p.ing] || {}).cat))) h.push('野菜は、選んで「洗う」ときれいになるよ');
-    if (ps.some(p => p.form === 'solid' && !p.cut && !p.pile)) h.push('「包丁」で端から端までスワイプすると切れるよ');
+    if (ps.some(p => p.form === 'solid' && !p.cut && !p.pile)) h.push(ps.some(p => typeof ezKind === 'function' && ezKind(p)) ? 'なぞると切れるよ（野菜は1回で千切り・2回でみじん切り、肉は1回で半分）' : '「切る」で端から端までなぞると切れるよ');
     else h.push('切れたら、選んで「→フライパン」「→鍋」などへ');
     return [`今：${names}`, h.slice(0, 2).join('／')];
   }
@@ -11302,4 +11302,116 @@ setInterval(() => { try {
 } catch (e) { } }, 800);
 const _doActionS = doAction;
 doAction = function (a) { if (a === 'stguide') return stgSheet(UI.station); return _doActionS.apply(this, arguments); };
+/* =========================================================
+   COOKING LIFE — キッチンのボタンをわかりやすく
+   ・機材のボタン（#kAct）：「なぞると」（指の操作の切りかえ）／「操作」／「片づけ」に分けて、折り返して全部見せる
+   ・選んだ食材のボタン（#kSel）：「移す」（ほかの機材へ）／「する」／「しまう」に分ける
+   いろいろなファイルがボタンを足すので、できあがったボタンを最後に並べかえる
+   ========================================================= */
+(function () {
+  const css = `
+#kAct.kb{display:flex;flex-direction:column;gap:4px;overflow:visible}
+.kb-row{display:flex;gap:4px;align-items:center;min-width:0}
+.kb-lab{flex:0 0 auto;font-size:10.5px;color:#cfae7a;width:34px;line-height:1.15;letter-spacing:.02em;text-align:center}
+.kb-sc{flex:1;min-width:0;display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:1px 14px 1px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.kb-sc::-webkit-scrollbar{display:none}
+.kb-sc>*{flex:0 0 auto}
+.kb-seg{display:inline-flex;border:1.5px solid #c99a4c;border-radius:999px;overflow:hidden}
+.kb-seg .btn.sm{border:0;border-radius:0;margin:0;min-height:30px;padding:3px 12px;background:transparent;box-shadow:none}
+.kb-seg .btn.sm+.btn.sm{border-left:1px solid #6b4e2a}
+.kb-seg .btn.sm.on{background:linear-gradient(180deg,#f3c26b,#d99a3a);color:#2a1a0c;font-weight:700}
+.kb-sep{width:1px;height:24px;background:#5a4630;margin:0 2px}
+.kb-row .btn.sm{min-height:30px;padding:3px 10px;font-size:12.5px}
+.kb-guide{margin-left:auto}
+#kSel .bar.kb{display:flex;flex-direction:column;gap:4px;overflow:visible}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();
+const KB_MODE = { m_knife: '切る', m_peel: '皮をむく', m_move: '動かす', pm_move: '並べる', pm_sauce: 'ソースを描く', sm_move: '動かす', sm_press: '握る' };
+const KB_TIDY = ['washboard', 'cleanpan', 'cleanpot', 'cleanplate', 'trash', 'dropoil', 'bowldrain'];
+const KB_GUIDE = ['stguide', 'bowlguide'];
+function kbRow(lab, btns, extra) { const r = document.createElement('div'); r.className = 'kb-row'; if (lab) { const l = document.createElement('span'); l.className = 'kb-lab'; l.textContent = lab; r.appendChild(l); } const sc = document.createElement('div'); sc.className = 'kb-sc'; for (const b of btns) sc.appendChild(b); r.appendChild(sc); if (extra) { extra.style.flex = '0 0 auto'; r.appendChild(extra); } return r; }
+function kbArrange() {
+  const el = $('#kAct'); if (!el) return; const bs = [...el.querySelectorAll(':scope > button, :scope > .kb-row button')]; if (!bs.length) return;
+  const mode = [], guide = [], tidy = [], main = [];
+  for (const b of bs) { const a = b.dataset.a || ''; if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
+  el.innerHTML = ''; el.classList.add('kb');
+  if (mode.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; mode.forEach(b => seg.appendChild(b)); guide.forEach(b => b.classList.add('kb-guide')); el.appendChild(kbRow('指で', [seg], guide[0])); }
+  else if (guide.length) main.unshift(...guide);
+  const row = [...main]; if (tidy.length) { const s = document.createElement('span'); s.className = 'kb-sep'; row.push(s, ...tidy); }
+  if (row.length) el.appendChild(kbRow('操作', row));
+}
+function kbArrangeSel() {
+  const el = $('#kSel'); if (!el || el.hidden) return; const bar = el.querySelector('.bar'); if (!bar || bar.classList.contains('kb')) return;
+  const bs = [...bar.querySelectorAll('button')]; const pills = [...bar.querySelectorAll('.pill')];
+  const move = [], keep = [], other = [];
+  for (const b of bs) { const a = b.dataset.a || ''; if (/^to_/.test(a)) { b.textContent = b.textContent.replace(/^→/, ''); move.push(b); } else if (a === 'store' || a === 'discard') keep.push(b); else other.push(b); }
+  bar.innerHTML = ''; bar.classList.add('kb');
+  if (move.length) bar.appendChild(kbRow('移す', move));
+  const sep = document.createElement('span'); sep.className = 'kb-sep';
+  const row = [...pills, ...other]; if (keep.length) row.push(...(row.length ? [sep] : []), ...keep);
+  if (row.length) bar.appendChild(kbRow('する', row));
+}
+const _updateActionsKB = updateActions;
+updateActions = function () { const r = _updateActionsKB.apply(this, arguments); try { kbArrange(); } catch (e) { console.error(e); } return r; };
+const _updateSelKB = updateSel;
+updateSel = function () { const r = _updateSelKB.apply(this, arguments); try { kbArrangeSel(); } catch (e) { console.error(e); } return r; };
+/* =========================================================
+   COOKING LIFE — かんたんに切る
+   包丁でなぞった回数で切り方が決まる（ほかの食材は今までどおり自由に切る）
+   ・野菜（野菜・香味野菜）：1回で千切り、2回でみじん切り
+   ・肉（牛・豚・鶏・その他の肉・ジビエ）：1回で半分、2回で3等分、3回で角切り
+   2回目からは、最初の形（切る前）から切りなおす（全部まな板にあるとき）
+   ========================================================= */
+const EZ_VEG = ['野菜', '香味野菜'];
+const EZ_MEAT = ['牛肉', '豚肉', '鶏肉', 'その他の肉', 'ジビエ・その他の肉'];
+const EZ_ORIG = {};   // 組 → 切る前の食材（JSON）と重さ
+function ezKind(p) {
+  const I = ING[p.ing] || {}; if (p.form !== 'solid' || p.dump || p.sushi || p.wrap || p.shaped || I.wholeFish) return null;
+  return EZ_VEG.includes(I.cat) ? 'veg' : EZ_MEAT.includes(I.cat) ? 'meat' : null;
+}
+function ezHit(p, x0, y0, x1, y1) {
+  const L = p.x - p.fw / 2, R = p.x + p.fw / 2, T = p.y - p.fh / 2, Bo = p.y + p.fh / 2;
+  for (let i = 0; i <= 32; i++) { const t = i / 32, xx = lerp(x0, x1, t), yy = lerp(y0, y1, t); if (xx > L && xx < R && yy > T && yy < Bo) return true; }
+  return false;
+}
+const EZ_MSG = { veg: ['千切りにした（もう1回なぞるとみじん切り）', 'みじん切りにした'], meat: ['半分に切った（もう1回なぞると3等分）', '3等分にした（もう1回なぞると角切り）', '角切りにした'] };
+function ezStep(p) {
+  const B = K().board, kind = ezKind(p), n = (p.ezN || 0) + 1, max = kind === 'veg' ? 2 : 3;
+  if (n > max) { toast(kind === 'veg' ? 'もうみじん切りになっています' : 'もう角切りになっています'); return; }
+  const g = p.ezG || ('ez' + nid()); let base = p;
+  if (n > 1) {
+    const grp = B.pieces.filter(q => q.ezG === g); const o = EZ_ORIG[g]; const W = grp.reduce((a, q) => a + q.w, 0);
+    if (o && grp.length && Math.abs(W - o.w) < o.w * .03) {   // 全部まな板にある → 切る前の形から切りなおす
+      base = JSON.parse(o.json); base.id = nid(); base.washed = grp.every(q => q.washed); if (grp[0].peel != null) base.peel = Math.min(...grp.map(q => q.peel));
+      for (const q of grp) { const i = B.pieces.indexOf(q); if (i >= 0) B.pieces.splice(i, 1); UI.sel.delete(q.id); }
+      B.pieces.push(base);
+    }
+  } else EZ_ORIG[g] = { json: JSON.stringify(p), w: p.w };
+  const before = new Set(B.pieces); const ax = base.fw >= base.fh ? 'x' : 'y';
+  if (kind === 'veg') autoCut(base, n === 1 ? 'jul' : 'mince');
+  else if (n === 1) splitPiece('board', base, ax, .5);
+  else if (n === 2) { const r = splitPiece('board', base, ax, 1 / 3); if (r) { const big = r[0].w > r[1].w ? r[0] : r[1]; splitPiece('board', big, ax, .5); } }
+  else autoCut(base, 'cube');
+  const made = B.pieces.filter(q => !before.has(q) || q === base);
+  for (const q of made) { q.ezG = g; q.ezN = n; }
+  if (kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
+  toast(`${ING[base.ing].name}を${EZ_MSG[kind][n - 1]}`);
+}
+const _boardCutEZ = boardCut;
+boardCut = function (pt) {
+  const a = pt.path[0], b = pt.path[pt.path.length - 1];
+  const [x0, y0] = toMM('board', a[0], a[1]), [x1, y1] = toMM('board', b[0], b[1]);
+  if (Math.hypot(x1 - x0, y1 - y0) < 15) return _boardCutEZ.apply(this, arguments);
+  const B = K().board; const hits = B.pieces.filter(p => ezKind(p) && ezHit(p, x0, y0, x1, y1));
+  if (!hits.length) return _boardCutEZ.apply(this, arguments);
+  // ほかの食材は今までどおり切る（野菜・肉はいったんよけておく）
+  for (const p of hits) B.pieces.splice(B.pieces.indexOf(p), 1);
+  let r; try { r = _boardCutEZ.apply(this, arguments); } finally { B.pieces.push(...hits); }
+  const done = new Set();
+  for (const p of hits) { if (!B.pieces.includes(p)) continue; if (p.ezG) { if (done.has(p.ezG)) continue; done.add(p.ezG); } ezStep(p); }
+  return r;
+};
+// まな板の説明の1行も、切り方のきまりに合わせる
+const _hudChipsEZ = hudChips;
+hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('スワイプで切る（端から端まで）・タップで選択', 'なぞって切る（野菜・肉はなぞった回数で切り方が決まる）・タップで選択') : h; };
 </script>

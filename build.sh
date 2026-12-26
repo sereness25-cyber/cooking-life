@@ -1,7 +1,7 @@
 #!/bin/sh
 # COOKING LIFE: src/ をつなげて cooking-life.html（1ファイルのゲーム）を作る
 cd "$(dirname "$0")"
-FILES="data.js data2.js sim.js draw.js bake.js title_assets.js hub_assets.js sprites_data.js spriteuse.js sprites_extra.js cafe_assets.js drink.js data3.js outdoor.js kitchen_assets.js sushi_assets.js mockui.js sushi.js parts.js prod_assets.js ranch.js produi.js ranch2_assets.js ranchui2.js hub2_assets.js hubui.js cafefish_assets.js cafefish.js debug.js factory.js factoryui.js factory2.js factory_assets.js factoryui2.js factory3.js market.js corp.js hr.js bizui.js uikit.js ui.js screens.js loginbonus.js tutorial.js quest.js achieve.js events.js slots.js start.js bowlguide.js stationguide.js"
+FILES="data.js data2.js sim.js draw.js bake.js title_assets.js hub_assets.js sprites_data.js spriteuse.js sprites_extra.js cafe_assets.js drink.js data3.js outdoor.js kitchen_assets.js sushi_assets.js mockui.js sushi.js parts.js prod_assets.js ranch.js produi.js ranch2_assets.js ranchui2.js hub2_assets.js hubui.js cafefish_assets.js cafefish.js debug.js factory.js factoryui.js factory2.js factory_assets.js factoryui2.js factory3.js market.js corp.js hr.js bizui.js uikit.js ui.js screens.js loginbonus.js tutorial.js quest.js achieve.js events.js slots.js start.js bowlguide.js stationguide.js kbar.js easycut.js"
 { cat src/shell.html; echo '<script>'; for f in $FILES; do cat "src/$f"; done; echo '</script>'; } > cooking-life.html
 { for f in $FILES; do cat "src/$f"; done; } > /tmp/cooking-life-all.js
 node --check /tmp/cooking-life-all.js && echo SYNTAX_OK

@@ -54,7 +54,7 @@ namespace CookingLife
             if (station == "oven") { OvenGUI(x, y, w); return; }
             if (station == "sushi") { SushiGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
-            string help = boardMode == "knife" ? "食材の端から端までなぞって切る・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
+            string help = boardMode == "knife" ? "なぞって切る（野菜・肉はなぞった回数で切り方が決まる）・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 24;
             // まな板（ブラウザ版と同じ 470×292 の絵に、440×290mm の場所）
@@ -139,15 +139,26 @@ namespace CookingLife
             acts.Add(("→皿", () => { foreach (var q in ss) { S.board.Remove(q); Cook.AddToPlate(q); } GoPlate("皿へ移した"); }, false));
             acts.Add(("保存", () => StoreSel(ss), false));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.board.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); }), true));
-            // ボタンが多いときは2段にする
-            int rows = acts.Count > 12 ? 3 : acts.Count > 4 ? 2 : 1, per = (acts.Count + rows - 1) / rows; float bh = rows == 3 ? 28 : rows == 2 ? 32 : 42;
-            for (int i = 0; i < acts.Count; i++)
+            // 「移す」（ほかの機材へ）と「する」に分けて、左に見出しをつける
+            var mv = acts.Where(t => t.label.StartsWith("→")).ToList(); var ot = acts.Where(t => !t.label.StartsWith("→")).ToList();
+            var lines = new List<(string lab, List<(string label, Action act, bool hot)> items)>();
+            if (mv.Count > 0) lines.Add(("移す", mv));
+            int per2 = ot.Count > 10 ? (ot.Count + 1) / 2 : Math.Max(1, ot.Count);
+            for (int k = 0; k < ot.Count; k += per2) lines.Add((k == 0 ? "する" : "", ot.Skip(k).Take(per2).ToList()));
+            int rows = lines.Count; float bh = rows >= 3 ? 28 : rows == 2 ? 32 : 42; const float labW = 34;
+            for (int row = 0; row < rows; row++)
             {
-                int row = i / per, col = i % per; int inRow = Math.Min(per, acts.Count - row * per);
-                float bw = (r.width - 20 - (inRow - 1) * 6) / inRow;
-                var br = new Rect(r.x + 10 + col * (bw + 6), r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4, bw, bh);
-                if (acts[i].label == "→フライパン") TutMark("topan", br);
-                if (Ui.Button(br, acts[i].label, FitFont(acts[i].label, bw, rows >= 2 ? 13 : 15), acts[i].hot)) { acts[i].act(); State.Save(); }
+                var (lab, items) = lines[row]; int inRow = items.Count;
+                float y0 = r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4;
+                if (lab != "") Ui.Text(new Rect(r.x + 6, y0, labW, bh), lab, 11, Ui.Hex("#cfae7a"), TextAnchor.MiddleCenter, false);
+                float bw = (r.width - 16 - labW - (inRow - 1) * 5) / inRow;
+                for (int col = 0; col < inRow; col++)
+                {
+                    var it = items[col]; string shown = it.label.StartsWith("→") ? it.label.Substring(1) : it.label;
+                    var br = new Rect(r.x + 8 + labW + col * (bw + 5), y0, bw, bh);
+                    if (it.label == "→フライパン") TutMark("topan", br);
+                    if (Ui.Button(br, shown, FitFont(shown, bw, rows >= 2 ? 13 : 15), it.hot)) { it.act(); State.Save(); }
+                }
             }
         }
 

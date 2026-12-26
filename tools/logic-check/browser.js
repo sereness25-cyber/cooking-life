@@ -525,6 +525,13 @@ const { chromium } = require('playwright');
       for (const [ds, rc, best, ro, mn, sv2, st] of [[0, 0, 0, false, 0, 0, 0], [5, 0, 0, false, 0, 0, 0], [7, 1, 72, false, 0, 0, 0], [9, 2, 80, true, 1, 4, 0], [9, 2, 80, true, 1, 10, 2]]) {
         S.dishes = ds; S.recipes = Array(rc).fill({}); S.ach = { best }; S.rest.owned = ro; S.rest.menu = Array(mn).fill({}); S.goalStat = { serve: sv2 }; S.staff = Array(st).fill({}); S.goalI = 0; gs.push(goalIdx()); }
       out.goal = gs.join(','); Object.assign(S, { dishes: sv.dishes, recipes: sv.recipes, ach: sv.ach, goalI: sv.goalI, goalStat: sv.goalStat, staff: sv.staff }); S.rest.owned = sv.ro; S.rest.menu = sv.menu; }
+    { const B0 = K().board.pieces.slice(); const seq = [];
+      for (const [id, g, nn] of [['onion', 0, 2], ['carrot', 0, 2], ['beef', 250, 3]]) {
+        K().board.pieces = []; const I = ING[id]; const ps = makePieces(id, g || I.unitW, 2, 100); for (const q of ps) { q.x = 0; q.y = 0; K().board.pieces.push(q); }
+        const st = [];
+        for (let k = 0; k < nn; k++) { const q = K().board.pieces.find(x => x.ing === id); ezStep(q); const L = K().board.pieces.filter(x => x.ing === id); st.push(L.length > 6 || L.some(x => x.pile) ? (L.some(x => x.pile) ? 'pile:' : 'many:') + cutStyle(L.find(x => x.pile) || L[0]) + ':' + Math.round(L.reduce((a, x) => a + x.w, 0)) : L.map(x => cutStyle(x) + ':' + Math.round(x.w)).sort().join('+')); }
+        seq.push(id + '=' + st.join('>')); }
+      out.ezcut = seq.join(' | '); K().board.pieces = B0; }
     { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
       S.layout = null; sc.push(f(layoutScore()));
       S.layout = { w: 8, h: 5, cells: { '0,0': 'fridge', '1,0': 'sink', '2,0': 'counter', '3,0': 'stove', '4,0': 'plate', '1,1': 'oven', '0,1': 'proofer', '2,1': 'smoker' } }; sc.push(f(layoutScore()));
