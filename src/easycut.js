@@ -9,6 +9,7 @@
    2回目からは、最初の形（切る前）から切りなおす（全部まな板にあるとき）
    ========================================================= */
 const EZ_VEG = ['野菜', '香味野菜', 'ハーブ'];
+const EZ_FISH = ['魚介類', 'マグロ', '鮭', '魚（切り身）', 'ふぐ', 'カニ', 'イカ', 'ホタテ', 'うなぎ'];   // 横に1回で「切り付け」（にぎり・刺身用 8mm）
 const EZ_ORIG = {};
 const EZ_WEAR = .5;   // 1回なぞるごとに下がる切れ味（包丁の減りやすさをかける）   // 組 → 切る前の食材（JSON）と重さ
 function ezKind(p) {
@@ -26,10 +27,12 @@ function ezHit(p, x0, y0, x1, y1) {
 function ezCutAxis(arr, axis, st) { const out = []; for (const q of arr) { let cur = q, guard = 0; while (cur && (axis === 'x' ? cur.fw : cur.fh) > st * 1.6 && guard++ < 80) { const f = st / (axis === 'x' ? cur.fw : cur.fh); const r = splitPiece('board', cur, axis, f + (Math.random() - .5) * .03 * (1 - lvl(S.skills.knife) / 10)); if (!r) break; out.push(r[0]); cur = r[1]; } if (cur) out.push(cur); } return out; }
 function ezSlice(p, fine) {
   const B = K().board; const ax = p.fw >= p.fh ? 'x' : 'y', mi = ax === 'x' ? 'y' : 'x';
-  let list = ezCutAxis([p], ax, 4); if (fine) list = ezCutAxis(list, mi, 9);
+  const fish = !fine && EZ_FISH.includes((ING[p.ing] || {}).cat);
+  let list = ezCutAxis([p], ax, fish ? 8 : 4); if (fine) list = ezCutAxis(list, mi, 9);
+  if (fish) for (const q of list) { const d = q.dims; const nd = ax === 'x' ? [d[1], d[2], d[0]] : [d[0], d[2], d[1]]; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（上から見て広い面）
   S.tools.sharp = Math.max(5, S.tools.sharp - list.length * .05 * KNIVES[S.tools.knife].wear); addXP('knife', 1 + list.length * .2);
   if (list.length > 30) gatherPieces('board', list.filter(q => B.pieces.includes(q)));
-  afterCutHygiene(list); logStep(`${ING[p.ing].name}を${fine ? '細切り' : '薄切り'}`); sfx('chop');
+  afterCutHygiene(list); logStep(`${ING[p.ing].name}を${fine ? '細切り' : fish ? '切り付け' : '薄切り'}`); sfx('chop');
 }
 function ezStep(p, dir) {
   dir = dir || 'v';
@@ -65,7 +68,7 @@ function ezStep(p, dir) {
   for (const q of made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; }
   if (dir === 'v' && kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
-  const what = dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
+  const what = dir === 'h' && n === 1 && EZ_FISH.includes((ING[base.ing] || {}).cat) ? '切り付け（にぎり・刺身用）にした' : dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
   const nxt = n < max ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
   S.tools.sharp = Math.max(5, sharp0 - EZ_WEAR * KNIVES[S.tools.knife].wear);
   toast(`${ING[base.ing].name}を${what}${nxt}`);
@@ -89,3 +92,7 @@ boardCut = function (pt) {
 // まな板の説明の1行も、切り方のきまりに合わせる
 const _hudChipsEZ = hudChips;
 hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('スワイプで切る（端から端まで）・タップで選択', '縦：野菜は千切り→みじん切り、ほかは半分→3等分→角切り／横：輪切り・薄切り→細切り') : h; };
+
+// 切り付けた魚は「切り付け」と呼ぶ
+const _cutStyleEZ = cutStyle;
+cutStyle = function (p) { if (p && p.kiri && !p.pile) return '切り付け'; return _cutStyleEZ.apply(this, arguments); };

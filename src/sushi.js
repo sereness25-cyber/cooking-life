@@ -227,11 +227,11 @@ function extraChips(st) {
   const k = K(); let h = '';
   if (st === 'sushi') {
     ensureSushiKitchen(); const sel = selected(); const b = sel.find(p => p.sushi && (p.sushi.stage === 'ball' || p.sushi.stage === 'nigiri' || p.sushi.stage === 'rolling'));
-    h += `<div class="chip">${k.sushi.mode === 'press' ? 'シャリ玉を押し続けて握る・タップで形を整える・巻物は上へスワイプ' : 'シャリ・ネタ・海苔を選んで操作'}</div>`;
-    if (b && b.sushi.stage !== 'rolling') { const d = b.sushi.dens || 0; h += `<div class="chip">握り ${specLv('nigiri') >= 2 ? `<span class="num">${Math.round(d * 100)}</span>（適正48〜76）` : d < .3 ? 'ゆるい' : d < .8 ? 'いい感じ' : 'かたい'}・形 ${Math.min(5, b.sushi.taps || 0)}/5</div>`; }
-    if (b && b.sushi.stage === 'rolling') h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
+    
+    if (b && b.sushi.stage !== 'rolling' && specLv('nigiri') >= 2) { const d = b.sushi.dens || 0; h += `<div class="chip">握り ${specLv('nigiri') >= 2 ? `<span class="num">${Math.round(d * 100)}</span>（適正48〜76）` : d < .3 ? 'ゆるい' : d < .8 ? 'いい感じ' : 'かたい'}・形 ${Math.min(5, b.sushi.taps || 0)}/5</div>`; }
+    if (b && b.sushi.stage === 'rolling' && specLv('maki') >= 2) h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
   }
-  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空き場所で上へ素早くスワイプ＝鍋振り${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
+  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空いた所を上へ素早くなぞる＝鍋振り${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
   if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
   if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸し調理（フタ推奨）</div>'; }
   return h;
@@ -361,7 +361,7 @@ function startRoll() {
   absorbInto(roll, nori);
   roll.dims = [190, 120, 4]; roll.fw = 190; roll.fh = 120; roll.x = 0; roll.y = 0;
   removePieces('sushi', [nori, shari, ...fills]); X.pieces.push(roll); X.mode = 'move';
-  UI.sel.clear(); UI.sel.add(roll.id); toast('巻きすの上に並べた。上へスワイプして巻こう（3回）'); updateKitchen();
+  UI.sel.clear(); UI.sel.add(roll.id); toast('巻きすの上に並べた。上になぞって巻こう（3回）'); updateKitchen();
 }
 function cutRoll() {
   const X = K().sushi; const log = selected().find(p => p.sushi && p.sushi.stage === 'log'); if (!log) return;

@@ -14,7 +14,7 @@ namespace CookingLife
         {
             ["board"] = ("まな板でできること", new[] {
                 new StDef { name = "切る", inn = "食材", how = "「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り", next = "切ったら選んで「→フライパン」「→鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
-                new StDef { name = "薄切り・輪切り・細切り", inn = "食材", how = "「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り、2回で細切り", next = "炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "薄切り・輪切り・細切り", inn = "食材", how = "「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り（魚は切り付け）、2回で細切り", next = "炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "みじん切り", inn = "玉ねぎなど", how = "縦・横に何回も細かく切る", next = "ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）", note = null, items = new[] { ("onion", 1.0) } },
                 new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "「皮むき」にして、食材の上をこする", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },
                 new StDef { name = "野菜を洗う", inn = "野菜", how = "食材を選んで「洗う」", next = "洗うと、料理がきれいで安全になるよ", note = null, items = null },
@@ -200,10 +200,28 @@ namespace CookingLife
             }
             if (st == "sushi")
             {
-                if (ps.Count == 0) return ("寿司台は空です", "酢飯（ボウルで作る）と、切った刺身を「→寿司台」で入れよう", null);
-                if (!ps.Any(p => p.ing == "rice")) h.Add("酢飯がないよ。ボウルでご飯と酢を混ぜよう");
-                if (ps.Any(p => p.sushi != null && p.sushi.stage != "ball" && p.sushi.stage != "rolling")) h.Add("できたら「→皿」で盛り付けへ"); else h.Add("「シャリを取る」→ 押し続けて握る →「ネタをのせる」");
-                return ("今：" + names, J2(), null);
+                if (ps.Count == 0) return ("寿司台は空です", "酢飯（ボウルで作る）と、切り付けた刺身を「→寿司台」で入れよう", null);
+                bool press = S.sushi.mode == "press";
+                Func<Piece, string> stg = p => p.sushi?.stage;
+                Func<double, string> bar5 = v => { int n = Math.Min(5, (int)Math.Floor(Math.Max(0, Math.Min(1, v)) * 5 + 1e-9)); return new string('■', n) + new string('□', 5 - n); };
+                var roll = ps.FirstOrDefault(p => stg(p) == "rolling");
+                if (roll != null) return ($"巻き寿司：巻いています {bar5(roll.sushi.roll)}", "巻きすを上になぞって巻こう（3回くらい）", null);
+                if (ps.Any(p => stg(p) == "log")) return ("巻き寿司：巻けた！", "選んで「切り分ける」を押そう", null);
+                var ball = ps.FirstOrDefault(p => stg(p) == "ball");
+                if (ball != null)
+                {
+                    double d = ball.sushi.dens; int t = ball.sushi.taps;
+                    string word = d < .48 ? "ゆるい" : d <= .76 ? "ちょうどいい" : d <= .95 ? "かため" : "つぶれた";
+                    string bar = $"握り具合 {bar5(d / .62)} {word}";
+                    if (d < .48) return ($"にぎり：②握ろう（{bar}）", press ? "シャリ玉を押し続けて握ろう" : "上の「握る」にして、シャリ玉を押し続けよう", null);
+                    if (t < 5) return ($"にぎり：③形を整えよう（あと{5 - t}回）", press ? "シャリ玉を軽くタップして形を整えよう" : "「握る」にして、シャリ玉を軽くタップしよう", null);
+                    if (!ps.Any(p => p.sushi == null && p.ing != "rice" && p.ing != "nori")) return ("にぎり：④ネタを用意しよう", "まな板で魚を横に1回なぞって切り付け、「→寿司台」で入れよう", null);
+                    return ("にぎり：④ネタをのせよう", press ? "「動かす」にして、シャリ玉とネタを両方タップして「ネタをのせる」" : "シャリ玉とネタを両方タップして選び、「ネタをのせる」", null);
+                }
+                var done = ps.Where(p => p.sushi != null && stg(p) != "ball" && stg(p) != "rolling" && stg(p) != "log").ToList();
+                if (done.Count > 0) return ($"できた！ {Kitchen.PieceName(done[0])}" + (done.Count > 1 ? $" ほか{done.Count - 1}個" : ""), "「→皿」で盛り付けへ。続けて作るなら「シャリを取る」", null);
+                if (!ps.Any(p => SushiCook.ShariOK(p))) return ("寿司台：酢飯がないよ", "ボウルでご飯と酢を混ぜて、「→寿司台」で入れよう", null);
+                return ("にぎり：①シャリを取ろう", "「シャリを取る」で、にぎり1個分（15〜20g）を取ろう", null);
             }
             if (st == "plate")
             {

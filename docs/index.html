@@ -4462,11 +4462,11 @@ function extraChips(st) {
   const k = K(); let h = '';
   if (st === 'sushi') {
     ensureSushiKitchen(); const sel = selected(); const b = sel.find(p => p.sushi && (p.sushi.stage === 'ball' || p.sushi.stage === 'nigiri' || p.sushi.stage === 'rolling'));
-    h += `<div class="chip">${k.sushi.mode === 'press' ? 'シャリ玉を押し続けて握る・タップで形を整える・巻物は上へスワイプ' : 'シャリ・ネタ・海苔を選んで操作'}</div>`;
-    if (b && b.sushi.stage !== 'rolling') { const d = b.sushi.dens || 0; h += `<div class="chip">握り ${specLv('nigiri') >= 2 ? `<span class="num">${Math.round(d * 100)}</span>（適正48〜76）` : d < .3 ? 'ゆるい' : d < .8 ? 'いい感じ' : 'かたい'}・形 ${Math.min(5, b.sushi.taps || 0)}/5</div>`; }
-    if (b && b.sushi.stage === 'rolling') h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
+    
+    if (b && b.sushi.stage !== 'rolling' && specLv('nigiri') >= 2) { const d = b.sushi.dens || 0; h += `<div class="chip">握り ${specLv('nigiri') >= 2 ? `<span class="num">${Math.round(d * 100)}</span>（適正48〜76）` : d < .3 ? 'ゆるい' : d < .8 ? 'いい感じ' : 'かたい'}・形 ${Math.min(5, b.sushi.taps || 0)}/5</div>`; }
+    if (b && b.sushi.stage === 'rolling' && specLv('maki') >= 2) h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
   }
-  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空き場所で上へ素早くスワイプ＝鍋振り${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
+  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空いた所を上へ素早くなぞる＝鍋振り${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
   if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
   if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸し調理（フタ推奨）</div>'; }
   return h;
@@ -4596,7 +4596,7 @@ function startRoll() {
   absorbInto(roll, nori);
   roll.dims = [190, 120, 4]; roll.fw = 190; roll.fh = 120; roll.x = 0; roll.y = 0;
   removePieces('sushi', [nori, shari, ...fills]); X.pieces.push(roll); X.mode = 'move';
-  UI.sel.clear(); UI.sel.add(roll.id); toast('巻きすの上に並べた。上へスワイプして巻こう（3回）'); updateKitchen();
+  UI.sel.clear(); UI.sel.add(roll.id); toast('巻きすの上に並べた。上になぞって巻こう（3回）'); updateKitchen();
 }
 function cutRoll() {
   const X = K().sushi; const log = selected().find(p => p.sushi && p.sushi.stage === 'log'); if (!log) return;
@@ -11151,7 +11151,7 @@ setInterval(() => { try {
 const STG = {
   board: { title: 'まな板でできること', defs: [
     { name: '切る', in: '食材', how: '「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り', next: '切ったら選んで「→フライパン」「→鍋」などで次の機材へ', items: [['carrot', 1]] },
-    { name: '薄切り・輪切り・細切り', in: '食材', how: '「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り、2回で細切り', next: '炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる', items: [['carrot', 1]] },
+    { name: '薄切り・輪切り・細切り', in: '食材', how: '「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り（魚は切り付け）、2回で細切り', next: '炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる', items: [['carrot', 1]] },
     { name: 'みじん切り', in: '玉ねぎなどの野菜', how: '「切る」にして縦に2回なぞる', next: 'ハンバーグだねや炒め物に使えるよ', items: [['onion', 1]] },
     { name: '皮をむく', in: 'じゃがいも・にんじんなど', how: '「皮むき」にして、食材の上をこする', next: 'むけたら切って、鍋でゆでたり煮たりしよう', items: [['potato', 1]] },
     { name: '野菜を洗う', in: '野菜', how: '食材を選んで「洗う」', next: '洗うと、料理がきれいで安全になるよ' },
@@ -11291,11 +11291,24 @@ function stgStatus(st) {
     return [line, h.slice(0, 2).join('／'), burn ? '焦げそう！「皿に移す」か「オーブンを止める」' : done ? '焼けた！「皿に移す」を押そう' : null];
   }
   if (st === 'sushi') {
-    if (!ps.length) return ['寿司台は空です', '酢飯（ボウルで作る）と、切った刺身を「→寿司台」で入れよう'];
-    if (!ps.some(p => p.ing === 'rice')) h.push('酢飯がないよ。ボウルでご飯と酢を混ぜよう');
-    if (ps.some(p => p.sushi && !['ball', 'rolling'].includes(p.sushi.stage))) h.push('できたら「→皿」で盛り付けへ');
-    else h.push('「シャリを取る」→ 押し続けて握る →「ネタをのせる」');
-    return [`今：${names}`, h.slice(0, 2).join('／')];
+    if (!ps.length) return ['寿司台は空です', '酢飯（ボウルで作る）と、切り付けた刺身を「→寿司台」で入れよう'];
+    const stg = p => p.sushi && p.sushi.stage; const press = X.mode === 'press';
+    const roll = ps.find(p => stg(p) === 'rolling'); if (roll) { const n5 = Math.min(5, Math.floor((roll.sushi.roll || 0) * 5 + 1e-9)); return [`巻き寿司：巻いています ${'■'.repeat(n5)}${'□'.repeat(5 - n5)}`, '巻きすを上になぞって巻こう（3回くらい）']; }
+    if (ps.some(p => stg(p) === 'log')) return ['巻き寿司：巻けた！', '選んで「切り分ける」を押そう'];
+    const ball = ps.find(p => stg(p) === 'ball');
+    if (ball) {
+      const d = ball.sushi.dens || 0, t = ball.sushi.taps || 0; const n5 = Math.min(5, Math.floor(clamp(d / .62, 0, 1) * 5 + 1e-9));
+      const word = d < .48 ? 'ゆるい' : d <= .76 ? 'ちょうどいい' : d <= .95 ? 'かため' : 'つぶれた';
+      const bar = `握り具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
+      if (d < .48) return [`にぎり：②握ろう（${bar}）`, press ? 'シャリ玉を押し続けて握ろう' : '上の「指で」を「握る」にして、シャリ玉を押し続けよう'];
+      if (t < 5) return [`にぎり：③形を整えよう（あと${5 - t}回）`, press ? 'シャリ玉を軽くタップして形を整えよう' : '「握る」にして、シャリ玉を軽くタップしよう'];
+      if (!ps.some(p => !p.sushi && p.ing !== 'rice' && p.ing !== 'nori')) return ['にぎり：④ネタを用意しよう', 'まな板で魚を横に1回なぞって切り付け、「→寿司台」で入れよう'];
+      return ['にぎり：④ネタをのせよう', press ? '「動かす」にして、シャリ玉とネタを両方タップして「ネタをのせる」' : 'シャリ玉とネタを両方タップして選び、「ネタをのせる」'];
+    }
+    const done = ps.filter(p => p.sushi && !['ball', 'rolling', 'log'].includes(p.sushi.stage));
+    if (done.length) return [`できた！ ${pieceName(done[0])}${done.length > 1 ? ` ほか${done.length - 1}個` : ''}`, '「→盛り付け」で皿へ。続けて作るなら「シャリを取る」'];
+    if (!ps.some(p => shariOK(p))) return ['寿司台：酢飯がないよ', 'ボウルでご飯と酢を混ぜて、「→寿司台」で入れよう'];
+    return ['にぎり：①シャリを取ろう', '「シャリを取る」で、にぎり1個分（15〜20g）を取ろう'];
   }
   if (st === 'plate') {
     const L = X; if (!ps.length && L.pool.w < 1) return ['皿は空です', '各機材の「皿に盛る」で料理を移そう'];
@@ -11396,6 +11409,7 @@ updateSel = function () { const r = _updateSelKB.apply(this, arguments); try { k
    2回目からは、最初の形（切る前）から切りなおす（全部まな板にあるとき）
    ========================================================= */
 const EZ_VEG = ['野菜', '香味野菜', 'ハーブ'];
+const EZ_FISH = ['魚介類', 'マグロ', '鮭', '魚（切り身）', 'ふぐ', 'カニ', 'イカ', 'ホタテ', 'うなぎ'];   // 横に1回で「切り付け」（にぎり・刺身用 8mm）
 const EZ_ORIG = {};
 const EZ_WEAR = .5;   // 1回なぞるごとに下がる切れ味（包丁の減りやすさをかける）   // 組 → 切る前の食材（JSON）と重さ
 function ezKind(p) {
@@ -11413,10 +11427,12 @@ function ezHit(p, x0, y0, x1, y1) {
 function ezCutAxis(arr, axis, st) { const out = []; for (const q of arr) { let cur = q, guard = 0; while (cur && (axis === 'x' ? cur.fw : cur.fh) > st * 1.6 && guard++ < 80) { const f = st / (axis === 'x' ? cur.fw : cur.fh); const r = splitPiece('board', cur, axis, f + (Math.random() - .5) * .03 * (1 - lvl(S.skills.knife) / 10)); if (!r) break; out.push(r[0]); cur = r[1]; } if (cur) out.push(cur); } return out; }
 function ezSlice(p, fine) {
   const B = K().board; const ax = p.fw >= p.fh ? 'x' : 'y', mi = ax === 'x' ? 'y' : 'x';
-  let list = ezCutAxis([p], ax, 4); if (fine) list = ezCutAxis(list, mi, 9);
+  const fish = !fine && EZ_FISH.includes((ING[p.ing] || {}).cat);
+  let list = ezCutAxis([p], ax, fish ? 8 : 4); if (fine) list = ezCutAxis(list, mi, 9);
+  if (fish) for (const q of list) { const d = q.dims; const nd = ax === 'x' ? [d[1], d[2], d[0]] : [d[0], d[2], d[1]]; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（上から見て広い面）
   S.tools.sharp = Math.max(5, S.tools.sharp - list.length * .05 * KNIVES[S.tools.knife].wear); addXP('knife', 1 + list.length * .2);
   if (list.length > 30) gatherPieces('board', list.filter(q => B.pieces.includes(q)));
-  afterCutHygiene(list); logStep(`${ING[p.ing].name}を${fine ? '細切り' : '薄切り'}`); sfx('chop');
+  afterCutHygiene(list); logStep(`${ING[p.ing].name}を${fine ? '細切り' : fish ? '切り付け' : '薄切り'}`); sfx('chop');
 }
 function ezStep(p, dir) {
   dir = dir || 'v';
@@ -11452,7 +11468,7 @@ function ezStep(p, dir) {
   for (const q of made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; }
   if (dir === 'v' && kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
-  const what = dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
+  const what = dir === 'h' && n === 1 && EZ_FISH.includes((ING[base.ing] || {}).cat) ? '切り付け（にぎり・刺身用）にした' : dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
   const nxt = n < max ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
   S.tools.sharp = Math.max(5, sharp0 - EZ_WEAR * KNIVES[S.tools.knife].wear);
   toast(`${ING[base.ing].name}を${what}${nxt}`);
@@ -11476,4 +11492,8 @@ boardCut = function (pt) {
 // まな板の説明の1行も、切り方のきまりに合わせる
 const _hudChipsEZ = hudChips;
 hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('スワイプで切る（端から端まで）・タップで選択', '縦：野菜は千切り→みじん切り、ほかは半分→3等分→角切り／横：輪切り・薄切り→細切り') : h; };
+
+// 切り付けた魚は「切り付け」と呼ぶ
+const _cutStyleEZ = cutStyle;
+cutStyle = function (p) { if (p && p.kiri && !p.pile) return '切り付け'; return _cutStyleEZ.apply(this, arguments); };
 </script>

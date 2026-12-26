@@ -8,7 +8,7 @@
 const STG = {
   board: { title: 'まな板でできること', defs: [
     { name: '切る', in: '食材', how: '「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り', next: '切ったら選んで「→フライパン」「→鍋」などで次の機材へ', items: [['carrot', 1]] },
-    { name: '薄切り・輪切り・細切り', in: '食材', how: '「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り、2回で細切り', next: '炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる', items: [['carrot', 1]] },
+    { name: '薄切り・輪切り・細切り', in: '食材', how: '「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り（魚は切り付け）、2回で細切り', next: '炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる', items: [['carrot', 1]] },
     { name: 'みじん切り', in: '玉ねぎなどの野菜', how: '「切る」にして縦に2回なぞる', next: 'ハンバーグだねや炒め物に使えるよ', items: [['onion', 1]] },
     { name: '皮をむく', in: 'じゃがいも・にんじんなど', how: '「皮むき」にして、食材の上をこする', next: 'むけたら切って、鍋でゆでたり煮たりしよう', items: [['potato', 1]] },
     { name: '野菜を洗う', in: '野菜', how: '食材を選んで「洗う」', next: '洗うと、料理がきれいで安全になるよ' },
@@ -148,11 +148,24 @@ function stgStatus(st) {
     return [line, h.slice(0, 2).join('／'), burn ? '焦げそう！「皿に移す」か「オーブンを止める」' : done ? '焼けた！「皿に移す」を押そう' : null];
   }
   if (st === 'sushi') {
-    if (!ps.length) return ['寿司台は空です', '酢飯（ボウルで作る）と、切った刺身を「→寿司台」で入れよう'];
-    if (!ps.some(p => p.ing === 'rice')) h.push('酢飯がないよ。ボウルでご飯と酢を混ぜよう');
-    if (ps.some(p => p.sushi && !['ball', 'rolling'].includes(p.sushi.stage))) h.push('できたら「→皿」で盛り付けへ');
-    else h.push('「シャリを取る」→ 押し続けて握る →「ネタをのせる」');
-    return [`今：${names}`, h.slice(0, 2).join('／')];
+    if (!ps.length) return ['寿司台は空です', '酢飯（ボウルで作る）と、切り付けた刺身を「→寿司台」で入れよう'];
+    const stg = p => p.sushi && p.sushi.stage; const press = X.mode === 'press';
+    const roll = ps.find(p => stg(p) === 'rolling'); if (roll) { const n5 = Math.min(5, Math.floor((roll.sushi.roll || 0) * 5 + 1e-9)); return [`巻き寿司：巻いています ${'■'.repeat(n5)}${'□'.repeat(5 - n5)}`, '巻きすを上になぞって巻こう（3回くらい）']; }
+    if (ps.some(p => stg(p) === 'log')) return ['巻き寿司：巻けた！', '選んで「切り分ける」を押そう'];
+    const ball = ps.find(p => stg(p) === 'ball');
+    if (ball) {
+      const d = ball.sushi.dens || 0, t = ball.sushi.taps || 0; const n5 = Math.min(5, Math.floor(clamp(d / .62, 0, 1) * 5 + 1e-9));
+      const word = d < .48 ? 'ゆるい' : d <= .76 ? 'ちょうどいい' : d <= .95 ? 'かため' : 'つぶれた';
+      const bar = `握り具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
+      if (d < .48) return [`にぎり：②握ろう（${bar}）`, press ? 'シャリ玉を押し続けて握ろう' : '上の「指で」を「握る」にして、シャリ玉を押し続けよう'];
+      if (t < 5) return [`にぎり：③形を整えよう（あと${5 - t}回）`, press ? 'シャリ玉を軽くタップして形を整えよう' : '「握る」にして、シャリ玉を軽くタップしよう'];
+      if (!ps.some(p => !p.sushi && p.ing !== 'rice' && p.ing !== 'nori')) return ['にぎり：④ネタを用意しよう', 'まな板で魚を横に1回なぞって切り付け、「→寿司台」で入れよう'];
+      return ['にぎり：④ネタをのせよう', press ? '「動かす」にして、シャリ玉とネタを両方タップして「ネタをのせる」' : 'シャリ玉とネタを両方タップして選び、「ネタをのせる」'];
+    }
+    const done = ps.filter(p => p.sushi && !['ball', 'rolling', 'log'].includes(p.sushi.stage));
+    if (done.length) return [`できた！ ${pieceName(done[0])}${done.length > 1 ? ` ほか${done.length - 1}個` : ''}`, '「→盛り付け」で皿へ。続けて作るなら「シャリを取る」'];
+    if (!ps.some(p => shariOK(p))) return ['寿司台：酢飯がないよ', 'ボウルでご飯と酢を混ぜて、「→寿司台」で入れよう'];
+    return ['にぎり：①シャリを取ろう', '「シャリを取る」で、にぎり1個分（15〜20g）を取ろう'];
   }
   if (st === 'plate') {
     const L = X; if (!ps.length && L.pool.w < 1) return ['皿は空です', '各機材の「皿に盛る」で料理を移そう'];

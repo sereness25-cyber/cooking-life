@@ -526,7 +526,7 @@ const { chromium } = require('playwright');
         S.dishes = ds; S.recipes = Array(rc).fill({}); S.ach = { best }; S.rest.owned = ro; S.rest.menu = Array(mn).fill({}); S.goalStat = { serve: sv2 }; S.staff = Array(st).fill({}); S.goalI = 0; gs.push(goalIdx()); }
       out.goal = gs.join(','); Object.assign(S, { dishes: sv.dishes, recipes: sv.recipes, ach: sv.ach, goalI: sv.goalI, goalStat: sv.goalStat, staff: sv.staff }); S.rest.owned = sv.ro; S.rest.menu = sv.menu; }
     { const B0 = K().board.pieces.slice(); const seq = [];
-      for (const [id, g, sq] of [['onion', 0, 'vv'], ['carrot', 0, 'vv'], ['beef', 250, 'vvv'], ['tofu', 0, 'vvv'], ['salmon', 100, 'vvv'], ['strawberry', 0, 'vvv'], ['onion', 0, 'hh'], ['carrot', 0, 'hhv'], ['beef', 250, 'hhv'], ['cabbage', 300, 'hh']]) {
+      for (const [id, g, sq] of [['onion', 0, 'vv'], ['carrot', 0, 'vv'], ['beef', 250, 'vvv'], ['tofu', 0, 'vvv'], ['salmon', 100, 'vvv'], ['strawberry', 0, 'vvv'], ['onion', 0, 'hh'], ['carrot', 0, 'hhv'], ['beef', 250, 'hhv'], ['cabbage', 300, 'hh'], ['salmon', 100, 'hh']]) {
         K().board.pieces = []; const I = ING[id]; const ps = makePieces(id, g || I.unitW, 2, 100); for (const q of ps) { q.x = 0; q.y = 0; K().board.pieces.push(q); }
         const st = [];
         for (const d of sq) { const q = K().board.pieces.find(x => x.ing === id); ezStep(q, d); const L = K().board.pieces.filter(x => x.ing === id); st.push(L.length > 6 || L.some(x => x.pile) ? 'grp:' + cutStyle(L.find(x => x.pile) || L[0]) + ':' + Math.round(L.reduce((a, x) => a + x.w, 0)) : L.map(x => cutStyle(x) + ':' + Math.round(x.w)).sort().join('+')); }

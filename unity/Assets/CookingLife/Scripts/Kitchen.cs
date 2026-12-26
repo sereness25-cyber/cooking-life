@@ -13,7 +13,7 @@ namespace CookingLife
     public class Piece
     {
         public int id, seed, n = 1, q = 2, cuts, ax, ay = 1;
-        public string ezG, ezK, ezD; public int ezN;   // かんたんに切る：組と、なぞった回数（保存しない）
+        public string ezG, ezK, ezD; public int ezN; public bool kiri;   // かんたんに切る：組と、なぞった回数（保存しない）
         public string ing, form = "solid", look, name;
         public double w, fresh = 100, fw, fh, x, y, rot, var, core = 5, maxCore = 5;
         public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
@@ -156,6 +156,7 @@ namespace CookingLife
 
         public static string CutStyle(Piece p)
         {
+            if (p.kiri && !p.pile) return "切り付け";
             var I = p.I;
             if (p.form == "liquid" || p.form == "grain" || p.look == "mix") return "";
             if (!p.cut) return p.form == "paste" ? "" : (p.ing == "pork" ? "薄切り" : "丸ごと");
@@ -213,6 +214,7 @@ namespace CookingLife
         // ================= かんたんに切る（ブラウザ版 easycut.js） =================
         // 自由には切らない。野菜（野菜・香味野菜・ハーブ）：1回で千切り・2回でみじん切り。ほか：1回で半分・2回で3等分・3回で角切り。2回目からは切る前の形から切りなおす
         static readonly string[] EzVeg = { "野菜", "香味野菜", "ハーブ" };
+        static readonly string[] EzFish = { "魚介類", "マグロ", "鮭", "魚（切り身）", "ふぐ", "カニ", "イカ", "ホタテ", "うなぎ" };   // 横に1回で「切り付け」（8mm）
         const double EzWear = .5;   // 1回なぞるごとに下がる切れ味
         static readonly Dictionary<string, Piece> EzOrig = new Dictionary<string, Piece>();
         public static string EzKind(Piece p)
@@ -249,12 +251,14 @@ namespace CookingLife
         static void EzSlice(Piece p, bool fine)
         {
             var S = State.S; char ax = p.fw >= p.fh ? 'x' : 'y', mi = ax == 'x' ? 'y' : 'x';
-            var list = EzCutAxis(new List<Piece> { p }, ax, 4); if (fine) list = EzCutAxis(list, mi, 9);
+            bool fish = !fine && EzFish.Contains(p.I?.cat);
+            var list = EzCutAxis(new List<Piece> { p }, ax, fish ? 8 : 4); if (fine) list = EzCutAxis(list, mi, 9);
+            if (fish) foreach (var q in list) { var d = q.dims; var nd = ax == 'x' ? new[] { d[1], d[2], d[0] } : new[] { d[0], d[2], d[1] }; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く
             S.sharp = Math.Max(5, S.sharp - list.Count * .05 * Db.KnifeOf(S.knife).wear); S.AddXP("knife", 1 + list.Count * .2);
             if (list.Count > 30) Gather(list.Where(q => Board.Contains(q)).ToList());
             foreach (var q in list) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
             foreach (var q in list) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
-            S.LogStep($"{p.I?.name}を{(fine ? "細切り" : "薄切り")}");
+            S.LogStep($"{p.I?.name}を{(fine ? "細切り" : fish ? "切り付け" : "薄切り")}");
         }
         static (List<Piece>, string) EzStep(Piece p, string dir)
         {
@@ -296,7 +300,7 @@ namespace CookingLife
             foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; }
             if (dir == "v" && kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
-            string what = dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
+            string what = dir == "h" && n == 1 && EzFish.Contains(bas.I?.cat) ? "切り付け（にぎり・刺身用）にした" : dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
             string nxt = n < max ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
             S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear);
             return (made, bas.I.name + "を" + what + nxt);

@@ -712,7 +712,7 @@ class Program
             }
             {
                 var B0 = S.board.ToList(); var seq = new List<string>();
-                foreach (var (id, g, sq) in new[] { ("onion", 0.0, "vv"), ("carrot", 0.0, "vv"), ("beef", 250.0, "vvv"), ("tofu", 0.0, "vvv"), ("salmon", 100.0, "vvv"), ("strawberry", 0.0, "vvv"), ("onion", 0.0, "hh"), ("carrot", 0.0, "hhv"), ("beef", 250.0, "hhv"), ("cabbage", 300.0, "hh") })
+                foreach (var (id, g, sq) in new[] { ("onion", 0.0, "vv"), ("carrot", 0.0, "vv"), ("beef", 250.0, "vvv"), ("tofu", 0.0, "vvv"), ("salmon", 100.0, "vvv"), ("strawberry", 0.0, "vvv"), ("onion", 0.0, "hh"), ("carrot", 0.0, "hhv"), ("beef", 250.0, "hhv"), ("cabbage", 300.0, "hh"), ("salmon", 100.0, "hh") })
                 {
                     S.board.Clear(); var I = Db.I(id); foreach (var q in Kitchen.MakePieces(id, g > 0 ? g : I.unitW, 2, 100)) { q.x = 0; q.y = 0; S.board.Add(q); }
                     var st = new List<string>();

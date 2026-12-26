@@ -1,6 +1,6 @@
 // 寿司台の画面（ブラウザ版のキッチンの「寿司台」と同じ遊び方）
 //  ボウルで ご飯＋酢 → 「→寿司台」 → 「シャリを取る」 → 「握る」で押し続けて握り、軽くタップで形を整える
-//  → シャリ玉とネタを選んで「ネタをのせる」。海苔＋シャリ（＋具）を選んで「巻きすで巻く」→ 上へ3回スワイプ →「切り分ける」
+//  → シャリ玉とネタを選んで「ネタをのせる」。海苔＋シャリ（＋具）を選んで「巻きすで巻く」→ 上へ3回なぞる →「切り分ける」
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,14 +23,14 @@ namespace CookingLife
             sel.RemoveWhere(id => !X.pieces.Any(p => p.id == id));
             var ssel = SushiSelected();
             float b3 = (w - 12) / 3;
-            if (Tab(new Rect(x, y, b3, 38), "移動", X.mode == "move", 15)) X.mode = "move";
+            if (Tab(new Rect(x, y, b3, 38), "動かす", X.mode == "move", 15)) X.mode = "move";
             if (Tab(new Rect(x + b3 + 6, y, b3, 38), "握る", X.mode == "press", 15)) X.mode = "press";
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 38), "シャリを取る", 14, true)) ShariSheet();
             y += 42;
-            string help = X.mode == "press" ? "シャリ玉を押し続けて握る・軽くタップで形を整える・巻物は上へスワイプ" : "シャリ・ネタ・海苔を選んで操作（ドラッグで動かす）";
+            string help = X.mode == "press" ? "シャリ玉を押し続けて握る・軽くタップで形を整える・巻物は上になぞる" : "シャリ・ネタ・海苔を選んで操作（なぞって動かす）";
             var b = ssel.FirstOrDefault(p => p.sushi != null && (p.sushi.stage == "ball" || p.sushi.stage == "nigiri" || p.sushi.stage == "rolling"));
             if (b != null && b.sushi.stage != "rolling") { double d = b.sushi.dens; help = $"握り {(S.SpecLv("nigiri") >= 2 ? $"{Math.Round(d * 100)}（適正48〜76）" : d < .3 ? "ゆるい" : d < .8 ? "いい感じ" : "かたい")}・形 {Math.Min(5, b.sushi.taps)}/5"; }
-            if (b != null && b.sushi.stage == "rolling") help = $"巻き {Math.Round(b.sushi.roll * 100)}%" + (S.SpecLv("maki") >= 2 ? $"・締め {Math.Round(b.sushi.tight * 100)}（適正45〜80）" : "") + "　上へスワイプして巻く";
+            if (b != null && b.sushi.stage == "rolling") help = $"巻き {Math.Round(b.sushi.roll * 100)}%" + (S.SpecLv("maki") >= 2 ? $"・締め {Math.Round(b.sushi.tight * 100)}（適正45〜80）" : "") + "　上になぞって巻く";
             Ui.Text(new Rect(x, y, w, 20), help, 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             float areaH = Ui.H * .32f;
@@ -53,7 +53,7 @@ namespace CookingLife
             if (balls.Count == 1 && others.Any(p => p.ing == "nori")) { acts.Add(("軍艦にする", () => SuNote(SushiCook.MakeSushi("gunkan", ssel)), false)); acts.Add(("手巻きにする", () => SuNote(SushiCook.MakeSushi("temaki", ssel)), false)); }
             if (balls.Count == 1 && others.Any(p => p.ing == "aburaage")) acts.Add(("いなりにする", () => SuNote(SushiCook.MakeSushi("inari", ssel)), false));
             if (ssel.Any(p => p.ing == "nori") && ssel.Any(p => SushiCook.ShariOK(p) && p.sushi == null))
-                acts.Add(("巻きすで巻く", () => { var r = SushiCook.StartRoll(ssel); if (r != null) { sel.Clear(); sel.Add(r.id); Toast("巻きすの上に並べた。上へスワイプして巻こう（3回）"); } }, true));
+                acts.Add(("巻きすで巻く", () => { var r = SushiCook.StartRoll(ssel); if (r != null) { sel.Clear(); sel.Add(r.id); Toast("巻きすの上に並べた。上になぞって巻こう（3回）"); } }, true));
             if (ssel.Any(p => SushiCook.ShariOK(p) && p.sushi == null) && ssel.Any(p => !SushiCook.ShariOK(p) && p.sushi == null && p.ing != "nori"))
                 acts.Add(("押し寿司にする", () => { var q = SushiCook.MakeOshi(ssel); if (q != null) { sel.Clear(); SuNote("型で押して押し寿司にした"); } }, false));
             var log = ssel.FirstOrDefault(p => p.sushi != null && p.sushi.stage == "log");
