@@ -82,27 +82,32 @@ namespace CookingLife
         /// <summary>今のボウルの様子：一行目とヒント</summary>
         (string line, string hint) BowlStatus()
         {
-            var B = State.S.bowl; var hints = new List<string>();
+            var B = State.S.bowl;
             if (B.pieces.Count == 0 && B.pool.w <= 0) return ("ボウルは空です", "「ボウルでできるもの」から材料を出すか、まな板から「→ボウル」で入れよう");
-            if (B.pieces.Any(p => p.ing == "egg" && p.form == "egg")) hints.Add("卵は、下になぞると割れるよ");
-            if (B.pieces.Any(p => p.ing == "kome") && B.pool.w > 1) return ("米をといでいます", "円を描いて混ぜよう。とげたら鍋に移して炊こう");
+            bool egg = B.pieces.Any(p => p.ing == "egg" && p.form == "egg");
+            if (B.pieces.Any(p => p.ing == "kome") && B.pool.w > 1) return ("米をといでいます", "ぐるぐるなぞってとごう。とげたら鍋に移して炊こう");
             var mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
-            if (mix == null) { hints.Add("円を描くようになぞると、混ざり始めるよ"); return ("まだ混ぜていません", string.Join("／", hints)); }
+            if (mix == null) return ("まだ混ぜていません", egg ? "卵は下になぞると割れるよ。割ったら、ぐるぐるなぞって混ぜよう" : "ぐるぐるなぞると混ざるよ");
             double G(string k) => mix.comp.TryGetValue(k, out var v) ? v : 0;
-            string nm = Kitchen.PieceName(mix); double W = mix.w; int u = (int)Math.Round(mix.uni * 100);
-            string line = $"今：{nm}（混ざり具合 {u}%";
-            if (G("cream") / W > .5) line += $"・泡立て {(int)Math.Round(Math.Min(1, mix.air / .55) * 100)}%";
-            if (mix.form == "paste" || Cook.IsDough(mix)) line += $"・こね {(int)Math.Round(Math.Min(1, mix.elastic / 1.2) * 100)}%";
-            line += "）";
-            if (u < 85) hints.Add("もう少し混ぜよう");
-            if (G("cream") / W > .5 && mix.air <= .55) hints.Add("速く回すと泡立って、ホイップクリームになるよ");
-            if (nm == "卵液" && G("milk") <= 0) hints.Add("牛乳と砂糖を入れると、プリン液になるよ");
-            if (nm == "卵液" && G("flour") + G("bflour") <= 0) hints.Add("小麦粉と砂糖を入れると、ケーキ生地になるよ");
-            if (nm == "ひき肉だね") hints.Add("みじん切りの玉ねぎを入れると、ハンバーグだねになるよ");
-            double fl = G("flour") + G("bflour"); if (fl > 0 && fl / W <= .22) hints.Add("粉をもっと入れると、生地になるよ");
-            if (nm == "パン生地") hints.Add("こねたら、置いておくと発酵するよ");
-            if (nm.EndsWith("のミックス")) hints.Add("「ボウルでできるもの」で、何を入れると何になるか見られるよ");
-            return (line, string.Join("／", hints.Take(2)));
+            string Bar(double v) { int n = Math.Min(5, (int)Math.Floor(Math.Max(0, Math.Min(1, v)) * 5 + 1e-9)); return new string('■', n) + new string('□', 5 - n); }
+            string nm = Kitchen.PieceName(mix); double W = mix.w, uni = mix.uni;
+            bool whip = G("cream") / W > .5, dough = Cook.IsDough(mix);
+            double air = Math.Min(1, mix.air / .55), el = Math.Min(1, mix.elastic / 1.2);
+            string line, how;
+            if (egg) { line = $"{nm}：混ざり具合 {Bar(uni)}"; how = "卵は下になぞると割れるよ"; }
+            else if (uni < .85) { line = $"{nm}：混ざり具合 {Bar(uni)}"; how = "ぐるぐるなぞって、もう少し混ぜよう"; }
+            else if (whip && air < 1) { line = $"{nm}：泡立て {Bar(air)}"; how = "速くぐるぐるなぞると泡立つよ"; }
+            else if (dough && el < 1) { line = $"{nm}：こね {Bar(el)}"; how = "左右に往復してなぞると、こねられるよ"; }
+            else { line = $"{nm}：できた！"; how = null; }
+            var nx = new List<string>();
+            if (whip && air >= 1) nx.Add("絞ったり、ケーキに使えるよ");
+            if (nm == "卵液" && G("milk") <= 0) nx.Add("牛乳と砂糖を入れると、プリン液になるよ");
+            if (nm == "卵液" && G("flour") + G("bflour") <= 0) nx.Add("小麦粉と砂糖を入れると、ケーキ生地になるよ");
+            if (nm == "ひき肉だね") nx.Add("みじん切りの玉ねぎを入れると、ハンバーグだねになるよ");
+            double fl = G("flour") + G("bflour"); if (fl > 0 && fl / W <= .22) nx.Add("粉をもっと入れると、生地になるよ");
+            if (nm == "パン生地") nx.Add("こねられた！ このまま置いておくと発酵するよ");
+            if (nm.EndsWith("のミックス")) nx.Add("「ボウルでできるもの」で、何を入れると何になるか見られるよ");
+            return (line, how ?? nx.FirstOrDefault() ?? "「→フライパン」「→オーブン」などへ移そう");
         }
         readonly HashSet<string> bowlTold = new HashSet<string>();
         /// <summary>ボウルの上に今の様子を出し、できたら次の手順を知らせる。使った高さを返す</summary>

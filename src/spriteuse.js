@@ -109,7 +109,9 @@ function drawLiquidTex(g, key, cx, cy, rx, ry, tintCol, tintA) {
   const cv = key && sprCanvas(key); const t = TEX[key]; if (!cv || !t) return false;
   g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.clip();
   const sw = cv.width * (t[2] - t[0]), sh = cv.height * (t[3] - t[1]);
+  const up = Math.max(rx * 2 / sw, ry * 2 / sh); if (up > 2.5) { g.imageSmoothingQuality = 'high'; g.filter = `blur(${Math.min(6, up * .35).toFixed(1)}px)`; }   // 小さい絵を大きく引きのばすときは、ギザギザを目立たなくする
   g.drawImage(cv, cv.width * t[0], cv.height * t[1], sw, sh, cx - rx, cy - ry, rx * 2, ry * 2);
+  g.filter = 'none';
   if (tintCol && tintA) { g.globalCompositeOperation = 'color'; g.fillStyle = rgb(tintCol, tintA); g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2); g.globalCompositeOperation = 'source-over'; }
   const sh2 = g.createRadialGradient(cx - rx * .3, cy - ry * .4, 1, cx, cy, Math.max(rx, ry)); sh2.addColorStop(0, 'rgba(255,255,255,.15)'); sh2.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh2; g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
   g.restore(); return true;

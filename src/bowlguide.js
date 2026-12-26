@@ -42,25 +42,29 @@ function bowlGuideSheet() {
 /** 今のボウルの様子：[一行目, ヒント] */
 function bowlStatus() {
   const B = K().bowl; if (!B.pieces.length && !(B.pool && B.pool.w > 0)) return ['ボウルは空です', '「ボウルでできるもの」から材料を出すか、下の「食材」から入れよう'];
-  const hints = [];
-  if (B.pieces.some(p => p.ing === 'egg' && p.form === 'egg')) hints.push('卵は、下にスワイプすると割れるよ');
+  const egg = B.pieces.some(p => p.ing === 'egg' && p.form === 'egg');
   const mix = B.pieces.find(p => p.look === 'mix' && !p.shaped);
-  if (B.pieces.some(p => p.ing === 'kome') && B.pool && B.pool.w > 1) return ['米をといでいます', '円を描いて混ぜよう。とげたら鍋に移して炊こう'];
-  if (!mix) { hints.push('円を描くようになぞると、混ざり始めるよ'); return ['まだ混ぜていません', hints.join('／')]; }
-  const nm = pieceName(mix), c = mix.comp, W = mix.w, u = Math.round((mix.uni || 0) * 100);
-  let line = `今：${nm}（混ざり具合 ${u}%`;
-  if ((c.cream || 0) / W > .5) line += `・泡立て ${Math.round(Math.min(1, (mix.air || 0) / .55) * 100)}%`;
-  if (mix.form === 'paste' || isDough(mix)) line += `・こね ${Math.round(Math.min(1, (mix.elastic || 0) / 1.2) * 100)}%`;
-  line += '）';
-  if (u < 85) hints.push('もう少し混ぜよう');
-  if ((c.cream || 0) / W > .5 && (mix.air || 0) <= .55) hints.push('速く回すと泡立って、ホイップクリームになるよ');
-  if (nm === '卵液' && !c.milk) hints.push('牛乳と砂糖を入れると、プリン液になるよ');
-  if (nm === '卵液' && !c.flour && !c.bflour) hints.push('小麦粉と砂糖を入れると、ケーキ生地になるよ');
-  if (nm === 'ひき肉だね') hints.push('みじん切りの玉ねぎを入れると、ハンバーグだねになるよ');
-  const fl = (c.flour || 0) + (c.bflour || 0); if (fl > 0 && fl / W <= .22) hints.push('粉をもっと入れると、生地になるよ');
-  if (nm === 'パン生地') hints.push('こねたら、置いておくと発酵するよ');
-  if (/のミックス$/.test(nm)) hints.push('「ボウルでできるもの」で、何を入れると何になるか見られるよ');
-  return [line, hints.slice(0, 2).join('／')];
+  if (B.pieces.some(p => p.ing === 'kome') && B.pool && B.pool.w > 1) return ['米をといでいます', 'ぐるぐるなぞってとごう。とげたら鍋に移して炊こう'];
+  if (!mix) return ['まだ混ぜていません', egg ? '卵は下になぞると割れるよ。割ったら、ぐるぐるなぞって混ぜよう' : 'ぐるぐるなぞると混ざるよ'];
+  const bar = v => { const n = Math.min(5, Math.floor(clamp(v, 0, 1) * 5 + 1e-9)); return '■'.repeat(n) + '□'.repeat(5 - n); };
+  const nm = pieceName(mix), c = mix.comp, W = mix.w, uni = mix.uni || 0;
+  const whip = (c.cream || 0) / W > .5, knead = mix.form === 'paste' || isDough(mix);
+  const air = Math.min(1, (mix.air || 0) / .55), el = Math.min(1, (mix.elastic || 0) / 1.2);
+  let line, how;
+  if (egg) { line = `${nm}：混ざり具合 ${bar(uni)}`; how = '卵は下になぞると割れるよ'; }
+  else if (uni < .85) { line = `${nm}：混ざり具合 ${bar(uni)}`; how = 'ぐるぐるなぞって、もう少し混ぜよう'; }
+  else if (whip && air < 1) { line = `${nm}：泡立て ${bar(air)}`; how = '速くぐるぐるなぞると泡立つよ'; }
+  else if (knead && isDough(mix) && el < 1) { line = `${nm}：こね ${bar(el)}`; how = '左右に往復してなぞると、こねられるよ'; }
+  else { line = `${nm}：できた！`; how = null; }
+  const nx = [];
+  if (whip && air >= 1) nx.push('絞ったり、ケーキに使えるよ');
+  if (nm === '卵液' && !c.milk) nx.push('牛乳と砂糖を入れると、プリン液になるよ');
+  if (nm === '卵液' && !c.flour && !c.bflour) nx.push('小麦粉と砂糖を入れると、ケーキ生地になるよ');
+  if (nm === 'ひき肉だね') nx.push('みじん切りの玉ねぎを入れると、ハンバーグだねになるよ');
+  const fl = (c.flour || 0) + (c.bflour || 0); if (fl > 0 && fl / W <= .22) nx.push('粉をもっと入れると、生地になるよ');
+  if (nm === 'パン生地') nx.push('こねられた！ このまま置いておくと発酵するよ');
+  if (/のミックス$/.test(nm)) nx.push('「できること」で、何を入れると何になるか見られるよ');
+  return [line, how || nx[0] || '「→フライパン」「→オーブン」などへ移そう'];
 }
 // 今の様子を、ボウルの画面に出す
 const _hudChipsB = hudChips;

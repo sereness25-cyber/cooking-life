@@ -2983,7 +2983,9 @@ function drawLiquidTex(g, key, cx, cy, rx, ry, tintCol, tintA) {
   const cv = key && sprCanvas(key); const t = TEX[key]; if (!cv || !t) return false;
   g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.clip();
   const sw = cv.width * (t[2] - t[0]), sh = cv.height * (t[3] - t[1]);
+  const up = Math.max(rx * 2 / sw, ry * 2 / sh); if (up > 2.5) { g.imageSmoothingQuality = 'high'; g.filter = `blur(${Math.min(6, up * .35).toFixed(1)}px)`; }   // 小さい絵を大きく引きのばすときは、ギザギザを目立たなくする
   g.drawImage(cv, cv.width * t[0], cv.height * t[1], sw, sh, cx - rx, cy - ry, rx * 2, ry * 2);
+  g.filter = 'none';
   if (tintCol && tintA) { g.globalCompositeOperation = 'color'; g.fillStyle = rgb(tintCol, tintA); g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2); g.globalCompositeOperation = 'source-over'; }
   const sh2 = g.createRadialGradient(cx - rx * .3, cy - ry * .4, 1, cx, cy, Math.max(rx, ry)); sh2.addColorStop(0, 'rgba(255,255,255,.15)'); sh2.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh2; g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
   g.restore(); return true;
@@ -9140,7 +9142,6 @@ function hudChips(st) {
   if (st === 'oven') h += ovenChips();
   h += extraChips(st);
   if (st === 'bowl' && K().bowl.pieces.some(p => p.comp.yeast && isDough(p))) { const d = K().bowl.pieces.find(p => p.comp.yeast && isDough(p)); h += `<div class="chip">発酵 ${Math.round((d.proof || 0) * 100)}%・グルテン ${Math.round(Math.min(2, d.elastic) * 50)}%${K().bowl.proofer ? '・発酵器35℃' : ''}</div>`; }
-  if (st === 'bowl') h += `<div class="chip">円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へスワイプで割る</div>`;
   if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div>`; }
   if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div>`; }
   if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'なぞってソースを描く' : 'なぞって動かす・選んで回す（⟲⟳）'}</div>`; }
@@ -11108,25 +11109,29 @@ function bowlGuideSheet() {
 /** 今のボウルの様子：[一行目, ヒント] */
 function bowlStatus() {
   const B = K().bowl; if (!B.pieces.length && !(B.pool && B.pool.w > 0)) return ['ボウルは空です', '「ボウルでできるもの」から材料を出すか、下の「食材」から入れよう'];
-  const hints = [];
-  if (B.pieces.some(p => p.ing === 'egg' && p.form === 'egg')) hints.push('卵は、下にスワイプすると割れるよ');
+  const egg = B.pieces.some(p => p.ing === 'egg' && p.form === 'egg');
   const mix = B.pieces.find(p => p.look === 'mix' && !p.shaped);
-  if (B.pieces.some(p => p.ing === 'kome') && B.pool && B.pool.w > 1) return ['米をといでいます', '円を描いて混ぜよう。とげたら鍋に移して炊こう'];
-  if (!mix) { hints.push('円を描くようになぞると、混ざり始めるよ'); return ['まだ混ぜていません', hints.join('／')]; }
-  const nm = pieceName(mix), c = mix.comp, W = mix.w, u = Math.round((mix.uni || 0) * 100);
-  let line = `今：${nm}（混ざり具合 ${u}%`;
-  if ((c.cream || 0) / W > .5) line += `・泡立て ${Math.round(Math.min(1, (mix.air || 0) / .55) * 100)}%`;
-  if (mix.form === 'paste' || isDough(mix)) line += `・こね ${Math.round(Math.min(1, (mix.elastic || 0) / 1.2) * 100)}%`;
-  line += '）';
-  if (u < 85) hints.push('もう少し混ぜよう');
-  if ((c.cream || 0) / W > .5 && (mix.air || 0) <= .55) hints.push('速く回すと泡立って、ホイップクリームになるよ');
-  if (nm === '卵液' && !c.milk) hints.push('牛乳と砂糖を入れると、プリン液になるよ');
-  if (nm === '卵液' && !c.flour && !c.bflour) hints.push('小麦粉と砂糖を入れると、ケーキ生地になるよ');
-  if (nm === 'ひき肉だね') hints.push('みじん切りの玉ねぎを入れると、ハンバーグだねになるよ');
-  const fl = (c.flour || 0) + (c.bflour || 0); if (fl > 0 && fl / W <= .22) hints.push('粉をもっと入れると、生地になるよ');
-  if (nm === 'パン生地') hints.push('こねたら、置いておくと発酵するよ');
-  if (/のミックス$/.test(nm)) hints.push('「ボウルでできるもの」で、何を入れると何になるか見られるよ');
-  return [line, hints.slice(0, 2).join('／')];
+  if (B.pieces.some(p => p.ing === 'kome') && B.pool && B.pool.w > 1) return ['米をといでいます', 'ぐるぐるなぞってとごう。とげたら鍋に移して炊こう'];
+  if (!mix) return ['まだ混ぜていません', egg ? '卵は下になぞると割れるよ。割ったら、ぐるぐるなぞって混ぜよう' : 'ぐるぐるなぞると混ざるよ'];
+  const bar = v => { const n = Math.min(5, Math.floor(clamp(v, 0, 1) * 5 + 1e-9)); return '■'.repeat(n) + '□'.repeat(5 - n); };
+  const nm = pieceName(mix), c = mix.comp, W = mix.w, uni = mix.uni || 0;
+  const whip = (c.cream || 0) / W > .5, knead = mix.form === 'paste' || isDough(mix);
+  const air = Math.min(1, (mix.air || 0) / .55), el = Math.min(1, (mix.elastic || 0) / 1.2);
+  let line, how;
+  if (egg) { line = `${nm}：混ざり具合 ${bar(uni)}`; how = '卵は下になぞると割れるよ'; }
+  else if (uni < .85) { line = `${nm}：混ざり具合 ${bar(uni)}`; how = 'ぐるぐるなぞって、もう少し混ぜよう'; }
+  else if (whip && air < 1) { line = `${nm}：泡立て ${bar(air)}`; how = '速くぐるぐるなぞると泡立つよ'; }
+  else if (knead && isDough(mix) && el < 1) { line = `${nm}：こね ${bar(el)}`; how = '左右に往復してなぞると、こねられるよ'; }
+  else { line = `${nm}：できた！`; how = null; }
+  const nx = [];
+  if (whip && air >= 1) nx.push('絞ったり、ケーキに使えるよ');
+  if (nm === '卵液' && !c.milk) nx.push('牛乳と砂糖を入れると、プリン液になるよ');
+  if (nm === '卵液' && !c.flour && !c.bflour) nx.push('小麦粉と砂糖を入れると、ケーキ生地になるよ');
+  if (nm === 'ひき肉だね') nx.push('みじん切りの玉ねぎを入れると、ハンバーグだねになるよ');
+  const fl = (c.flour || 0) + (c.bflour || 0); if (fl > 0 && fl / W <= .22) nx.push('粉をもっと入れると、生地になるよ');
+  if (nm === 'パン生地') nx.push('こねられた！ このまま置いておくと発酵するよ');
+  if (/のミックス$/.test(nm)) nx.push('「できること」で、何を入れると何になるか見られるよ');
+  return [line, how || nx[0] || '「→フライパン」「→オーブン」などへ移そう'];
 }
 // 今の様子を、ボウルの画面に出す
 const _hudChipsB = hudChips;
