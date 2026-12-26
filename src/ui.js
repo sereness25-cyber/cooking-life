@@ -253,10 +253,11 @@ function doneText(p) {
 function updateDrawer() {
   const t = $('#dTabs'), l = $('#dl'); if (!t) return;
   t.innerHTML = [['ing', '食材'], ['sea', '調味料'], ['tool', '道具']].map(([k, n]) => `<button class="${UI.dtab === k ? 'cur' : ''}" data-dt="${k}">${n}</button>`).join('');
-  t.insertAdjacentHTML('beforeend', `${UI.drawerMini ? '' : `<button class="dmin" data-dbig aria-label="${UI.drawerBig ? '食材パネルを標準の大きさに' : '食材パネルを大きくする'}">${UI.drawerBig ? '⇩' : '⇧'}</button>`}<button class="dmin" data-dmin aria-label="${UI.drawerMini ? '食材パネルを開く' : '食材パネルを小さくする'}">${UI.drawerMini ? '▲' : '▼'}</button>`);
+  // 大きさは1つのボタンで「標準 → 大きく → たたむ → 標準」と順に切り替える
+  const dsz = UI.drawerMini ? ['開く', '▲', '食材パネルを開く'] : UI.drawerBig ? ['たたむ', '▼', '食材パネルをたたむ'] : ['大きく', '⇧', '食材パネルを大きくする'];
+  t.insertAdjacentHTML('beforeend', `<button class="dmin dsz" data-dsz aria-label="${dsz[2]}"><i>${dsz[1]}</i>${dsz[0]}</button>`);
   t.closest('.drawer').classList.toggle('mini', UI.drawerMini); t.closest('.drawer').classList.toggle('dbig', !!UI.drawerBig && !UI.drawerMini);
-  if (t.querySelector('[data-dbig]')) t.querySelector('[data-dbig]').onclick = () => { UI.drawerBig = !UI.drawerBig; updateDrawer(); setTimeout(sizeCanvas, 0); };
-  t.querySelector('[data-dmin]').onclick = () => { UI.drawerMini = !UI.drawerMini; updateDrawer(); setTimeout(sizeCanvas, 0); };
+  t.querySelector('[data-dsz]').onclick = () => { if (UI.drawerMini) { UI.drawerMini = false; UI.drawerBig = false; } else if (UI.drawerBig) { UI.drawerMini = true; UI.drawerBig = false; } else UI.drawerBig = true; updateDrawer(); setTimeout(sizeCanvas, 0); };
   t.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { if (UI.drawerMini) UI.drawerMini = false; else if (UI.dtab === b.dataset.dt) UI.drawerMini = true; UI.dtab = b.dataset.dt; updateDrawer(); setTimeout(sizeCanvas, 0); });
   let h = '';
   const target = UI.station;
@@ -266,6 +267,7 @@ function updateDrawer() {
     const groups = ['肉', '魚介', '野菜', '主食', 'その他', '料理'].filter(g => all.some(x => grp(x) === g));
     if (UI.ingGrp && !groups.includes(UI.ingGrp)) UI.ingGrp = null;
     const lots = UI.ingGrp ? all.filter(x => grp(x) === UI.ingGrp) : all;
+    if (all.length) h += `<div class="ihint">タップで <b>${ST_NAME[target] || 'まな板'}</b> へ入れる</div>`;
     if (groups.length > 1) h += `<div class="ifil">${['すべて', ...groups].map(g => `<button class="${(UI.ingGrp || 'すべて') === g ? 'on' : ''}" data-ig="${g}">${g}</button>`).join('')}</div>`;
     if (!all.length) h += `<div class="muted" style="padding:10px;grid-column:1/-1">食材がありません。メニューの「食材ショップ」で買いましょう。</div>`;
     for (const x of lots) {
@@ -282,7 +284,7 @@ function updateDrawer() {
       const I = ING[id]; if (!I) continue;
       const have = I.free ? Infinity : invAmt(id); if (!I.free && have <= 0) continue;
       const tsp = I.tsp; const sp = I.spoonName || '小さじ';
-      h += `<div class="ing">${swHTML(id)}<div class="nm">${esc(I.name)}<small>${I.free ? '使い放題' : Math.round(have) + (I.unit === 'ml' ? 'ml' : 'g')}</small></div><div class="acts">`;
+      h += `<div class="ing sea2">${swHTML(id)}<div class="nm">${esc(I.name)}<small>${I.free ? '使い放題' : Math.round(have) + (I.unit === 'ml' ? 'ml' : 'g')}</small></div><div class="acts">`;
       if (I.form === 'powder' || I.form === 'coat') h += `<button class="btn sm" data-sea="${id}" data-g="${r1(Math.min(.4, tsp * .1))}">少々</button>`;
       h += `<button class="btn sm" data-sea="${id}" data-g="${tsp}">${sp}</button>`;
       if (!I.spoonName) h += `<button class="btn sm" data-sea="${id}" data-g="${tsp * 3}">大さじ</button>`;
@@ -305,7 +307,7 @@ function updateDrawer() {
   }
   l.innerHTML = h; l.classList.toggle('grid', UI.dtab === 'ing');
   l.querySelectorAll('[data-ig]').forEach(b => b.onclick = () => { UI.ingGrp = b.dataset.ig === 'すべて' ? null : b.dataset.ig; updateDrawer(); });
-  l.querySelectorAll('[data-take]').forEach(b => b.onclick = () => takeLot(+b.dataset.take));
+  l.querySelectorAll('[data-take]').forEach(b => b.onclick = () => { UI.lastTake = +b.dataset.take; takeLot(+b.dataset.take); });
   l.querySelectorAll('[data-sea]').forEach(b => b.onclick = () => addSeasoning(b.dataset.sea, +b.dataset.g, UI.station, true));
   l.querySelectorAll('[data-hold]').forEach(b => {
     const id = b.dataset.hold;
@@ -349,6 +351,12 @@ function takeLot(uid) {
     b.querySelector('[data-x=ok]').onclick = () => { closeModal(); takeIng(x.id, +r.value); };
   } else takeIng(x.id, 1);
 }
+// 食材を入れたとき、パネルの上に少し大きめに出す
+function ingFlash(msg) {
+  const d = $('.drawer'); if (!d) return;
+  let f = d.querySelector('.iflash'); if (!f) { f = document.createElement('div'); f.className = 'iflash'; d.appendChild(f); }
+  f.textContent = '✓ ' + msg; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+}
 function takeIng(id, amt) {
   const t = invTake(id, amt); if (!t) return;
   const I = ING[id];
@@ -360,7 +368,8 @@ function takeIng(id, amt) {
   let st = UI.station;
   for (const p of pieces) addPieceTo(st, p);
   logStep(`${I.name}${g ? ' ' + Math.round(g) + I.unit : ' ' + t.got + I.unit}を用意`);
-  toast(`${I.name}を${ST_NAME[st]}へ`);
+  if (!$('.drawer')) toast(`${I.name}を${ST_NAME[st]}へ`);
+  ingFlash(`${I.name}を${ST_NAME[st] || ''}へ入れた`);
   updateKitchen();
 }
 function addPieceTo(st, p) {

@@ -734,6 +734,17 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 /* 左はしから戻る：なぞっているあいだの矢印 */
 #swBack{position:fixed;left:0;top:50%;z-index:9999;width:44px;height:44px;border-radius:50%;background:rgba(30,20,12,.9);border:1.5px solid #c9963e;color:#f2c063;font-size:30px;line-height:40px;text-align:center;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 #swBack.ok{background:#c9963e;color:#22160e}
+/* 下の欄：大きさボタン・入れる先・調味料2段・入れたときの表示 */
+.drawer{position:relative}
+.drawer .dt button.dsz{flex:0 0 auto!important;padding:6px 10px;font-size:13px;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.drawer .dt button.dsz i{font-style:normal;font-size:14px}
+.drawer .dl .ihint{grid-column:1/-1;font-size:12px;color:#d9c29c;padding:0 2px}.drawer .dl .ihint b{color:#ffe2a6}
+.ing.sea2{flex-wrap:wrap;row-gap:4px}.ing.sea2 .nm{flex:1 1 auto}.ing.sea2 .nm small{display:inline;margin-left:6px}
+.ing.sea2 .acts{flex:1 1 100%;justify-content:flex-start;padding-left:48px}
+.drawer .iflash{position:absolute;left:50%;bottom:12px;transform:translate(-50%,6px);background:rgba(242,181,82,.96);color:#2a1a0c;font-weight:800;font-size:14px;padding:7px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none;opacity:0;white-space:nowrap;z-index:5}
+.drawer .iflash.on{animation:ifl 1.6s ease forwards}
+@keyframes ifl{0%{opacity:0;transform:translate(-50%,6px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
+.drawer.mini{flex:0 0 auto!important;min-height:0!important}.drawer.mini .dl,.drawer.mini .dl.grid{display:none!important}
 </style>
 <div id="app">
   <header id="top"></header>
