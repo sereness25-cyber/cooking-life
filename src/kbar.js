@@ -34,7 +34,7 @@ function kbArrange() {
     if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
   el.innerHTML = ''; el.classList.add('kb');
   if (mode.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; mode.forEach(b => seg.appendChild(b)); guide.forEach(b => b.classList.add('kb-guide')); el.appendChild(kbRow('指で', [seg], guide[0])); }
-  else if (guide.length) { if (UI.station === 'pan' || UI.station === 'pot') main.splice(Math.min(4, main.length), 0, ...guide); else main.unshift(...guide); }   // フライパン・鍋は、よく使う4つを先に
+  else if (guide.length) { if (UI.station === 'pan' || UI.station === 'pot') main.splice(Math.min(4, main.length), 0, ...guide); else if (UI.station === 'oven') main.splice(Math.min(2, main.length), 0, ...guide); else main.unshift(...guide); }   // フライパン・鍋は、よく使う4つを先に
   const row = [...main]; if (tidy.length) { const s = document.createElement('span'); s.className = 'kb-sep'; row.push(s, ...tidy); }
   if (row.length) el.appendChild(kbRow('操作', row));
 }

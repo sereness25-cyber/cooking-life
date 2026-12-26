@@ -25,7 +25,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + w - 108, y + 2, 50, 30), cookPaused ? "再開" : "停止", 12)) cookPaused = !cookPaused;
             if (Ui.Button(new Rect(x + w - 54, y + 2, 54, 30), "x" + cookSpeed, 13)) cookSpeed = cookSpeed == 1 ? 2 : cookSpeed == 2 ? 4 : cookSpeed == 4 ? 8 : 1;
             y += 36;
-            Ui.Text(new Rect(x, y, w, 20), "タップで選ぶ・ドラッグで配置", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(x, y, w, 20), "タップで選ぶ・なぞって動かす", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             float areaH = Ui.H * .30f;
             // ブラウザ版 geo('oven')：o_oven（802x550・1mm = 1.395px・中心 405,345）

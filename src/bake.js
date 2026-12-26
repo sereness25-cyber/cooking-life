@@ -158,11 +158,11 @@ function fastForward(sec) {
 /* ---------- oven UI pieces ---------- */
 function ovenChips() {
   const O = K().oven;
-  return `<div class="chip big" style="color:${O.T > 240 ? 'var(--hot)' : 'inherit'}">${Math.round(O.T)}℃</div><div class="chip">${O.on ? `設定 ${O.set}℃・${O.T < O.set - 15 ? '予熱中' : '加熱中'}` : '停止中'}</div><div class="chip">タップで選択・ドラッグで配置</div>`;
+  return `<div class="chip big" style="color:${O.T > 240 ? 'var(--hot)' : 'inherit'}">${Math.round(O.T)}℃</div><div class="chip">${O.on ? `設定 ${O.set}℃・${O.T < O.set - 15 ? '予熱中' : '加熱中'}` : '停止中'}</div>`;
 }
 function ovenActions() {
   const O = K().oven;
-  return actBtn('oven_power', O.on ? 'オーブンを止める' : 'オーブンをつける', { cls: O.on ? 'on' : 'pri' }) + actBtn('selall', '全選択') + actBtn('taste', '味見') + actBtn('toplate_o', '皿に移す', { cls: 'pri' });
+  return actBtn('oven_power', O.on ? 'オーブンを止める' : 'オーブンをつける', { cls: O.on ? 'on' : 'pri' }) + actBtn('toplate_o', '皿に移す', { cls: 'pri' }) + actBtn('taste', '味見') + actBtn('selall', '全選択');
 }
 function bowlExtraActions() {
   const B = K().bowl; const m = B.pieces.find(p => p.look === 'mix'); let h = '';

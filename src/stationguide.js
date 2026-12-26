@@ -129,13 +129,23 @@ function stgStatus(st) {
     return [line, h.slice(0, 2).join('／'), msg];
   }
   if (st === 'oven') {
-    const O = X; const line = `今：${Math.round(O.T)}℃${O.on ? `（設定 ${O.set}℃）` : '・止まっている'}${ps.length ? '・' + names : ''}`;
-    if (!O.on) h.push('「オーブンをつける」で温め始めよう');
-    else if (O.T < O.set - 15) h.push('予熱中。温まってから入れると、きれいに焼けるよ');
-    if (!ps.length) h.push('生地や型に入れたものを「→オーブン」で入れよう');
-    const done = ps.length && ps.every(p => p.maxCore >= 90);
-    if (ps.length && !done) h.push(`中まで焼こう（いま ${Math.round(Math.min(...ps.map(p => p.core)))}℃）`);
-    return [line, h.slice(0, 2).join('／'), done ? '焼けた！「皿に移す」を押そう' : null];
+    const O = X;
+    if (!ps.length) {   // 空：①温度を決めてつける → ②予熱 → ③入れる
+      if (!O.on) return [`オーブン：①温度を決めてつける（設定 ${O.set}℃）`, '下の「設定温度」を動かして、「オーブンをつける」を押そう'];
+      if (O.T < O.set - 15) return [`オーブン：②予熱中（${Math.round(O.T)}℃／${O.set}℃）`, '温まるまで待とう'];
+      return ['オーブン：③食材を入れよう', '温まったよ。生地や型に入れたものを「→オーブン」で入れよう', '予熱できた！ 食材を入れよう'];
+    }
+    const prog = p => clamp((p.maxCore - 20) / 70, 0, 1);
+    const pr = Math.min(...ps.map(prog)); const burn = ps.some(p => p.brT > 1 || p.brB > 1);
+    const word = burn ? '焦げそう' : pr >= 1 ? '焼けた' : pr >= .7 ? 'もう少し' : pr >= .25 ? '焼けてきた' : '生';
+    const n5 = Math.min(5, Math.floor(pr * 5 + 1e-9));
+    const line = `${ps.length > 1 ? pieceName(ps[0]) + ' など' : names}：焼き具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
+    if (!O.on) h.push('オーブンが止まっているよ。「オーブンをつける」を押そう');
+    else if (O.T < O.set - 15) h.push('入れると少し温度が下がるよ。そのまま焼こう');
+    const done = ps.every(p => p.maxCore >= 90);
+    if (burn) h.push('焦げそう！「皿に移す」か「オーブンを止める」');
+    if (!h.length) h.push('タップで選ぶ・なぞって動かす');
+    return [line, h.slice(0, 2).join('／'), burn ? '焦げそう！「皿に移す」か「オーブンを止める」' : done ? '焼けた！「皿に移す」を押そう' : null];
   }
   if (st === 'sushi') {
     if (!ps.length) return ['寿司台は空です', '酢飯（ボウルで作る）と、切った刺身を「→寿司台」で入れよう'];

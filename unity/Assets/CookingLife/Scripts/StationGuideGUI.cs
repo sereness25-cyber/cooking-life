@@ -181,12 +181,22 @@ namespace CookingLife
             }
             if (st == "oven")
             {
-                var O = S.oven; string line = $"今：{Math.Round(O.T)}℃" + (O.on ? $"（設定 {O.set}℃）" : "・止まっている") + (ps.Count > 0 ? "・" + names : "");
-                if (!O.on) h.Add("「オーブンをつける」で温め始めよう"); else if (O.T < O.set - 15) h.Add("予熱中。温まってから入れると、きれいに焼けるよ");
-                if (ps.Count == 0) h.Add("生地や型に入れたものを「→オーブン」で入れよう");
-                bool done = ps.Count > 0 && ps.All(p => p.maxCore >= 90);
-                if (ps.Count > 0 && !done) h.Add($"中まで焼こう（いま {Math.Round(ps.Min(p => p.core))}℃）");
-                return (line, J2(), done ? "焼けた！「皿に移す」を押そう" : null);
+                var O = S.oven;
+                if (ps.Count == 0)
+                {   // 空：①温度を決めてつける → ②予熱 → ③入れる
+                    if (!O.on) return ($"オーブン：①温度を決めてつける（設定 {O.set}℃）", "「設定温度」を動かして、「オーブンをつける」を押そう", null);
+                    if (O.T < O.set - 15) return ($"オーブン：②予熱中（{Math.Round(O.T)}℃／{O.set}℃）", "温まるまで待とう", null);
+                    return ("オーブン：③食材を入れよう", "温まったよ。生地や型に入れたものを「→オーブン」で入れよう", "予熱できた！ 食材を入れよう");
+                }
+                double pr = ps.Min(p => Math.Max(0, Math.Min(1, (p.maxCore - 20) / 70))); bool burn = ps.Any(p => p.brT > 1 || p.brB > 1);
+                string word = burn ? "焦げそう" : pr >= 1 ? "焼けた" : pr >= .7 ? "もう少し" : pr >= .25 ? "焼けてきた" : "生";
+                int n5 = Math.Min(5, (int)Math.Floor(pr * 5 + 1e-9));
+                string line = $"{(ps.Count > 1 ? Kitchen.PieceName(ps[0]) + " など" : names)}：焼き具合 {new string('■', n5)}{new string('□', 5 - n5)} {word}";
+                if (!O.on) h.Add("オーブンが止まっているよ。「オーブンをつける」を押そう"); else if (O.T < O.set - 15) h.Add("入れると少し温度が下がるよ。そのまま焼こう");
+                bool done = ps.All(p => p.maxCore >= 90);
+                if (burn) h.Add("焦げそう！「皿に移す」か「オーブンを止める」");
+                if (h.Count == 0) h.Add("タップで選ぶ・なぞって動かす");
+                return (line, J2(), burn ? "焦げそう！「皿に移す」か「オーブンを止める」" : done ? "焼けた！「皿に移す」を押そう" : null);
             }
             if (st == "sushi")
             {
