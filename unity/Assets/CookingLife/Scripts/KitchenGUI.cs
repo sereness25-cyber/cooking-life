@@ -46,6 +46,7 @@ namespace CookingLife
             y += ContestBanner(x, y, w);
             if (S.rest.open) y += Tickets(x, y, w);
             y += GuideBar(x, y, w);
+            if (station != "bowl") y += StationStatusGUI(station, x, y, w);   // 今の様子・○○でできること
             if (station == "pan") { PanGUI(x, y, w); return; }
             if (station == "bowl") { BowlGUI(x, y, w); return; }
             if (station == "pot") { PotGUI(x, y, w); return; }

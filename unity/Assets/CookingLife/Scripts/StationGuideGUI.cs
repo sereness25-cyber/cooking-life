@@ -1,0 +1,216 @@
+// 機材の使い方をわかりやすく（ブラウザ版 stationguide.js。ボウルは BowlGuideGUI.cs）
+// 「○○でできること」の一覧・今の様子とヒント・できたら次の手順。量・温度・ヒントの目安は仮
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace CookingLife
+{
+    public partial class App
+    {
+        class StDef { public string name, inn, how, next, note; public (string id, double n)[] items; }
+        static readonly Dictionary<string, (string title, StDef[] defs)> StGuide = new Dictionary<string, (string, StDef[])>
+        {
+            ["board"] = ("まな板でできること", new[] {
+                new StDef { name = "切る", inn = "にんじん・じゃがいもなど", how = "「包丁」にして、食材の端から端までなぞる", next = "切ったら選んで「→フライパン」「→鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "みじん切り", inn = "玉ねぎなど", how = "縦・横に何回も細かく切る", next = "ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）", note = null, items = new[] { ("onion", 1.0) } },
+                new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "「皮むき」にして、食材の上をこする", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },
+                new StDef { name = "野菜を洗う", inn = "野菜", how = "食材を選んで「洗う」", next = "洗うと、料理がきれいで安全になるよ", note = null, items = null },
+                new StDef { name = "魚をおろす", inn = "丸ごとの魚", how = "冷蔵庫から出すと、解体の画面でおろせる", next = "切り身にしたら、焼いたり寿司にしたりできるよ", note = null, items = null } }),
+            ["pan"] = ("フライパンでできること", new[] {
+                new StDef { name = "目玉焼き", inn = "油・卵", how = "火をつけて、卵を焼く（白身が固まるまで）", next = "焼けたら「皿に盛る」→「完成！」", note = null, items = new[] { ("oil", 5.0), ("egg", 1.0) } },
+                new StDef { name = "スクランブルエッグ", inn = "油・卵液（ボウルで作る）", how = "空き場所で円を描いて炒める", next = "ふんわり固まったら「皿に盛る」", note = null, items = null },
+                new StDef { name = "ハンバーグ", inn = "成形したハンバーグだね", how = "焼いて、上になぞるで裏返す。フタをすると中まで火が通る", next = "両面が焼けて中まで火が通ったら「皿に盛る」", note = null, items = null },
+                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、空き場所に円を描いて炒める／「あおる」", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
+                new StDef { name = "肉・魚を焼く", inn = "肉や魚の切り身・油", how = "両面を焼く（上になぞるで裏返す）", next = "中まで火が通ったら「皿に盛る」", note = null, items = null } }),
+            ["pot"] = ("鍋でできること", new[] {
+                new StDef { name = "ゆで卵", inn = "水・卵", how = "火をつけて、沸いたら卵を入れて待つ", next = "ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり", note = "材料を出すと、卵は水から入ります", items = new[] { ("water", 800.0), ("egg", 2.0) } },
+                new StDef { name = "パスタをゆでる", inn = "水・塩・スパゲッティ", how = "沸いてからパスタを入れて、ときどき混ぜる", next = "ゆでたら「ザルで湯を切る」→ フライパンでソースとからめよう", note = "材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね", items = new[] { ("water", 1000.0), ("salt", 10.0) } },
+                new StDef { name = "煮物・スープ", inn = "水・切った具・調味料", how = "火を弱めにして、ときどき「かき混ぜる」", next = "具がやわらかくなったら「盛る（分量）」", note = null, items = null },
+                new StDef { name = "揚げ物", inn = "たっぷりの油・衣をつけた具", how = "油を170℃くらいにしてから具を入れる", next = "きつね色になったら「取り出す」", note = null, items = null },
+                new StDef { name = "ご飯を炊く", inn = "研いだ米（ボウルで研ぐ）・水", how = "フタをして火にかける", next = "炊けたら「盛る（分量）」で茶碗へ。酢を混ぜると酢飯になるよ", note = null, items = null },
+                new StDef { name = "蒸す", inn = "水・点心やプリン液", how = "「せいろ」→ 沸かして蒸す", next = "蒸せたら「取り出す」", note = null, items = null } }),
+            ["oven"] = ("オーブンでできること", new[] {
+                new StDef { name = "パン", inn = "発酵したパン生地", how = "「オーブンをつける」→ 200℃くらいで焼く", next = "こんがり焼けたら「皿に移す」", note = null, items = null },
+                new StDef { name = "スポンジケーキ", inn = "ケーキ生地（ボウルで作る）", how = "ボウルで「型に入れる」→ 170℃くらいで焼く", next = "焼けたら、ホイップクリームでショートケーキにもできるよ", note = null, items = null },
+                new StDef { name = "クッキー", inn = "成形したクッキー生地", how = "170〜180℃くらいで焼く", next = "焼き色がついたら「皿に移す」", note = null, items = null },
+                new StDef { name = "プリン", inn = "プリン液（ボウルで作る）", how = "ボウルで「型に入れる」→ 低め（150℃くらい）でじっくり", next = "固まったら「皿に移す」", note = null, items = null } }),
+            ["sushi"] = ("寿司台でできること", new[] {
+                new StDef { name = "にぎり寿司", inn = "酢飯（ボウルで作る）・切った刺身", how = "「シャリを取る」→ 押し続けて握る →「ネタをのせる」", next = "できたら「→皿」で盛り付けへ", note = null, items = null },
+                new StDef { name = "巻き寿司", inn = "海苔・酢飯・具", how = "「巻きすで巻く」→ 上になぞる →「切り分ける」", next = "切ったら盛り付けへ", note = null, items = null },
+                new StDef { name = "軍艦・いなり・手巻き", inn = "酢飯・海苔や油揚げ・具", how = "「軍艦にする」「いなりにする」「手巻きにする」", next = "できたら盛り付けへ", note = null, items = null } }),
+            ["plate"] = ("盛り付けでできること", new[] {
+                new StDef { name = "盛り付ける", inn = "焼いたり煮たりした料理", how = "各機材の「皿に盛る」で移し、「配置」でドラッグして並べる", next = "並べたら「完成！」", note = null, items = null },
+                new StDef { name = "皿をえらぶ", inn = "—", how = "「平皿」「深皿」「茶碗」を押して切りかえ", next = "スープは深皿、ご飯は茶碗が合うよ", note = null, items = null },
+                new StDef { name = "ソースをかける", inn = "煮汁・ケチャップなど", how = "「ソース」にして、ドラッグで描く", next = "見た目も点数に入るよ", note = null, items = null },
+                new StDef { name = "完成！", inn = "盛り付けた料理", how = "「完成！」を押す", next = "点数が出るよ。いい料理はレシピに保存できる", note = null, items = null } }),
+        };
+        static readonly string[] StNoodle = { "pasta", "udon", "soba", "ramen", "somen", "chukamen" };
+        static bool StCooked(Piece p) => StNoodle.Contains(p.ing) ? p.soft >= .8 : p.maxCore >= 72;
+        static double EggFry(Piece p) => Cl((p.mxB - 60) / 14, 0, 1) * Cl((p.maxCore - 25) / 37, 0, 1);
+        static readonly Dictionary<string, string> StgName = new Dictionary<string, string> { ["board"] = "まな板", ["pan"] = "フライパン", ["pot"] = "鍋", ["oven"] = "オーブン", ["sushi"] = "寿司台", ["plate"] = "皿" };
+
+        void StPut(string st, StDef d)
+        {
+            var S = State.S; var miss = d.items.Where(x => !BowlHave(x)).ToList();
+            if (miss.Count > 0) { Toast("足りない材料：" + string.Join("・", miss.Select(m => IngNm(m.id)))); return; }
+            CloseSheet(); station = st; sel.Clear();
+            foreach (var (id, n) in d.items)
+            {
+                var I = Db.I(id);
+                if (I.IsSeason) { Cook.AddSeasoning(id, n, st, null); continue; }
+                var before = new HashSet<int>(S.board.Select(p => p.id));
+                Kitchen.TakeToBoard(id, n);
+                if (st == "board") continue;
+                foreach (var p in S.board.Where(p => !before.Contains(p.id)).ToList())
+                {
+                    S.board.Remove(p); p.rot = 0;
+                    if (st == "pan") { if (p.ing == "egg" && p.form == "egg") Cook.CrackEgg(p, .3); Cook.AddToPan(p); }
+                    else if (st == "pot") Cook.AddToPot(p);
+                    else if (st == "oven") Cook.AddToOven(p);
+                    else if (st == "plate") Cook.AddToPlate(p);
+                    else if (st == "sushi") SushiCook.AddToSushi(p);
+                }
+            }
+            State.Save();
+            Toast($"{d.name}の材料を{StgName[st]}に入れた。{(d.note ?? d.how).Replace("材料を出すと、", "")}");
+        }
+        int stOpen = -1;
+        void StGuideSheet(string st)
+        {
+            if (!StGuide.TryGetValue(st, out var G)) return; stOpen = -1;
+            Sheet(G.title, r =>
+            {
+                float y = r.y, w = r.width, x = r.x;
+                Ui.Text(new Rect(x, y, w, 18), "名前を押すと、次にすることが出ます", 11, Ui.Muted, TextAnchor.MiddleLeft, false); y += 22;
+                for (int i = 0; i < G.defs.Length; i++)
+                {
+                    var d = G.defs[i]; var it = d.items ?? new (string, double)[0];
+                    bool ok = it.Length > 0 && it.All(BowlHave); var miss = it.Where(q => !BowlHave(q)).Select(q => IngNm(q.id)).ToList();
+                    float tw = it.Length > 0 ? w - 24 - 122 : w - 20;
+                    string head = d.name + (it.Length == 0 ? "" : ok ? "　<size=11><color=#7fd18a>材料あり</color></size>" : $"　<size=11><color=#ff7a6b>足りない：{string.Join("・", miss)}</color></size>");
+                    string sub = $"{d.inn} → <b>{d.how}</b>";
+                    float sh = Ui.TextH(sub, tw, 11);
+                    string nx = "次に：" + d.next + (d.note != null ? "\n" + d.note : "");
+                    float nh = stOpen == i ? Ui.TextH(nx, w - 20, 11) + 4 : 0;
+                    float h = Mathf.Max(48, 22 + sh + 8) + nh;
+                    var rr = new Rect(x, y, w, h);
+                    Ui.Box(rr, new Color(.12f, .08f, .05f, .95f), ok ? Ui.Gold : Ui.Hex("#5a4630"), 1f);
+                    Ui.Text(new Rect(rr.x + 10, rr.y + 4, tw, 20), head, 14, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(rr.x + 10, rr.y + 24, tw, sh), sub, 11, Ui.Hex("#d8c4a6"), TextAnchor.UpperLeft, true);
+                    if (nh > 0) Ui.Text(new Rect(rr.x + 10, rr.y + h - nh - 2, w - 20, nh), nx, 11, Ui.Hex("#f0dcc0"), TextAnchor.UpperLeft, true);
+                    if (it.Length > 0)
+                    {
+                        var br = new Rect(rr.xMax - 118, rr.y + 6, 110, 36);
+                        if (ok) { if (Ui.Button(br, "材料を出す", 13, true)) StPut(st, d); }
+                        else { Ui.Box(br, new Color(0, 0, 0, .2f), Ui.Hex("#5a4630"), 1f); Ui.Text(br, "材料を出す", 12, Ui.Muted, TextAnchor.MiddleCenter, false); }
+                    }
+                    if (GUI.Button(new Rect(rr.x, rr.y, tw + 10, h), GUIContent.none, GUIStyle.none)) stOpen = stOpen == i ? -1 : i;
+                    y += h + 5;
+                }
+                return y - r.y;
+            });
+        }
+        /// <summary>今の様子：一行目・ヒント・できたときの知らせ（なければ null）</summary>
+        (string line, string hint, string msg) StStatus(string st)
+        {
+            var S = State.S; var h = new List<string>();
+            List<Piece> ps = st == "board" ? S.board : st == "pan" ? S.pan.pieces : st == "pot" ? S.pot.pieces : st == "oven" ? S.oven.pieces : st == "sushi" ? S.sushi.pieces : st == "plate" ? S.plate.pieces : null;
+            if (ps == null) return (null, null, null);
+            string names = string.Join("・", ps.Take(2).Select(Kitchen.PieceName)) + (ps.Count > 2 ? $" ほか{ps.Count - 2}品" : "");
+            string J2() => string.Join("／", h.Take(2));
+            if (st == "board")
+            {
+                if (ps.Count == 0) return ("まな板は空です", "「冷蔵庫」から出すか、「まな板でできること」を見よう", null);
+                if (ps.Any(p => !p.washed && new[] { "野菜", "香味野菜", "ハーブ" }.Contains(Db.I(p.ing)?.cat))) h.Add("野菜は、選んで「洗う」ときれいになるよ");
+                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("「包丁」で端から端までなぞると切れるよ"); else h.Add("切れたら、選んで「→フライパン」「→鍋」などへ");
+                return ("今：" + names, J2(), null);
+            }
+            if (st == "pan")
+            {
+                var P = S.pan;
+                if (ps.Count == 0 && P.pool.w < .5) return ($"フライパン {Math.Round(P.T)}℃・空", P.heat > 0 ? "温まったら、食材を入れよう" : "食材を入れて、「火力」で火をつけよう", null);
+                var egg = ps.FirstOrDefault(p => p.ing == "egg" && p.form == "liquid" && p.look != "mix");
+                string line = $"今：{Math.Round(P.T)}℃・{names}" + (egg != null ? $"（白身 {Math.Round(EggFry(egg) * 100)}%）" : ps.Count > 0 ? $"（中 {Math.Round(ps[0].core)}℃・下の焼き色 {Math.Round(Math.Min(1, ps[0].brB) * 100)}%）" : "");
+                if (P.heat == 0) h.Add("火がついていないよ。「火力」を上げよう"); else if (P.T < 100) h.Add("フライパンが温まるまで、少し待とう");
+                if (ps.Any(p => p.brB > 1 || p.brT > 1)) h.Add("焦げそう！ 火を弱めるか「皿に盛る」");
+                else if (ps.Any(p => p.form == "solid" && p.brB > .45 && p.brT < .15)) h.Add("下が焼けてきたよ。上になぞって裏返せる");
+                else if (egg != null && EggFry(egg) < 1) h.Add("白身が固まるまで待とう");
+                bool done = ps.Count > 0 && ps.All(p => p.form == "liquid" && p.ing == "egg" ? EggFry(p) >= 1 : StCooked(p));
+                return (line, J2(), done ? "焼けた！「皿に盛る」を押そう" : null);
+            }
+            if (st == "pot")
+            {
+                var Q = S.pot; string m = Q.pool.water > 15 ? $"お湯 {Math.Round(Q.pool.water)}ml" : Q.oil > 120 ? $"揚げ油 {Math.Round(Q.oil)}g" : "";
+                if (ps.Count == 0 && m == "" && Q.pool.w < 2) return ("鍋は空です", "「調味料」から水を入れるか、「鍋でできること」から材料を出そう", null);
+                string line = $"今：{Math.Round(Q.T)}℃" + (m != "" ? "・" + m : "") + (ps.Count > 0 ? "・" + names : "");
+                if (Q.heat == 0) h.Add("火がついていないよ。「火力」を上げよう");
+                string msg = null;
+                if (Q.pool.water > 15)
+                {
+                    if (Q.T < 97) h.Add("沸くまで待とう（100℃）。フタをすると早いよ");
+                    else if (ps.Count == 0) { h.Add("沸いた！ 食材を入れよう"); msg = "お湯が沸いた！ 食材を入れよう"; }
+                    if (ps.Any(p => StNoodle.Contains(p.ing) && p.soft > 1.4)) h.Add("ゆですぎかも！ 早めに「ザルで湯を切る」");
+                }
+                else if (Q.oil > 120) { if (Q.T < 160) h.Add("170℃くらいになるまで待とう"); else if (ps.Count == 0) { h.Add("ちょうどいい温度。具を入れよう"); msg = "油が温まった！ 具を入れよう"; } }
+                if (Q.scorch > 5) h.Add("焦げ付いてきた！ 火を弱めて「かき混ぜる」");
+                if (ps.Count > 0 && ps.All(StCooked)) msg = Q.pool.water > 15 && ps.Any(p => p.ing == "pasta") ? "ゆであがった！「ザルで湯を切る」を押そう" : "火が通った！「取り出す」か「盛る（分量）」を押そう";
+                else if (ps.Any(p => StNoodle.Contains(p.ing))) h.Add($"ゆで具合 {Math.Round(ps.Where(p => StNoodle.Contains(p.ing)).Min(p => p.soft / .8) * 100)}%");
+                else if (ps.Count > 0) h.Add($"中まで火を通そう（いま {Math.Round(ps.Min(p => p.core))}℃）");
+                return (line, J2(), msg);
+            }
+            if (st == "oven")
+            {
+                var O = S.oven; string line = $"今：{Math.Round(O.T)}℃" + (O.on ? $"（設定 {O.set}℃）" : "・止まっている") + (ps.Count > 0 ? "・" + names : "");
+                if (!O.on) h.Add("「オーブンをつける」で温め始めよう"); else if (O.T < O.set - 15) h.Add("予熱中。温まってから入れると、きれいに焼けるよ");
+                if (ps.Count == 0) h.Add("生地や型に入れたものを「→オーブン」で入れよう");
+                bool done = ps.Count > 0 && ps.All(p => p.maxCore >= 90);
+                if (ps.Count > 0 && !done) h.Add($"中まで焼こう（いま {Math.Round(ps.Min(p => p.core))}℃）");
+                return (line, J2(), done ? "焼けた！「皿に移す」を押そう" : null);
+            }
+            if (st == "sushi")
+            {
+                if (ps.Count == 0) return ("寿司台は空です", "酢飯（ボウルで作る）と、切った刺身を「→寿司台」で入れよう", null);
+                if (!ps.Any(p => p.ing == "rice")) h.Add("酢飯がないよ。ボウルでご飯と酢を混ぜよう");
+                if (ps.Any(p => p.sushi != null && p.sushi.stage != "ball" && p.sushi.stage != "rolling")) h.Add("できたら「→皿」で盛り付けへ"); else h.Add("「シャリを取る」→ 押し続けて握る →「ネタをのせる」");
+                return ("今：" + names, J2(), null);
+            }
+            if (st == "plate")
+            {
+                var L = S.plate; if (ps.Count == 0 && L.pool.w < 1) return ("皿は空です", "各機材の「皿に盛る」で料理を移そう", null);
+                double t = Math.Round(Cook.DishTemp(L)); h.Add("並べたら「完成！」で点数が出るよ");
+                if (t < 45 && ps.Any(p => p.maxCore > 70)) h.Insert(0, "冷めてきた…早めに「完成！」");
+                return ($"今：{names}・{t}℃", J2(), null);
+            }
+            return (null, null, null);
+        }
+        readonly Dictionary<string, string> stTold = new Dictionary<string, string>();
+        float stTickT;
+        /// <summary>機材の上に今の様子と「○○でできること」ボタン。使った高さを返す</summary>
+        float StationStatusGUI(string st, float x, float y, float w)
+        {
+            if (!StGuide.ContainsKey(st)) return 0;
+            var (line, hint, _) = StStatus(st); if (line == null) return 0;
+            float bw = 150; float hh = string.IsNullOrEmpty(hint) ? 0 : Ui.TextH(hint, w - bw - 6, 12);
+            Ui.Text(new Rect(x, y, w - bw - 6, 24), line, 14, Ui.Hex("#ffd27a"), TextAnchor.MiddleLeft, false);
+            if (hh > 0) Ui.Text(new Rect(x, y + 24, w - bw - 6, hh), hint, 12, Ui.Hex("#f0dcc0"), TextAnchor.UpperLeft, true);
+            if (Ui.Button(new Rect(x + w - bw, y + 2, bw, 36), StGuide[st].title, 11, true)) StGuideSheet(st);
+            return Mathf.Max(26 + hh + 6, 42);
+        }
+        /// <summary>できたら次の手順を知らせる（キッチンにいるあいだ）</summary>
+        void StationTick()
+        {
+            if (Time.unscaledTime < stTickT) return; stTickT = Time.unscaledTime + .8f;
+            if (State.S == null || screen != "kitchen") return;
+            foreach (var st in new[] { "pan", "pot", "oven" })
+            {
+                var (_, _, msg) = StStatus(st);
+                var ps = st == "pan" ? State.S.pan.pieces : st == "pot" ? State.S.pot.pieces : State.S.oven.pieces;
+                string key = string.Join(",", ps.Select(p => p.id)) + "|" + msg;
+                if (msg != null) { if (!stTold.TryGetValue(st, out var k0) || k0 != key) { stTold[st] = key; Toast(station == st ? msg : $"{StgName[st]}：{msg}"); if (station == st) Snd.P("ding"); } }
+                else stTold.Remove(st);
+            }
+        }
+    }
+}
