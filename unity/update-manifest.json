@@ -1,6 +1,6 @@
 {
-"version": "0.45.1",
-"note": "溶き卵の絵を差しかえ",
+"version": "0.45.2",
+"note": "小物の絵をきれいに切り抜き",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -168,11 +168,11 @@
 "Assets/Resources/CookingLife/img/hub2/p_staff.png": "79dea3dc1fb577620d230c81b21397003943d3ec",
 "Assets/Resources/CookingLife/img/hub2/p_status.png": "8ead3d6ea109675596134def1f8bdcde5840707f",
 "Assets/Resources/CookingLife/img/hub2/p_tools.png": "371c0b98ee211b40b3a4827ea023bcddf56c6c3f",
-"Assets/Resources/CookingLife/img/kitchen/d_eggs.png": "7d0a8615ca015e400d43f91c5430918b37b677db",
-"Assets/Resources/CookingLife/img/kitchen/d_flour.png": "ca082fc83e082efa2a31b7fa05c6b4a4b2d437f0",
-"Assets/Resources/CookingLife/img/kitchen/d_jars.png": "b9a6a7401182391d79ebfc2505850db5eead96b5",
-"Assets/Resources/CookingLife/img/kitchen/d_oil.png": "0a395f341b86574da856796d96121f5df318f040",
-"Assets/Resources/CookingLife/img/kitchen/d_whisk.png": "59cc0ccd529a342f37cabcaa5ff0417430f8e87c",
+"Assets/Resources/CookingLife/img/kitchen/d_eggs.png": "918f489acbe92df5d62c95b329f27736836c554b",
+"Assets/Resources/CookingLife/img/kitchen/d_flour.png": "3130209002580df09d648139000de547558e59b1",
+"Assets/Resources/CookingLife/img/kitchen/d_jars.png": "045f564c08db366bb5b0963bba28faacc6d2fd87",
+"Assets/Resources/CookingLife/img/kitchen/d_oil.png": "1b1a58ce21b949ff424bdf9ec6ea40f8f3b6747f",
+"Assets/Resources/CookingLife/img/kitchen/d_whisk.png": "5d4b117ceb5b5c3d006519fb6ef89cf5c60690f4",
 "Assets/Resources/CookingLife/img/kitchen/f_grass.png": "bc7cd2d802520b7ec76840bc60462148ae04c4fd",
 "Assets/Resources/CookingLife/img/kitchen/f_plot.png": "c0e588a9e7fb31d19f771e24f9137a6f770b0a05",
 "Assets/Resources/CookingLife/img/kitchen/k_wood.png": "ed3d57afeacbc81809ceb40a02cc5ff3a22dc2ee",
@@ -193,12 +193,12 @@
 "Assets/Resources/CookingLife/img/kitchen/su_bd.png": "85fd7daed7b20dc56ae64828e3c9ab53e61dafe1",
 "Assets/Resources/CookingLife/img/kitchen/su_mat.png": "b9a89a81527add3f4afe0294ef8e2609f11857ce",
 "Assets/Resources/CookingLife/img/kitchen/su_wood.png": "11765a46e2b8f224d3fb216e3d678dc7b35c9b30",
-"Assets/Resources/CookingLife/img/kitchen/t_board.png": "3b687db6d12f69440419d0b3415d44a784efe67b",
-"Assets/Resources/CookingLife/img/kitchen/t_bowl.png": "0163674ce1b148ed5fa89a7151ac19dfd4d46796",
-"Assets/Resources/CookingLife/img/kitchen/t_oven.png": "47f8d849364a346f409c0b4cd6bb9e57af4d4bef",
-"Assets/Resources/CookingLife/img/kitchen/t_pan.png": "05e4d6d2a27265d749a935e6e4bdc8418d514a5c",
-"Assets/Resources/CookingLife/img/kitchen/t_plate.png": "ac36d7c777f518dc715355c176edeb7d28e003e1",
-"Assets/Resources/CookingLife/img/kitchen/t_pot.png": "53a6b62cfab3384dd61b0341e4fc2485a28a57b8",
+"Assets/Resources/CookingLife/img/kitchen/t_board.png": "1860e999436b0f545b5575a936993a66ca3e6730",
+"Assets/Resources/CookingLife/img/kitchen/t_bowl.png": "31b229842185678cb979c29fd9efd7ddb1f9c95c",
+"Assets/Resources/CookingLife/img/kitchen/t_oven.png": "ad2aabe0b65deb13857a6e942adc7ccb5656e084",
+"Assets/Resources/CookingLife/img/kitchen/t_pan.png": "ca7dcb5d95ee49805906279c62ade1b1116f280b",
+"Assets/Resources/CookingLife/img/kitchen/t_plate.png": "bf7da99bc5dde24025a0009956e8d289a9b8f30c",
+"Assets/Resources/CookingLife/img/kitchen/t_pot.png": "53e762a3988492ba932b3498418a88ec0b577a12",
 "Assets/Resources/CookingLife/img/prod/aq_eel.png": "6e55508e62e6938d8b534c32f70c0c8128a377b2",
 "Assets/Resources/CookingLife/img/prod/aq_head.png": "5448f3e7c2e5ec79db79d32876d74c3a6237db37",
 "Assets/Resources/CookingLife/img/prod/aq_scene.png": "ea29514cdaa515ad3dd881fcf3856a60ce849895",
@@ -1735,6 +1735,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "02acae58967423764328d3d809f3f0b64f29947b"
+"Assets/Resources/CookingLife/version.txt": "46a3ae2104fc91dca032f09102710edff1334c14"
 }
 }
