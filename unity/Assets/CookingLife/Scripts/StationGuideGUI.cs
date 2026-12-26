@@ -27,10 +27,10 @@ namespace CookingLife
                 new StDef { name = "肉・魚を焼く", inn = "肉や魚の切り身・油", how = "両面を焼く（上になぞるで裏返す）", next = "中まで火が通ったら「皿に盛る」", note = null, items = null } }),
             ["pot"] = ("鍋でできること", new[] {
                 new StDef { name = "ゆで卵", inn = "水・卵", how = "火をつけて、沸いたら卵を入れて待つ", next = "ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり", note = "材料を出すと、卵は水から入ります", items = new[] { ("water", 800.0), ("egg", 2.0) } },
-                new StDef { name = "パスタをゆでる", inn = "水・塩・スパゲッティ", how = "沸いてからパスタを入れて、ときどき混ぜる", next = "ゆでたら「ザルで湯を切る」→ フライパンでソースとからめよう", note = "材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね", items = new[] { ("water", 1000.0), ("salt", 10.0) } },
-                new StDef { name = "煮物・スープ", inn = "水・切った具・調味料", how = "火を弱めにして、ときどき「かき混ぜる」", next = "具がやわらかくなったら「盛る（分量）」", note = null, items = null },
+                new StDef { name = "パスタをゆでる", inn = "水・塩・スパゲッティ", how = "沸いてからパスタを入れて、ときどき混ぜる", next = "ゆでたら「湯を切る」→ フライパンでソースとからめよう", note = "材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね", items = new[] { ("water", 1000.0), ("salt", 10.0) } },
+                new StDef { name = "煮物・スープ", inn = "水・切った具・調味料", how = "火を弱めにして、ときどき「かき混ぜる」", next = "具がやわらかくなったら「量って盛る」", note = null, items = null },
                 new StDef { name = "揚げ物", inn = "たっぷりの油・衣をつけた具", how = "油を170℃くらいにしてから具を入れる", next = "きつね色になったら「取り出す」", note = null, items = null },
-                new StDef { name = "ご飯を炊く", inn = "研いだ米（ボウルで研ぐ）・水", how = "フタをして火にかける", next = "炊けたら「盛る（分量）」で茶碗へ。酢を混ぜると酢飯になるよ", note = null, items = null },
+                new StDef { name = "ご飯を炊く", inn = "研いだ米（ボウルで研ぐ）・水", how = "フタをして火にかける", next = "炊けたら「量って盛る」で茶碗へ。酢を混ぜると酢飯になるよ", note = null, items = null },
                 new StDef { name = "蒸す", inn = "水・点心やプリン液", how = "「せいろ」→ 沸かして蒸す", next = "蒸せたら「取り出す」", note = null, items = null } }),
             ["oven"] = ("オーブンでできること", new[] {
                 new StDef { name = "パン", inn = "発酵したパン生地", how = "「オーブンをつける」→ 200℃くらいで焼く", next = "こんがり焼けたら「皿に移す」", note = null, items = null },
@@ -143,8 +143,8 @@ namespace CookingLife
                 var sl = ps.Where(p => p.form != "season").ToList(); double pr = sl.Count > 0 ? sl.Min(prog) : 0;
                 bool burn = ps.Any(p => p.brB > 1 || p.brT > 1);
                 string word = burn ? "焦げそう" : pr >= 1 ? "焼けた" : pr >= .7 ? "もう少し" : pr >= .25 ? "焼けてきた" : "生";
-                int n5 = (int)Math.Round(pr * 5, MidpointRounding.AwayFromZero);
-                string line = $"{names}：焼き具合 {new string('■', n5)}{new string('□', 5 - n5)} {word}";
+                int n5 = Math.Min(5, (int)Math.Floor(pr * 5 + 1e-9));
+                string line = $"{(sl.Count > 1 ? Kitchen.PieceName(sl[0]) + " など" : names)}：焼き具合 {new string('■', n5)}{new string('□', 5 - n5)} {word}";
                 if (P.heat == 0) h.Add("火がついていないよ。「火力」を上げよう"); else if (P.T < 100) h.Add("フライパンが温まるまで、少し待とう");
                 if (burn) h.Add("焦げそう！ 火を弱めるか「皿に盛る」");
                 else if (ps.Any(p => p.form == "solid" && p.brB > .45 && p.brT < .15)) { line += "（裏返しどき）"; h.Add("下が焼けてきたよ。上になぞると裏返せる"); }
@@ -156,21 +156,27 @@ namespace CookingLife
             if (st == "pot")
             {
                 var Q = S.pot; string m = Q.pool.water > 15 ? $"お湯 {Math.Round(Q.pool.water)}ml" : Q.oil > 120 ? $"揚げ油 {Math.Round(Q.oil)}g" : "";
-                if (ps.Count == 0 && m == "" && Q.pool.w < 2) return ("鍋は空です", "「調味料」から水を入れるか、「鍋でできること」から材料を出そう", null);
-                string line = $"今：{Math.Round(Q.T)}℃" + (m != "" ? "・" + m : "") + (ps.Count > 0 ? "・" + names : "");
+                if (ps.Count == 0 && m == "" && Q.pool.w < 2) return ("鍋：①水を入れる", "「調味料」から水を入れよう（「できること」から材料を出してもいいよ）", null);
+                if (ps.Count == 0 && Q.pool.water > 15 && Q.heat == 0) return ($"鍋：②火をつける（お湯 {Math.Round(Q.pool.water)}ml）", "「火力」を上げよう。じゃがいも・にんじんは、水から入れてもいいよ", null);
+                Func<Piece, double> prog = p => StNoodle.Contains(p.ing) ? Math.Max(0, Math.Min(1, p.soft / .8)) : Math.Max(0, Math.Min(1, (p.maxCore - 20) / 52));
+                var sl = ps.Where(p => p.form != "season").ToList(); double pr = sl.Count > 0 ? sl.Min(prog) : 0;
+                bool over = ps.Any(p => StNoodle.Contains(p.ing) && p.soft > 1.4);
+                string word = over ? "ゆですぎ" : pr >= 1 ? "火が通った" : pr >= .7 ? "もう少し" : pr >= .25 ? "煮えてきた" : "生";
+                int n5 = Math.Min(5, (int)Math.Floor(pr * 5 + 1e-9));
+                string line = sl.Count > 0 ? $"{(sl.Count > 1 ? Kitchen.PieceName(sl[0]) + " など" : names)}：{(ps.Any(p => StNoodle.Contains(p.ing)) ? "ゆで具合" : "煮え具合")} {new string('■', n5)}{new string('□', 5 - n5)} {word}" : "鍋：" + (m != "" ? m : "煮汁");
                 if (Q.heat == 0) h.Add("火がついていないよ。「火力」を上げよう");
                 string msg = null;
                 if (Q.pool.water > 15)
                 {
+                    if (Q.pool.water < 200 && Q.heat > 0) { h.Add("お湯が減ってきたよ。「調味料」から水を足そう"); msg = "お湯が減ってきた！ 水を足そう"; }
                     if (Q.T < 97) h.Add("沸くまで待とう（100℃）。フタをすると早いよ");
-                    else if (ps.Count == 0) { h.Add("沸いた！ 食材を入れよう"); msg = "お湯が沸いた！ 食材を入れよう"; }
-                    if (ps.Any(p => StNoodle.Contains(p.ing) && p.soft > 1.4)) h.Add("ゆですぎかも！ 早めに「ザルで湯を切る」");
+                    else if (ps.Count == 0) { h.Add("沸いた！ パスタや葉物はここで入れよう"); msg = "お湯が沸いた！ パスタや葉物はここで入れよう"; }
+                    if (over) h.Add("ゆですぎかも！ 早めに「湯を切る」");
                 }
                 else if (Q.oil > 120) { if (Q.T < 160) h.Add("170℃くらいになるまで待とう"); else if (ps.Count == 0) { h.Add("ちょうどいい温度。具を入れよう"); msg = "油が温まった！ 具を入れよう"; } }
                 if (Q.scorch > 5) h.Add("焦げ付いてきた！ 火を弱めて「かき混ぜる」");
-                if (ps.Count > 0 && ps.All(StCooked)) msg = Q.pool.water > 15 && ps.Any(p => p.ing == "pasta") ? "ゆであがった！「ザルで湯を切る」を押そう" : "火が通った！「取り出す」か「盛る（分量）」を押そう";
-                else if (ps.Any(p => StNoodle.Contains(p.ing))) h.Add($"ゆで具合 {Math.Round(ps.Where(p => StNoodle.Contains(p.ing)).Min(p => p.soft / .8) * 100)}%");
-                else if (ps.Count > 0) h.Add($"中まで火を通そう（いま {Math.Round(ps.Min(p => p.core))}℃）");
+                if (ps.Count > 0 && ps.All(StCooked)) msg = Q.pool.water > 15 && ps.Any(p => p.ing == "pasta") ? "ゆであがった！「湯を切る」を押そう" : "火が通った！「取り出す」か「量って盛る」を押そう";
+                if (h.Count == 0) h.Add("ぐるぐるなぞるとかき混ぜる");
                 return (line, J2(), msg);
             }
             if (st == "oven")

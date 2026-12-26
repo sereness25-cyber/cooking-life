@@ -202,7 +202,7 @@ h2{color:#fbf1df;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 .chip.big{font-family:var(--mono);font-size:15px}
 .heat{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:8px;align-items:center;background:rgba(10,12,11,.78);border-radius:10px;padding:6px 10px;border:1px solid rgba(255,255,255,.08)}
 .heat label{font-size:12px;white-space:nowrap}
-.heat b{font-family:var(--mono);min-width:3.6em;text-align:right}
+.heat b{font-family:var(--mono);min-width:3.6em;text-align:right;white-space:nowrap}
 .bar{display:flex;gap:5px;overflow-x:auto;flex:0 0 auto;scrollbar-width:thin;padding-bottom:2px}
 .selbar{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .selbar .info{font-size:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -9136,7 +9136,7 @@ function hudChips(st) {
   if (st === 'bowl' && K().bowl.pieces.some(p => p.comp.yeast && isDough(p))) { const d = K().bowl.pieces.find(p => p.comp.yeast && isDough(p)); h += `<div class="chip">発酵 ${Math.round((d.proof || 0) * 100)}%・グルテン ${Math.round(Math.min(2, d.elastic) * 50)}%${K().bowl.proofer ? '・発酵器35℃' : ''}</div>`; }
   if (st === 'bowl') h += `<div class="chip">円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へスワイプで割る</div>`;
   if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div>`; }
-  if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div><div class="chip">ドラッグでかき混ぜる</div>`; }
+  if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div>`; }
   if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'ドラッグでソースを描く' : 'ドラッグで配置・選択して回転'}</div>`; }
   return h;
 }
@@ -9183,8 +9183,9 @@ function updateActions() {
     h += actBtn('toss', 'あおる') + actBtn('lid', P.lid ? 'フタを取る' : 'フタをする', { cls: P.lid ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('toplate', '皿に盛る', { cls: 'pri' }) + actBtn('flipall', '全部裏返す') + actBtn('selall', '全選択') + actBtn('cleanpan', 'フライパンを洗う');
   } else if (st === 'pot') {
     const Q = k.pot;
-    h += actBtn('lid', Q.lid ? 'フタを取る' : 'フタをする', { cls: Q.lid ? 'on' : '' }) + actBtn('stir', 'かき混ぜる') + actBtn('steamer', Q.steamer ? 'せいろを外す' : 'せいろをのせる', { cls: Q.steamer ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('selall', '全選択') + actBtn('ladle', '盛る（分量）', { cls: 'pri' });
-    if (Q.pool.water > 15) h += actBtn('drain', 'ザルで湯を切る');
+    h += actBtn('lid', Q.lid ? 'フタを取る' : 'フタをする', { cls: Q.lid ? 'on' : '' }) + actBtn('stir', 'かき混ぜる') + actBtn('ladle', '量って盛る', { cls: 'pri' });
+    if (Q.pool.water > 15) h += actBtn('drain', '湯を切る');
+    h += actBtn('steamer', Q.steamer ? 'せいろを外す' : 'せいろをのせる', { cls: Q.steamer ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('selall', '全選択');
     if (Q.oil > 0) h += actBtn('dropoil', '油をあける');
     h += actBtn('cleanpot', '鍋を洗う');
   } else if (st === 'plate') {
@@ -11165,10 +11166,10 @@ const STG = {
   ] },
   pot: { title: '鍋でできること', defs: [
     { name: 'ゆで卵', in: '水・卵', how: '火をつけて、沸いたら卵を入れて待つ', next: 'ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり', items: [['water', 800], ['egg', 2]], note: '材料を出すと、卵は水から入ります' },
-    { name: 'パスタをゆでる', in: '水・塩・スパゲッティ', how: '沸いてからパスタを入れて、ときどき混ぜる', next: 'ゆでたら「ザルで湯を切る」→ フライパンでソースとからめよう', items: [['water', 1000], ['salt', 10]], note: '材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね' },
-    { name: '煮物・スープ', in: '水・切った具・調味料', how: '火を弱めにして、ときどき「かき混ぜる」', next: '具がやわらかくなったら「盛る（分量）」' },
+    { name: 'パスタをゆでる', in: '水・塩・スパゲッティ', how: '沸いてからパスタを入れて、ときどき混ぜる', next: 'ゆでたら「湯を切る」→ フライパンでソースとからめよう', items: [['water', 1000], ['salt', 10]], note: '材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね' },
+    { name: '煮物・スープ', in: '水・切った具・調味料', how: '火を弱めにして、ときどき「かき混ぜる」', next: '具がやわらかくなったら「量って盛る」' },
     { name: '揚げ物', in: 'たっぷりの油・衣をつけた具', how: '油を170℃くらいにしてから具を入れる', next: 'きつね色になったら「取り出す」' },
-    { name: 'ご飯を炊く', in: '研いだ米（ボウルで研ぐ）・水', how: 'フタをして火にかける', next: '炊けたら「盛る（分量）」で茶碗へ。酢を混ぜると酢飯になるよ' },
+    { name: 'ご飯を炊く', in: '研いだ米（ボウルで研ぐ）・水', how: 'フタをして火にかける', next: '炊けたら「量って盛る」で茶碗へ。酢を混ぜると酢飯になるよ' },
     { name: '蒸す', in: '水・点心やプリン液', how: '「せいろをのせる」→ 沸かして蒸す', next: '蒸せたら「取り出す」' }
   ] },
   oven: { title: 'オーブンでできること', defs: [
@@ -11237,7 +11238,7 @@ function stgStatus(st) {
     const sl = ps.filter(p => p.form !== 'season'); const pr = sl.length ? Math.min(...sl.map(prog)) : 0;
     const burn = ps.some(p => p.brB > 1.0 || p.brT > 1.0);
     const word = burn ? '焦げそう' : pr >= 1 ? '焼けた' : pr >= .7 ? 'もう少し' : pr >= .25 ? '焼けてきた' : '生';
-    const n5 = Math.round(pr * 5); let line = `${names}：焼き具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
+    const n5 = Math.min(5, Math.floor(pr * 5 + 1e-9)); let line = `${sl.length > 1 ? pieceName(sl[0]) + ' など' : names}：焼き具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
     if (!P.heat) h.push('火がついていないよ。下の「火力」を上げよう');
     else if (P.T < 100) h.push('フライパンが温まるまで、少し待とう');
     if (burn) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
@@ -11249,19 +11250,25 @@ function stgStatus(st) {
   }
   if (st === 'pot') {
     const Q = X; const m = Q.pool.water > 15 ? `お湯 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : '';
-    if (!ps.length && !m && Q.pool.w < 2) return ['鍋は空です', '「調味料」から水を入れるか、「鍋でできること」から材料を出そう'];
-    const line = `今：${Math.round(Q.T)}℃${m ? '・' + m : ''}${ps.length ? '・' + names : ''}`;
+    if (!ps.length && !m && Q.pool.w < 2) return ['鍋：①水を入れる', '下の「調味料」タブから水を入れよう（「できること」から材料を出してもいいよ）'];
+    if (!ps.length && Q.pool.water > 15 && !Q.heat) return [`鍋：②火をつける（お湯 ${Math.round(Q.pool.water)}ml）`, '下の「火力」を上げよう。じゃがいも・にんじんは、水から入れてもいいよ'];
+    const prog = p => STG_NOODLE.includes(p.ing) ? clamp(p.soft / .8, 0, 1) : clamp((p.maxCore - 20) / 52, 0, 1);
+    const sl = ps.filter(p => p.form !== 'season'); const pr = sl.length ? Math.min(...sl.map(prog)) : 0;
+    const over = ps.some(p => STG_NOODLE.includes(p.ing) && p.soft > 1.4);
+    const word = over ? 'ゆですぎ' : pr >= 1 ? '火が通った' : pr >= .7 ? 'もう少し' : pr >= .25 ? '煮えてきた' : '生';
+    const n5 = Math.min(5, Math.floor(pr * 5 + 1e-9));
+    const line = sl.length ? `${sl.length > 1 ? pieceName(sl[0]) + ' など' : names}：${ps.some(p => STG_NOODLE.includes(p.ing)) ? 'ゆで具合' : '煮え具合'} ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}` : `鍋：${m || '煮汁'}`;
     if (!Q.heat) h.push('火がついていないよ。下の「火力」を上げよう');
     let msg = null;
     if (Q.pool.water > 15) {
+      if (Q.pool.water < 200 && Q.heat) { h.push('お湯が減ってきたよ。「調味料」から水を足そう'); msg = 'お湯が減ってきた！ 水を足そう'; }
       if (Q.T < 97) h.push('沸くまで待とう（100℃）。フタをすると早いよ');
-      else if (!ps.length) { h.push('沸いた！ 食材を入れよう'); msg = 'お湯が沸いた！ 食材を入れよう'; }
-      if (ps.some(p => STG_NOODLE.includes(p.ing) && p.soft > 1.4)) h.push('ゆですぎかも！ 早めに「ザルで湯を切る」');
+      else if (!ps.length) { h.push('沸いた！ パスタや葉物はここで入れよう'); msg = 'お湯が沸いた！ パスタや葉物はここで入れよう'; }
+      if (over) h.push('ゆですぎかも！ 早めに「湯を切る」');
     } else if (Q.oil > 120) { if (Q.T < 160) h.push('170℃くらいになるまで待とう'); else if (!ps.length) { h.push('ちょうどいい温度。具を入れよう'); msg = '油が温まった！ 具を入れよう'; } }
     if (Q.scorch > 5) h.push('焦げ付いてきた！ 火を弱めて「かき混ぜる」');
-    if (ps.length && ps.every(stgCooked)) msg = Q.pool.water > 15 && ps.some(p => p.ing === 'pasta') ? 'ゆであがった！「ザルで湯を切る」を押そう' : '火が通った！「取り出す」か「盛る（分量）」を押そう';
-    else if (ps.some(p => STG_NOODLE.includes(p.ing))) h.push(`ゆで具合 ${Math.round(Math.min(...ps.filter(p => STG_NOODLE.includes(p.ing)).map(p => p.soft / .8)) * 100)}%`);
-    else if (ps.length) h.push(`中まで火を通そう（いま ${Math.round(Math.min(...ps.map(p => p.core)))}℃）`);
+    if (ps.length && ps.every(stgCooked)) msg = Q.pool.water > 15 && ps.some(p => p.ing === 'pasta') ? 'ゆであがった！「湯を切る」を押そう' : '火が通った！「取り出す」か「量って盛る」を押そう';
+    if (!h.length) h.push('ぐるぐるなぞるとかき混ぜる');
     return [line, h.slice(0, 2).join('／'), msg];
   }
   if (st === 'oven') {
@@ -11327,6 +11334,7 @@ doAction = function (a) { if (a === 'stguide') return stgSheet(UI.station); retu
 .kb-sc{flex:1;min-width:0;display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:1px 14px 1px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
 .kb-sc::-webkit-scrollbar{display:none}
 .kb-sc>*{flex:0 0 auto}
+#kAct .kb-sc>button{padding-left:7px;padding-right:7px}
 .kb-seg{display:inline-flex;border:1.5px solid #c99a4c;border-radius:999px;overflow:hidden}
 .kb-seg .btn.sm{border:0;border-radius:0;margin:0;min-height:30px;padding:3px 12px;background:transparent;box-shadow:none}
 .kb-seg .btn.sm+.btn.sm{border-left:1px solid #6b4e2a}
@@ -11348,7 +11356,7 @@ function kbArrange() {
     if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
   el.innerHTML = ''; el.classList.add('kb');
   if (mode.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; mode.forEach(b => seg.appendChild(b)); guide.forEach(b => b.classList.add('kb-guide')); el.appendChild(kbRow('指で', [seg], guide[0])); }
-  else if (guide.length) { if (UI.station === 'pan') main.splice(Math.min(4, main.length), 0, ...guide); else main.unshift(...guide); }   // フライパンは、よく使う4つを先に
+  else if (guide.length) { if (UI.station === 'pan' || UI.station === 'pot') main.splice(Math.min(4, main.length), 0, ...guide); else main.unshift(...guide); }   // フライパン・鍋は、よく使う4つを先に
   const row = [...main]; if (tidy.length) { const s = document.createElement('span'); s.className = 'kb-sep'; row.push(s, ...tidy); }
   if (row.length) el.appendChild(kbRow('操作', row));
 }

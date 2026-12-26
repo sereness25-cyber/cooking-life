@@ -23,10 +23,10 @@ const STG = {
   ] },
   pot: { title: '鍋でできること', defs: [
     { name: 'ゆで卵', in: '水・卵', how: '火をつけて、沸いたら卵を入れて待つ', next: 'ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり', items: [['water', 800], ['egg', 2]], note: '材料を出すと、卵は水から入ります' },
-    { name: 'パスタをゆでる', in: '水・塩・スパゲッティ', how: '沸いてからパスタを入れて、ときどき混ぜる', next: 'ゆでたら「ザルで湯を切る」→ フライパンでソースとからめよう', items: [['water', 1000], ['salt', 10]], note: '材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね' },
-    { name: '煮物・スープ', in: '水・切った具・調味料', how: '火を弱めにして、ときどき「かき混ぜる」', next: '具がやわらかくなったら「盛る（分量）」' },
+    { name: 'パスタをゆでる', in: '水・塩・スパゲッティ', how: '沸いてからパスタを入れて、ときどき混ぜる', next: 'ゆでたら「湯を切る」→ フライパンでソースとからめよう', items: [['water', 1000], ['salt', 10]], note: '材料を出すと、水と塩が入ります。沸いたら「食材」からスパゲッティを入れてね' },
+    { name: '煮物・スープ', in: '水・切った具・調味料', how: '火を弱めにして、ときどき「かき混ぜる」', next: '具がやわらかくなったら「量って盛る」' },
     { name: '揚げ物', in: 'たっぷりの油・衣をつけた具', how: '油を170℃くらいにしてから具を入れる', next: 'きつね色になったら「取り出す」' },
-    { name: 'ご飯を炊く', in: '研いだ米（ボウルで研ぐ）・水', how: 'フタをして火にかける', next: '炊けたら「盛る（分量）」で茶碗へ。酢を混ぜると酢飯になるよ' },
+    { name: 'ご飯を炊く', in: '研いだ米（ボウルで研ぐ）・水', how: 'フタをして火にかける', next: '炊けたら「量って盛る」で茶碗へ。酢を混ぜると酢飯になるよ' },
     { name: '蒸す', in: '水・点心やプリン液', how: '「せいろをのせる」→ 沸かして蒸す', next: '蒸せたら「取り出す」' }
   ] },
   oven: { title: 'オーブンでできること', defs: [
@@ -95,7 +95,7 @@ function stgStatus(st) {
     const sl = ps.filter(p => p.form !== 'season'); const pr = sl.length ? Math.min(...sl.map(prog)) : 0;
     const burn = ps.some(p => p.brB > 1.0 || p.brT > 1.0);
     const word = burn ? '焦げそう' : pr >= 1 ? '焼けた' : pr >= .7 ? 'もう少し' : pr >= .25 ? '焼けてきた' : '生';
-    const n5 = Math.round(pr * 5); let line = `${names}：焼き具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
+    const n5 = Math.min(5, Math.floor(pr * 5 + 1e-9)); let line = `${sl.length > 1 ? pieceName(sl[0]) + ' など' : names}：焼き具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
     if (!P.heat) h.push('火がついていないよ。下の「火力」を上げよう');
     else if (P.T < 100) h.push('フライパンが温まるまで、少し待とう');
     if (burn) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
@@ -107,19 +107,25 @@ function stgStatus(st) {
   }
   if (st === 'pot') {
     const Q = X; const m = Q.pool.water > 15 ? `お湯 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : '';
-    if (!ps.length && !m && Q.pool.w < 2) return ['鍋は空です', '「調味料」から水を入れるか、「鍋でできること」から材料を出そう'];
-    const line = `今：${Math.round(Q.T)}℃${m ? '・' + m : ''}${ps.length ? '・' + names : ''}`;
+    if (!ps.length && !m && Q.pool.w < 2) return ['鍋：①水を入れる', '下の「調味料」タブから水を入れよう（「できること」から材料を出してもいいよ）'];
+    if (!ps.length && Q.pool.water > 15 && !Q.heat) return [`鍋：②火をつける（お湯 ${Math.round(Q.pool.water)}ml）`, '下の「火力」を上げよう。じゃがいも・にんじんは、水から入れてもいいよ'];
+    const prog = p => STG_NOODLE.includes(p.ing) ? clamp(p.soft / .8, 0, 1) : clamp((p.maxCore - 20) / 52, 0, 1);
+    const sl = ps.filter(p => p.form !== 'season'); const pr = sl.length ? Math.min(...sl.map(prog)) : 0;
+    const over = ps.some(p => STG_NOODLE.includes(p.ing) && p.soft > 1.4);
+    const word = over ? 'ゆですぎ' : pr >= 1 ? '火が通った' : pr >= .7 ? 'もう少し' : pr >= .25 ? '煮えてきた' : '生';
+    const n5 = Math.min(5, Math.floor(pr * 5 + 1e-9));
+    const line = sl.length ? `${sl.length > 1 ? pieceName(sl[0]) + ' など' : names}：${ps.some(p => STG_NOODLE.includes(p.ing)) ? 'ゆで具合' : '煮え具合'} ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}` : `鍋：${m || '煮汁'}`;
     if (!Q.heat) h.push('火がついていないよ。下の「火力」を上げよう');
     let msg = null;
     if (Q.pool.water > 15) {
+      if (Q.pool.water < 200 && Q.heat) { h.push('お湯が減ってきたよ。「調味料」から水を足そう'); msg = 'お湯が減ってきた！ 水を足そう'; }
       if (Q.T < 97) h.push('沸くまで待とう（100℃）。フタをすると早いよ');
-      else if (!ps.length) { h.push('沸いた！ 食材を入れよう'); msg = 'お湯が沸いた！ 食材を入れよう'; }
-      if (ps.some(p => STG_NOODLE.includes(p.ing) && p.soft > 1.4)) h.push('ゆですぎかも！ 早めに「ザルで湯を切る」');
+      else if (!ps.length) { h.push('沸いた！ パスタや葉物はここで入れよう'); msg = 'お湯が沸いた！ パスタや葉物はここで入れよう'; }
+      if (over) h.push('ゆですぎかも！ 早めに「湯を切る」');
     } else if (Q.oil > 120) { if (Q.T < 160) h.push('170℃くらいになるまで待とう'); else if (!ps.length) { h.push('ちょうどいい温度。具を入れよう'); msg = '油が温まった！ 具を入れよう'; } }
     if (Q.scorch > 5) h.push('焦げ付いてきた！ 火を弱めて「かき混ぜる」');
-    if (ps.length && ps.every(stgCooked)) msg = Q.pool.water > 15 && ps.some(p => p.ing === 'pasta') ? 'ゆであがった！「ザルで湯を切る」を押そう' : '火が通った！「取り出す」か「盛る（分量）」を押そう';
-    else if (ps.some(p => STG_NOODLE.includes(p.ing))) h.push(`ゆで具合 ${Math.round(Math.min(...ps.filter(p => STG_NOODLE.includes(p.ing)).map(p => p.soft / .8)) * 100)}%`);
-    else if (ps.length) h.push(`中まで火を通そう（いま ${Math.round(Math.min(...ps.map(p => p.core)))}℃）`);
+    if (ps.length && ps.every(stgCooked)) msg = Q.pool.water > 15 && ps.some(p => p.ing === 'pasta') ? 'ゆであがった！「湯を切る」を押そう' : '火が通った！「取り出す」か「量って盛る」を押そう';
+    if (!h.length) h.push('ぐるぐるなぞるとかき混ぜる');
     return [line, h.slice(0, 2).join('／'), msg];
   }
   if (st === 'oven') {
