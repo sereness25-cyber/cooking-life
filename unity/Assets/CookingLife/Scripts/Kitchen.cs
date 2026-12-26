@@ -13,7 +13,7 @@ namespace CookingLife
     public class Piece
     {
         public int id, seed, n = 1, q = 2, cuts, ax, ay = 1;
-        public string ezG; public int ezN;   // かんたんに切る：組と、なぞった回数（保存しない）
+        public string ezG, ezK; public int ezN;   // かんたんに切る：組と、なぞった回数（保存しない）
         public string ing, form = "solid", look, name;
         public double w, fresh = 100, fw, fh, x, y, rot, var, core = 5, maxCore = 5;
         public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
@@ -211,14 +211,15 @@ namespace CookingLife
         public static int KnifeLv => Db.Lvl(State.S.Skill("knife"));
 
         // ================= かんたんに切る（ブラウザ版 easycut.js） =================
-        // 野菜：1回で千切り・2回でみじん切り。肉：1回で半分・2回で3等分・3回で角切り。2回目からは切る前の形から切りなおす
-        static readonly string[] EzVeg = { "野菜", "香味野菜" };
-        static readonly string[] EzMeat = { "牛肉", "豚肉", "鶏肉", "その他の肉", "ジビエ・その他の肉" };
+        // 自由には切らない。野菜（野菜・香味野菜・ハーブ）：1回で千切り・2回でみじん切り。ほか：1回で半分・2回で3等分・3回で角切り。2回目からは切る前の形から切りなおす
+        static readonly string[] EzVeg = { "野菜", "香味野菜", "ハーブ" };
         static readonly Dictionary<string, Piece> EzOrig = new Dictionary<string, Piece>();
         public static string EzKind(Piece p)
         {
-            var I = p.I; if (I == null || p.form != "solid" || p.dump != null || p.sushi != null || p.wrap || p.shaped || I.wholeFish) return null;
-            return EzVeg.Contains(I.cat) ? "veg" : EzMeat.Contains(I.cat) ? "meat" : null;
+            var I = p.I; if (I == null || p.dump != null || p.sushi != null || p.wrap || (I.wholeFish && !p.filleted)) return null;
+            if (p.pile) return p.ezG != null ? p.ezK : null;
+            if (!(p.form == "solid" || (p.form == "paste" && p.shaped))) return null;
+            return EzVeg.Contains(I.cat) ? "veg" : "meat";
         }
         static bool EzHit(Piece p, double x0, double y0, double x1, double y1)
         {
@@ -229,7 +230,7 @@ namespace CookingLife
         public static void EzStepForTest(Piece p) => EzStep(p);
         static (List<Piece>, string) EzStep(Piece p)
         {
-            var S = State.S; string kind = EzKind(p); int n = p.ezN + 1, max = kind == "veg" ? 2 : 3;
+            var S = State.S; string kind = p.ezK ?? EzKind(p); int n = p.ezN + 1, max = kind == "veg" ? 2 : 3;
             if (n > max) return (null, kind == "veg" ? "もうみじん切りになっています" : "もう角切りになっています");
             string g = p.ezG ?? ("ez" + NewId()); var bas = p;
             if (n > 1)
@@ -247,9 +248,16 @@ namespace CookingLife
             if (kind == "veg") AutoCut(bas, n == 1 ? "jul" : "mince");
             else if (n == 1) Split(bas, ax, .5);
             else if (n == 2) { var r = Split(bas, ax, 1.0 / 3); if (r != null) Split(r[0].w > r[1].w ? r[0] : r[1], ax, .5); }
-            else AutoCut(bas, "cube");
+            else if (Math.Max(bas.fw, bas.fh) >= 60) AutoCut(bas, "cube");
+            else
+            {   // 小さいもの：縦に3つ、それぞれを横に3つ
+                char mi = ax == 'x' ? 'y' : 'x'; var th = new List<Piece>();
+                var r = Split(bas, ax, 1.0 / 3); if (r != null) { var big = r[0].w > r[1].w ? r[0] : r[1]; var r2 = Split(big, ax, .5); th.Add(r[0] == big ? r[1] : r[0]); if (r2 != null) th.AddRange(r2); else th.Add(big); } else th.Add(bas);
+                foreach (var q in th) { var s1 = Split(q, mi, 1.0 / 3); if (s1 != null) Split(s1[0].w > s1[1].w ? s1[0] : s1[1], mi, .5); }
+                S.LogStep($"{bas.I.name}を角切り");
+            }
             var made = Board.Where(q => !before.Contains(q) || q == bas).ToList();
-            foreach (var q in made) { q.ezG = g; q.ezN = n; }
+            foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; }
             if (kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
             string[] msgs = kind == "veg" ? new[] { "千切りにした（もう1回なぞるとみじん切り）", "みじん切りにした" } : new[] { "半分に切った（もう1回なぞると3等分）", "3等分にした（もう1回なぞると角切り）", "角切りにした" };
             return (made, bas.I.name + "を" + msgs[n - 1]);
@@ -303,6 +311,7 @@ namespace CookingLife
             foreach (var p in Board.ToList())
             {
                 if (ezHits.Contains(p)) continue;
+                if (!((p.I?.wholeFish ?? false) && !p.filleted && !p.pile)) continue;   // 自由には切らない（丸ごとの魚だけ下の処理へ）
                 if (p.form == "liquid" || (p.form == "paste" && !p.shaped) || p.wrap || p.dump != null || p.sushi != null) continue;
                 double L = p.x - p.fw / 2, R = p.x + p.fw / 2, T = p.y - p.fh / 2, Bo = p.y + p.fh / 2;
                 if ((p.I?.wholeFish ?? false) && !p.filleted && !p.pile)

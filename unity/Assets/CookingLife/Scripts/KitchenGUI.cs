@@ -54,7 +54,7 @@ namespace CookingLife
             if (station == "oven") { OvenGUI(x, y, w); return; }
             if (station == "sushi") { SushiGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
-            string help = boardMode == "knife" ? "なぞって切る（野菜・肉はなぞった回数で切り方が決まる）・タップで選ぶ" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
+            string help = boardMode == "knife" ? "なぞった回数で切り方が決まる（野菜：千切り→みじん切り／ほか：半分→3等分→角切り）" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 24;
             // まな板（ブラウザ版と同じ 470×292 の絵に、440×290mm の場所）

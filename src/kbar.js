@@ -29,7 +29,8 @@ function kbRow(lab, btns, extra) { const r = document.createElement('div'); r.cl
 function kbArrange() {
   const el = $('#kAct'); if (!el) return; const bs = [...el.querySelectorAll(':scope > button, :scope > .kb-row button')]; if (!bs.length) return;
   const mode = [], guide = [], tidy = [], main = [];
-  for (const b of bs) { const a = b.dataset.a || ''; if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
+  for (const b of bs) { const a = b.dataset.a || ''; if (a === 'guide') continue;   // 切る位置のガイドは、自由に切らなくなったので出さない
+    if (KB_MODE[a]) { b.textContent = KB_MODE[a]; mode.push(b); } else if (KB_GUIDE.includes(a)) { b.textContent = 'できること'; guide.push(b); } else if (KB_TIDY.includes(a)) { if (a === 'trash') b.textContent = UI.sel && UI.sel.size ? `廃棄（${UI.sel.size}品）` : '全部廃棄'; tidy.push(b); } else main.push(b); }
   el.innerHTML = ''; el.classList.add('kb');
   if (mode.length) { const seg = document.createElement('span'); seg.className = 'kb-seg'; mode.forEach(b => seg.appendChild(b)); guide.forEach(b => b.classList.add('kb-guide')); el.appendChild(kbRow('指で', [seg], guide[0])); }
   else if (guide.length) main.unshift(...guide);

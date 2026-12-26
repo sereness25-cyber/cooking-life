@@ -13,7 +13,7 @@ namespace CookingLife
         static readonly Dictionary<string, (string title, StDef[] defs)> StGuide = new Dictionary<string, (string, StDef[])>
         {
             ["board"] = ("まな板でできること", new[] {
-                new StDef { name = "切る", inn = "にんじん・じゃがいもなど", how = "「包丁」にして、食材の端から端までなぞる", next = "切ったら選んで「→フライパン」「→鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "切る", inn = "食材", how = "「切る」にしてなぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り", next = "切ったら選んで「→フライパン」「→鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "みじん切り", inn = "玉ねぎなど", how = "縦・横に何回も細かく切る", next = "ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）", note = null, items = new[] { ("onion", 1.0) } },
                 new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "「皮むき」にして、食材の上をこする", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },
                 new StDef { name = "野菜を洗う", inn = "野菜", how = "食材を選んで「洗う」", next = "洗うと、料理がきれいで安全になるよ", note = null, items = null },
@@ -124,7 +124,7 @@ namespace CookingLife
             {
                 if (ps.Count == 0) return ("まな板は空です", "「冷蔵庫」から出すか、「まな板でできること」を見よう", null);
                 if (ps.Any(p => !p.washed && new[] { "野菜", "香味野菜", "ハーブ" }.Contains(Db.I(p.ing)?.cat))) h.Add("野菜は、選んで「洗う」ときれいになるよ");
-                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("「包丁」で端から端までなぞると切れるよ"); else h.Add("切れたら、選んで「→フライパン」「→鍋」などへ");
+                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("なぞると切れるよ（野菜は1回で千切り・2回でみじん切り、ほかは1回で半分）"); else h.Add("切れたら、選んで「→フライパン」「→鍋」などへ");
                 return ("今：" + names, J2(), null);
             }
             if (st == "pan")

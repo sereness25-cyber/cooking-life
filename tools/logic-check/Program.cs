@@ -712,14 +712,14 @@ class Program
             }
             {
                 var B0 = S.board.ToList(); var seq = new List<string>();
-                foreach (var (id, g, nn) in new[] { ("onion", 0.0, 2), ("carrot", 0.0, 2), ("beef", 250.0, 3) })
+                foreach (var (id, g, nn) in new[] { ("onion", 0.0, 2), ("carrot", 0.0, 2), ("beef", 250.0, 3), ("tofu", 0.0, 3), ("salmon", 100.0, 3), ("strawberry", 0.0, 3) })
                 {
                     S.board.Clear(); var I = Db.I(id); foreach (var q in Kitchen.MakePieces(id, g > 0 ? g : I.unitW, 2, 100)) { q.x = 0; q.y = 0; S.board.Add(q); }
                     var st = new List<string>();
                     for (int k = 0; k < nn; k++)
                     {
                         var q = S.board.First(x => x.ing == id); Kitchen.EzStepForTest(q); var L = S.board.Where(x => x.ing == id).ToList();
-                        st.Add(L.Count > 6 || L.Any(x => x.pile) ? (L.Any(x => x.pile) ? "pile:" : "many:") + Kitchen.CutStyle(L.FirstOrDefault(x => x.pile) ?? L[0]) + ":" + Math.Round(L.Sum(x => x.w), MidpointRounding.AwayFromZero)
+                        st.Add(L.Count > 6 || L.Any(x => x.pile) ? "grp:" + Kitchen.CutStyle(L.FirstOrDefault(x => x.pile) ?? L[0]) + ":" + Math.Round(L.Sum(x => x.w), MidpointRounding.AwayFromZero)
                             : string.Join("+", L.Select(x => Kitchen.CutStyle(x) + ":" + Math.Round(x.w, MidpointRounding.AwayFromZero)).OrderBy(z => z, StringComparer.Ordinal)));
                     }
                     seq.Add(id + "=" + string.Join(">", st));
