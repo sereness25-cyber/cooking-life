@@ -151,7 +151,7 @@ function updateHud() {
   const el = $('#hud'), hb = $('#heat'); if (!el) return;
   const st = UI.station; const k = K();
   let h = `<div id="hudLive" style="display:contents">${hudChips(st)}</div>`;
-  h += `<div class="chip" style="margin-left:auto;display:flex;gap:6px;align-items:center"><span class="num" id="hudClock">${clockStr()}</span><button class="btn sm" data-sp="pause" aria-label="一時停止">${UI.paused ? '▶' : '⏸'}</button><button class="btn sm" data-sp="speed" aria-label="時間の速さ">×${UI.speed}</button></div>`;
+  h += `<div class="chip hud-clk" style="margin-left:auto;display:flex;gap:6px;align-items:center"><span class="num" id="hudClock">${clockStr()}</span><button class="btn sm" data-sp="pause" aria-label="一時停止">${UI.paused ? '▶' : '⏸'}</button><button class="btn sm" data-sp="speed" aria-label="時間の速さ">×${UI.speed}</button></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp === 'pause') UI.paused = !UI.paused; else UI.speed = UI.speed === 1 ? 2 : UI.speed === 2 ? 4 : UI.speed === 4 ? 8 : 1; updateHud(); });
   if (st === 'pan' || st === 'pot') {
