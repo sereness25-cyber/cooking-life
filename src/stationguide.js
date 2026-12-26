@@ -16,10 +16,10 @@ const STG = {
   ] },
   pan: { title: 'フライパンでできること', defs: [
     { name: '目玉焼き', in: '油・卵', how: '火をつけて、卵を焼く（白身が固まるまで）', next: '焼けたら「皿に盛る」→「完成！」', items: [['oil', 5], ['egg', 1]] },
-    { name: 'スクランブルエッグ', in: '油・卵液（ボウルで作る）', how: '空き場所で円を描いて炒める', next: 'ふんわり固まったら「皿に盛る」' },
-    { name: 'ハンバーグ', in: '成形したハンバーグだね', how: '焼いて、上にスワイプで裏返す。フタをすると中まで火が通る', next: '両面が焼けて中まで火が通ったら「皿に盛る」' },
-    { name: '野菜炒め', in: '切った野菜・油', how: '強めの火で、空き場所に円を描いて炒める／「あおる」', next: '火が通ったら、調味料で味をつけて「皿に盛る」' },
-    { name: '肉・魚を焼く', in: '肉や魚の切り身・油', how: '両面を焼く（上にスワイプで裏返す）', next: '中まで火が通ったら「皿に盛る」' }
+    { name: 'スクランブルエッグ', in: '油・卵液（ボウルで作る）', how: '空いた所をぐるぐるなぞって炒める', next: 'ふんわり固まったら「皿に盛る」' },
+    { name: 'ハンバーグ', in: '成形したハンバーグだね', how: '焼いて、上になぞって裏返す。フタをすると中まで火が通る', next: '両面が焼けて中まで火が通ったら「皿に盛る」' },
+    { name: '野菜炒め', in: '切った野菜・油', how: '強めの火で、空いた所をぐるぐるなぞって炒める／「あおる」', next: '火が通ったら、調味料で味をつけて「皿に盛る」' },
+    { name: '肉・魚を焼く', in: '肉や魚の切り身・油', how: '両面を焼く（上になぞって裏返す）', next: '中まで火が通ったら「皿に盛る」' }
   ] },
   pot: { title: '鍋でできること', defs: [
     { name: 'ゆで卵', in: '水・卵', how: '火をつけて、沸いたら卵を入れて待つ', next: 'ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり', items: [['water', 800], ['egg', 2]], note: '材料を出すと、卵は水から入ります' },
@@ -37,7 +37,7 @@ const STG = {
   ] },
   sushi: { title: '寿司台でできること', defs: [
     { name: 'にぎり寿司', in: '酢飯（ボウルで作る）・切った刺身', how: '「シャリを取る」→ 押し続けて握る →「ネタをのせる」', next: 'できたら「→皿」で盛り付けへ' },
-    { name: '巻き寿司', in: '海苔・酢飯・具', how: '「巻きすで巻く」→ 上にスワイプ →「切り分ける」', next: '切ったら盛り付けへ' },
+    { name: '巻き寿司', in: '海苔・酢飯・具', how: '「巻きすで巻く」→ 上になぞる →「切り分ける」', next: '切ったら盛り付けへ' },
     { name: '軍艦・いなり・手巻き', in: '酢飯・海苔や油揚げ・具', how: '「軍艦にする」「いなりにする」「手巻きにする」', next: 'できたら盛り付けへ' }
   ] },
   plate: { title: '盛り付けでできること', defs: [
@@ -83,15 +83,25 @@ function stgStatus(st) {
     return [`今：${names}`, h.slice(0, 2).join('／')];
   }
   if (st === 'pan') {
-    const P = X; if (!ps.length && P.pool.w < .5) return [`フライパン ${Math.round(P.T)}℃・空`, P.heat ? '温まったら、食材を入れよう' : '食材を入れて、下の「火力」で火をつけよう'];
-    let line = `今：${Math.round(P.T)}℃・${names}`; const egg = ps.find(p => p.ing === 'egg' && p.form === 'liquid' && p.look !== 'mix');
-    if (egg && typeof eggFry === 'function') line += `（白身 ${Math.round(eggFry(egg) * 100)}%）`;
-    else if (ps[0]) line += `（中 ${Math.round(ps[0].core)}℃・下の焼き色 ${Math.round(Math.min(1, ps[0].brB) * 100)}%）`;
+    const P = X;
+    if (!ps.length && P.pool.w < .5) {   // 空：①油 → ②火 → ③食材 の順に案内
+      if (panOil(P) < .5 && !P.heat) return ['フライパン：①油を入れる', '下の「調味料」タブから油を入れよう。次に火をつけて温めるよ'];
+      if (!P.heat) return ['フライパン：②火をつける', '下の「火力」を上げて、フライパンを温めよう'];
+      if (P.T < 150) return [`フライパン：②温めています（${Math.round(P.T)}℃）`, '温まるまで少し待とう（150℃くらい）'];
+      return [`フライパン：③食材を入れよう（${Math.round(P.T)}℃）`, '温まったよ。下の「食材」から入れよう'];
+    }
+    const egg = ps.find(p => p.ing === 'egg' && p.form === 'liquid' && p.look !== 'mix');
+    const prog = p => p.form === 'liquid' && p.ing === 'egg' && typeof eggFry === 'function' ? eggFry(p) : STG_NOODLE.includes(p.ing) ? clamp(p.soft / .8, 0, 1) : clamp((p.maxCore - 20) / 52, 0, 1);
+    const sl = ps.filter(p => p.form !== 'season'); const pr = sl.length ? Math.min(...sl.map(prog)) : 0;
+    const burn = ps.some(p => p.brB > 1.0 || p.brT > 1.0);
+    const word = burn ? '焦げそう' : pr >= 1 ? '焼けた' : pr >= .7 ? 'もう少し' : pr >= .25 ? '焼けてきた' : '生';
+    const n5 = Math.round(pr * 5); let line = `${names}：焼き具合 ${'■'.repeat(n5)}${'□'.repeat(5 - n5)} ${word}`;
     if (!P.heat) h.push('火がついていないよ。下の「火力」を上げよう');
     else if (P.T < 100) h.push('フライパンが温まるまで、少し待とう');
-    if (ps.some(p => p.brB > 1.0 || p.brT > 1.0)) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
-    else if (ps.some(p => p.form === 'solid' && p.brB > .45 && p.brT < .15)) h.push('下が焼けてきたよ。上にスワイプで裏返せる');
+    if (burn) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
+    else if (ps.some(p => p.form === 'solid' && p.brB > .45 && p.brT < .15)) { line += '（裏返しどき）'; h.push('下が焼けてきたよ。上になぞると裏返せる'); }
     else if (egg && eggFry(egg) < 1) h.push('白身が固まるまで待とう');
+    if (!h.length) h.push('上になぞると裏返す・空いた所をぐるぐるなぞると炒める');
     const done = ps.length && ps.every(p => p.form === 'liquid' && p.ing === 'egg' ? eggFry(p) >= 1 : stgCooked(p));
     return [line, h.slice(0, 2).join('／'), done ? '焼けた！「皿に盛る」を押そう' : null];
   }

@@ -135,7 +135,7 @@ function hudChips(st) {
   h += extraChips(st);
   if (st === 'bowl' && K().bowl.pieces.some(p => p.comp.yeast && isDough(p))) { const d = K().bowl.pieces.find(p => p.comp.yeast && isDough(p)); h += `<div class="chip">発酵 ${Math.round((d.proof || 0) * 100)}%・グルテン ${Math.round(Math.min(2, d.elastic) * 50)}%${K().bowl.proofer ? '・発酵器35℃' : ''}</div>`; }
   if (st === 'bowl') h += `<div class="chip">円を描いて混ぜる／速く回して泡立て／左右に往復してこねる／卵は下へスワイプで割る</div>`;
-  if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">${esc(PANS[S.tools.pan].name)}・油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div><div class="chip">上スワイプで裏返す・空き場所で円を描いて炒める</div>`; }
+  if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div>`; }
   if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div><div class="chip">ドラッグでかき混ぜる</div>`; }
   if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'ドラッグでソースを描く' : 'ドラッグで配置・選択して回転'}</div>`; }
   return h;
@@ -180,7 +180,7 @@ function updateActions() {
     if (mix && Object.keys(mix.comp).every(c => isSeason(c) || ING[c].kind === 'season') && k.bowl.pieces.length === 1) h += actBtn('savesauce', 'オリジナル調味料として保存');
   } else if (st === 'pan') {
     const P = k.pan;
-    h += actBtn('toss', 'あおる') + actBtn('flipall', '全部裏返す') + actBtn('lid', P.lid ? 'フタを取る' : 'フタをする', { cls: P.lid ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('selall', '全選択') + actBtn('toplate', '皿に盛る', { cls: 'pri' }) + actBtn('cleanpan', 'フライパンを洗う');
+    h += actBtn('toss', 'あおる') + actBtn('lid', P.lid ? 'フタを取る' : 'フタをする', { cls: P.lid ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('toplate', '皿に盛る', { cls: 'pri' }) + actBtn('flipall', '全部裏返す') + actBtn('selall', '全選択') + actBtn('cleanpan', 'フライパンを洗う');
   } else if (st === 'pot') {
     const Q = k.pot;
     h += actBtn('lid', Q.lid ? 'フタを取る' : 'フタをする', { cls: Q.lid ? 'on' : '' }) + actBtn('stir', 'かき混ぜる') + actBtn('steamer', Q.steamer ? 'せいろを外す' : 'せいろをのせる', { cls: Q.steamer ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('selall', '全選択') + actBtn('ladle', '盛る（分量）', { cls: 'pri' });
@@ -230,7 +230,7 @@ function updateSel() {
   if (sel.some(q => !q.washed && ['野菜', '香味野菜', 'ハーブ'].includes((ING[q.ing] || {}).cat))) b += actBtn('wash', '洗う');
   if (sel.length >= 2 && (st === 'board' || st === 'plate' || st === 'bowl') && sel.every(q => q.ing === sel[0].ing && q.look !== 'mix')) b += actBtn('gather', 'まとめる');
   if (sel.length === 1 && (p.pile || p.form === 'paste' || p.look === 'mix' || p.form === 'grain' || p.form === 'liquid')) b += actBtn('split', '分ける');
-  if (st === 'pan') b += actBtn('flip', '裏返す');
+  if (st === 'pan') b += actBtn('flip', '選んだのを裏返す');
   if (st === 'plate') b += actBtn('rotl', '⟲') + actBtn('rotr', '⟳');
   if (sel.length === 1 && p.form === 'egg' && st !== 'pot') b += `<span class="pill">下にスワイプして割る</span>`;
   if (st === 'pot' || st === 'pan') b += actBtn('remove', '取り出す');

@@ -21,9 +21,9 @@ namespace CookingLife
                 new StDef { name = "魚をおろす", inn = "丸ごとの魚", how = "冷蔵庫から出すと、解体の画面でおろせる", next = "切り身にしたら、焼いたり寿司にしたりできるよ", note = null, items = null } }),
             ["pan"] = ("フライパンでできること", new[] {
                 new StDef { name = "目玉焼き", inn = "油・卵", how = "火をつけて、卵を焼く（白身が固まるまで）", next = "焼けたら「皿に盛る」→「完成！」", note = null, items = new[] { ("oil", 5.0), ("egg", 1.0) } },
-                new StDef { name = "スクランブルエッグ", inn = "油・卵液（ボウルで作る）", how = "空き場所で円を描いて炒める", next = "ふんわり固まったら「皿に盛る」", note = null, items = null },
+                new StDef { name = "スクランブルエッグ", inn = "油・卵液（ボウルで作る）", how = "空いた所をぐるぐるなぞって炒める", next = "ふんわり固まったら「皿に盛る」", note = null, items = null },
                 new StDef { name = "ハンバーグ", inn = "成形したハンバーグだね", how = "焼いて、上になぞるで裏返す。フタをすると中まで火が通る", next = "両面が焼けて中まで火が通ったら「皿に盛る」", note = null, items = null },
-                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、空き場所に円を描いて炒める／「あおる」", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
+                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、空いた所をぐるぐるなぞって炒める／「あおる」", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
                 new StDef { name = "肉・魚を焼く", inn = "肉や魚の切り身・油", how = "両面を焼く（上になぞるで裏返す）", next = "中まで火が通ったら「皿に盛る」", note = null, items = null } }),
             ["pot"] = ("鍋でできること", new[] {
                 new StDef { name = "ゆで卵", inn = "水・卵", how = "火をつけて、沸いたら卵を入れて待つ", next = "ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり", note = "材料を出すと、卵は水から入ります", items = new[] { ("water", 800.0), ("egg", 2.0) } },
@@ -131,13 +131,25 @@ namespace CookingLife
             if (st == "pan")
             {
                 var P = S.pan;
-                if (ps.Count == 0 && P.pool.w < .5) return ($"フライパン {Math.Round(P.T)}℃・空", P.heat > 0 ? "温まったら、食材を入れよう" : "食材を入れて、「火力」で火をつけよう", null);
+                if (ps.Count == 0 && P.pool.w < .5)
+                {   // 空：①油 → ②火 → ③食材 の順に案内
+                    if (P.Oil < .5 && P.heat == 0) return ("フライパン：①油を入れる", "「調味料」から油を入れよう。次に火をつけて温めるよ", null);
+                    if (P.heat == 0) return ("フライパン：②火をつける", "「火力」を上げて、フライパンを温めよう", null);
+                    if (P.T < 150) return ($"フライパン：②温めています（{Math.Round(P.T)}℃）", "温まるまで少し待とう（150℃くらい）", null);
+                    return ($"フライパン：③食材を入れよう（{Math.Round(P.T)}℃）", "温まったよ。まな板などから食材を入れよう", null);
+                }
                 var egg = ps.FirstOrDefault(p => p.ing == "egg" && p.form == "liquid" && p.look != "mix");
-                string line = $"今：{Math.Round(P.T)}℃・{names}" + (egg != null ? $"（白身 {Math.Round(EggFry(egg) * 100)}%）" : ps.Count > 0 ? $"（中 {Math.Round(ps[0].core)}℃・下の焼き色 {Math.Round(Math.Min(1, ps[0].brB) * 100)}%）" : "");
+                Func<Piece, double> prog = p => p.form == "liquid" && p.ing == "egg" ? EggFry(p) : StNoodle.Contains(p.ing) ? Math.Max(0, Math.Min(1, p.soft / .8)) : Math.Max(0, Math.Min(1, (p.maxCore - 20) / 52));
+                var sl = ps.Where(p => p.form != "season").ToList(); double pr = sl.Count > 0 ? sl.Min(prog) : 0;
+                bool burn = ps.Any(p => p.brB > 1 || p.brT > 1);
+                string word = burn ? "焦げそう" : pr >= 1 ? "焼けた" : pr >= .7 ? "もう少し" : pr >= .25 ? "焼けてきた" : "生";
+                int n5 = (int)Math.Round(pr * 5, MidpointRounding.AwayFromZero);
+                string line = $"{names}：焼き具合 {new string('■', n5)}{new string('□', 5 - n5)} {word}";
                 if (P.heat == 0) h.Add("火がついていないよ。「火力」を上げよう"); else if (P.T < 100) h.Add("フライパンが温まるまで、少し待とう");
-                if (ps.Any(p => p.brB > 1 || p.brT > 1)) h.Add("焦げそう！ 火を弱めるか「皿に盛る」");
-                else if (ps.Any(p => p.form == "solid" && p.brB > .45 && p.brT < .15)) h.Add("下が焼けてきたよ。上になぞって裏返せる");
+                if (burn) h.Add("焦げそう！ 火を弱めるか「皿に盛る」");
+                else if (ps.Any(p => p.form == "solid" && p.brB > .45 && p.brT < .15)) { line += "（裏返しどき）"; h.Add("下が焼けてきたよ。上になぞると裏返せる"); }
                 else if (egg != null && EggFry(egg) < 1) h.Add("白身が固まるまで待とう");
+                if (h.Count == 0) h.Add("上になぞると裏返す・空いた所をぐるぐるなぞると炒める");
                 bool done = ps.Count > 0 && ps.All(p => p.form == "liquid" && p.ing == "egg" ? EggFry(p) >= 1 : StCooked(p));
                 return (line, J2(), done ? "焼けた！「皿に盛る」を押そう" : null);
             }

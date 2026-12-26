@@ -37,13 +37,13 @@ namespace CookingLife
             sel.RemoveWhere(id => !P.pieces.Any(p => p.id == id));
             // 温度などの表示
             Ui.Text(new Rect(x, y, 110, 34), $"{Math.Round(P.T)}℃", 26, P.T > 230 ? Ui.Hot : Ui.Gold2, TextAnchor.MiddleLeft);
-            string info = $"{tool.name}・油 {Math.Round(P.Oil, 1)}g" + (P.pool.w > .5 ? $"・煮汁 {Math.Round(P.pool.w, 1)}g" : "") + (P.lid ? "・フタ" : "");
+            string info = $"油 {Math.Round(P.Oil, 1)}g" + (P.pool.w > .5 ? $"・煮汁 {Math.Round(P.pool.w, 1)}g" : "") + (P.lid ? "・フタ" : "");
             Ui.Text(new Rect(x + 110, y, w - 110 - 112, 34), info, 12, Ui.Ink, TextAnchor.MiddleLeft, false);
             // 速さ
             if (Ui.Button(new Rect(x + w - 108, y + 2, 50, 30), cookPaused ? "再開" : "停止", 12)) cookPaused = !cookPaused;
             if (Ui.Button(new Rect(x + w - 54, y + 2, 54, 30), "x" + cookSpeed, 13)) cookSpeed = cookSpeed == 1 ? 2 : cookSpeed == 2 ? 4 : 1;
             y += 36;
-            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空き場所で上へ素早くスワイプ＝鍋振り{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・円を描いて炒める" : "上へはじいて裏返す・円を描いて炒める・殻つき卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空いた所を上へ素早くなぞる＝鍋振り{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるなぞると炒める・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             // フライパン（絵 524×328、1mm = 1.955px、中心は絵の (263,123)）
             float areaH = Ui.H * .30f;
@@ -74,16 +74,16 @@ namespace CookingLife
             float b4 = (w - 18) / 4;
             if (Ui.Button(new Rect(x, y, b4, 44), "調味料", 15, true)) SeasonSheet("pan");
             if (Ui.Button(new Rect(x + (b4 + 6), y, b4, 44), "あおる", 15, false, P.pieces.Count > 0)) { Cook.Toss(); State.Save(); }
-            if (Ui.Button(new Rect(x + (b4 + 6) * 2, y, b4, 44), "全部裏返す", 13, false, P.pieces.Count > 0))
-            { string m = null; foreach (var p in P.pieces) m = Cook.Flip(p) ?? m; if (m != null) Toast(m); State.Save(); }
-            if (Tab(new Rect(x + (b4 + 6) * 3, y, b4, 44), P.lid ? "フタを取る" : "フタをする", P.lid, 13)) { P.lid = !P.lid; State.Save(); }
+            if (Tab(new Rect(x + (b4 + 6) * 2, y, b4, 44), P.lid ? "フタを取る" : "フタをする", P.lid, 13)) { P.lid = !P.lid; State.Save(); }
+            TutMark("toplate", new Rect(x + (b4 + 6) * 3, y, b4, 44));
+            if (Ui.Button(new Rect(x + (b4 + 6) * 3, y, b4, 44), sel.Count > 0 ? "選んだのを盛る" : "皿に盛る", sel.Count > 0 ? 12 : 15, true, P.pieces.Count > 0 || P.pool.w > .5))
+            { Cook.PanToPlate(PanSelected()); GoPlate("皿に盛った"); return; }
             y += 50;
             float b3 = (w - 12) / 3;
-            if (Ui.Button(new Rect(x, y, b3, 44), P.pieces.Count > 0 && sel.Count == P.pieces.Count ? "選択を解除" : "全選択", 14, false, P.pieces.Count > 0))
+            if (Ui.Button(new Rect(x, y, b3, 44), "全部裏返す", 14, false, P.pieces.Count > 0))
+            { string m = null; foreach (var p in P.pieces) m = Cook.Flip(p) ?? m; if (m != null) Toast(m); State.Save(); }
+            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 44), P.pieces.Count > 0 && sel.Count == P.pieces.Count ? "選択を解除" : "全選択", 14, false, P.pieces.Count > 0))
             { if (sel.Count == P.pieces.Count) sel.Clear(); else foreach (var p in P.pieces) sel.Add(p.id); }
-            TutMark("toplate", new Rect(x + b3 + 6, y, b3, 44));
-            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 44), sel.Count > 0 ? "選んだものを皿に盛る" : "皿に盛る", sel.Count > 0 ? 11 : 15, true, P.pieces.Count > 0 || P.pool.w > .5))
-            { Cook.PanToPlate(PanSelected()); GoPlate("皿に盛った"); return; }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), "フライパンを洗う", 13, false, P.pieces.Count == 0 && (P.Oil > 0 || P.pool.w > 0 || P.burnt > 0)))
             { P.fats.Clear(); P.pool = new Pool(); P.burnt = 0; State.Save(); Toast("フライパンを洗った"); }
         }
@@ -107,7 +107,7 @@ namespace CookingLife
             Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 46), info, 13, Ui.Ink);
             var acts = new List<(string label, Action act)>
             {
-                ("裏返す", () => { string m = null; foreach (var q in ss) m = Cook.Flip(q) ?? m; if (m != null) Toast(m); }),
+                ("選んだのを裏返す", () => { string m = null; foreach (var q in ss) m = Cook.Flip(q) ?? m; if (m != null) Toast(m); }),
                 ("→まな板", () => {
                     var bad = ss.Where(q => q.form == "liquid" && q.mxB < 76).ToList();
                     if (bad.Count > 0) Toast("まだ固まっていない液体はまな板に置けません");
