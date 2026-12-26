@@ -213,6 +213,7 @@ namespace CookingLife
         // ================= かんたんに切る（ブラウザ版 easycut.js） =================
         // 自由には切らない。野菜（野菜・香味野菜・ハーブ）：1回で千切り・2回でみじん切り。ほか：1回で半分・2回で3等分・3回で角切り。2回目からは切る前の形から切りなおす
         static readonly string[] EzVeg = { "野菜", "香味野菜", "ハーブ" };
+        const double EzWear = .5;   // 1回なぞるごとに下がる切れ味
         static readonly Dictionary<string, Piece> EzOrig = new Dictionary<string, Piece>();
         public static string EzKind(Piece p)
         {
@@ -257,7 +258,8 @@ namespace CookingLife
         }
         static (List<Piece>, string) EzStep(Piece p, string dir)
         {
-            var S = State.S; string kind = p.ezK ?? EzKind(p); bool same = p.ezG != null && (p.ezD ?? "v") == dir; int n = same ? p.ezN + 1 : 1;
+            var S = State.S; double sharp0 = S.sharp;   // 切れ味は、なぞった回数で一定だけ下がる
+            string kind = p.ezK ?? EzKind(p); bool same = p.ezG != null && (p.ezD ?? "v") == dir; int n = same ? p.ezN + 1 : 1;
             int max = dir == "h" ? 2 : kind == "veg" ? 2 : 3;
             if (n > max) return (null, dir == "h" ? "もう細切りになっています" : kind == "veg" ? "もうみじん切りになっています" : "もう角切りになっています");
             string g = p.ezG ?? ("ez" + NewId()); var bas = p;
@@ -296,6 +298,7 @@ namespace CookingLife
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
             string what = dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
             string nxt = n < max ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
+            S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear);
             return (made, bas.I.name + "を" + what + nxt);
         }
         /// <summary>自動で切る（ブラウザ版 autoCut）：slice 薄切り・cube 角切り・jul 千切り・mince みじん切り</summary>
@@ -382,15 +385,16 @@ namespace CookingLife
                     var r = Split(p, 'y', (cy - T) / p.fh); if (r != null) { n++; parts.AddRange(r); }
                 }
             }
-            var ezDone = new HashSet<string>();
+            var ezDone = new HashSet<string>(); int nEz = 0; var ezParts = new List<Piece>();
             foreach (var p in ezHits)
             {
                 if (!Board.Contains(p)) continue;
                 if (p.ezG != null) { if (ezDone.Contains(p.ezG)) continue; ezDone.Add(p.ezG); }
-                var (made, m) = EzStep(p, vertical ? "v" : "h"); if (m != null) msg = m; if (made != null) { n++; parts.AddRange(made); }
+                var (made, m) = EzStep(p, vertical ? "v" : "h"); if (m != null) msg = m; if (made != null) { nEz++; ezParts.AddRange(made); }
             }
-            if (n == 0) return 0;
+            if (n == 0 && nEz == 0) return 0;
             Snd.P("chop");
+            if (n == 0) { foreach (var q in ezParts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true; foreach (var q in ezParts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true; return nEz; }
             var kn = Db.KnifeOf(S.knife);
             S.sharp = Math.Max(5, S.sharp - .12 * n * kn.wear * (parts.Count > 0 ? (parts[0].I?.hard ?? 1) : 1));
             if (S.sharp < 35)

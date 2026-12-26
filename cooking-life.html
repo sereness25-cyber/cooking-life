@@ -11368,7 +11368,8 @@ updateSel = function () { const r = _updateSelKB.apply(this, arguments); try { k
    2回目からは、最初の形（切る前）から切りなおす（全部まな板にあるとき）
    ========================================================= */
 const EZ_VEG = ['野菜', '香味野菜', 'ハーブ'];
-const EZ_ORIG = {};   // 組 → 切る前の食材（JSON）と重さ
+const EZ_ORIG = {};
+const EZ_WEAR = .5;   // 1回なぞるごとに下がる切れ味（包丁の減りやすさをかける）   // 組 → 切る前の食材（JSON）と重さ
 function ezKind(p) {
   const I = ING[p.ing] || {}; if (p.dump || p.sushi || p.wrap || (I.wholeFish && !p.filleted)) return null;
   if (p.pile) return p.ezG ? (p.ezK || null) : null;
@@ -11391,6 +11392,7 @@ function ezSlice(p, fine) {
 }
 function ezStep(p, dir) {
   dir = dir || 'v';
+  const sharp0 = S.tools.sharp;   // 切れ味は、なぞった回数で一定だけ下がる（切った数では下げない）
   const B = K().board, kind = p.ezK || ezKind(p), same = !!p.ezG && (p.ezD || 'v') === dir, n = same ? (p.ezN || 0) + 1 : 1;
   const max = dir === 'h' ? 2 : kind === 'veg' ? 2 : 3;
   if (n > max) { toast(dir === 'h' ? 'もう細切りになっています' : kind === 'veg' ? 'もうみじん切りになっています' : 'もう角切りになっています'); return; }
@@ -11424,6 +11426,7 @@ function ezStep(p, dir) {
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
   const what = dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
   const nxt = n < max ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
+  S.tools.sharp = Math.max(5, sharp0 - EZ_WEAR * KNIVES[S.tools.knife].wear);
   toast(`${ING[base.ing].name}を${what}${nxt}`);
 }
 const _boardCutEZ = boardCut;
