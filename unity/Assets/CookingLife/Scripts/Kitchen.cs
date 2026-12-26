@@ -13,7 +13,7 @@ namespace CookingLife
     public class Piece
     {
         public int id, seed, n = 1, q = 2, cuts, ax, ay = 1;
-        public string ezG, ezK; public int ezN;   // かんたんに切る：組と、なぞった回数（保存しない）
+        public string ezG, ezK, ezD; public int ezN;   // かんたんに切る：組と、なぞった回数（保存しない）
         public string ing, form = "solid", look, name;
         public double w, fresh = 100, fw, fh, x, y, rot, var, core = 5, maxCore = 5;
         public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
@@ -227,13 +227,41 @@ namespace CookingLife
             for (int i = 0; i <= 32; i++) { double t = i / 32.0, xx = x0 + (x1 - x0) * t, yy = y0 + (y1 - y0) * t; if (xx > L && xx < R && yy > T && yy < Bo) return true; }
             return false;
         }
-        public static void EzStepForTest(Piece p) => EzStep(p);
-        static (List<Piece>, string) EzStep(Piece p)
+        public static void EzStepForTest(Piece p, string dir = "v") => EzStep(p, dir);
+        // 薄切り（横1回）・細切り（横2回）：長い向きに 4mm ずつ、細切りはさらに 9mm 幅に（ブラウザ版 ezSlice）
+        static List<Piece> EzCutAxis(List<Piece> arr, char axis, double st)
         {
-            var S = State.S; string kind = p.ezK ?? EzKind(p); int n = p.ezN + 1, max = kind == "veg" ? 2 : 3;
-            if (n > max) return (null, kind == "veg" ? "もうみじん切りになっています" : "もう角切りになっています");
+            var outp = new List<Piece>();
+            foreach (var q in arr)
+            {
+                var cur = q; int guard = 0;
+                while (cur != null && (axis == 'x' ? cur.fw : cur.fh) > st * 1.6 && guard++ < 80)
+                {
+                    double f = st / (axis == 'x' ? cur.fw : cur.fh);
+                    var r = Split(cur, axis, f + (Rand() - .5) * .03 * (1 - KnifeLv / 10.0)); if (r == null) break;
+                    outp.Add(r[0]); cur = r[1];
+                }
+                if (cur != null) outp.Add(cur);
+            }
+            return outp;
+        }
+        static void EzSlice(Piece p, bool fine)
+        {
+            var S = State.S; char ax = p.fw >= p.fh ? 'x' : 'y', mi = ax == 'x' ? 'y' : 'x';
+            var list = EzCutAxis(new List<Piece> { p }, ax, 4); if (fine) list = EzCutAxis(list, mi, 9);
+            S.sharp = Math.Max(5, S.sharp - list.Count * .05 * Db.KnifeOf(S.knife).wear); S.AddXP("knife", 1 + list.Count * .2);
+            if (list.Count > 30) Gather(list.Where(q => Board.Contains(q)).ToList());
+            foreach (var q in list) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
+            foreach (var q in list) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
+            S.LogStep($"{p.I?.name}を{(fine ? "細切り" : "薄切り")}");
+        }
+        static (List<Piece>, string) EzStep(Piece p, string dir)
+        {
+            var S = State.S; string kind = p.ezK ?? EzKind(p); bool same = p.ezG != null && (p.ezD ?? "v") == dir; int n = same ? p.ezN + 1 : 1;
+            int max = dir == "h" ? 2 : kind == "veg" ? 2 : 3;
+            if (n > max) return (null, dir == "h" ? "もう細切りになっています" : kind == "veg" ? "もうみじん切りになっています" : "もう角切りになっています");
             string g = p.ezG ?? ("ez" + NewId()); var bas = p;
-            if (n > 1)
+            if (p.ezG != null)
             {
                 var grp = Board.Where(q => q.ezG == g).ToList(); double W = grp.Sum(q => q.w);
                 if (EzOrig.TryGetValue(g, out var o) && grp.Count > 0 && Math.Abs(W - o.w) < o.w * .03)
@@ -242,10 +270,16 @@ namespace CookingLife
                     foreach (var q in grp) Board.Remove(q);
                     Board.Add(bas);
                 }
+                else if (!same)
+                {
+                    if (p.pile) return (null, "もう細かくなっているので、切りなおせません");
+                    g = "ez" + NewId(); EzOrig[g] = p.Clone();
+                }
             }
             else EzOrig[g] = p.Clone();
             var before = new HashSet<Piece>(Board); char ax = bas.fw >= bas.fh ? 'x' : 'y';
-            if (kind == "veg") AutoCut(bas, n == 1 ? "jul" : "mince");
+            if (dir == "h") EzSlice(bas, n == 2);
+            else if (kind == "veg") AutoCut(bas, n == 1 ? "jul" : "mince");
             else if (n == 1) Split(bas, ax, .5);
             else if (n == 2) { var r = Split(bas, ax, 1.0 / 3); if (r != null) Split(r[0].w > r[1].w ? r[0] : r[1], ax, .5); }
             else if (Math.Max(bas.fw, bas.fh) >= 60) AutoCut(bas, "cube");
@@ -257,10 +291,12 @@ namespace CookingLife
                 S.LogStep($"{bas.I.name}を角切り");
             }
             var made = Board.Where(q => !before.Contains(q) || q == bas).ToList();
-            foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; }
-            if (kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
-            string[] msgs = kind == "veg" ? new[] { "千切りにした（もう1回なぞるとみじん切り）", "みじん切りにした" } : new[] { "半分に切った（もう1回なぞると3等分）", "3等分にした（もう1回なぞると角切り）", "角切りにした" };
-            return (made, bas.I.name + "を" + msgs[n - 1]);
+            foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; }
+            if (dir == "v" && kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
+            var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
+            string what = dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
+            string nxt = n < max ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
+            return (made, bas.I.name + "を" + what + nxt);
         }
         /// <summary>自動で切る（ブラウザ版 autoCut）：slice 薄切り・cube 角切り・jul 千切り・mince みじん切り</summary>
         public static List<Piece> AutoCut(Piece p, string style)
@@ -351,7 +387,7 @@ namespace CookingLife
             {
                 if (!Board.Contains(p)) continue;
                 if (p.ezG != null) { if (ezDone.Contains(p.ezG)) continue; ezDone.Add(p.ezG); }
-                var (made, m) = EzStep(p); if (m != null) msg = m; if (made != null) { n++; parts.AddRange(made); }
+                var (made, m) = EzStep(p, vertical ? "v" : "h"); if (m != null) msg = m; if (made != null) { n++; parts.AddRange(made); }
             }
             if (n == 0) return 0;
             Snd.P("chop");
