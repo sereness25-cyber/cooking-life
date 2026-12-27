@@ -216,7 +216,9 @@ namespace CookingLife
         static readonly string[] EzVeg = { "野菜", "香味野菜", "ハーブ" };
         static readonly string[] EzFish = { "魚介類", "マグロ", "鮭", "魚（切り身）", "ふぐ", "カニ", "イカ", "ホタテ", "うなぎ" };   // 横に1回で「切り付け」（8mm）
         const double EzWear = .5;   // 1回なぞるごとに下がる切れ味
-        static readonly Dictionary<string, Piece> EzOrig = new Dictionary<string, Piece>();
+        class EzRun { public List<Piece> run; public double w; }   // 今の向きで切りはじめる前の切れ端と、組全体の重さ
+        static readonly Dictionary<string, EzRun> EzOrig = new Dictionary<string, EzRun>();
+        static bool ezNoGather;
         public static string EzKind(Piece p)
         {
             var I = p.I; if (I == null || p.dump != null || p.sushi != null || p.wrap || (I.wholeFish && !p.filleted)) return null;
@@ -255,7 +257,7 @@ namespace CookingLife
             var list = EzCutAxis(new List<Piece> { p }, ax, fish ? 8 : 4); if (fine) list = EzCutAxis(list, mi, 9);
             if (fish) foreach (var q in list) { if (q.dims[2] < 12) { q.kiri = true; continue; } var d = q.dims; var nd = ax == 'x' ? new[] { d[1], d[2], d[0] } : new[] { d[0], d[2], d[1] }; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（イカの胴のような薄いものは、そのまま：厚み12mm未満）
             S.sharp = Math.Max(5, S.sharp - list.Count * .05 * Db.KnifeOf(S.knife).wear); S.AddXP("knife", 1 + list.Count * .2);
-            if (list.Count > 30) Gather(list.Where(q => Board.Contains(q)).ToList());
+            if (list.Count > 30 && !ezNoGather) Gather(list.Where(q => Board.Contains(q)).ToList());   // いくつかの切れ端をまとめて切るときは、山にしない
             foreach (var q in list) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
             foreach (var q in list) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
             S.LogStep($"{p.I?.name}を{(fine ? "細切り" : fish ? "切り付け" : "薄切り")}");
@@ -269,24 +271,32 @@ namespace CookingLife
             // なぞった回数は、縦・横あわせて数える（縦3回のあとに横3回、のようには切れない）
             int T = p.ezG != null ? (p.ezT >= 0 ? p.ezT : p.ezN) : 0, maxT = kind == "veg" ? 2 : 3;
             if (T >= maxT) return (null, $"もうこれ以上は切れません（縦・横あわせて{maxT}回まで）");
-            string g = p.ezG ?? ("ez" + NewId()); var bas = p;
+            // 同じ向き：切りはじめる前の形から切りなおす（半分→3等分）。向きを変えた：今の切れ端を、それぞれその向きで切る（半分→それぞれ薄切り）
+            string g = p.ezG ?? ("ez" + NewId()); var tg = new List<Piece> { p };
             if (p.ezG != null)
             {
                 var grp = Board.Where(q => q.ezG == g).ToList(); double W = grp.Sum(q => q.w);
                 if (EzOrig.TryGetValue(g, out var o) && grp.Count > 0 && Math.Abs(W - o.w) < o.w * .03)
                 {
-                    bas = o.Clone(); bas.washed = grp.All(q => q.washed); if (grp[0].peel != null) bas.peel = grp.Min(q => q.peel ?? 0);
-                    foreach (var q in grp) Board.Remove(q);
-                    Board.Add(bas);
+                    if (same || grp.Any(q => q.pile))   // 細かくなって山になったものは、向きを変えても切りはじめる前の形から
+                    {
+                        bool wa = grp.All(q => q.washed); double? pe = grp[0].peel != null ? grp.Min(q => q.peel ?? 0) : (double?)null;
+                        foreach (var q in grp) Board.Remove(q);
+                        tg = o.run.Select(q => { var c = q.Clone(); c.washed = wa; if (pe != null) c.peel = pe; Board.Add(c); return c; }).ToList();
+                    }
+                    else { o.run = grp.Select(q => q.Clone()).ToList(); tg = grp; }
                 }
                 else if (!same)
                 {
                     if (p.pile) return (null, "もう細かくなっているので、切りなおせません");
-                    g = "ez" + NewId(); EzOrig[g] = p.Clone();
+                    g = "ez" + NewId(); EzOrig[g] = new EzRun { run = new List<Piece> { p.Clone() }, w = p.w };
                 }
             }
-            else EzOrig[g] = p.Clone();
-            var before = new HashSet<Piece>(Board); char ax = bas.fw >= bas.fh ? 'x' : 'y';
+            else EzOrig[g] = new EzRun { run = new List<Piece> { p.Clone() }, w = p.w };
+            var before = new HashSet<Piece>(Board); var bas = tg[0];
+            void CutOne(Piece bas)
+            {
+            char ax = bas.fw >= bas.fh ? 'x' : 'y';
             if (dir == "h") EzSlice(bas, n == 2);
             else if (kind == "veg") AutoCut(bas, n == 1 ? "jul" : "mince");
             else if (n == 1) Split(bas, ax, .5);
@@ -299,7 +309,9 @@ namespace CookingLife
                 foreach (var q in th) { var s1 = Split(q, mi, 1.0 / 3); if (s1 != null) Split(s1[0].w > s1[1].w ? s1[0] : s1[1], mi, .5); }
                 S.LogStep($"{bas.I.name}を角切り");
             }
-            var made = Board.Where(q => !before.Contains(q) || q == bas).ToList();
+            }
+            ezNoGather = tg.Count > 1; try { foreach (var q in tg) CutOne(q); } finally { ezNoGather = false; }
+            var made = Board.Where(q => !before.Contains(q) || tg.Contains(q)).ToList();
             foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; q.ezT = T + 1; }
             if (dir == "v" && kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();

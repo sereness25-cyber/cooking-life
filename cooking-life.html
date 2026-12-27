@@ -12089,7 +12089,7 @@ function ezSlice(p, fine) {
   let list = ezCutAxis([p], ax, fish ? 8 : 4); if (fine) list = ezCutAxis(list, mi, 9);
   if (fish) for (const q of list) { if (q.dims[2] < 12) { q.kiri = true; continue; } const d = q.dims; const nd = ax === 'x' ? [d[1], d[2], d[0]] : [d[0], d[2], d[1]]; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（上から見て広い面）
   S.tools.sharp = Math.max(5, S.tools.sharp - list.length * .05 * KNIVES[S.tools.knife].wear); addXP('knife', 1 + list.length * .2);
-  if (list.length > 30) gatherPieces('board', list.filter(q => B.pieces.includes(q)));
+  if (list.length > 30 && !ezSlice.noG) gatherPieces('board', list.filter(q => B.pieces.includes(q)));   // いくつかの切れ端をまとめて切るときは、山にしない（見た目がそろうように）
   afterCutHygiene(list); logStep(`${ING[p.ing].name}を${fine ? '細切り' : fish ? '切り付け' : '薄切り'}`); sfx('chop');
 }
 function ezStep(p, dir) {
@@ -12101,19 +12101,27 @@ function ezStep(p, dir) {
   // なぞった回数は、縦・横あわせて数える（縦3回のあとに横3回、のようには切れない）
   const T = p.ezG ? (p.ezT != null ? p.ezT : (p.ezN || 0)) : 0, maxT = kind === 'veg' ? 2 : 3;
   if (T >= maxT) { toast('もうこれ以上は切れません（縦・横あわせて' + maxT + '回まで）'); return; }
-  let g = p.ezG || ('ez' + nid()); let base = p;
+  // 組（ひとつの食材を切った切れ端たち）。EZ_ORIG[g].run は「今の向きで切りはじめる前」の切れ端（JSON）と、全体の重さ
+  // 同じ向き：その前の形から切りなおす（半分→3等分）。向きを変えた：今の切れ端を、それぞれその向きで切る（半分→それぞれ薄切り）
+  let g = p.ezG || ('ez' + nid()); let tg = [p];
   if (p.ezG) {
-    const grp = B.pieces.filter(q => q.ezG === g); const o = EZ_ORIG[g]; const W = grp.reduce((a, q) => a + q.w, 0);
-    if (o && grp.length && Math.abs(W - o.w) < o.w * .03) {   // 全部まな板にある → 切る前の形から切りなおす
-      base = JSON.parse(o.json); base.id = nid(); base.washed = grp.every(q => q.washed); if (grp[0].peel != null) base.peel = Math.min(...grp.map(q => q.peel));
-      for (const q of grp) { const i = B.pieces.indexOf(q); if (i >= 0) B.pieces.splice(i, 1); UI.sel.delete(q.id); }
-      B.pieces.push(base);
+    const grp = B.pieces.filter(q => q.ezG === g); let o = EZ_ORIG[g]; const W = grp.reduce((a, q) => a + q.w, 0);
+    if (o && !o.run) o = EZ_ORIG[g] = { run: [o.json], w: o.w };
+    if (o && grp.length && Math.abs(W - o.w) < o.w * .03) {   // 全部まな板にある
+      if (same || grp.some(q => q.pile)) {   // 細かくなって山になったものは、向きを変えても切りはじめる前の形から
+        const wa = grp.every(q => q.washed), pe = grp[0].peel != null ? Math.min(...grp.map(q => q.peel)) : null;
+        for (const q of grp) { const i = B.pieces.indexOf(q); if (i >= 0) B.pieces.splice(i, 1); UI.sel.delete(q.id); }
+        tg = o.run.map(js => { const q = JSON.parse(js); q.id = nid(); q.washed = wa; if (pe != null) q.peel = pe; B.pieces.push(q); return q; });
+      } else {
+        o.run = grp.map(q => JSON.stringify(q)); tg = grp;
+      }
     } else if (!same) {   // 一部をほかへ移したあとに向きを変えた：なぞった1切れだけを、新しい組として切る
       if (p.pile) { toast('もう細かくなっているので、切りなおせません'); return; }
-      g = 'ez' + nid(); EZ_ORIG[g] = { json: JSON.stringify(p), w: p.w };
+      g = 'ez' + nid(); EZ_ORIG[g] = { run: [JSON.stringify(p)], w: p.w };
     }
-  } else EZ_ORIG[g] = { json: JSON.stringify(p), w: p.w };
-  const before = new Set(B.pieces); const ax = base.fw >= base.fh ? 'x' : 'y';
+  } else EZ_ORIG[g] = { run: [JSON.stringify(p)], w: p.w };
+  const before = new Set(B.pieces); const base = tg[0];
+  const cutOne = base => { const ax = base.fw >= base.fh ? 'x' : 'y';
   if (dir === 'h') ezSlice(base, n === 2);
   else if (kind === 'veg') autoCut(base, n === 1 ? 'jul' : 'mince');
   else if (n === 1) splitPiece('board', base, ax, .5);
@@ -12124,8 +12132,9 @@ function ezStep(p, dir) {
     const r = splitPiece('board', base, ax, 1 / 3); if (r) { const big = r[0].w > r[1].w ? r[0] : r[1]; const r2 = splitPiece('board', big, ax, .5); th.push(r[0] === big ? r[1] : r[0], ...(r2 || [big])); } else th.push(base);
     for (const q of th) { const s1 = splitPiece('board', q, mi, 1 / 3); if (s1) { const bg = s1[0].w > s1[1].w ? s1[0] : s1[1]; splitPiece('board', bg, mi, .5); } }
     afterCutHygiene(B.pieces.filter(q => !before.has(q))); addXP('knife', 1); logStep(`${ING[base.ing].name}を角切り`); sfx('chop');
-  }
-  const made = B.pieces.filter(q => !before.has(q) || q === base);
+  } };
+  ezSlice.noG = tg.length > 1; try { for (const q of tg) cutOne(q); } finally { ezSlice.noG = false; }
+  const made = B.pieces.filter(q => !before.has(q) || tg.includes(q));
   for (const q of made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; q.ezT = T + 1; }
   if (dir === 'v' && kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
