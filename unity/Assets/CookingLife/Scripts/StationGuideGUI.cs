@@ -238,6 +238,7 @@ namespace CookingLife
         {
             if (!StGuide.ContainsKey(st)) return 0;
             var (line, hint, _) = StStatus(st); if (line == null) return 0;
+            if (line.EndsWith("は空です")) hint = null; else if (hint != null) hint = hint.Split('／')[0];   // 文字を少なく（kitchen3.js）
             float bw = 150; float hh = string.IsNullOrEmpty(hint) ? 0 : Ui.TextH(hint, w - bw - 6, 12);
             Ui.Text(new Rect(x, y, w - bw - 6, 24), line, 14, Ui.Hex("#ffd27a"), TextAnchor.MiddleLeft, false);
             if (hh > 0) Ui.Text(new Rect(x, y + 24, w - bw - 6, hh), hint, 12, Ui.Hex("#f0dcc0"), TextAnchor.UpperLeft, true);

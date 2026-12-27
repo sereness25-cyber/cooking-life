@@ -73,6 +73,23 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #hud .chip.big span{line-height:1.45;display:inline-block;margin-top:2px}
 #hud .chip{height:auto!important;line-height:1.4}
 </style>`);
-// まな板の「今の様子」に切り方の説明があるときは、同じ説明のチップを出さない（まな板を広く見せる）
+// 機材の上の文字を少なく：
+//  ・空のときの「○○は空です」は出さない（上の「次にやること」が案内する）
+//  ・「今の様子」のヒントは1つだけ
+//  ・切り方・皮むき・移動の説明チップは出さない（下の「切る／皮をむく／動かす」で分かる）
+//  ・包丁の切れ味は、60%より下がったときだけ
 const _hudChipsKT3 = hudChips;
-hudChips = function (st) { let h = _hudChipsKT3.apply(this, arguments); if (st === 'board' && h.includes('chip big') && /なぞると/.test(h)) h = h.replace(/<div class="chip">縦：.*?<\/div>/, ''); return h; };
+hudChips = function (st) {
+  const h = _hudChipsKT3.apply(this, arguments); const t = document.createElement('template'); t.innerHTML = h;
+  for (const c of [...t.content.children]) {
+    const tx = c.textContent;
+    if (/^(縦：|スワイプで切る|食材の上をこすって|ドラッグで移動)/.test(tx)) { c.remove(); continue; }
+    if (/切れ味/.test(tx) && S.tools.sharp >= 60) { c.remove(); continue; }
+    if (c.classList.contains('big') && c.querySelector('br')) {
+      const title = c.firstChild ? c.firstChild.textContent : '';
+      if (/は空です$/.test(title)) { c.remove(); continue; }
+      const sp = c.querySelector('span'); if (sp) sp.textContent = sp.textContent.split('／')[0];
+    }
+  }
+  return t.innerHTML;
+};

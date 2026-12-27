@@ -57,8 +57,7 @@ namespace CookingLife
             if (station == "sushi") { SushiGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
             string help = boardMode == "knife" ? "縦：野菜は千切り→みじん切り、ほかは半分→3等分→角切り／横：輪切り・薄切り→細切り" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
-            Ui.Text(new Rect(x, y, w, 22), help, 13, Ui.Gold2, TextAnchor.MiddleCenter, false);
-            y += 24;
+            // 切り方の説明は下の「包丁／皮むき／移動」で分かるので出さない（文字を少なく）
             // まな板（ブラウザ版と同じ 470×292 の絵に、440×290mm の場所）
             bs = Mathf.Min((Ui.W - 4) / 470f, (Ui.H * .40f) / 292f);
             float bw = 470 * bs, bh = 292 * bs;
@@ -68,8 +67,7 @@ namespace CookingLife
             y = boardR.yMax + 6;
             // 包丁の情報
             var kn = Db.KnifeOf(S.knife);
-            Ui.Text(new Rect(x, y, w, 20), $"{kn.name}・切れ味 {Math.Round(S.sharp)}%　包丁技術 Lv{Kitchen.KnifeLv}" + (S.boardDirty ? "　<color=#e45a3d>まな板が汚れています</color>" : ""), 12, Ui.Muted, TextAnchor.MiddleCenter, false);
-            y += 24;
+            if (S.sharp < 60 || S.boardDirty) { Ui.Text(new Rect(x, y, w, 20), (S.sharp < 60 ? $"{kn.name}・切れ味 {Math.Round(S.sharp)}%（研ぎどき）" : "") + (S.boardDirty ? "　<color=#e45a3d>まな板が汚れています</color>" : ""), 12, Ui.Muted, TextAnchor.MiddleCenter, false); y += 24; }
             // 道具のボタン
             float b3 = (w - 12) / 3;
             if (Tab(new Rect(x, y, b3, 42), "包丁", boardMode == "knife", 16)) { boardMode = "knife"; sel.Clear(); }

@@ -114,6 +114,7 @@ namespace CookingLife
         float BowlStatusGUI(float x, float y, float w)
         {
             var (line, hint) = BowlStatus();
+            if (line.EndsWith("は空です")) hint = ""; else hint = (hint ?? "").Split('／')[0];
             float hh = hint == "" ? 0 : Ui.TextH(hint, w - 160, 12), h = 26 + hh + 6;
             Ui.Text(new Rect(x, y, w - 156, 24), line, 14, Ui.Hex("#ffd27a"), TextAnchor.MiddleLeft, false);
             if (hint != "") Ui.Text(new Rect(x, y + 24, w - 156, hh), hint, 12, Ui.Hex("#f0dcc0"), TextAnchor.UpperLeft, true);
