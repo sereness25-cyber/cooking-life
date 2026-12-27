@@ -50,3 +50,83 @@ for (const id of ['macaron', 'choux', 'rollcake', 'muffin', 'fruittart', 'montbl
   const ck = RECIPE.cookie.chk; RECIPE.cookie.chk = f => (ck ? ck(f) : 1) * ((f.ingG.milk || 0) >= 15 && (f.ingG.egg || 0) >= 15 ? .85 : 1);
   const sp = RECIPE.sponge.chk; RECIPE.sponge.chk = f => (sp ? sp(f) : 1) * ((f.ingG.cream || 0) >= 20 ? .85 : 1);
 }
+
+/* ---- デザート台（設備の拡張で買う）：皿の画面で「絞る」「のせる」「ふる」 ---- */
+FACIL_BUY.dessert = { name: 'デザート台', ic: '🍰', price: 35000, eff: '皿の画面で、生クリームなどを指で「絞る」・果物を「のせる」・粉砂糖などを「ふる」飾りつけができる（見た目の点が上がる）' };
+const DZ_PIPE = ['cream', 'chocolate', 'anko', 'tsubuan', 'kuromitsu', 'honey'];
+const DZ_DUST = [['sugar', '粉砂糖', '#fbfaf6'], ['cocoa', 'ココア', '#5a3220'], ['matcha', '抹茶', '#6a9a3a'], ['kinako', 'きな粉', '#d9b36a']];
+const dzOn = () => facHas('dessert');
+const dzTops = () => Object.values(ING).filter(I => (I.prof === 'fruit' || I.id === 'marron') && invAmt(I.id) > 0);
+// 見た目の点：絞った +1・のせた +1・ふった +0.5（sim.js evaluateDish から呼ぶ）
+function dessertLook(L) { const d = L && L.deco; if (!d) return 0; return (d.pipe ? 1 : 0) + (d.top ? 1 : 0) + (d.dust ? .5 : 0); }
+const _sauceSourcesDZ = sauceSources;
+sauceSources = function () {
+  if (UI.plateMode !== 'pipe') return _sauceSourcesDZ();
+  return DZ_PIPE.filter(id => ING[id] && invAmt(id) > 0).map(id => ({ id: 'inv:' + id, name: `${ING[id].name}（在庫${Math.round(invAmt(id))}g）`, inv: id }));
+};
+const _startSauceDZ = startSauce;
+startSauce = function (pt) {
+  if (UI.plateMode !== 'pipe') return _startSauceDZ(pt);
+  const keep = UI.sauceSrc; UI.sauceSrc = UI.pipeSrc;
+  if (!sauceSources().length) { toast('絞るもの（生クリーム・チョコ・あんこなど）がありません'); pt.kind = 'none'; UI.sauceSrc = keep; return; }
+  _startSauceDZ(pt); UI.pipeSrc = UI.sauceSrc; UI.sauceSrc = keep;
+  if (pt.stroke) { pt.stroke.w = 3.5; pt.stroke.pipe = 1; }
+};
+const _endSauceDZ = endSauce;
+endSauce = function (pt) {
+  const s = pt.stroke; _endSauceDZ(pt);
+  if (!s || !s.pipe || s.pts.length < 2 || !K().plate.sauces.includes(s)) return;
+  // 絞った線に、ぽってりした粒（しぼり）を並べる
+  const L = K().plate; const col = '#' + s.c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); let acc = 0;
+  for (let i = 1; i < s.pts.length; i++) { const [x0, y0] = s.pts[i - 1], [x1, y1] = s.pts[i]; acc += Math.hypot(x1 - x0, y1 - y0); if (acc >= 6) { acc = 0; L.specks.push({ x: x1, y: y1, r: 3.4, c: col }, { x: x1 - .9, y: y1 - 1, r: 1.1, c: '#fff6ea' }); } }
+  L.deco = Object.assign(L.deco || {}, { pipe: 1 }); logStep('デザート台で絞る');
+};
+function dzTopSheet() {
+  const L = dzTops();
+  openSheet('dztop', 'のせる（デザート台）', body => {
+    body.innerHTML = `<p class="muted" style="margin:0 0 8px">皿の料理の上に、果物などを1つのせます。</p>${L.length ? `<div class="sh3-recs">${L.map(I => `<button class="sh3-rec" data-dt="${I.id}"><b>${esc(I.name)}</b><small>在庫 ${Math.round(invAmt(I.id))}${I.unit}</small></button>`).join('')}</div>` : '<p class="muted">のせられる果物がありません（いちご・バナナ・栗の甘露煮など）</p>'}`;
+    body.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => {
+      const id = b.dataset.dt, I = ING[id]; closeModal();
+      const n0 = K().plate.pieces.length; const st = UI.station; UI.station = 'plate'; takeIng(id, I.unit === 'g' ? 15 : 1); UI.station = st;
+      const R = mulberry((Math.random() * 1e9) | 0); for (const p of K().plate.pieces.slice(n0)) { p.x = (R() - .5) * 50; p.y = (R() - .5) * 50; }
+      if (K().plate.pieces.length > n0) { const Lp = K().plate; Lp.deco = Object.assign(Lp.deco || {}, { top: (Lp.deco && Lp.deco.top || 0) + 1 }); toast(`${I.name}をのせた`); }
+      updateKitchen();
+    });
+  }, { icon: '🍓' });
+}
+function dzDust(id, col) {
+  const L = K().plate; if (!L.pieces.length && L.pool.w < 1) return toast('皿が空です');
+  if (invAmt(id) < .5) return toast(`${ING[id].name}がありません`);
+  addSeasoning(id, 1, 'plate');
+  const R = mulberry((Math.random() * 1e9) | 0); for (let i = 0; i < 90; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 60; L.specks.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, r: .5 + R() * .5, c: col }); }
+  L.deco = Object.assign(L.deco || {}, { dust: 1 }); logStep(`デザート台で${ING[id].name}をふる`); toast(`${id === 'sugar' ? '粉砂糖' : ING[id].name}をふった`);
+}
+function dzDustSheet() {
+  openSheet('dzdust', 'ふる（デザート台）', body => {
+    body.innerHTML = `<p class="muted" style="margin:0 0 8px">皿の上に、茶こしで粉をふります（1g）。</p><div class="sh3-recs">${DZ_DUST.map(([id, nm]) => `<button class="sh3-rec ${invAmt(id) >= .5 ? '' : 'ng'}" data-dd="${id}"><b>${nm}</b><small>${invAmt(id) >= .5 ? '在庫 ' + Math.round(invAmt(id)) + 'g' : '在庫なし'}</small></button>`).join('')}</div>`;
+    body.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const d = DZ_DUST.find(x => x[0] === b.dataset.dd); closeModal(); dzDust(d[0], d[2]); updateKitchen(); });
+  }, { icon: '🧂' });
+}
+KB_MODE.pm_pipe = '絞る';
+const _updateActionsDZ = updateActions;
+updateActions = function () {
+  const r = _updateActionsDZ.apply(this, arguments);
+  if (UI.station !== 'plate' || !dzOn()) { if (UI.plateMode === 'pipe' && UI.station === 'plate') UI.plateMode = 'move'; return r; }
+  const el = $('#kAct'); if (!el) return r;
+  const mk = (a, t, on) => { const b = document.createElement('button'); b.className = 'btn sm' + (on ? ' on' : ''); b.dataset.a = a; b.textContent = t; b.onclick = () => doAction(a); return b; };
+  const seg = el.querySelector('.kb-seg'); if (seg && !seg.querySelector('[data-a=pm_pipe]')) seg.appendChild(mk('pm_pipe', '絞る', UI.plateMode === 'pipe'));
+  const rows = [...el.querySelectorAll('.kb-row')];
+  const row = document.createElement('div'); row.className = 'kb-row';
+  row.innerHTML = '<span class="kb-lab">飾る</span>'; const sc = document.createElement('div'); sc.className = 'kb-sc';
+  sc.append(mk('dz_top', '🍓 のせる'), mk('dz_dust', '粉をふる'));
+  if (UI.plateMode === 'pipe') { const srcs = sauceSources(); const cur = srcs.find(s => s.id === UI.pipeSrc) || srcs[0]; sc.append(mk('dz_src', cur ? '絞る：' + ING[cur.inv].name + (srcs.length > 1 ? '（切りかえ）' : '') : '絞るものがありません')); }
+  row.appendChild(sc); (rows[0] ? rows[0].after(row) : el.appendChild(row));
+  return r;
+};
+const _specialActionDZ = specialAction;
+specialAction = function (a) {
+  if (a === 'dz_top') { dzTopSheet(); return true; }
+  if (a === 'dz_dust') { dzDustSheet(); return true; }
+  if (a === 'dz_src') { const s = sauceSources(); if (s.length) { const i = s.findIndex(x => x.id === UI.pipeSrc); UI.pipeSrc = s[(i + 1) % s.length].id; } return true; }
+  return _specialActionDZ(a);
+};

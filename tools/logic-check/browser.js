@@ -141,6 +141,9 @@ const { chromium } = require('playwright');
       const m = K().bowl.pieces[0]; K().bowl.pieces = []; const P = K().pan; P.heat = 6; pans(240); P.fats.oil = 6; pans(40); addPieceTo('pan', m); pans(800); for (const p of P.pieces) flipPiece(p); pans(800); } panToPlate(); out.eval.hamburg = evsnap();
     ev0(); { for (const p of makePieces('salmon', 100, 3, 90)) addPieceTo('plate', p); } out.eval.rawsalmon = evsnap();
     ev0(); { const P = K().pan; P.heat = 7; pans(240); P.fats.oil = 6; pans(40); for (const p of makePieces('mince', 60, 3, 90)) addPieceTo('pan', p); pans(300); sea('doubanjiang', 5, 'pan'); for (const p of makePieces('tofu', 150, 3, 90)) addPieceTo('pan', p); pans(400); } K().plate.type = 'deep'; panToPlate(); out.eval.mapo = evsnap();
+    // スイーツ：みたらし団子（白玉生地をゆでる）＋デザート台の飾り（sweets.js）
+    ev0(); { sea('shiratama', 60, 'bowl'); sea('water', 15, 'bowl'); for (let i = 0; i < 60; i++) bowlMix(.3, .2, true, 0); const m = K().bowl.pieces[0]; K().bowl.pieces = []; const Q = K().pot; Q.heat = 8; sea('water', 500, 'pot'); addPieceTo('pot', m); for (let i = 0; i < 1200; i++) potStep(.25);
+      for (const p of [...Q.pieces]) { Q.pieces.splice(Q.pieces.indexOf(p), 1); addPieceTo('plate', p); } sea('soy', 6, 'plate'); sea('sugar', 10, 'plate'); } out.eval.mitarashi = evsnap(); K().plate.deco = { pipe: 1, top: 1, dust: 1 }; out.eval.mitarashiDeco = evsnap();
     // オーブン
     const osnap = () => { const O = K().oven; return [R(O.T), O.pieces.map(p => [p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof || 0), R(p.spring || 0), !!p.baked, !!p.melted].join('/')).join('|')].join('#'); };
     const sim = n => { for (let i = 0; i < n; i++) simulate(.25); };

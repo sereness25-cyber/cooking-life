@@ -11,7 +11,7 @@ namespace CookingLife
     public partial class App
     {
         Rect plateR; float ls = 1; Vector2 plateC;
-        string plateMode = "move"; string sauceSrcId; Sauce curSauce; Cook.SauceSrc curSrc; double sauceUsed;
+        string plateMode = "move"; string pipeSrcId; bool curPipe; string sauceSrcId; Sauce curSauce; Cook.SauceSrc curSrc; double sauceUsed;
 
         List<Piece> PlateSelected() => State.S.plate.pieces.Where(p => sel.Contains(p.id)).ToList();
         Vector2 PlatePx(double x, double y) => new Vector2(plateC.x + (float)x * ls, plateC.y + (float)y * ls);
@@ -35,15 +35,26 @@ namespace CookingLife
             // 配置／ソース
             if (Tab(new Rect(x, y, 80, 34), "配置", plateMode == "move", 14)) plateMode = "move";
             if (Tab(new Rect(x + 84, y, 80, 34), "ソース", plateMode == "sauce", 14)) plateMode = "sauce";
-            if (plateMode == "sauce")
+            bool dz = Dessert.On; if (!dz && plateMode == "pipe") plateMode = "move";
+            float lx = 170;
+            if (dz) { lx = 254; if (Tab(new Rect(x + 168, y, 80, 34), "絞る", plateMode == "pipe", 14)) plateMode = "pipe"; }
+            if (plateMode == "pipe")
+            {
+                var ps = Dessert.PipeSources(); var src = ps.FirstOrDefault(q => q.id == pipeSrcId) ?? ps.FirstOrDefault();
+                string lab = src != null ? "絞る：" + Db.I(src.inv).name : "絞るものがありません";
+                if (Ui.Button(new Rect(x + lx, y, w - lx, 34), lab + (ps.Count > 1 ? "（切りかえ）" : ""), 11, false, ps.Count > 1) && ps.Count > 1)
+                { int i = ps.IndexOf(src); pipeSrcId = ps[(i + 1) % ps.Count].id; }
+                else if (src != null) pipeSrcId = src.id;
+            }
+            else if (plateMode == "sauce")
             {
                 var srcs = Cook.SauceSources(); var src = srcs.FirstOrDefault(q => q.id == sauceSrcId) ?? srcs.FirstOrDefault();
                 string lab = src != null ? src.name : "ソースになるものがありません";
-                if (Ui.Button(new Rect(x + 170, y, w - 170, 34), lab + (srcs.Count > 1 ? "（タップで切りかえ）" : ""), 11, false, srcs.Count > 1) && srcs.Count > 1)
+                if (Ui.Button(new Rect(x + lx, y, w - lx, 34), lab + (srcs.Count > 1 ? "（タップで切りかえ）" : ""), 11, false, srcs.Count > 1) && srcs.Count > 1)
                 { int i = srcs.IndexOf(src); sauceSrcId = srcs[(i + 1) % srcs.Count].id; }
                 else if (src != null) sauceSrcId = src.id;
             }
-            else Ui.Text(new Rect(x + 170, y, w - 170, 34), L.type == "flat" && L.pool.w > 1 ? "食材や汁だまりをなぞって動かす" : "なぞって動かす・タップで選ぶ", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            else Ui.Text(new Rect(x + lx, y, w - lx, 34), L.type == "flat" && L.pool.w > 1 ? "食材や汁だまりをなぞって動かす" : "なぞって動かす・タップで選ぶ", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             y += 40;
             float areaH = Ui.H * .36f;
             ls = Mathf.Min(Ui.W - 16, areaH) / 2 / 148f;
@@ -64,7 +75,48 @@ namespace CookingLife
                 Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
             TutMark("finish", new Rect(x + (b3 + 6) * 2, y, b3, 50));
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！", 18, true, L.pieces.Count > 0 || L.pool.w > 2)) FinishDish();
-            if (Ui.Button(new Rect(x, y + 56, w, 38), "盛り付けテンプレート（配置の保存・適用）", 13)) TemplateSheet();
+            if (dz)
+            {   // デザート台：のせる・ふる
+                float b4 = (w - 12) / 3;
+                if (Ui.Button(new Rect(x, y + 56, b4, 38), "のせる", 14)) DzTopSheet();
+                if (Ui.Button(new Rect(x + b4 + 6, y + 56, b4, 38), "粉をふる", 14)) DzDustSheet();
+                if (Ui.Button(new Rect(x + (b4 + 6) * 2, y + 56, b4, 38), "テンプレート", 13)) TemplateSheet();
+            }
+            else if (Ui.Button(new Rect(x, y + 56, w, 38), "盛り付けテンプレート（配置の保存・適用）", 13)) TemplateSheet();
+        }
+        /// <summary>デザート台：果物などを1つのせる（ブラウザ版 dzTopSheet）</summary>
+        void DzTopSheet()
+        {
+            var L = Dessert.Tops();
+            Sheet("のせる（デザート台）", rr =>
+            {
+                float x = rr.x, y = rr.y, w = rr.width;
+                Ui.Text(new Rect(x, y, w, 24), "皿の料理の上に、果物などを1つのせます。", 13, Ui.Muted); y += 30;
+                if (L.Count == 0) { Ui.Text(new Rect(x, y, w, 44), "のせられる果物がありません（いちご・バナナ・栗の甘露煮など）", 13, Ui.Muted); y += 48; }
+                foreach (var I in L)
+                {
+                    var b = new Rect(x, y, w, 50);
+                    if (Ui.Button(b, $"{I.name}（在庫 {Math.Round(State.S.InvAmt(I.id))}{I.unit}）", 15)) { var m = Dessert.Top(I.id); CloseSheet(); State.Save(); if (m != null) Toast(m); }
+                    y += 56;
+                }
+                return y - rr.y + 8;
+            });
+        }
+        /// <summary>デザート台：粉をふる（ブラウザ版 dzDustSheet）</summary>
+        void DzDustSheet()
+        {
+            Sheet("ふる（デザート台）", rr =>
+            {
+                float x = rr.x, y = rr.y, w = rr.width;
+                Ui.Text(new Rect(x, y, w, 24), "皿の上に、茶こしで粉をふります（1g）。", 13, Ui.Muted); y += 30;
+                foreach (var d in Dessert.Dust)
+                {
+                    double have = State.S.InvAmt(d.id);
+                    if (Ui.Button(new Rect(x, y, w, 50), $"{d.name}（{(have >= .5 ? "在庫 " + Math.Round(have) + "g" : "在庫なし")}）", 15, false, have >= .5)) { var m = Dessert.DustOn(d.id, d.col); CloseSheet(); State.Save(); Toast(m); }
+                    y += 56;
+                }
+                return y - rr.y + 8;
+            });
         }
         /// <summary>盛り付けの配置を保存・適用する（ブラウザ版 templateModal）</summary>
         void TemplateSheet()
@@ -211,8 +263,15 @@ namespace CookingLife
             {
                 ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PlatePieceAt(e.mousePosition);
                 var mm = PlateMM(e.mousePosition);
-                if (plateMode == "sauce")
+                if (plateMode == "pipe")
                 {
+                    var ps = Dessert.PipeSources(); curSrc = ps.FirstOrDefault(q => q.id == pipeSrcId) ?? ps.FirstOrDefault();
+                    if (curSrc == null) { Toast("絞るもの（生クリーム・チョコ・あんこなど）がありません"); ptrKind = "none"; }
+                    else { ptrKind = "sauce"; pipeSrcId = curSrc.id; curSauce = Cook.StartSauce(curSrc, mm.x, mm.y); curSauce.w = 3.5; curPipe = true; sauceUsed = 0; }
+                }
+                else if (plateMode == "sauce")
+                {
+                    curPipe = false;
                     var srcs = Cook.SauceSources(); curSrc = srcs.FirstOrDefault(q => q.id == sauceSrcId) ?? srcs.FirstOrDefault();
                     if (curSrc == null) { Toast("ソースになるもの（煮汁・ケチャップ等）がありません"); ptrKind = "none"; }
                     else { ptrKind = "sauce"; sauceSrcId = curSrc.id; curSauce = Cook.StartSauce(curSrc, mm.x, mm.y); sauceUsed = 0; }
@@ -234,7 +293,7 @@ namespace CookingLife
             if (e.type == EventType.MouseUp)
             {
                 ptrOn = false; float dt = Now - ptrT0;
-                if (ptrKind == "sauce") { if (curSauce != null && curSauce.pts.Count < 2) L.sauces.Remove(curSauce); else if (sauceUsed > 0) Toast($"ソースをかけた（{Math.Round(sauceUsed, 1)}g）"); curSauce = null; }
+                if (ptrKind == "sauce") { if (curSauce != null && curSauce.pts.Count < 2) L.sauces.Remove(curSauce); else if (curPipe) { Dessert.AfterPipe(curSauce); if (sauceUsed > 0) Toast($"絞った（{Math.Round(sauceUsed, 1)}g）"); } else if (sauceUsed > 0) Toast($"ソースをかけた（{Math.Round(sauceUsed, 1)}g）"); curSauce = null; curPipe = false; }
                 else if (!ptrMoved && dt < 450) { if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear(); }
                 State.Save(); e.Use();
             }

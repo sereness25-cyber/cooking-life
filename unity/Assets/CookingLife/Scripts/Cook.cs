@@ -55,6 +55,7 @@ namespace CookingLife
         public Pool sauceP;   // 描いたソースの中身
         public string type = "flat";
         public List<Sauce> sauces = new List<Sauce>();
+        public bool decoPipe, decoDust; public int decoTop;   // デザート台の飾り（Dessert.cs）
         public List<Speck> specks = new List<Speck>();
         public double[] poolPos = { 0, 0 };
         public bool awarded;   // 完成で経験値をもらった（同じ皿で何度ももらえない）
@@ -963,12 +964,13 @@ namespace CookingLife
         {
             string Sc(Sauce c) => $"{{\"c\":[{string.Join(",", c.c.Select(N))}],\"w\":{N(c.w)},\"pts\":[{string.Join(",", c.pts.Select(q => "[" + N(q[0]) + "," + N(q[1]) + "]"))}]}}";
             string Sp(Speck k) => $"{{\"x\":{N(k.x)},\"y\":{N(k.y)},\"r\":{N(k.r)},\"c\":\"{k.c}\"}}";
-            return $"{{\"type\":\"{L.type}\",\"awarded\":{(L.awarded ? "true" : "false")},\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
+            return $"{{\"type\":\"{L.type}\",\"deco\":{{\"pipe\":{(L.decoPipe ? 1 : 0)},\"top\":{L.decoTop},\"dust\":{(L.decoDust ? 1 : 0)}}},\"awarded\":{(L.awarded ? "true" : "false")},\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
         }
         public static PlateState PlateFrom(object o)
         {
             var L = new PlateState(); if (J.O(o) == null) return L;
             L.type = J.S(o, "type", "flat"); L.awarded = J.B(o, "awarded");
+            var dc = J.G(o, "deco"); if (J.O(dc) != null) { L.decoPipe = J.B(dc, "pipe"); L.decoTop = (int)J.D(dc, "top"); L.decoDust = J.B(dc, "dust"); }
             var pp = J.L(J.G(o, "poolPos")); if (pp.Count == 2) L.poolPos = new[] { (double)pp[0], (double)pp[1] };
             if (J.O(J.G(o, "pool")) != null) L.pool = PoolFrom(J.G(o, "pool"));
             if (J.O(J.G(o, "sauceP")) != null) L.sauceP = PoolFrom(J.G(o, "sauceP"));

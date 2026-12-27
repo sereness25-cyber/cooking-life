@@ -714,7 +714,7 @@ function onDown(e) {
   else if (st === 'oven') pt.kind = hit ? 'drag' : 'none';
   else if (st === 'sushi') pt.kind = sushiPtrKind(hit);
   if (st === 'board' && hit && hit.dump && UI.boardMode !== 'move') pt.kind = 'pleat';
-  else if (st === 'plate') pt.kind = UI.plateMode === 'sauce' ? 'sauce' : hit ? 'drag' : (K().plate.pool.w > 1 && K().plate.type === 'flat' ? 'pooldrag' : 'none');
+  else if (st === 'plate') pt.kind = UI.plateMode === 'sauce' || UI.plateMode === 'pipe' ? 'sauce' : hit ? 'drag' : (K().plate.pool.w > 1 && K().plate.type === 'flat' ? 'pooldrag' : 'none');
   if (pt.kind === 'drag' || pt.kind === 'panpiece') { const [mx, my] = toMM(st, x, y); pt.off = [hit.x - mx, hit.y - my]; }
   if (pt.kind === 'sauce') startSauce(pt);
   UI.ptr = pt;
@@ -1054,7 +1054,7 @@ function discardPieces(st, list, withPool) {
   const X = K()[st]; let cost = 0, n = 0;
   for (const p of list) { const i = X.pieces.indexOf(p); if (i < 0) continue; X.pieces.splice(i, 1); n++; for (const k in p.comp) cost += p.comp[k] * unitCost(k); }
   if (withPool && X.pool && X.pool.w > .5) { for (const k in X.pool.comp) cost += X.pool.comp[k] * unitCost(k); X.pool = newPool(); n++; if (st === 'pan') X.fats = {}; if (st === 'pot') X.oil = 0; }
-  if (withPool && st === 'plate') { X.sauces = []; X.specks = []; X.sauceP = null; }
+  if (withPool && st === 'plate') { X.sauces = []; X.specks = []; X.sauceP = null; X.deco = null; }
   if (!n) return;
   S.waste = (S.waste || 0) + n; S.wasteCost = (S.wasteCost || 0) + cost; S.wasteDay = (S.wasteDay || 0) + cost;
   UI.sel.clear(); logStep(`${n}品を廃棄`);

@@ -637,6 +637,7 @@ function evaluateDish(pieces, pool, plate) {
   if (aw) { const d = Math.hypot(cx / aw, cy / aw) / R; look += 3 * clamp(1 - d * 1.6, 0, 1); } else look += 2;
   look += overlaps > 0 ? 1.5 : pieces.length === 1 ? 1 : .5;
   if (plate && plate.sauces.length) look += 1;
+  if (plate && plate.deco) look += dessertLook(plate);   // デザート台の飾り（sweets.js）
   if (pieces.some(p => (ING[p.ing] || {}).prof === 'herb' || p.comp.parsley || p.comp.basil)) look += 1;
   if (plate) { if (f.soup && plate.type === 'flat') { look -= 4; notes.push('汁物を平皿に盛っている'); } if (f.soup && plate.type !== 'flat') look += 1; }
   look -= burntShare * 6; look -= (aw ? outside / aw : 0) * 6;
