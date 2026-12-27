@@ -179,7 +179,7 @@ function pieceSprite(p) {
     if (whole && SPRITE_MAP[whole] && p.src) return { key: whole, src: p.src };
     return null;
   }
-  if (I.wholeFish && (p.ing === 'tai' || p.ing === 'ayu')) return { key: 'mackerel', fish: 1 };
+  if (I.wholeFish && (p.ing === 'tai' || p.ing === 'ayu')) return { key: ING_SPR[p.ing] || 'mackerel', fish: 1 };
   if (p.ing === 'rice' || (p.ing === 'cheese' && p.melted)) return null;
   if (p.ing === 'pork') return { key: 'porkbelly' };
   if (p.ing === 'shrimp' && (p.peel || 0) > .5) return null;
@@ -225,7 +225,7 @@ function spriteDraw(g, p, s, w, h, view, br) {
     if (pr.meat && I.ckCol) { const ca = clamp((Math.max(mx * .6 + p.maxCore * .4, p.maxCore) - 42) / 30, 0, 1) * .8, cc = hx(sp.fish ? '#efe6dc' : I.ckCol); tints.push([cc, ca, 'color'], [cc, ca * .45]); }   // 焼けた色：模様と輪郭を残して色だけ変える
     else if (I.ckCol && p.soft > .1) tints.push([hx(I.ckCol), clamp(p.soft, 0, 1) * .45]);
     if (p.look === 'mix' && p.comp.mince) tints.push([[138, 100, 80], clamp((Math.max(mx, p.maxCore) - 50) / 30, 0, 1) * .75]);
-    if (p.ing === 'tai') tints.push([[235, 120, 120], .45, 'color']); else if (p.ing === 'ayu') tints.push([[150, 160, 110], .35, 'color']);
+    if (sp.key && sp.key.startsWith('ub_')) { } else if (p.ing === 'tai') tints.push([[235, 120, 120], .45, 'color']); else if (p.ing === 'ayu') tints.push([[150, 160, 110], .35, 'color']);
     for (const k of ['soy', 'ketchup', 'curry', 'miso']) { const gg = p.comp[k]; if (gg) tints.push([hx(ING[k].liq), clamp(gg / p.w * (k === 'soy' ? 6 : 3.5), 0, .5)]); }
     if (br > .05) { const bc = brownCol([200, 160, 110], br, p); tints.push([bc, clamp(br * .85, 0, .93)]); }
   } else if (Math.max(p.brB, p.brT) > 1.2) tints.push([[30, 22, 18], clamp((Math.max(p.brB, p.brT) - 1.2), 0, .8)]);

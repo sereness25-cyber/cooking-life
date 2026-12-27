@@ -534,7 +534,7 @@ namespace CookingLife
                 if (Db.HasSpr(whole) && p.src != null) return new Spr { key = whole, src = p.src };
                 return null;
             }
-            if (I.wholeFish && (p.ing == "tai" || p.ing == "ayu")) return new Spr { key = "mackerel" };
+            if (I.wholeFish && (p.ing == "tai" || p.ing == "ayu")) return new Spr { key = Db.HasSpr(IngSpr(p.ing)) ? IngSpr(p.ing) : "mackerel" };
             if (p.ing == "rice") return null;
             if (p.ing == "pork") return new Spr { key = "porkbelly" };
             if (p.ing == "shrimp" && (p.peel ?? 0) > .5) return null;
