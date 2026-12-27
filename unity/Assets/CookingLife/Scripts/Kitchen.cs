@@ -268,6 +268,7 @@ namespace CookingLife
             string kind = p.ezK ?? EzKind(p); bool same = p.ezG != null && (p.ezD ?? "v") == dir; int n = same ? p.ezN + 1 : 1;
             int max = dir == "h" ? 2 : kind == "veg" ? 2 : 3;
             if (n > max) return (null, dir == "h" ? "もう細切りになっています" : kind == "veg" ? "もうみじん切りになっています" : "もう角切りになっています");
+            if (p.ezG != null && !same && dir == "h" && (p.ezD ?? "v") == "v") return (null, "縦に切ったものは、横には切れません");   // 縦から横へは切らない
             // なぞった回数は、縦・横あわせて数える（縦3回のあとに横3回、のようには切れない）
             int T = p.ezG != null ? (p.ezT >= 0 ? p.ezT : p.ezN) : 0, maxT = kind == "veg" ? 2 : 3;
             if (T >= maxT) return (null, $"もうこれ以上は切れません（縦・横あわせて{maxT}回まで）");

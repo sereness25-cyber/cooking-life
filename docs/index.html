@@ -12098,6 +12098,7 @@ function ezStep(p, dir) {
   const B = K().board, kind = p.ezK || ezKind(p), same = !!p.ezG && (p.ezD || 'v') === dir, n = same ? (p.ezN || 0) + 1 : 1;
   const max = dir === 'h' ? 2 : kind === 'veg' ? 2 : 3;
   if (n > max) { toast(dir === 'h' ? 'もう細切りになっています' : kind === 'veg' ? 'もうみじん切りになっています' : 'もう角切りになっています'); return; }
+  if (p.ezG && !same && dir === 'h' && (p.ezD || 'v') === 'v') { toast('縦に切ったものは、横には切れません'); return; }   // 縦から横へは切らない
   // なぞった回数は、縦・横あわせて数える（縦3回のあとに横3回、のようには切れない）
   const T = p.ezG ? (p.ezT != null ? p.ezT : (p.ezN || 0)) : 0, maxT = kind === 'veg' ? 2 : 3;
   if (T >= maxT) { toast('もうこれ以上は切れません（縦・横あわせて' + maxT + '回まで）'); return; }
