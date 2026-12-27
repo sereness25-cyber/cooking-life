@@ -1,12 +1,12 @@
 {
-"version": "0.57.0",
-"note": "冷蔵庫・在庫の移す・するの欄を上に",
+"version": "0.57.1",
+"note": "レストランのお知らせをまとめる・お客さんの見出し",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "1da2be494045d545e010e13b7656e1a94fcde47d",
 "Assets/CookingLife/Scripts/AchGUI.cs": "d76bf5016ab885f275288e78d2f33e398d0b4f65",
-"Assets/CookingLife/Scripts/App.cs": "cacf458630559c61a37055f0621290bb7b41ce97",
+"Assets/CookingLife/Scripts/App.cs": "29953f70413c34346011befffc2d47c4aa5306ef",
 "Assets/CookingLife/Scripts/BizGUI.cs": "2451988c2acc68e013a9f1085f132f30770d690a",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "d13826f7f19dc8fac7f34ca3a585b616c7aaaf0f",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "2a39715e39745baacb44a7f78859a1f7042f7448",
@@ -60,7 +60,7 @@
 "Assets/CookingLife/Scripts/ResearchGUI.cs": "e2fc669659347a2beb1732c7fb2c0649e0aa40f7",
 "Assets/CookingLife/Scripts/Rest.cs": "25ff0dc2e96febaad2b2fe83da20ac9c9e7a5bfb",
 "Assets/CookingLife/Scripts/RestGUI.cs": "474819f771e562c908ef98daa233bb6ef4705f37",
-"Assets/CookingLife/Scripts/RestSimGUI.cs": "b3a1993d1b2ccb2ff7103c35626df7eb22c10683",
+"Assets/CookingLife/Scripts/RestSimGUI.cs": "d98ad1c3e663b7e51d9582642530de00373d08ba",
 "Assets/CookingLife/Scripts/SaveMove.cs": "a2e829897eb70fa9823c477e6bc25a68185dd572",
 "Assets/CookingLife/Scripts/SaveMoveGUI.cs": "9651d76a80412c0b26cade8114320bf916170d99",
 "Assets/CookingLife/Scripts/SeasonEvent.cs": "87d8686eda8e832bd8b3f3777852b6b4bb6bfce4",
@@ -2391,6 +2391,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "43a5495503f3e1e67987a844d4274ed95923f643"
+"Assets/Resources/CookingLife/version.txt": "58e0cb0e7df5c81b1148163f614f6506cf4d5890"
 }
 }

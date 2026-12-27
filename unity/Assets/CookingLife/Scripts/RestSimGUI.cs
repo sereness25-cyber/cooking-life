@@ -147,10 +147,10 @@ namespace CookingLife
             if (V("salty") < 0) pf.Add("うす味が好き"); if (V("rich") > 0) pf.Add("こってり好き"); else if (V("rich") < 0) pf.Add("あっさり好き");
             if (V("sweet") > 0) pf.Add("甘めが好き"); if (V("veg") != 0) pf.Add("野菜たっぷりが好き"); if (V("soft") != 0) pf.Add("やわらかいのが好き"); if (V("portion") > 330) pf.Add("大盛りが好き");
             var o = c.order; string kind = o.type == "menu" ? "メニューの料理" : o.type == "req" ? "リクエスト（条件に合えば何でもOK）" : o.type == "drink" ? "飲み物（カフェ・バーで作る）" : "食材の指定（その食材を20g以上）";
-            Sheet(c.name + (ch != null ? $"（{ch.role}・{ch.age}歳）" : ""), a =>
+            Sheet(c.name, a =>   // 名前だけを見出しに（役・年齢は下の行に。長いと切れるので）
             {
                 float yy = 0; double l = Rs3Left(c);
-                var rows = new List<(string, string)> { ("お客さん", c.vip ? "VIP のお客さん" : ch != null ? "常連のお客さん" : "お客さん"), ("注文", o.text), ("種類", kind), ("値段", State.Yen(o.price)), ("好み", pf.Count > 0 ? string.Join("・", pf) : "とくになし") };
+                var rows = new List<(string, string)> { ("お客さん", (c.vip ? "VIP のお客さん" : ch != null ? "常連のお客さん" : "お客さん") + (ch != null ? $"・{ch.role}・{ch.age}歳" : "")), ("注文", o.text), ("種類", kind), ("値段", State.Yen(o.price)), ("好み", pf.Count > 0 ? string.Join("・", pf) : "とくになし") };
                 if (ch != null && !string.IsNullOrEmpty(ch.hint)) rows.Add(("ヒント", ch.hint));
                 if (g != null) rows.Add(("来店", $"{g.visits}回・なじみ度 {Math.Round(g.aff, 1)}"));
                 rows.Add(("待てる時間", $"{(l > .55 ? "まだ大丈夫" : l > .3 ? "そろそろ急いで" : "もうすぐ帰ってしまう")}（{Math.Round(l * 100)}%）"));

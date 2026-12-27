@@ -1,6 +1,7 @@
 // 起動と画面の切りかえ
 // シーンに何も置かなくても、▶ を押すと自動で起動する。画面は縦（スマホ）
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -107,7 +108,21 @@ namespace CookingLife
         }
 
         public void Ask(string text, string ok, Action doIt) { askText = text; askOk = ok; askDo = doIt; }
-        public void Toast(string msg) { toastMsg = msg; toastUntil = Time.realtimeSinceStartup + 2.8f; }
+        List<string> welNames = new List<string>(); float welUntil;
+        public void Toast(string msg)
+        {
+            // 「いらっしゃいませ！」が続いたときは、1つにまとめて名前を並べる（ブラウザ版 rest3.js）
+            var m = msg == null ? null : System.Text.RegularExpressions.Regex.Match(msg, "^いらっしゃいませ！ (.+?)：");
+            float now = Time.realtimeSinceStartup;
+            if (m != null && m.Success)
+            {
+                if (welNames.Count > 0 && now < welUntil && now < toastUntil) { welNames.Add(m.Groups[1].Value); msg = $"いらっしゃいませ！ {string.Join("・", welNames)}（{welNames.Count}人）"; }
+                else { welNames.Clear(); welNames.Add(m.Groups[1].Value); }
+                welUntil = now + 2.4f;
+            }
+            else welNames.Clear();
+            toastMsg = msg; toastUntil = now + 2.8f;
+        }
         /// <summary>下からポップアップを出す。draw は中身の場所を受け取って、使った高さを返す</summary>
         public void Sheet(string title, Func<Rect, float> draw) { sheetTitle = title; sheetDraw = draw; sheetScroll = Vector2.zero; }
         public void CloseSheet() { sheetDraw = null; }
