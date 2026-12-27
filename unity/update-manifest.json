@@ -1,6 +1,6 @@
 {
-"version": "0.54.1",
-"note": "農場をわかりやすく",
+"version": "0.54.2",
+"note": "養殖場をわかりやすく",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -50,7 +50,7 @@
 "Assets/CookingLife/Scripts/Quest.cs": "73ad9b7af774fc8f76d8f1088d49f5e2cb3132e2",
 "Assets/CookingLife/Scripts/QuestGUI.cs": "287f0374fe2c4fddc698146126d4b71a6358727c",
 "Assets/CookingLife/Scripts/Ranch.cs": "c50a64e1702200e2527a378bdf5d0680103f48f9",
-"Assets/CookingLife/Scripts/RanchGUI.cs": "c88074c6783e9f3c46eb4a8045eec54f1ff2863f",
+"Assets/CookingLife/Scripts/RanchGUI.cs": "8ef96d18755690eff3e5a653b1e4060140dc02f7",
 "Assets/CookingLife/Scripts/RecipeGUI.cs": "7e7bc8f8639e06a13832280275b67dc98a13e03a",
 "Assets/CookingLife/Scripts/ResearchGUI.cs": "e2fc669659347a2beb1732c7fb2c0649e0aa40f7",
 "Assets/CookingLife/Scripts/Rest.cs": "279ce081e88f5c7b5d624b9cbb2fe58a86090424",
@@ -2365,6 +2365,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "9904dfaf48dea9de2022d5a76a184be8f014a379"
+"Assets/Resources/CookingLife/version.txt": "cdaf38fac9b9e105db681e7b8841a10f02b97531"
 }
 }

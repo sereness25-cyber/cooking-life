@@ -529,6 +529,7 @@ namespace CookingLife
                 if (Ui.Button(new Rect(x, y, b2, 44), "餌を買う", 15)) FeedBuySheet("aqua");
                 if (Ui.Button(new Rect(x + b2 + 8, y, b2, 44), "設備ショップ", 15, true)) AquaShopSheet();
                 y += 52;
+                y = Aq3Next(S, x, y, w);
                 // 養殖場の絵（設備は自動で配置）
                 var scT = Img.Get("prod", "aq_scene"); var sc = new Rect(x, y, w, w * 479 / 826f);
                 if (scT != null) GUI.DrawTexture(sc, scT, ScaleMode.StretchToFill); else Ui.Fill(sc, Ui.Hex("#3a7a9a"));
@@ -562,13 +563,17 @@ namespace CookingLife
                 float tw = (sc.width - 12 - (tabs.Count - 1) * 4) / tabs.Count;
                 for (int i = 0; i < tabs.Count; i++) { var tr = new Rect(sc.x + 6 + i * (tw + 4), sc.yMax - 30, tw, 24); Ui.Box(tr, new Color(.1f, .07f, .04f, .8f), Ui.Gold, 1); Ui.Text(tr, tabs[i].Item1, FitFont(tabs[i].Item1, tw, 11), Ui.Gold2, TextAnchor.MiddleCenter, false); if (tabs[i].Item2 != null && Ui.Hit(tr)) tabs[i].Item2(); }
                 y = sc.yMax + 8;
-                if (Ui.Button(new Rect(x, y, b2, 48), "まとめて給餌", 15, true))
+                bool anyFeed = A.facs.Any(f => f.lot != null && Ranch.Aq[f.lot.sp].feed != null), needFeed = A.facs.Any(f => f.lot != null && Ranch.Aq[f.lot.sp].feed != null && f.lot.fedDay != S.day), needWater = A.facs.Any(f => f.wqDay != S.day);
+                if (Ui.Button(new Rect(x, y, b2, 48), "まとめて給餌", 15, true, needFeed))
                 {
                     int n = 0; foreach (var f in A.facs) if (f.lot != null && Ranch.Aq[f.lot.sp].feed != null && f.lot.fedDay != S.day && Ranch.AqFeed(S, f, true, out _)) n++;
                     S.min += 5 + n * 3; S.AddSpec("aqua", n); RDo($"まとめて給餌（{n}設備）");
                 }
-                if (Ui.Button(new Rect(x + b2 + 8, y, b2, 48), "まとめて水換え・点検", 14)) { foreach (var f in A.facs) if (f.wqDay != S.day) Ranch.AqWater(S, f); RDo("すべての設備で水換え・点検をした"); }
-                y += 56;
+                if (Ui.Button(new Rect(x + b2 + 8, y, b2, 48), "まとめて水換え・点検", 14, false, needWater)) { foreach (var f in A.facs) if (f.wqDay != S.day) Ranch.AqWater(S, f); RDo("すべての設備で水換え・点検をした"); }
+                y += 50;
+                Rn3Why(new Rect(x, y, b2, 16), !anyFeed ? "餌のいる魚がいません" : !needFeed ? "今日は給餌済み" : "");
+                Rn3Why(new Rect(x + b2 + 8, y, b2, 16), A.facs.Count == 0 ? "設備がありません" : !needWater ? "今日は点検済み" : "");
+                y += 22;
                 string note = "餌在庫：" + (string.Join("・", A.feed.Where(kv => kv.Value > .05).Select(kv => $"{Ranch.Feeds[kv.Key].name.Split('（')[0]} {Ranch.Num(Ranch.R1(kv.Value))}kg")) is var fs && fs != "" ? fs : "なし") + "。設備は購入すると自動で配置されます。\n成長はゲーム内日数で進み、餌・水温・水質・酸素・密度で変化します。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
                 if (A.facs.Count == 0) { var r0 = new Rect(x, y, w, 60); Ui.Box(r0, Ui.Hex("#1f2a33"), CardLine, 1.2f); Ui.Text(new Rect(x + 10, y, w - 20, 60), "まだ設備がありません。「設備ショップ」で購入すると、上の養殖場に自動で配置されます。", 13, Ui.Ink, TextAnchor.MiddleLeft); y += 66; }
@@ -578,6 +583,43 @@ namespace CookingLife
                 var wave = Img.Get("prod", "aq_wave"); if (wave != null) { GUI.DrawTexture(new Rect(x, y, w, w * 150 / 850f), wave, ScaleMode.StretchToFill); y += w * 150 / 850f; }
                 return y + 20;
             });
+        }
+        // 養殖場をわかりやすく（aqua3.js）
+        static void Aq3Tag(Rect r, string t, bool ok) { Ui.Box(r, ok ? Ui.Hex("#2f4a1e") : Ui.Hex("#4a2e1a"), new Color(0, 0, 0, 0), 0); Ui.Text(r, t, FitFont(t, r.width, 11), ok ? Ui.Hex("#b8e890") : Ui.Hex("#ffc88a"), TextAnchor.MiddleCenter, false); }
+        float Aq3Next(State S, float x, float y, float w)
+        {
+            var A = S.aqua; var F = Enumerable.Range(0, A.facs.Count).ToList(); int n; string t, d, b; Action act;
+            string FName(int i) => Ranch.AqF[A.facs[i].type].name.Split('（')[0];
+            var lots = F.Where(i => A.facs[i].lot != null).ToList(); var empty = F.Where(i => A.facs[i].lot == null).ToList();
+            string NeedFeed(int i) { var l = A.facs[i].lot; var S0 = Ranch.Aq[l.sp]; if (S0.feed == null) return null; var fid = l.lastFeed ?? S0.feed; return (A.feed.TryGetValue(fid, out var v) ? v : 0) < Ranch.Ration(l) ? fid : null; }
+            var nf = lots.Select(NeedFeed).Where(z => z != null).ToList();
+            int hungry = lots.Count(i => Ranch.Aq[A.facs[i].lot.sp].feed != null && A.facs[i].lot.fedDay != S.day), dirty = F.Count(i => A.facs[i].wqDay != S.day);
+            var hv = lots.Where(i => Ranch.Harvestable(A.facs[i].lot) > 0).ToList();
+            if (F.Count == 0) { n = 1; t = "設備を買おう"; d = "まずは育てる場所から。淡水池（¥60,000）ならニジマス・コイ・鮎、海藻ロープ棚（¥30,000）なら餌のいらないワカメ・昆布が育てられます。"; b = "設備ショップ"; act = AquaShopSheet; }
+            else if (lots.Count == 0) { n = 2; t = "種苗を入れよう"; d = $"{FName(empty[0])}が空いています。稚魚や種（種苗）を入れると育ち始めます。"; b = "種苗を入れる"; var f0 = A.facs[empty[0]]; act = () => StockSheet(f0); }
+            else if (nf.Count > 0) { n = 3; t = "餌を買おう"; d = $"{Ranch.Feeds[nf[0]].name}が足りません。魚は毎日餌を食べます。"; b = "餌を買う"; act = () => FeedBuySheet("aqua"); }
+            else if (hungry > 0 || dirty > 0) { n = 4; t = "今日の世話をしよう"; d = string.Join("・", new[] { hungry > 0 ? $"餌がまだの設備 {hungry}" : "", dirty > 0 ? $"水換え・点検がまだの設備 {dirty}" : "" }.Where(z => z != "")) + "。ボタン1つで、給餌と水換え・点検をまとめてします。"; b = "まとめて世話する";
+                act = () => { int k = 0; foreach (var f in A.facs) if (f.lot != null && Ranch.Aq[f.lot.sp].feed != null && f.lot.fedDay != S.day && Ranch.AqFeed(S, f, true, out _)) k++; foreach (var f in A.facs) if (f.wqDay != S.day) Ranch.AqWater(S, f); S.min += 5 + k * 3; S.AddSpec("aqua", k); RDo($"まとめて世話をした（給餌{k}・水換え）"); }; }
+            else if (hv.Count > 0) { n = 5; var f0 = A.facs[hv[0]]; var S0 = Ranch.Aq[f0.lot.sp]; t = "収穫しよう"; d = $"{S0.name}が {Ranch.Harvestable(f0.lot)}{Ranch.UnitN(S0)} 出荷できる大きさです" + (hv.Count > 1 ? $"（ほか{hv.Count - 1}設備）" : "") + "。"; b = "収穫する"; act = () => HarvestSheet(f0); }
+            else if (empty.Count > 0) { n = 2; t = "空いている設備がある"; d = $"{FName(empty[0])}が空いています。種苗を入れると、そのぶん多く育てられます。"; b = "種苗を入れる"; var f0 = A.facs[empty[0]]; act = () => StockSheet(f0); }
+            else { n = 6; t = "今日の世話は完了！"; d = "1日を終えると育ちます。出荷できる大きさになったら収穫しましょう。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
+            var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
+            string[] names = { "設備", "種苗", "餌", "世話", "収穫", "1日" }; float sw = (w - 20) / 6;
+            for (int i = 0; i < 6; i++)
+            {
+                float cx = x + 10 + sw * i + sw / 2; var cr = new Rect(cx - 12, y + 8, 24, 24);
+                Color bg = i + 1 < n ? Ui.Hex("#4c7a2c") : i + 1 == n ? Ui.Hex("#f2b552") : Ui.Hex("#3a2c1c");
+                Ui.Box(cr, bg, i + 1 == n ? Ui.Hex("#ffe2a0") : Ui.Hex("#6a5232"), 1.5f);
+                Ui.Text(cr, i + 1 < n ? "済" : (i + 1).ToString(), 11, i + 1 == n ? Ui.Hex("#2a1a0c") : Ui.Ink, TextAnchor.MiddleCenter, false);
+                Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
+            }
+            float ty = y + 50;
+            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
+            if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();
+            return y + hgt + 8;
         }
         float AqCard(State S, AqFac f, int i, float x, float y, float w)
         {
@@ -590,7 +632,10 @@ namespace CookingLife
                 Ui.Text(new Rect(x + 10, y + 26, w - 140, 20), $"#{i + 1}・空き", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
                 Ui.Text(new Rect(x + w - 150, y, 140, 50), ups == "" ? "設備なし" : ups, 11, Ui.Gold2, TextAnchor.MiddleRight, true);
                 if (Ui.Hit(hr)) aqOpen = open ? -1 : i;
-                y += 56; if (!open) return y;
+                y += 54;
+                Aq3Tag(new Rect(x + 8, y, 90, 22), "空いています", false);
+                if (Ui.Button(new Rect(x + 104, y, 120, 24), "種苗を入れる", 12)) StockSheet(f);
+                y += 30; if (!open) return y;
                 float bw = (w - 8) / 2;
                 if (Ui.Button(new Rect(x, y, bw, 44), "種苗を入れる", 15, true)) StockSheet(f);
                 if (Ui.Button(new Rect(x + bw + 8, y, bw, 44), "設備強化", 15)) FacUpSheet(f);
@@ -604,7 +649,12 @@ namespace CookingLife
             Ui.Box(pl, hv > 0 ? new Color(.2f, .4f, .2f, .9f) : new Color(.1f, .1f, .1f, .6f), hv > 0 ? Ui.Ok : CardLine, 1); Ui.Text(pl, pt, FitFont(pt, 140, 12), Ui.Ink, TextAnchor.MiddleCenter, false);
             Ui.Text(new Rect(x + w - 24, y, 20, 50), open ? "▲" : "▼", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             if (Ui.Hit(hr)) aqOpen = open ? -1 : i;
-            y += 56; if (!open) return y;
+            y += 54;
+            { bool fed = S0.feed == null || l.fedDay == S.day, wq = f.wqDay == S.day; float tx = x + 8;
+              Aq3Tag(new Rect(tx, y, 96, 22), S0.feed == null ? "給餌 いらない" : fed ? "給餌 済み" : "給餌 まだ", fed); tx += 102;
+              Aq3Tag(new Rect(tx, y, 96, 22), wq ? "水換え 済み" : "水換え まだ", wq); tx += 102;
+              if (hv > 0 && Ui.Button(new Rect(tx, y, 90, 24), "収穫する", 12, true)) HarvestSheet(f); }
+            y += 30; if (!open) return y;
             // 絵と数値
             var art = new Rect(x, y, 96, 96); Ui.Box(art, Ui.Hex("#13202a"), CardLine, 1);
             if (l.sp == "eel") { var t = Img.Get("prod", "aq_eel"); if (t != null) GUI.DrawTexture(art, t, ScaleMode.ScaleToFit); }
