@@ -16,6 +16,7 @@ namespace CookingLife
         public string assign, frole; public double husb, fsk;   // 担当（牧場 ranch・養殖場 aqua）と飼育技術（ranch.js）
         public int id, age, days, served; public string name, trait, hope, kind, role = "all", title = "一般スタッフ", track = "cook", want = "一般スタッフ", store = "main", payType = "hour";
         public Dictionary<string, int> sk = new Dictionary<string, int>(); public Dictionary<string, double> xp = new Dictionary<string, double> { { "knife", 0 }, { "heat", 0 }, { "taste", 0 }, { "plate", 0 } };
+        public int testSc = -1, testTm;   // 実技試験の結果（-1 はまだ）。成長の速さがわかる
         public double growth = 1, wage, fatigue, sat = 70, health = 90, motiv = 70, rel = 60, adapt = 30, eval = 60, payRate = 950;
         public int[][] shift = new int[7][]; public List<string> log = new List<string>(); public Dictionary<int, double> mastery = new Dictionary<int, double>();
         [NonSerialized] public StaffBusy busy;
@@ -155,9 +156,14 @@ namespace CookingLife
         public static (int sc, int tm, string note) Test(Staff a)
         {
             int sum = a.Sk("knife") + a.Sk("heat") + a.Sk("taste") + a.Sk("plate");
-            int sc = (int)Rnd(Clamp(30 + sum * 1.6 + (R() - .5) * 14, 5, 98)), tm = (int)Rnd(30 - (a.Sk("knife") + a.Sk("heat")) + R() * 6);
-            return (sc, tm, sc > 70 ? "手際がよく、味付けも安定している。" : sc > 50 ? "基本はできているが、火加減にムラがある。" : "包丁さばきがまだぎこちない。伸びしろはありそう。");
+            if (a.testSc < 0) { a.testSc = (int)Rnd(Clamp(30 + sum * 1.6 + (R() - .5) * 14, 5, 98)); a.testTm = (int)Rnd(30 - (a.Sk("knife") + a.Sk("heat")) + R() * 6); }
+            int sc = a.testSc, tm = a.testTm;
+            return (sc, tm, sc > 70 ? "手際がよく、味付けも安定している。" : sc > 50 ? "基本はできているが、火加減にムラがある。" : "包丁さばきがまだぎこちない。");
         }
+        // 成長の速さ：料理学校卒はもともとわかる。ほかは実技試験でわかる
+        public static bool GrowKnown(Staff s) => s.testSc >= 0 || s.kind == "school";
+        public static string GrowLabel(double g) => g >= 1.6 ? "とても速い ◎" : g >= 1.25 ? "速い ○" : g >= 1.05 ? "ふつう" : "ゆっくり △";
+        public static string GrowNote(double g) => g >= 1.6 ? "仕事をするとぐんぐん腕が上がる。" : g >= 1.25 ? "腕が上がるのが早いほう。" : g >= 1.05 ? "ふつうのペースで腕が上がる。" : "腕が上がるのはゆっくり。";
 
         static double NeedAmt(Ing I, double g) => I.ByWeight ? g : Math.Max(1, Rnd(g / (I.unitW > 0 ? I.unitW : 1)));
         /// <summary>注文票の「スタッフに任せる」（ブラウザ版 staffAutoCook）</summary>
@@ -386,6 +392,7 @@ namespace CookingLife
             var sb = new StringBuilder("{");
             sb.Append($"\"assign\":{(s.assign == null ? "null" : "\"" + s.assign + "\"")},\"frole\":{(s.frole == null ? "null" : "\"" + s.frole + "\"")},\"fsk\":{N(s.fsk)},\"husb\":{s.husb.ToString(System.Globalization.CultureInfo.InvariantCulture)},\"kaitai\":{s.kaitai.ToString(System.Globalization.CultureInfo.InvariantCulture)},\"id\":{s.id},\"age\":{s.age},\"days\":{s.days},\"served\":{s.served},\"name\":{Q(s.name)},\"trait\":{Q(s.trait)},\"hope\":{Q(s.hope)},\"kind\":{Q(s.kind)},\"role\":{Q(s.role)},\"title\":{Q(s.title)},\"track\":{Q(s.track)},\"want\":{Q(s.want)},\"store\":{Q(s.store)},\"payType\":{Q(s.payType)},");
             sb.Append($"\"sk\":{{{string.Join(",", s.sk.Select(kv => $"{Q(kv.Key)}:{kv.Value}"))}}},\"xp\":{{{string.Join(",", s.xp.Select(kv => $"{Q(kv.Key)}:{N(kv.Value)}"))}}},");
+            sb.Append($"\"testSc\":{s.testSc},\"testTm\":{s.testTm},");
             sb.Append($"\"growth\":{N(s.growth)},\"wage\":{N(s.wage)},\"fatigue\":{N(s.fatigue)},\"sat\":{N(s.sat)},\"health\":{N(s.health)},\"motiv\":{N(s.motiv)},\"rel\":{N(s.rel)},\"adapt\":{N(s.adapt)},\"eval\":{N(s.eval)},\"payRate\":{N(s.payRate)},");
             sb.Append($"\"shift\":[{string.Join(",", s.shift.Select(x => x == null ? "null" : $"[{x[0]},{x[1]}]"))}],\"log\":[{string.Join(",", s.log.Select(Q))}],\"mastery\":{{{string.Join(",", s.mastery.Select(kv => $"\"{kv.Key}\":{N(kv.Value)}"))}}}}}");
             return sb.ToString();
@@ -394,7 +401,7 @@ namespace CookingLife
         {
             var s = new Staff { assign = J.S(o, "assign", null), husb = J.D(o, "husb"), frole = J.S(o, "frole", null), fsk = J.D(o, "fsk"), kaitai = J.D(o, "kaitai"), id = J.I(o, "id"), age = J.I(o, "age"), days = J.I(o, "days"), served = J.I(o, "served"), name = J.S(o, "name"), trait = J.S(o, "trait"), hope = J.S(o, "hope"), kind = J.S(o, "kind", "ad"), role = J.S(o, "role", "all"),
                 title = J.S(o, "title", "一般スタッフ"), track = J.S(o, "track", "cook"), want = J.S(o, "want", "一般スタッフ"), store = J.S(o, "store", "main"), payType = J.S(o, "payType", "hour"),
-                growth = J.D(o, "growth", 1), wage = J.D(o, "wage"), fatigue = J.D(o, "fatigue"), sat = J.D(o, "sat", 70), health = J.D(o, "health", 90), motiv = J.D(o, "motiv", 70), rel = J.D(o, "rel", 60), adapt = J.D(o, "adapt", 30), eval = J.D(o, "eval", 60), payRate = J.D(o, "payRate", 950) };
+                growth = J.D(o, "growth", 1), testSc = (int)J.D(o, "testSc", -1), testTm = (int)J.D(o, "testTm"), wage = J.D(o, "wage"), fatigue = J.D(o, "fatigue"), sat = J.D(o, "sat", 70), health = J.D(o, "health", 90), motiv = J.D(o, "motiv", 70), rel = J.D(o, "rel", 60), adapt = J.D(o, "adapt", 30), eval = J.D(o, "eval", 60), payRate = J.D(o, "payRate", 950) };
             var sk = J.O(J.G(o, "sk")); if (sk != null) foreach (var kv in sk) s.sk[kv.Key] = (int)J.D(sk, kv.Key);
             var xp = J.O(J.G(o, "xp")); if (xp != null) foreach (var kv in xp) s.xp[kv.Key] = J.D(xp, kv.Key);
             var sh = J.L(J.G(o, "shift")).ToList(); for (int d = 0; d < 7 && d < sh.Count; d++) { var a = J.L(sh[d]).ToList(); s.shift[d] = a.Count == 2 ? new[] { (int)(a[0] is double a0 ? a0 : 0), (int)(a[1] is double a1 ? a1 : 0) } : null; }

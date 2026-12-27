@@ -43,7 +43,7 @@ renderStaff = function (el) {
     if (a.startsWith('open:')) { const btn = el.querySelector(`[data-fire="${a.slice(5)}"]`); const c = btn && btn.closest('.card'); const o = c && c.querySelector('[data-uxs]'); if (o) o.click(); return; }
   });
   // 腕前の棒と、応募者の「おすすめ」
-  const val = s => ((s.sk.knife + s.sk.heat + s.sk.taste + s.sk.plate) / 4) / Math.max(950, Math.round((s.wage || 6000) / 8 / 10) * 10) * (s.growth || 1);   // 実際の時給で比べる
+  const val = s => ((s.sk.knife + s.sk.heat + s.sk.taste + s.sk.plate) / 4) / Math.max(950, Math.round((s.wage || 6000) / 8 / 10) * 10) * sf3Grow(s);   // 実際の時給で比べる（成長の速さは、わかっているときだけ）
   const best = S.applicants.length > 1 ? S.applicants.slice().sort((a, b) => val(b) - val(a))[0] : null;
   el.querySelectorAll('[data-fire],[data-hire]').forEach(b => {
     const id = +(b.dataset.fire || b.dataset.hire); const s = (b.dataset.fire ? S.staff : S.applicants).find(x => x.id === id); const it = b.closest('.item'); if (!s || !it || it.querySelector('.sf3-sk')) return;
@@ -51,6 +51,7 @@ renderStaff = function (el) {
     // 「包丁1 火加減1…」は棒で出すので消す。日給は、実際の払い方（時給×働いた時間）に合わせて出す
     const sl = g.querySelector('.s'); if (sl) { const rate = s.pay ? s.pay.rate : Math.max(950, Math.round((s.wage || 6000) / 8 / 10) * 10); const est = Math.round(s.pay && s.pay.type !== 'hour' ? s.pay.rate / 30 : rate * 8 + rate * HCFG.otMul * 3);
       sl.innerHTML = sl.innerHTML.replace(/^包丁\d+ 火加減\d+ 味覚\d+ 盛り付け\d+・/, '').replace(/日給[^・<]+/, s.pay && s.pay.type !== 'hour' ? `月給${yen(s.pay.rate)}` : `時給${yen(rate)}（1日11時間で約${yen(est)}）`); }
+    if (b.dataset.hire) { const gk = sf3GrowKnown(s); g.insertAdjacentHTML('beforeend', `<div class="sf3-gr">成長の速さ：${gk ? `<b>${sf3GrowLabel(s.growth)}</b>` : '<span class="muted">？（試験でわかる）</span>'}</div>`); }
     if (b.dataset.hire && best && best.id === id) { const t = g.querySelector('.t'); t && t.insertAdjacentHTML('afterbegin', '<span class="sf3-best">おすすめ</span>'); it.classList.add('sf3-bestit'); }
   });
   return r;
@@ -85,7 +86,22 @@ renderStaff = function (el) {
     S.applicants = [...add, ...S.applicants.filter(a => before.has(a.id))]; UI.sf3New = add.map(a => a.id);
     toast(`${add.map(a => a.name).join('・')}が応募してきた`); save(); renderStaff(el);
   }; });
+  // 実技試験：結果は一人1回きまる（何度見ても同じ）。成長の速さがわかる
+  el.querySelectorAll('[data-test]').forEach(b => b.onclick = () => {
+    const a = S.applicants.find(x => x.id === +b.dataset.test); if (!a) return;
+    if (!a.test) { const sc = Math.round(clamp(30 + (a.sk.knife + a.sk.heat + a.sk.taste + a.sk.plate) * 1.6 + (Math.random() - .5) * 14, 5, 98)); const tm = Math.round(30 - (a.sk.knife + a.sk.heat) + Math.random() * 6); a.test = { sc, tm }; save(); }
+    const { sc, tm } = a.test;
+    const m = modal(`<h3>${esc(a.name)}の実技試験</h3><p style="margin:0">課題：野菜炒め</p><p style="margin:0">完成度 <b class="num">${sc}</b>点・調理時間 ${tm}分</p><p class="muted" style="margin:0">${sc > 70 ? '手際がよく、味付けも安定している。' : sc > 50 ? '基本はできているが、火加減にムラがある。' : '包丁さばきがまだぎこちない。'}</p>
+      <p style="margin:6px 0 0">成長の速さ：<b>${sf3GrowLabel(a.growth)}</b></p><p class="muted" style="margin:0;font-size:12px">${sf3GrowNote(a.growth)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button></div>`);
+    m.querySelector('[data-x=no]').onclick = () => { closeModal(); renderStaff(el); };
+  });
   el.querySelectorAll('[data-hire]').forEach(b => { const orig = b.onclick; b.onclick = () => { orig(); save(); renderTop(); }; });
   return r;
 };
 document.head.insertAdjacentHTML('beforeend', `<style>.sf3-new{display:inline-block;font-size:10.5px;background:#6fcf4a;color:#14280a;border-radius:999px;padding:0 7px;margin-right:5px;font-weight:800}</style>`);
+// 成長の速さ（growth）：料理学校卒はもともとわかる。ほかは実技試験でわかる
+function sf3GrowKnown(s) { return !!(s.test || s.kind === 'school'); }
+function sf3Grow(s) { return sf3GrowKnown(s) ? (s.growth || 1) : 1; }
+function sf3GrowLabel(g) { return g >= 1.6 ? 'とても速い ◎' : g >= 1.25 ? '速い ○' : g >= 1.05 ? 'ふつう' : 'ゆっくり △'; }
+function sf3GrowNote(g) { return g >= 1.6 ? '仕事をするとぐんぐん腕が上がる。' : g >= 1.25 ? '腕が上がるのが早いほう。' : g >= 1.05 ? 'ふつうのペースで腕が上がる。' : '腕が上がるのはゆっくり。'; }
+document.head.insertAdjacentHTML('beforeend', `<style>.sf3-gr{font-size:12px;margin-top:4px;color:#e3d1b0}.sf3-gr b{color:#9be06a}</style>`);

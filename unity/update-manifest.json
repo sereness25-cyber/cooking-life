@@ -1,6 +1,6 @@
 {
-"version": "0.56.4",
-"note": "応募者の時給を腕で決める",
+"version": "0.56.5",
+"note": "実技試験で成長の速さがわかる",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -68,9 +68,9 @@
 "Assets/CookingLife/Scripts/ShopGUI.cs": "77dbe7437e81843429fa99e1b8a20c8239fa4d10",
 "Assets/CookingLife/Scripts/ShopNextGUI.cs": "9c0368a9ae005b0c5d9c0cbade6768249bc135c4",
 "Assets/CookingLife/Scripts/SlotGUI.cs": "e5e40ed9e245b49fc27adcc396a9de1a9218ce7a",
-"Assets/CookingLife/Scripts/Staff.cs": "ec79d30754ad0ed1efdb3c5129cd67c3397bc915",
-"Assets/CookingLife/Scripts/StaffGUI.cs": "8ed249a0e7f077565edd0be597af3930f0352041",
-"Assets/CookingLife/Scripts/StaffNextGUI.cs": "56700f0db45798142b7c0cb3c16007dd09e75027",
+"Assets/CookingLife/Scripts/Staff.cs": "a201791bc91cde87ad496ed0b23ac0042397b58f",
+"Assets/CookingLife/Scripts/StaffGUI.cs": "ab6565d30dedb1f52781d792c5f5c2b4e57b54c0",
+"Assets/CookingLife/Scripts/StaffNextGUI.cs": "c96ac9a71741ac26826e953e735fa7b34a9723e8",
 "Assets/CookingLife/Scripts/State.cs": "b906badb1c9fae6735d881ff9243a1128a1fe473",
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "47f1ca0862ef839d693e4217ea29e3d00d046e98",
 "Assets/CookingLife/Scripts/Sushi.cs": "0d7a6a20729a9728025e235d2356dbe7162ae8d0",
@@ -2390,6 +2390,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "e034877d46a751ee0bdec0fb20ddf703920deb2b"
+"Assets/Resources/CookingLife/version.txt": "7644a9c9a8df3f1fa00da733e8d92fcf0ba73756"
 }
 }

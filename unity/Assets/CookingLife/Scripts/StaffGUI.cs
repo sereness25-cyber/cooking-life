@@ -58,11 +58,12 @@ namespace CookingLife
                 foreach (var a in S.applicants.ToList())
                 {
                     var aa = a; string sub = StaffSub(a, false);
-                    float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 30 + 48);
+                    float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 30 + 20 + 48);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .4f), 1f);
                     Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), (sf3New.Contains(a.id) ? "<color=#9be06a>[新着]</color> " : "") + (a.id == bestApp ? "<color=#f2b552>[おすすめ]</color> " : "") + StaffTitle(a), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 30, w - 20, sh), sub, 12, Ui.Muted);
                     Sf3Bars(a, r.x + 10, r.y + 32 + sh, w - 20);
+                    Ui.Text(new Rect(r.x + 10, r.yMax - 70, w - 20, 20), StaffSys.GrowKnown(a) ? $"成長の速さ：<color=#9be06a>{StaffSys.GrowLabel(a.growth)}</color>" : "成長の速さ：？（試験でわかる）", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
                     float bw = (w - 26) / 2, by = r.yMax - 46;
                     if (Ui.Button(new Rect(r.x + 10, by, bw, 40), "実技試験", 14))
                     {
@@ -70,7 +71,10 @@ namespace CookingLife
                         Sheet($"{aa.name}の実技試験", ar => { float yy = 0;
                             Ui.Text(new Rect(ar.x, yy, ar.width, 24), "課題：野菜炒め", 14, Ui.Ink, TextAnchor.MiddleLeft, false); yy += 28;
                             Ui.Text(new Rect(ar.x, yy, ar.width, 26), $"完成度 {t.sc}点・調理時間 {t.tm}分", 16, Ui.Gold2, TextAnchor.MiddleLeft, false); yy += 30;
-                            Ui.Text(new Rect(ar.x, yy, ar.width, 40), t.note, 13, Ui.Muted); return yy + 44; });
+                            Ui.Text(new Rect(ar.x, yy, ar.width, 40), t.note, 13, Ui.Muted); yy += 44;
+                            Ui.Text(new Rect(ar.x, yy, ar.width, 26), $"成長の速さ：{StaffSys.GrowLabel(aa.growth)}", 15, Ui.Hex("#9be06a"), TextAnchor.MiddleLeft, false); yy += 28;
+                            Ui.Text(new Rect(ar.x, yy, ar.width, 22), StaffSys.GrowNote(aa.growth), 12, Ui.Muted); return yy + 26; });
+                        State.Save();
                     }
                     if (Ui.Button(new Rect(r.x + 16 + bw, by, bw, 40), "採用", 14, true))
                     { S.applicants.Remove(aa); StaffSys.HrInit(aa); S.staff.Add(aa); if (S.hrTodayDay == S.day) S.hrToday[aa.id] = new Att(); State.Save(); Toast($"{aa.name}を採用した（時給{State.Yen((int)aa.payRate)}）"); }

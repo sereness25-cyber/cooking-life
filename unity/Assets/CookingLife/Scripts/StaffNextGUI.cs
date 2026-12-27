@@ -22,7 +22,7 @@ namespace CookingLife
         static int Sf3BestApplicant(State S)
         {
             if (S.applicants.Count < 2) return -1;
-            double V(Staff s) => (s.Sk("knife") + s.Sk("heat") + s.Sk("taste") + s.Sk("plate")) / 4.0 / Sf3Rate(s, false) * s.growth;
+            double V(Staff s) => (s.Sk("knife") + s.Sk("heat") + s.Sk("taste") + s.Sk("plate")) / 4.0 / Sf3Rate(s, false) * (StaffSys.GrowKnown(s) ? s.growth : 1);
             return S.applicants.OrderByDescending(V).First().id;
         }
         float Sf3Bars(Staff s, float x, float y, float w)
