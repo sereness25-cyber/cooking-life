@@ -8,7 +8,7 @@
 FACIL.stove = { name: 'コンロの火力を上げる', ic: '🔥', max: 2, price: [20000, 50000], eff: lv => `フライパン・鍋の温まる速さ ${100 + lv * 30}%` };
 Object.assign(FACIL_BUY, {
   fproc: { name: 'フードプロセッサー', ic: '🌀', price: 28000, eff: 'まな板で選んだ食材を、ボタン1つでみじん切り（野菜）・角切り（肉・魚など）・薄切りにする（包丁は減らない）' },
-  peeler: { name: '皮むき機', ic: '🥔', price: 12000, eff: 'まな板で選んだ野菜の皮を、ボタン1つでむく' },
+  peeler: { name: '皮むき機', ic: '🥔', price: 32000, eff: 'まな板で選んだ野菜の皮を、ボタン1つでむく' },
   heatlamp: { name: '保温ランプ', ic: '💡', price: 9000, eff: '皿に盛った料理が冷めにくい（冷める速さ 1/3）' }
 });
 const _facilE2 = facil;
