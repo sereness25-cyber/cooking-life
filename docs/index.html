@@ -745,6 +745,13 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 .drawer .iflash.on{animation:ifl 1.6s ease forwards}
 @keyframes ifl{0%{opacity:0;transform:translate(-50%,6px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
 .drawer.mini{flex:0 0 auto!important;min-height:0!important}.drawer.mini .dl,.drawer.mini .dl.grid{display:none!important}
+/* 食材ショップ：切りかえボタン・値段と在庫・カート */
+.sgrp{margin-top:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sgrp:empty{display:none}.sgrp .btn{flex:0 0 auto}
+#main .spr{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;line-height:1.15}#main .spr small{font-size:10.5px;color:var(--muted)}
+.cartbar #cartList{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cartbar .grow{min-width:0}
+.cartbar .t{white-space:nowrap}.cartbar .cleft{display:block;font-size:12px;color:var(--muted);font-weight:500}.cartbar .cleft:empty{display:none}.cartbar .cleft.bad{color:var(--hot);font-weight:700}
+#top .t-title{min-width:0;flex:0 1 auto;overflow:hidden}#top .t-title span{overflow:hidden;text-overflow:ellipsis}#top .stats{flex-shrink:0!important;overflow:visible!important}
+@media (max-width:420px){#top .t-menu span{display:none}#top .t-menu{padding:6px 11px;font-size:15px}}
 </style>
 <div id="app">
   <header id="top"></header>
@@ -10469,7 +10476,7 @@ function renderTop() {
   t.hidden = false;
   const clock = `${String(Math.floor(S.min / 60) % 24).padStart(2, '0')}:${String(Math.floor(S.min % 60)).padStart(2, '0')}`;
   const lr = TITLE_IMG.laurel;
-  t.innerHTML = `<button class="t-menu" id="menuBtn">≡ メニュー</button>
+  t.innerHTML = `<button class="t-menu" id="menuBtn" aria-label="メニュー">≡<span> メニュー</span></button>
     <div class="t-title"><img src="${lr}" alt=""><span>${esc(SCREEN_NAME[UI.screen] || '')}</span><img src="${lr}" alt="" class="r"></div>
     <div class="stats">
       <div class="stat"><b>${S.day}日目 ${WEEK[weekday()]}</b><span>${season()}・${S.weather}</span></div>
@@ -10623,19 +10630,24 @@ function renderShop(el) {
   const shops = Object.keys(SHOPS);
   el.innerHTML = `<div class="row" style="justify-content:space-between"><h2>食材ショップ</h2><button class="btn ${UI.catalog ? 'on' : ''}" id="cat">カタログ・価格比較</button></div>
   <div class="row" style="margin-top:12px">${shops.map(s => `<button class="btn sm ${UI.shop === s && !UI.catalog ? 'on' : ''}" data-shop="${s}" ${shopOpen(s) ? '' : 'disabled'}>${SHOPS[s].name}${shopOpen(s) ? '' : '🔒'}</button>`).join('')}</div>
+  <div class="row sgrp" id="sgrp"></div>
   <div class="row sf-bar" style="margin-top:8px"><input type="search" id="sq" placeholder="食材名・カテゴリで検索" value="${esc(UI.sq || '')}"><select id="ss">${[['def', 'おすすめ順'], ['name', '名前順'], ['cheap', '価格が安い順'], ['exp', '価格が高い順'], ['q', '品質が高い順'], ['fresh', '鮮度が高い順'], ['cat', 'カテゴリ順'], ['have', '在庫が少ない順']].map(([k, n]) => `<option value="${k}" ${(UI.ss || 'def') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div id="shopBody" class="section"></div>
-  <div class="item" style="position:sticky;bottom:0;margin-top:14px;background:var(--panel2)"><div class="grow"><div class="t">カート <span class="num" id="cartSum"></span></div><div class="s" id="cartList"></div></div><button class="btn" id="clr">空にする</button><button class="btn pri" id="buy">購入する</button></div>`;
+  <div class="item cartbar" style="position:sticky;bottom:0;margin-top:14px;background:var(--panel2)"><div class="grow"><div class="t">カート <span class="num" id="cartSum"></span> <span class="num cleft" id="cartLeft"></span></div><div class="s" id="cartList"></div></div><button class="btn" id="clr">空にする</button><button class="btn pri" id="buy">購入する</button></div>`;
   el.querySelectorAll('[data-shop]').forEach(b => b.onclick = () => { UI.shop = b.dataset.shop; UI.catalog = false; renderShop(el); });
   $('#cat').onclick = () => { UI.catalog = !UI.catalog; renderShop(el); };
   const body = $('#shopBody');
   const offers = (shop) => Object.values(ING).filter(I => I.shops && I.shops.includes(shop) && ingAvail(I.id) && !I.free).map(I => { const sh = SHOPS[shop]; const q = sh.q[0] + (hashStr(I.id + shop + S.day) % (sh.q[1] - sh.q[0] + 1)); const fresh = Math.round(lerp(sh.fresh[0], sh.fresh[1], (hashStr(I.id + S.day + shop) % 100) / 100)); return { I, shop, q: I.kind === 'season' ? Math.max(2, q - 1) : q, fresh, price: Math.round(I.price * priceMul(I.id, shop)) }; });
-  const row = o => { const key = o.shop + ':' + o.I.id; const n = UI.cart[key]?.n || 0; const unit = o.I.unit === 'g' || o.I.unit === 'ml' ? `${o.I.buyQty}${o.I.unit}` : `${o.I.buyQty}${o.I.unit}`; return `<div class="item"><div class="ing" style="border:0;padding:0;background:none;flex:1;min-width:0">${swHTML(o.I.id)}<div class="nm">${esc(o.I.name)}${UI.catalog ? ` <span class="pill">${SHOPS[o.shop].name}</span>` : ''}<small>${unit}・<span class="stars">${'★'.repeat(o.q)}</span>・鮮度${o.fresh}・在庫${Math.round(invAmt(o.I.id))}</small></div></div><b class="num">${yen(o.price)}</b><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-dec="${key}">−</button><span class="num" style="min-width:1.5em;text-align:center">${n}</span><button class="btn sm" data-inc="${key}">＋</button></div></div>`; };
+  const row = o => { const key = o.shop + ':' + o.I.id; const n = UI.cart[key]?.n || 0; const unit = o.I.unit === 'g' || o.I.unit === 'ml' ? `${o.I.buyQty}${o.I.unit}` : `${o.I.buyQty}${o.I.unit}`; return `<div class="item"><div class="ing" style="border:0;padding:0;background:none;flex:1;min-width:0">${swHTML(o.I.id)}<div class="nm">${esc(o.I.name)}${UI.catalog ? ` <span class="pill">${SHOPS[o.shop].name}</span>` : ''}<small>${unit} <span class="stars">${'★'.repeat(o.q)}</span> 鮮${o.fresh}</small></div></div><div class="spr"><b class="num">${yen(o.price)}</b><small>在庫${Math.round(invAmt(o.I.id))}</small></div><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-dec="${key}">−</button><span class="num" style="min-width:1.5em;text-align:center">${n}</span><button class="btn sm" data-inc="${key}">＋</button></div></div>`; };
   let all = [];
+  { const src = UI.catalog ? shops.filter(shopOpen).flatMap(offers) : offers(UI.shop); const gs = SHOP_GRPS.filter(g => src.some(o => shopGrp(o.I) === g));
+    if (UI.shopGrp && !gs.includes(UI.shopGrp)) UI.shopGrp = null;
+    $('#sgrp').innerHTML = gs.length > 1 ? ['すべて', ...gs].map(g => `<button class="btn sm ${(UI.shopGrp || 'すべて') === g ? 'on' : ''}" data-sg="${g}">${g}</button>`).join('') : '';
+    el.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { UI.shopGrp = b.dataset.sg === 'すべて' ? null : b.dataset.sg; renderShop(el); }); }
   if (UI.catalog) { for (const s of shops) if (shopOpen(s)) all.push(...offers(s)); all.sort((a, b) => a.I.name.localeCompare(b.I.name, 'ja') || a.price - b.price); body.innerHTML = `<p class="muted" style="margin:0">同じ食材でも店によって価格・品質・鮮度が違います。</p><div class="list">${shopFS(all).map(row).join('') || '<div class="muted">該当する食材がありません</div>'}</div>`; }
   else { all = offers(UI.shop); body.innerHTML = `<p class="muted" style="margin:0">${SHOPS[UI.shop].desc}${S.dishes < 1 ? '（料理を1品作ると、スパイス・魚などが解放されます）' : ''}</p><div class="list">${shopFS(all).map(row).join('') || '<div class="muted">該当する食材がありません</div>'}</div>`; }
   const byKey = {}; for (const o of all) byKey[o.shop + ':' + o.I.id] = o;
   { const q = $('#sq'), so = $('#ss'); bindSearch(q, v => UI.sq = v, () => renderShop(el), '#sq'); so.onchange = () => { UI.ss = so.value; renderShop(el); }; }
-  const upd = () => { const items = Object.values(UI.cart).filter(c => c.n > 0); const sum = items.reduce((a, c) => a + c.o.price * c.n, 0); $('#cartSum').textContent = yen(sum); $('#cartList').textContent = items.map(c => `${c.o.I.name}×${c.n}`).join('、') || '空'; };
+  const upd = () => { const items = Object.values(UI.cart).filter(c => c.n > 0); const sum = items.reduce((a, c) => a + c.o.price * c.n, 0); const left = S.money - sum; $('#cartSum').textContent = yen(sum); const cl = $('#cartLeft'); cl.textContent = items.length ? (left >= 0 ? `→ 残り ${yen(left)}` : `→ ${yen(-left)} 足りない`) : ''; cl.classList.toggle('bad', left < 0); $('#buy').disabled = !items.length || left < 0; $('#cartList').textContent = items.map(c => `${c.o.I.name}×${c.n}`).join('、') || '空'; };
   body.querySelectorAll('[data-inc],[data-dec]').forEach(b => b.onclick = () => { const key = b.dataset.inc || b.dataset.dec; const o = byKey[key]; const c = UI.cart[key] = UI.cart[key] || { o, n: 0 }; c.o = o; c.n = Math.max(0, c.n + (b.dataset.inc ? 1 : -1)); b.parentNode.querySelector('span').textContent = c.n; upd(); });
   $('#clr').onclick = () => { UI.cart = {}; renderShop(el); };
   $('#buy').onclick = () => {
@@ -10651,7 +10663,10 @@ function renderShop(el) {
 }
 
 /* ---------- inventory ---------- */
-function shopFS(L) { const q = UI.sq || ''; const o = L.filter(x => qHit(q, x.I.name, x.I.cat, x.I.id)); const so = UI.ss || 'def'; const cmp = { name: (a, b) => a.I.name.localeCompare(b.I.name, 'ja'), cheap: (a, b) => a.price - b.price, exp: (a, b) => b.price - a.price, q: (a, b) => b.q - a.q || a.price - b.price, fresh: (a, b) => b.fresh - a.fresh, cat: (a, b) => (a.I.cat || '').localeCompare(b.I.cat || '', 'ja') || a.I.name.localeCompare(b.I.name, 'ja'), have: (a, b) => invAmt(a.I.id) - invAmt(b.I.id) }[so]; if (cmp) o.sort(cmp); return o; }
+// ショップの切りかえボタン（野菜・肉…）の分け方
+const SHOP_GRPS = ['野菜', '肉', '魚介', '主食', '調味料', 'その他'];
+function shopGrp(I) { if (I.kind === 'season' || isSeason(I.id)) return '調味料'; const c = I.cat || ''; if (/肉|ホルモン|ジビエ|ブロック/.test(c)) return '肉'; if (/魚|マグロ|鮭|ふぐ|カニ|イカ|ホタテ|介|海藻/.test(c)) return '魚介'; if (/野菜|ハーブ|キノコ|果物|フルーツ|豆|種実/.test(c)) return '野菜'; if (/米|麺|パン|粉|生地|皮/.test(c)) return '主食'; return 'その他'; }
+function shopFS(L) { const q = UI.sq || ''; const o = L.filter(x => qHit(q, x.I.name, x.I.cat, x.I.id) && (!UI.shopGrp || shopGrp(x.I) === UI.shopGrp)); const so = UI.ss || 'def'; const cmp = { name: (a, b) => a.I.name.localeCompare(b.I.name, 'ja'), cheap: (a, b) => a.price - b.price, exp: (a, b) => b.price - a.price, q: (a, b) => b.q - a.q || a.price - b.price, fresh: (a, b) => b.fresh - a.fresh, cat: (a, b) => (a.I.cat || '').localeCompare(b.I.cat || '', 'ja') || a.I.name.localeCompare(b.I.name, 'ja'), have: (a, b) => invAmt(a.I.id) - invAmt(b.I.id) }[so]; if (cmp) o.sort(cmp); return o; }
 const PROC = {
   salt: { name: '塩漬け', days: 2, cats: ['野菜'], need: ['salt', .03], f: (I, v) => { v[1] += 2.2; v[2] += .5; v[4] += .3; }, water: .85, shelf: 30, suffix: 'の塩漬け' },
   pickle: { name: '酢漬け（ピクルス）', days: 3, cats: ['野菜'], need: ['vinegar', .2], f: (I, v) => { v[2] += 4.5; v[0] += .8; v[1] += .4; }, water: .88, shelf: 45, suffix: 'のピクルス' },

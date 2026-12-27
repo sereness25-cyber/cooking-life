@@ -745,6 +745,13 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 .drawer .iflash.on{animation:ifl 1.6s ease forwards}
 @keyframes ifl{0%{opacity:0;transform:translate(-50%,6px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
 .drawer.mini{flex:0 0 auto!important;min-height:0!important}.drawer.mini .dl,.drawer.mini .dl.grid{display:none!important}
+/* 食材ショップ：切りかえボタン・値段と在庫・カート */
+.sgrp{margin-top:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sgrp:empty{display:none}.sgrp .btn{flex:0 0 auto}
+#main .spr{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;line-height:1.15}#main .spr small{font-size:10.5px;color:var(--muted)}
+.cartbar #cartList{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cartbar .grow{min-width:0}
+.cartbar .t{white-space:nowrap}.cartbar .cleft{display:block;font-size:12px;color:var(--muted);font-weight:500}.cartbar .cleft:empty{display:none}.cartbar .cleft.bad{color:var(--hot);font-weight:700}
+#top .t-title{min-width:0;flex:0 1 auto;overflow:hidden}#top .t-title span{overflow:hidden;text-overflow:ellipsis}#top .stats{flex-shrink:0!important;overflow:visible!important}
+@media (max-width:420px){#top .t-menu span{display:none}#top .t-menu{padding:6px 11px;font-size:15px}}
 </style>
 <div id="app">
   <header id="top"></header>
