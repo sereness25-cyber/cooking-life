@@ -30,7 +30,7 @@ namespace CookingLife
                 var sc = new Rect(x, y, sw, shh);
                 var grass = Img.Get("kitchen", "f_grass"); if (grass != null) Ui.Cover(sc, grass); else Ui.Grad(sc, Ui.Hex("#7fae3e"), Ui.Hex("#5b8a2c"));
                 Ui.Box(sc, new Color(0, 0, 0, 0), Ui.Hex("#6f9a34"), 3);
-                float cw = sw / cols, ch = shh / rows; var plotTex = Img.Get("kitchen", "f_plot"); float t = Time.realtimeSinceStartup;
+                float cw = sw / cols, ch = shh / rows; var plotTex = Img.Get("kitchen", "f_plot"); var emptyTex = Img.Spr("fv_empty"); float t = Time.realtimeSinceStartup;
                 for (int i = 0; i < F.plots.Count; i++)
                 {
                     var p = F.plots[i]; float px0 = sc.x + (i % 4) * cw, py0 = sc.y + (i / 4) * ch, pad = 6;
@@ -50,7 +50,7 @@ namespace CookingLife
                         }
                         else
                         {
-                            if (plotTex != null) GUI.DrawTexture(pr, plotTex, ScaleMode.StretchToFill); else Ui.Fill(pr, Ui.Hex("#6e4c30"));
+                            if (emptyTex != null) { float se = Mathf.Min(pr.width / emptyTex.width, pr.height / emptyTex.height) * 1.08f; GUI.DrawTexture(new Rect(px0 + cw / 2 - emptyTex.width * se / 2, py0 + ch / 2 - emptyTex.height * se / 2, emptyTex.width * se, emptyTex.height * se), emptyTex, ScaleMode.ScaleToFit); } else if (plotTex != null) GUI.DrawTexture(pr, plotTex, ScaleMode.StretchToFill); else Ui.Fill(pr, Ui.Hex("#6e4c30"));
                             if (Farm.Wet(S, p)) Ui.Fill(pr, new Color(.12f, .06f, .02f, .28f));
                             float ss = Mathf.Min(pr.width, pr.height) * (.45f + g2 * .7f); float cx2 = px0 + cw / 2, cy2 = py0 + ch * .62f;
                             Ui.Fill(new Rect(cx2 - Mathf.Max(1, ss * .045f), cy2 - ss * .55f, Mathf.Max(2, ss * .09f), ss * .55f), Ui.Hex("#4e8f2c"));
@@ -60,7 +60,7 @@ namespace CookingLife
                         if (p.pest != 0) for (int k = 0; k < 5; k++) Ellipse(new Vector2(pr.x + Mathf.Repeat(k * .37f + i * .13f, 1) * pr.width, pr.y + Mathf.Repeat(k * .61f + i * .29f, 1) * pr.height), 1.8f, 1.8f, Ui.Hex("#222222"));
                         continue;
                     }
-                    if (plotTex != null) GUI.DrawTexture(pr, plotTex, ScaleMode.StretchToFill); else Ui.Fill(pr, Ui.Hex("#6e4c30"));
+                    if (emptyTex != null) { float se = Mathf.Min(pr.width / emptyTex.width, pr.height / emptyTex.height) * 1.08f; GUI.DrawTexture(new Rect(px0 + cw / 2 - emptyTex.width * se / 2, py0 + ch / 2 - emptyTex.height * se / 2, emptyTex.width * se, emptyTex.height * se), emptyTex, ScaleMode.ScaleToFit); } else if (plotTex != null) GUI.DrawTexture(pr, plotTex, ScaleMode.StretchToFill); else Ui.Fill(pr, Ui.Hex("#6e4c30"));
                     if (Farm.Wet(S, p)) Ui.Fill(pr, new Color(.12f, .06f, .02f, .28f));
                     if (p.crop == null) continue;
                     var C = Farm.CropOf(p.crop); float gr = Mathf.Clamp01((float)(p.grow / C.days));
