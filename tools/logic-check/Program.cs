@@ -252,7 +252,12 @@ class Program
             Ev0(); { var P = S.pan; P.heat = 7; Pans(240); P.fats["oil"] = 6; Pans(40); foreach (var p in Kitchen.MakePieces("mince", 60, 3, 90)) Cook.AddToPan(p); Pans(300); Sea("doubanjiang", 5, "pan"); foreach (var p in Kitchen.MakePieces("tofu", 150, 3, 90)) Cook.AddToPan(p); Pans(400); } S.plate.type = "deep"; Cook.PanToPlate(null); CE("mapo");
             Ev0(); { Sea("shiratama", 60, "bowl"); Sea("water", 15, "bowl"); for (int i = 0; i < 60; i++) Cook.BowlMix(.3, .2, true); var m = S.bowl.pieces[0]; S.bowl.pieces.Clear(); var Q = S.pot; Q.heat = 8; Sea("water", 500, "pot"); Cook.AddToPot(m); for (int i = 0; i < 1200; i++) Cook.PotStep(.25);
               foreach (var p in Q.pieces.ToList()) { Q.pieces.Remove(p); Cook.AddToPlate(p); } Sea("soy", 6, "plate"); Sea("sugar", 10, "plate"); } CE("mitarashi"); S.plate.decoPipe = true; S.plate.decoTop = 1; S.plate.decoDust = true; CE("mitarashiDeco");
-            Console.WriteLine("料理の評価（8品・スイーツ）をくらべました");
+            foreach (var (nm, fl, mk) in new[] { ("crepe", 30.0, 50.0), ("pancake", 60.0, 50.0) })
+            {
+                Ev0(); { var ps = Kitchen.MakePieces("egg", 60, 3, 90); Cook.CrackEgg(ps[0], .3); foreach (var p in ps) Cook.AddToBowl(p); Sea("flour", fl, "bowl"); Sea("milk", mk, "bowl"); Sea("sugar", 8, "bowl"); for (int i = 0; i < 60; i++) Cook.BowlMix(.3, .5, false);
+                  var m = S.bowl.pieces.First(q => q.look == "mix"); S.bowl.pieces.Clear(); var P = S.pan; P.heat = 5; Pans(240); P.fats["butter"] = 5; Pans(40); Cook.AddToPan(m); Pans(500); foreach (var p in P.pieces) Cook.Flip(p); Pans(400); } Cook.PanToPlate(null); CE(nm);
+            }
+            Console.WriteLine("料理の評価（8品・スイーツ・クレープ／パンケーキ）をくらべました");
             // オーブン
             var wantO = J.G(exp, "oven");
             string OS() { var O = S.oven; return R(O.T) + "#" + string.Join("|", O.pieces.Select(p => string.Join("/", p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof), R(p.spring), p.baked ? "true" : "false", p.melted ? "true" : "false"))); }

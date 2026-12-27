@@ -411,6 +411,8 @@ namespace CookingLife
                 ["roll"] = f => Clamp((f.proofMax > .6 ? .5 : 0) + (f.glutenMax > .6 ? .5 : 0), 0, 1),
                 ["sponge"] = f => (f.airMax > .5 ? 1 : .4) * (f.G("cream") >= 20 ? .85 : 1),   // ロールケーキと区別（sweets.js）
                 ["rollcake"] = f => f.airMax > .5 ? 1 : .4,
+                ["crepe"] = f => f.G("milk") >= f.G("flour") * 1.3 ? 1 : .8,     // うすい生地はクレープ（sweets.js）
+                ["pancake"] = f => f.G("milk") < f.G("flour") * 1.3 ? 1 : .8,
                 ["cookie"] = f => f.G("milk") >= 15 && f.G("egg") >= 15 ? .85 : 1,   // マフィンと区別
                 ["tempered"] = f => f.tempered ? 1 : .35,
                 ["sashimi"] = f => f.filleted ? 1 : .4,

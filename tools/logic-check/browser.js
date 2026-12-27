@@ -144,6 +144,9 @@ const { chromium } = require('playwright');
     // スイーツ：みたらし団子（白玉生地をゆでる）＋デザート台の飾り（sweets.js）
     ev0(); { sea('shiratama', 60, 'bowl'); sea('water', 15, 'bowl'); for (let i = 0; i < 60; i++) bowlMix(.3, .2, true, 0); const m = K().bowl.pieces[0]; K().bowl.pieces = []; const Q = K().pot; Q.heat = 8; sea('water', 500, 'pot'); addPieceTo('pot', m); for (let i = 0; i < 1200; i++) potStep(.25);
       for (const p of [...Q.pieces]) { Q.pieces.splice(Q.pieces.indexOf(p), 1); addPieceTo('plate', p); } sea('soy', 6, 'plate'); sea('sugar', 10, 'plate'); } out.eval.mitarashi = evsnap(); K().plate.deco = { pipe: 1, top: 1, dust: 1 }; out.eval.mitarashiDeco = evsnap();
+    // クレープ（うすい生地）とパンケーキ（あつい生地）
+    for (const [nm, fl, mk] of [['crepe', 30, 50], ['pancake', 60, 50]]) { ev0(); { const ps = makePieces('egg', 60, 3, 90); crackEgg(ps[0], .3); for (const p of ps) addPieceTo('bowl', p); sea('flour', fl, 'bowl'); sea('milk', mk, 'bowl'); sea('sugar', 8, 'bowl'); for (let i = 0; i < 60; i++) bowlMix(.3, .5, false, 0);
+      const m = K().bowl.pieces.find(q => q.look === 'mix'); K().bowl.pieces = []; const P = K().pan; P.heat = 5; pans(240); P.fats.butter = 5; pans(40); addPieceTo('pan', m); pans(500); for (const p of P.pieces) flipPiece(p); pans(400); } panToPlate(); out.eval[nm] = evsnap(); }
     // オーブン
     const osnap = () => { const O = K().oven; return [R(O.T), O.pieces.map(p => [p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof || 0), R(p.spring || 0), !!p.baked, !!p.melted].join('/')).join('|')].join('#'); };
     const sim = n => { for (let i = 0; i < n; i++) simulate(.25); };

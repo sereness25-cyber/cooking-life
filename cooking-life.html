@@ -14456,4 +14456,7 @@ specialAction = function (a) {
   if (a === 'dz_src') { const s = sauceSources(); if (s.length) { const i = s.findIndex(x => x.id === UI.pipeSrc); UI.pipeSrc = s[(i + 1) % s.length].id; } return true; }
   return _specialActionDZ(a);
 };
+// クレープとパンケーキ：生地のうすさで分ける（牛乳が小麦粉の1.3倍以上ならクレープのうすい生地）
+RECIPE.crepe.chk = f => (f.ingG.milk || 0) >= (f.ingG.flour || 0) * 1.3 ? 1 : .8;
+RECIPE.pancake.chk = f => (f.ingG.milk || 0) < (f.ingG.flour || 0) * 1.3 ? 1 : .8;
 </script>
