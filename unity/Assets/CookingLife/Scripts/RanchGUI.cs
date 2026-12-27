@@ -8,7 +8,7 @@ namespace CookingLife
 {
     public partial class App
     {
-        readonly HashSet<string> rnOpen = new HashSet<string>(); bool rnOpenInit; int aqOpen;
+        readonly HashSet<string> rnOpen = new HashSet<string>(); bool rnOpenInit, rn3More; int aqOpen;
         static readonly Dictionary<string, float[]> Rn2Barn = new Dictionary<string, float[]> { { "cowshed", new float[] { 20, 345, 285, 522, 182, 445 } }, { "pigsty", new float[] { 285, 372, 465, 522, 390, 462 } }, { "henhouse", new float[] { 465, 372, 650, 522, 562, 462 } }, { "sheepfold", new float[] { 650, 355, 836, 522, 738, 458 } } };
         static readonly Dictionary<string, string> Rn2Port = new Dictionary<string, string> { { "holstein", "p_holstein" }, { "jersey", "p_holstein" }, { "kuroge", "p_wagyu" }, { "angus", "p_wagyu" }, { "akaushi", "p_wagyu" } };
         static readonly Dictionary<string, float[][]> AqSlot = new Dictionary<string, float[][]>
@@ -50,15 +50,16 @@ namespace CookingLife
                 if (IconBtn(new Rect(x + b3 + 6, y, b3, 46), "ranch2", "i_tools", "設備")) RanchFacSheet();
                 if (IconBtn(new Rect(x + (b3 + 6) * 2, y, b3, 46), "ranch2", "i_cow", "動物を買う", true)) BuyAnimalSheet();
                 y += 54;
+                y = Rn3Next(S, x, y, w);
                 // 牧場の絵
                 var scT = Img.Get("ranch2", "scene"); var sc = new Rect(x, y, w, w * 398 / 822f);
                 if (scT != null) GUI.DrawTexture(sc, scT, ScaleMode.StretchToFill); else Ui.Fill(sc, Ui.Hex("#79a849"));
                 Ui.Box(sc, new Color(0, 0, 0, 0), Ui.Gold, 2);
                 var eq = new[] { "autowater", "autofeeder", "milker", "eggbelt", "hygiene", "feedstore", "vetroom", "beehive" }.Where(k => Rs.fac.ContainsKey(k)).Select(k => Ranch.Fac[k].name.Split('（')[0]).ToList();
-                string chip = eq.Count > 0 ? string.Join("・", eq.Take(2)) + (eq.Count > 2 ? $" 他{eq.Count - 2}" : "") : "設備なし（タップで導入）";
+                string chip = eq.Count > 0 ? string.Join("・", eq.Take(2)) + (eq.Count > 2 ? $" 他{eq.Count - 2}" : "") : "設備を入れる";
                 var cr = PctBox(sc, new float[] { 40, 298, 255, 342 }, 822, 398, 14, 290); Ui.Box(cr, new Color(.1f, .07f, .04f, .75f), Ui.Gold, 1); Ui.Text(cr, chip, FitFont(chip, cr.width, 12), Ui.Gold2, TextAnchor.MiddleCenter, false);
                 if (Ui.Hit(cr)) RanchFacSheet();
-                var pr = PctBox(sc, new float[] { 55, 528, 190, 570 }, 822, 398, 14, 290); string pl = "放牧場" + (Ranch.Has(S, "pasture") ? (A.Any(a => a.grazeDay == S.day) ? "（放牧中）" : "") : "（未）");
+                var pr = PctBox(sc, new float[] { 55, 528, 190, 570 }, 822, 398, 14, 290); string pl = "放牧場" + (Ranch.Has(S, "pasture") ? (A.Any(a => a.grazeDay == S.day) ? "（放牧中）" : "") : "（未建設）");
                 Ui.Box(pr, new Color(.1f, .2f, .05f, .75f), Ui.Ok, 1); Ui.Text(pr, pl, FitFont(pl, pr.width, 12), Ui.Ink, TextAnchor.MiddleCenter, false);
                 if (Ui.Hit(pr)) { if (Ranch.Has(S, "pasture")) RDo(Ranch.GrazeAll(S)); else RanchFacSheet(); }
                 foreach (var kv in Rn2Barn)
@@ -74,32 +75,43 @@ namespace CookingLife
                     if (Ui.Hit(br)) { if (own) rnOpen.Add(h); else BuildHouse(h); }
                 }
                 y = sc.yMax + 8;
+                Ui.Text(new Rect(x + 2, y, w, 24), "小屋", 15, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 28;
+                foreach (var h in Ranch.Houses.Where(h => Rs.fac.ContainsKey(h)).Concat(Ranch.Houses.Where(h => !Rs.fac.ContainsKey(h)))) y = HouseSection(S, h, x, y, w);
+                y += 6;
                 // まとめて世話
                 var lL = Img.Get("ranch2", "i_laurL"); var lR = Img.Get("ranch2", "i_laurR");
                 if (lL != null) GUI.DrawTexture(new Rect(x, y, 36, 52), lL, ScaleMode.ScaleToFit); if (lR != null) GUI.DrawTexture(new Rect(x + w - 36, y, 36, 52), lR, ScaleMode.ScaleToFit);
-                if (IconBtn(new Rect(x + 42, y, w - 84, 52), "ranch2", "i_hand", "まとめて世話（餌・水・掃除）", true, true, 16)) RDo(Ranch.CareAll(S));
-                y += 60;
+                if (IconBtn(new Rect(x + 42, y, w - 84, 52), "ranch2", "i_hand", "まとめて世話（餌・水・掃除）", true, A.Count > 0, 16)) RDo(Ranch.CareAll(S));
+                y += 54; if (A.Count == 0) { Rn3Why(new Rect(x, y, w, 16), "動物がいません"); y += 18; } y += 6;
                 if (IconBtn(new Rect(x, y, b3, 48), "ranch2", "i_grass", "放牧に出す", false, Ranch.Has(S, "pasture"))) RDo(Ranch.GrazeAll(S));
                 if (IconBtn(new Rect(x + b3 + 6, y, b3, 48), "ranch2", "i_can", milk > 0 ? $"搾乳 {Ranch.Num(Ranch.R1(milk / 1000))}L" : "搾乳")) RDo(milk > 0 ? Ranch.CollectMilk(S, false) : MilkWhyAll(S));
                 if (IconBtn(new Rect(x + (b3 + 6) * 2, y, b3, 48), "ranch2", "i_egg", egg > 0 ? $"集卵 {egg}個" : "集卵")) RDo(egg > 0 ? Ranch.CollectEggs(S, false) : EggWhyAll(S));
-                y += 54;
-                if (Ui.Button(new Rect(x, y, w, 44), "家畜を食肉加工する（肉をとる）", 15)) MeatSheet();
                 y += 50;
+                { string wg = !Ranch.Has(S, "pasture") ? "放牧場がありません" : A.Count == 0 ? "動物がいません" : "", wm = milk > 0 ? "" : A.Any(a => !string.IsNullOrEmpty(MilkWhy(S, a))) ? "今は搾れません" : "乳の出る動物がいません", we = egg > 0 ? "" : A.Any(a => !string.IsNullOrEmpty(EggWhy(S, a))) ? "まだ卵がありません" : "卵を産む動物がいません";
+                  Rn3Why(new Rect(x, y, b3, 16), wg); Rn3Why(new Rect(x + b3 + 6, y, b3, 16), wm); Rn3Why(new Rect(x + (b3 + 6) * 2, y, b3, 16), we); y += 22; }
+                bool meatOk = A.Any(a => MeatWhy(a) == "");
+                if (Ui.Button(new Rect(x, y, w, 44), "家畜を食肉加工する（肉をとる）", 15, false, meatOk)) MeatSheet();
+                y += 46; if (!meatOk) { Rn3Why(new Rect(x, y, w, 16), A.Count > 0 ? "まだ育っていません" : "動物がいません"); y += 18; } y += 4;
                 var dimg = Img.Get("ranch2", "i_dairy"); float dbw = w * .42f;
-                if (IconBtn(new Rect(x, y, dbw, 48), "ranch2", "i_cheese", "乳製品をつくる")) DairySheet();
+                bool dairyOk = S.inv.Any(l => Db.I(l.id) is var di && di != null && di.milkFat > 0 && l.amt >= 100);
+                if (IconBtn(new Rect(x, y, dbw, 48), "ranch2", "i_cheese", "乳製品をつくる", false, dairyOk)) DairySheet();
                 if (dimg != null) GUI.DrawTexture(new Rect(x + dbw + 8, y, w - dbw - 8, 48), dimg, ScaleMode.ScaleToFit);
-                y += 54;
+                y += 50; if (!dairyOk) { Rn3Why(new Rect(x, y, dbw, 16), "乳がありません（搾乳してから）"); y += 18; } y += 4;
                 var subs = new List<(string, Action, bool)> { ("なでる", () => RDo(Ranch.PetAll(S)), true), ("繁殖", BreedSheet, true), ("個体図鑑", () => BookSheet(false), true) };
                 if (Rs.fac.ContainsKey("beehive")) subs.Add(($"採蜜 {Math.Round(Rs.honey)}g", () => RDo(Ranch.CollectHoney(S, false)), Rs.honey >= 1));
                 subs.Add(("おまかせ（1時間）", () => RDo(Ranch.Omakase(S)), true));
-                float sw2 = (w - (subs.Count - 1) * 5) / subs.Count;
-                for (int i = 0; i < subs.Count; i++) if (Ui.Button(new Rect(x + i * (sw2 + 5), y, sw2, 40), subs[i].Item1, FitFont(subs[i].Item1, sw2, 13), false, subs[i].Item3)) subs[i].Item2();
-                y += 48;
+                if (Ui.Button(new Rect(x, y, w, 38), (rn3More ? "▾ " : "▸ ") + "その他（なでる・繁殖・個体図鑑・おまかせ）", 13)) rn3More = !rn3More;
+                y += 44;
+                if (rn3More)
+                {
+                    float sw2 = (w - (subs.Count - 1) * 5) / subs.Count;
+                    for (int i = 0; i < subs.Count; i++) if (Ui.Button(new Rect(x + i * (sw2 + 5), y, sw2, 40), subs[i].Item1, FitFont(subs[i].Item1, sw2, 13), false, subs[i].Item3)) subs[i].Item2();
+                    y += 48;
+                }
                 string stock = "飼料在庫：" + (string.Join("・", Rs.feed.Where(kv => kv.Value > .05).Select(kv => $"{Ranch.Feeds[kv.Key].name} {Ranch.Num(Ranch.R1(kv.Value))}kg")) is var fs && fs != "" ? fs : "なし") + $"（{Ranch.Num(Ranch.R1(Ranch.FeedStock(Rs.feed)))}/{Ranch.FeedCap(S)}kg）\n餌・水は毎日。1日を終えると成長・生産が進みます。";
                 float sh = Ui.TextH(stock, w - 60, 12) + 4; Ui.Text(new Rect(x, y, w - 60, sh), stock, 12, Ui.Muted);
                 var wh = Img.Get("ranch2", "i_wheat"); if (wh != null) GUI.DrawTexture(new Rect(x + w - 52, y, 50, Mathf.Max(40, sh)), wh, ScaleMode.ScaleToFit);
                 y += Mathf.Max(sh, 44) + 6;
-                foreach (var h in Ranch.Houses) y = HouseSection(S, h, x, y, w);
                 y = StaffPanel(S, "ranch", x, y, w);
                 y = ProdHist(S, new[] { "milk", "egg", "meat", "death" }, x, y, w);
                 return y + 20;
@@ -116,6 +128,66 @@ namespace CookingLife
             var keep = S.ranch.animals.Select(x => (x, x.milkPend, x.eggPend)).ToList(); foreach (var (x, _, _) in keep) if (x != a) { x.milkPend = 0; x.eggPend = 0; }
             var m = fn(); foreach (var (x, mm, e) in keep) if (x != a) { x.milkPend = mm; x.eggPend = e; } return m;
         }
+        // 牧場をわかりやすく（ranch3.js）
+        static string Rn3Prod(string h) => h == "cowshed" ? "牛乳・牛肉" : h == "pigsty" ? "豚肉" : h == "henhouse" ? "卵・鶏肉・鴨肉" : "羊乳・ヤギ乳・羊毛・肉";
+        static void Rn3Why(Rect r, string t) { if (!string.IsNullOrEmpty(t)) Ui.Text(r, t, FitFont(t, r.width, 11), Ui.Hex("#e8cfa0"), TextAnchor.MiddleCenter, false); }
+        float Rn3Next(State S, float x, float y, float w)
+        {
+            var Rs = S.ranch; var A = Rs.animals; string[] order = { "henhouse", "pigsty", "sheepfold", "cowshed" };
+            int n; string t, d, b; Action act;
+            int hungry = A.Count(a => a.fedDay != S.day), thirsty = Ranch.Has(S, "autowater") ? 0 : A.Count(a => a.waterDay != S.day);
+            int dirty = order.Count(h => Rs.fac.TryGetValue(h, out var F) && F.clean != S.day && F.dirt > 20);
+            double milk = A.Sum(a => a.milkPend); int egg = A.Sum(a => a.eggPend);
+            if (!order.Any(h => Rs.fac.ContainsKey(h))) { var D = Ranch.Fac["henhouse"]; n = 1; t = "小屋を建てよう"; d = $"動物を飼うには小屋が必要です。いちばん安いのは家禽舎（鶏・うずら）{State.Yen(D.price)}。"; b = $"家禽舎を建てる {State.Yen(D.price)}"; act = () => BuildHouse("henhouse"); }
+            else if (Ranch.FeedStock(Rs.feed) < 1) { n = 2; t = "飼料を買おう"; d = "動物は毎日エサを食べます。先に飼料を買っておきましょう。"; b = "飼料を買う"; act = () => FeedBuySheet("ranch"); }
+            else if (A.Count == 0) { n = 3; t = "動物を買おう"; d = "建てた小屋に入る動物を買います。成獣のメスを買うと、すぐ卵や乳がとれます。"; b = "動物を買う"; act = BuyAnimalSheet; }
+            else if (hungry > 0 || thirsty > 0 || dirty > 0) { n = 4; t = "今日の世話をしよう"; d = string.Join("・", new[] { hungry > 0 ? $"おなかがすいている {hungry}匹" : "", thirsty > 0 ? $"水がほしい {thirsty}匹" : "", dirty > 0 ? $"汚れた小屋 {dirty}" : "" }.Where(z => z != "")) + "。ボタン1つで、餌・水・掃除をまとめてします。"; b = "まとめて世話する"; act = () => RDo(Ranch.CareAll(S)); }
+            else if (milk > 0) { n = 5; t = "乳を搾ろう"; d = $"搾れる乳が {Ranch.Num(Ranch.R1(milk / 1000))}L あります。"; b = "搾乳する"; act = () => RDo(Ranch.CollectMilk(S, false)); }
+            else if (egg > 0) { n = 5; t = "卵を集めよう"; d = $"卵が {egg}個 あります。"; b = "卵を集める"; act = () => RDo(Ranch.CollectEggs(S, false)); }
+            else { n = 6; t = "今日の世話は完了！"; d = "1日を終えると、動物が育ち、卵や乳がたまります。明日また世話をしましょう。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
+            var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
+            string[] names = { "小屋", "飼料", "動物", "世話", "とる", "1日" }; float sw = (w - 20) / 6;
+            for (int i = 0; i < 6; i++)
+            {
+                float cx = x + 10 + sw * i + sw / 2; var cr = new Rect(cx - 12, y + 8, 24, 24);
+                Color bg = i + 1 < n ? Ui.Hex("#4c7a2c") : i + 1 == n ? Ui.Hex("#f2b552") : Ui.Hex("#3a2c1c");
+                Ui.Box(cr, bg, i + 1 == n ? Ui.Hex("#ffe2a0") : Ui.Hex("#6a5232"), 1.5f);
+                Ui.Text(cr, i + 1 < n ? "済" : (i + 1).ToString(), 11, i + 1 == n ? Ui.Hex("#2a1a0c") : Ui.Ink, TextAnchor.MiddleCenter, false);
+                Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
+            }
+            float ty = y + 50;
+            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
+            if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();
+            return y + hgt + 8;
+        }
+        float Rn3HouseStat(State S, string h, RFac F, List<Animal> L, float x, float y, float w)
+        {
+            if (L.Count == 0)
+            {
+                Ui.Text(new Rect(x + 10, y, 120, 22), "動物がいません", 12, Ui.Hex("#ffc88a"), TextAnchor.MiddleLeft, false);
+                if (Ui.Button(new Rect(x + 130, y, 110, 24), "動物を買う", 12)) BuyAnimalSheet();
+                y += 28;
+            }
+            else
+            {
+                int fed = L.Count(a => a.fedDay == S.day), wat = Ranch.Has(S, "autowater") ? L.Count : L.Count(a => a.waterDay == S.day); int cl = 100 - (int)Math.Round(F.dirt);
+                float cw = (w - 20) / 3;
+                void Bar(int i, string nm, float v, string lab, Color c) { float bx = x + 10 + i * cw; Ui.Text(new Rect(bx, y, 50, 18), nm, 11, Ui.Muted, TextAnchor.MiddleLeft, false); MiniBar(new Rect(bx + 50, y + 6, cw - 96, 7), v, 1, c); Ui.Text(new Rect(bx + cw - 44, y, 40, 18), lab, 10, Ui.Muted, TextAnchor.MiddleLeft, false); }
+                Bar(0, "おなか", (float)fed / L.Count, $"{fed}/{L.Count}", Ui.Hex("#e8a64a"));
+                Bar(1, "水", (float)wat / L.Count, $"{wat}/{L.Count}", Ui.Hex("#5aa8e0"));
+                Bar(2, "きれいさ", cl / 100f, $"{cl}%", cl < 50 ? Ui.Hex("#d06a4a") : Ui.Hex("#7cc050"));
+                y += 22;
+                bool done = fed == L.Count && wat == L.Count && (F.clean == S.day || cl >= 80);
+                var tr = new Rect(x + 10, y, 120, 20); Ui.Box(tr, done ? Ui.Hex("#2f4a1e") : Ui.Hex("#4a2e1a"), new Color(0, 0, 0, 0), 0);
+                Ui.Text(tr, done ? "今日の世話 済み" : "今日の世話 まだ", 11, done ? Ui.Hex("#b8e890") : Ui.Hex("#ffc88a"), TextAnchor.MiddleCenter, false);
+                y += 24;
+            }
+            Ui.Text(new Rect(x + 10, y, w - 20, 18), "とれるもの：" + Rn3Prod(h), 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+            return y + 24;
+        }
         void BuildHouse(string h)
         {
             var S = State.S; var D = Ranch.Fac[h]; if (S.money < D.price) { Toast("所持金が足りません"); return; }
@@ -129,7 +201,8 @@ namespace CookingLife
                 var r0 = new Rect(x, y, w, 50); Ui.Box(r0, Ui.Hex("#2a1c12"), CardLine, 1.2f);
                 Ui.Text(new Rect(x + 10, y, w - 150, 50), $"{name}  <size=12><color=#b9a88f>未建設</color></size>", 15, Ui.Ink, TextAnchor.MiddleLeft, false);
                 if (Ui.Button(new Rect(x + w - 140, y + 7, 132, 36), $"建てる {State.Yen(D.price)}", 13)) BuildHouse(h);
-                return y + 56;
+                Ui.Text(new Rect(x + 10, y + 50, w - 20, 18), "とれるもの：" + Rn3Prod(h), 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+                return y + 74;
             }
             var L = Rs.animals.Where(a => Ranch.Sp[a.sp].house == h).ToList(); bool open = rnOpen.Contains(h);
             var hr = new Rect(x, y, w, 50); Ui.Box(hr, Ui.Hex("#3a2a1a"), Ui.Gold, 1.2f);
@@ -148,7 +221,8 @@ namespace CookingLife
                 }
             }
             if (Ui.Hit(new Rect(x, y, open ? w - 214 : w, 50))) { if (open) rnOpen.Remove(h); else rnOpen.Add(h); }
-            y += 56;
+            y += 54;
+            y = Rn3HouseStat(S, h, F, L, x, y, w);
             if (!open) return y;
             if (L.Count == 0) { Ui.Text(new Rect(x + 8, y, w, 26), "動物がいません（「動物を買う」から）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); return y + 32; }
             foreach (var a in L) y = AnimalRow(S, a, x, y, w);
