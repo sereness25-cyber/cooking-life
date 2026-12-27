@@ -25,7 +25,7 @@ function kt3Step() {
   if (has('board')) {
     const ps = k.board.pieces; const whole = ps.filter(p => !p.cut && p.form === 'solid' && !p.pile);
     if (whole.length) return { n: 2, t: `${pieceName(whole[0])}を切ろう`, d: '「切る」を選んで、食材の上を指でなぞると切れます（なぞる向きで切り方が変わります）。', b: 'まな板を見る', act: 'st:board', st: 'board' };
-    return { n: 2, t: '加熱する機材へ移そう', d: '切った食材を選んで「→フライパン」「→鍋」などで移します。生のまま出すなら「→皿」へ。', b: 'まな板を見る', act: 'st:board', st: 'board' };
+    return { n: 2, t: '加熱する機材へ移そう', d: '切った食材をタップして選ぶと、まな板の下に「移す」が出ます。フライパン・鍋などの絵を押して移します。生のまま出すなら「皿」へ。', b: 'まな板を見る', act: 'st:board', st: 'board' };
   }
   // 5. なにもない
   if (S.rest.open && S.rest.cust.length) { const c = S.rest.cust[0]; return { n: 1, t: `${c.name}の注文：${c.order.text.replace(/[「」]/g, '')}`, d: '下の「食材」から、使う食材をタップしてまな板に出しましょう。', b: S.guide ? '' : 'レシピを選ぶ', act: 'recipes', st: 'board' }; }

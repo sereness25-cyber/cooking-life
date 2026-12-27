@@ -7697,8 +7697,8 @@ const _finishDishHero = finishDish;
 finishDish = function () {
   const r = _finishDishHero.apply(this, arguments);
   const ev = UI.lastEval; const box = document.querySelector('#modal .box');
-  // その料理の絵があるときだけ出す（一致70%未満でも。食材の絵にはしない）
-  if (!ev || !box || box.querySelector('.dh-hero') || !ev.match || ev.cls === '調理失敗') return r;
+  // レシピ一致70%以上で、その料理の絵があるときだけ出す
+  if (!ev || !box || box.querySelector('.dh-hero') || !ev.match || ev.cls === '調理失敗' || (ev.matchScore || 0) < .7) return r;
   const k = dishArtKey(ev.match); const u = k && sprURL(k); if (!u) return r;
   const R = RECIPE[ev.match]; const pct = Math.min(100, Math.round(ev.matchScore * 100));
   const sp = Array.from({ length: 10 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${10 + (i * 53) % 70}%;animation-delay:${(i * .37) % 2.4}s"></i>`).join('');
@@ -11760,7 +11760,7 @@ function bowlStatus() {
   const fl = (c.flour || 0) + (c.bflour || 0); if (fl > 0 && fl / W <= .22) nx.push('粉をもっと入れると、生地になるよ');
   if (nm === 'パン生地') nx.push('こねられた！ このまま置いておくと発酵するよ');
   if (/のミックス$/.test(nm)) nx.push('「できること」で、何を入れると何になるか見られるよ');
-  return [line, how || nx[0] || '「→フライパン」「→オーブン」などへ移そう'];
+  return [line, how || nx[0] || '選んで「移す」からフライパン・オーブンなどへ'];
 }
 // 今の様子を、ボウルの画面に出す
 const _hudChipsB = hudChips;
@@ -11790,7 +11790,7 @@ setInterval(() => { try {
    ========================================================= */
 const STG = {
   board: { title: 'まな板でできること', defs: [
-    { name: '切る', in: '食材', how: '「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り', next: '切ったら選んで「→フライパン」「→鍋」などで次の機材へ', items: [['carrot', 1]] },
+    { name: '切る', in: '食材', how: '「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り', next: '切ったら選んで「移す」から「→鍋」などで次の機材へ', items: [['carrot', 1]] },
     { name: '薄切り・輪切り・細切り', in: '食材', how: '「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り（魚は切り付け）、2回で細切り', next: '炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる', items: [['carrot', 1]] },
     { name: 'みじん切り', in: '玉ねぎなどの野菜', how: '「切る」にして縦に2回なぞる', next: 'ハンバーグだねや炒め物に使えるよ', items: [['onion', 1]] },
     { name: '皮をむく', in: 'じゃがいも・にんじんなど', how: '「皮むき」にして、食材の上をこする', next: 'むけたら切って、鍋でゆでたり煮たりしよう', items: [['potato', 1]] },
@@ -11862,7 +11862,7 @@ function stgStatus(st) {
     if (!ps.length) return ['まな板は空です', '下の「食材」から出すか、「まな板でできること」を見よう'];
     if (ps.some(p => !p.washed && ['野菜', '香味野菜', 'ハーブ'].includes((ING[p.ing] || {}).cat))) h.push('野菜は、選んで「洗う」ときれいになるよ');
     if (ps.some(p => p.form === 'solid' && !p.cut && !p.pile)) h.push(ps.some(p => typeof ezKind === 'function' && ezKind(p)) ? '縦になぞると千切り・半分、横になぞると輪切り・薄切りになるよ' : '「切る」で端から端までなぞると切れるよ');
-    else h.push('切れたら、選んで「→フライパン」「→鍋」などへ');
+    else h.push('切れたら、食材をタップ →「移す」から機材へ');
     return [`今：${names}`, h.slice(0, 2).join('／')];
   }
   if (st === 'pan') {
@@ -13507,7 +13507,7 @@ function kt3Step() {
   if (has('board')) {
     const ps = k.board.pieces; const whole = ps.filter(p => !p.cut && p.form === 'solid' && !p.pile);
     if (whole.length) return { n: 2, t: `${pieceName(whole[0])}を切ろう`, d: '「切る」を選んで、食材の上を指でなぞると切れます（なぞる向きで切り方が変わります）。', b: 'まな板を見る', act: 'st:board', st: 'board' };
-    return { n: 2, t: '加熱する機材へ移そう', d: '切った食材を選んで「→フライパン」「→鍋」などで移します。生のまま出すなら「→皿」へ。', b: 'まな板を見る', act: 'st:board', st: 'board' };
+    return { n: 2, t: '加熱する機材へ移そう', d: '切った食材をタップして選ぶと、まな板の下に「移す」が出ます。フライパン・鍋などの絵を押して移します。生のまま出すなら「皿」へ。', b: 'まな板を見る', act: 'st:board', st: 'board' };
   }
   // 5. なにもない
   if (S.rest.open && S.rest.cust.length) { const c = S.rest.cust[0]; return { n: 1, t: `${c.name}の注文：${c.order.text.replace(/[「」]/g, '')}`, d: '下の「食材」から、使う食材をタップしてまな板に出しましょう。', b: S.guide ? '' : 'レシピを選ぶ', act: 'recipes', st: 'board' }; }
@@ -14097,14 +14097,14 @@ updateDrawer = function () {
 document.head.insertAdjacentHTML('beforeend', `<style>.fit-note{grid-column:1/-1;font-size:11.5px;padding:2px 4px 6px}</style>`);
 /* =========================================================
    COOKING LIFE — 料理の完成品に、料理のイラストを出す
-   ・完成画面：レシピに合っていて、その料理の絵があれば出す（一致70%未満でも）
+   ・完成画面：レシピ一致70%以上で、その料理の絵があれば出す
    ・冷蔵庫に保存した料理・キッチンの食材パネル：色の四角のかわりに料理の絵
    ========================================================= */
 function dishArtKey(rid) { const k = rid && RECIPE_SPR[rid]; return k && SPRITE_MAP[k] ? k : null; }
 function dishRid(x) {
   const d = x && x.dish; if (!d) return null;
   if (d.rid) return d.rid;
-  const r = RECIPES.find(r => r.name === d.name); return r ? r.id : null;   // 前に保存した料理は名前で
+  return null;
 }
 function dishThumb(x, size) {
   const k = dishArtKey(dishRid(x)); const u = k && sprURL(k); if (!u) return '';
@@ -14116,7 +14116,64 @@ keepDish = function (name) {
   const ev = UI.lastEval; const n0 = S.inv.length;
   const r = _keepDishDA.apply(this, arguments);
   const x = S.inv[S.inv.length - 1];
-  if (S.inv.length > n0 && x && x.dish && ev && ev.match && ev.cls !== '調理失敗') { x.dish.rid = ev.match; save(); }
+  if (S.inv.length > n0 && x && x.dish && ev && ev.match && ev.cls !== '調理失敗' && (ev.matchScore || 0) >= .7) { x.dish.rid = ev.match; save(); }
   return r;
 };
+/* =========================================================
+   COOKING LIFE — 「移す」を見やすく・押しやすく
+   食材を選ぶと、調理台の下に「移す」の帯が出る（機材の絵つき、折り返して全部見える）
+   下の「選んだ食材」欄の「移す」列は消す（下に隠れて見えなくなることがあったため）
+   ========================================================= */
+const KM_NAME = { board: 'まな板', sushi: '寿司台', bowl: 'ボウル', pan: 'フライパン', pot: '鍋', oven: 'オーブン', plate: '皿' };
+function kmBuild() {
+  const wrap = document.getElementById('cvwrap'); const old = document.getElementById('kMove');
+  const sel = document.getElementById('kSel');
+  const bs = sel && !sel.hidden ? [...sel.querySelectorAll('[data-a^="to_"]')] : [];
+  if (!wrap || !bs.length || !UI.sel || !UI.sel.size) { if (old) old.remove(); if (sel) sel.classList.remove('km-hide'); return; }
+  const n = UI.sel.size;
+  const tiles = bs.map(b => {
+    const st = b.dataset.a.slice(3); const tab = document.querySelector(`#kTabs [data-st="${st}"]`); const img = tab && tab.querySelector('img');
+    const nm = KM_NAME[st] || b.textContent.trim();
+    return `<button class="km-t" data-km="${b.dataset.a}" ${b.disabled ? 'disabled' : ''}>${img ? `<img src="${img.src}" alt="">` : ''}<span>${nm}</span></button>`;
+  }).join('');
+  // 「する」（洗う・分ける・保存・捨てる…）も、ここに出す（下の欄は隠れることがあるので）
+  const acts = [...sel.querySelectorAll('.bar button')].filter(b => !/^to_/.test(b.dataset.a || '') && !b.closest('.km-off'));
+  const actH = acts.map((b, i) => `<button class="km-a ${b.className.includes('hot') || b.dataset.a === 'discard' ? 'hot' : ''}" data-kmi="${i}" ${b.disabled ? 'disabled' : ''}>${esc(b.textContent.trim())}</button>`).join('');
+  const info = sel.querySelector('.info');
+  const html = `<div class="km-h"><b>選んだ ${n}品</b><span class="km-info">${info ? info.innerHTML : ''}</span><button class="km-x" data-kmx aria-label="選ぶのをやめる">×</button></div>
+    <div class="km-lab">移す<small>（機材を押す）</small></div><div class="km-g">${tiles}</div>${actH ? `<div class="km-lab">する</div><div class="km-acts">${actH}</div>` : ''}`;
+  const el = old || Object.assign(document.createElement('div'), { id: 'kMove' });
+  if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html;
+    el.querySelectorAll('[data-km]').forEach(t => t.onclick = e => { e.stopPropagation(); const b = document.querySelector(`#kSel [data-a="${t.dataset.km}"]`); if (b) b.click(); });
+    el.querySelectorAll('[data-kmi]').forEach(t => t.onclick = e => { e.stopPropagation(); const b = acts[+t.dataset.kmi]; if (b) b.click(); });
+    el.querySelector('[data-kmx]').onclick = e => { e.stopPropagation(); UI.sel.clear(); updateKitchen(); }; }
+  else el.querySelectorAll('[data-kmi]').forEach(t => t.onclick = e => { e.stopPropagation(); const b = acts[+t.dataset.kmi]; if (b) b.click(); });
+  sel.classList.add('km-hide');
+  el.style.setProperty('--kmn', Math.min(bs.length, 7));
+  if (!old) wrap.appendChild(el);
+  // 下の欄の「移す」列は隠す
+  bs.forEach(b => { const row = b.closest('.kb-row'); if (row) row.classList.add('km-off'); });
+}
+const _updateSelKM = updateSel;
+updateSel = function () { const r = _updateSelKM.apply(this, arguments); try { kmBuild(); } catch (e) { console.error(e); } return r; };
+const _refreshSelKM = refreshSel;
+refreshSel = function () { const r = _refreshSelKM.apply(this, arguments); const i = document.querySelector('#kSel .info'), k = document.querySelector('#kMove .km-info'); if (i && k) k.innerHTML = i.innerHTML; return r; };
+const _updateKitchenKM = updateKitchen;
+updateKitchen = function () { const r = _updateKitchenKM.apply(this, arguments); try { kmBuild(); } catch (e) { console.error(e); } return r; };
+document.head.insertAdjacentHTML('beforeend', `<style>
+#kMove{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;background:rgba(30,18,8,.88);border:1.5px solid #e2b765;border-radius:14px;padding:4px 5px 5px;box-shadow:0 4px 14px rgba(0,0,0,.45);backdrop-filter:blur(3px)}
+#kMove .km-h{display:flex;align-items:center;gap:6px;padding:0 2px 3px;min-width:0}#kMove .km-h b{color:#ffd98a;font-size:12px;flex:none}
+#kMove .km-info{flex:1;min-width:0;font-size:10.5px;color:#e3d1b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kMove .km-info *{font-size:10.5px!important;padding:0 4px!important;margin:0 2px 0 0!important;min-height:0!important;line-height:1.5}
+#kMove .km-x{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid #8a6a3a;background:#2e1c0d;color:#fbe3b0;font-size:14px;line-height:1;padding:0}
+#kMove .km-lab{font-size:10.5px;color:#cfae7a;padding:2px 3px}#kMove .km-lab small{font-size:9.5px}
+#kMove .km-acts{display:flex;flex-wrap:wrap;gap:4px}#kMove .km-a{flex:1 1 auto;min-width:52px;padding:5px 8px;border-radius:999px;border:1.5px solid #c99a4c;background:#3a2412;color:#fbe3b0;font-size:12px;font-weight:700}
+#kMove .km-a.hot{border-color:#c0574a;background:#4a1d16}#kMove .km-a:disabled{opacity:.4}
+#kSel.km-hide{display:none!important}
+#kMove .km-g{display:grid;grid-template-columns:repeat(var(--kmn,6),1fr);gap:4px}
+#kMove .km-t{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 0 2px;min-width:0;border-radius:9px;border:1.5px solid #8a6a3a;background:linear-gradient(#4a2f17,#2e1c0d);color:#fbe3b0;font-size:10px;white-space:nowrap;letter-spacing:-.02em;font-weight:800;cursor:pointer}
+#kMove .km-t img{width:34px;height:22px;object-fit:contain}
+#kMove .km-t:active{transform:scale(.96);background:linear-gradient(#f3c26b,#d99a3a);color:#2a1a0c}
+#kMove .km-t:disabled{opacity:.4}
+.kb-row.km-off{display:none!important}
+</style>`);
 </script>

@@ -1,6 +1,6 @@
 {
-"version": "0.56.6",
-"note": "切らない食材の扱い・料理の絵・市場とレストランの見やすさ",
+"version": "0.56.7",
+"note": "料理の絵は一致70%以上に戻す・移すの欄が隠れないように",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -26,7 +26,7 @@
 "Assets/CookingLife/Scripts/FactoryGUI.cs": "d555922adbe4af526d3e4cf9c4606f24b14d2185",
 "Assets/CookingLife/Scripts/Farm.cs": "94a0c262bf2eb99d9f66d27a238539a81ee58f3c",
 "Assets/CookingLife/Scripts/FarmGUI.cs": "2e73a60b495a2a03f47a0f98fe63f0d1ee6ee93b",
-"Assets/CookingLife/Scripts/FinishGUI.cs": "c5955c9f6f436ff2a11b81de0bcc0617cde229a0",
+"Assets/CookingLife/Scripts/FinishGUI.cs": "771cf1d0f0bc50b8df2c1042fd20c1b5f16d2be3",
 "Assets/CookingLife/Scripts/Fish.cs": "a628c5653e04ce03899ebfafd3668c7ab7368369",
 "Assets/CookingLife/Scripts/FishGUI.cs": "d958cf3032f44b57c6af1f119970568d6d5d5c8b",
 "Assets/CookingLife/Scripts/Goal.cs": "2191489eb23e3e20e5d78d062a9df1ef6e8350e5",
@@ -2391,6 +2391,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "d2e3491f7aaeaae98002c39a9777110cdd07ed18"
+"Assets/Resources/CookingLife/version.txt": "2074ba71dbce2f90a3c511ef8cd80977e7d808e0"
 }
 }
