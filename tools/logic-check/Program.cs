@@ -258,6 +258,19 @@ class Program
                   var m = S.bowl.pieces.First(q => q.look == "mix"); S.bowl.pieces.Clear(); var P = S.pan; P.heat = 5; Pans(240); P.fats["butter"] = 5; Pans(40); Cook.AddToPan(m); Pans(500); foreach (var p in P.pieces) Cook.Flip(p); Pans(400); } Cook.PanToPlate(null); CE(nm);
             }
             Console.WriteLine("料理の評価（8品・スイーツ・クレープ／パンケーキ）をくらべました");
+            {   // スイーツのレシピ判定・まな板に置けない食材
+                string[] ids = { "macaron", "choux", "rollcake", "muffin", "fruittart", "montblanc", "mitarashi", "dorayaki", "ichigodaifuku", "warabimochi", "ohagi", "matchayokan", "cookie", "sponge", "shortcake", "meringue", "pancake", "crepe", "pudding", "cheesetart" };
+                var parts = new List<string>();
+                foreach (var id in ids)
+                {
+                    var r = Db.RecipeOf[id]; var f = new Features();
+                    foreach (var nd in r.need) { var i = nd.ids[0]; f.ingG[i] = nd.g; if (!string.IsNullOrEmpty(nd.m)) f.meth[i] = new HashSet<string> { nd.m.Split('|')[0] }; }
+                    f.airMax = .8; f.tempered = true; var m = Eval.MatchRecipe(f); parts.Add(id + ">" + m.r.id + ":" + R(m.s));
+                }
+                Eq("スイーツのレシピ判定", string.Join(" ", parts), J.Str(J.G(exp, "sweetMatch")));
+                Eq("まな板に置けない食材", string.Join(",", Db.Ing.Keys.Where(IngFit.NoBoard).OrderBy(k => k, StringComparer.Ordinal)), J.Str(J.G(exp, "noBoard")));
+                Console.WriteLine("スイーツのレシピ判定（20品）・まな板に置けない食材をくらべました");
+            }
             // オーブン
             var wantO = J.G(exp, "oven");
             string OS() { var O = S.oven; return R(O.T) + "#" + string.Join("|", O.pieces.Select(p => string.Join("/", p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof), R(p.spring), p.baked ? "true" : "false", p.melted ? "true" : "false"))); }

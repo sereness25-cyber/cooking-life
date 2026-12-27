@@ -147,6 +147,10 @@ const { chromium } = require('playwright');
     // クレープ（うすい生地）とパンケーキ（あつい生地）
     for (const [nm, fl, mk] of [['crepe', 30, 50], ['pancake', 60, 50]]) { ev0(); { const ps = makePieces('egg', 60, 3, 90); crackEgg(ps[0], .3); for (const p of ps) addPieceTo('bowl', p); sea('flour', fl, 'bowl'); sea('milk', mk, 'bowl'); sea('sugar', 8, 'bowl'); for (let i = 0; i < 60; i++) bowlMix(.3, .5, false, 0);
       const m = K().bowl.pieces.find(q => q.look === 'mix'); K().bowl.pieces = []; const P = K().pan; P.heat = 5; pans(240); P.fats.butter = 5; pans(40); addPieceTo('pan', m); pans(500); for (const p of P.pieces) flipPiece(p); pans(400); } panToPlate(); out.eval[nm] = evsnap(); }
+    // スイーツ：材料をそろえたときのレシピ判定（matchRecipe）と、まな板に置けない食材（ingfit.js）
+    { const ids = ['macaron', 'choux', 'rollcake', 'muffin', 'fruittart', 'montblanc', 'mitarashi', 'dorayaki', 'ichigodaifuku', 'warabimochi', 'ohagi', 'matchayokan', 'cookie', 'sponge', 'shortcake', 'meringue', 'pancake', 'crepe', 'pudding', 'cheesetart'];
+      out.sweetMatch = ids.map(id => { const r = RECIPE[id]; const f = features([], null); f.ingG = {}; f.meth = {}; for (const n of r.need) { const i = n.i.split('|')[0]; f.ingG[i] = n.g; if (n.m) f.meth[i] = new Set([n.m.split('|')[0]]); } f.airMax = .8; f.tempered = true; const m = matchRecipe(f); return id + '>' + m.r.id + ':' + R(m.s); }).join(' ');
+      out.noBoard = Object.keys(ING).filter(fitNoBoard).sort().join(','); }
     // オーブン
     const osnap = () => { const O = K().oven; return [R(O.T), O.pieces.map(p => [p.ing, R(p.w), R(p.core), R(p.maxCore), R(p.brB), R(p.brT), R(p.moist), R(p.proof || 0), R(p.spring || 0), !!p.baked, !!p.melted].join('/')).join('|')].join('#'); };
     const sim = n => { for (let i = 0; i < n; i++) simulate(.25); };
