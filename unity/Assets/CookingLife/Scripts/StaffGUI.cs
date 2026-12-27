@@ -12,7 +12,7 @@ namespace CookingLife
         static string HM(int m) => $"{m / 60}:{m % 60:00}";
 
         string StaffSub(Staff s, bool hired) =>
-            $"包丁{s.Sk("knife")} 火加減{s.Sk("heat")} 味覚{s.Sk("taste")} 盛り付け{s.Sk("plate")}・日給{State.Yen(s.wage)}" + (hired ? $"・疲労{Math.Round(s.fatigue)}・満足{Math.Round(s.sat)}" : "・" + s.hope);
+            Sf3PayText(s, hired) + (hired ? $"・疲労{Math.Round(s.fatigue)}・満足{Math.Round(s.sat)}" : "・" + s.hope);
         string StaffTitle(Staff s) => $"{s.name}　<size=12>{s.age}歳・{s.trait}{(s.kind == "school" ? "・料理学校卒（成長◎）" : s.kind == "scout" ? "・スカウト" : "")}</size>";
 
         void StaffGUI()
@@ -22,17 +22,17 @@ namespace CookingLife
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
-                string note = "採用したスタッフに下処理・洗い物・味見を任せられます（キッチン上の「手伝い」）。仕事をするほど成長します。給与は一日の終わりに支払います。";
-                float nh = Ui.TextH(note, w, 13) + 4; Ui.Text(new Rect(x, y, w, nh), note, 13, Ui.Muted); y += nh + 8;
+                y += Sf3Card(S, x, y, w);
                 Ui.Text(new Rect(x, y, w, 28), "在籍スタッフ", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
                 if (S.staff.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "まだいません", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 28; }
                 foreach (var s in S.staff.ToList())
                 {
                     var ss = s; string sub = StaffSub(s, true);
-                    float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 48);
+                    float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 30 + 48);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
                     Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), StaffTitle(s), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 30, w - 20, sh), sub, 12, Ui.Muted);
+                    Sf3Bars(s, r.x + 10, r.y + 32 + sh, w - 20);
                     float bw = (w - 26) / 2, by = r.yMax - 46;
                     if (Ui.Button(new Rect(r.x + 10, by, bw, 40), "育成・人事", 14, true)) StaffSheet(ss);
                     if (Ui.Button(new Rect(r.x + 16 + bw, by, bw, 40), "契約終了", 14)) Ask($"{ss.name}との契約を終了しますか？", "終了", () => { S.staff.Remove(ss); State.Save(); });
@@ -54,13 +54,15 @@ namespace CookingLife
                 }
                 y += 50;
                 if (S.applicants.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "応募者なし", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 28; }
+                int bestApp = Sf3BestApplicant(S);
                 foreach (var a in S.applicants.ToList())
                 {
                     var aa = a; string sub = StaffSub(a, false);
-                    float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 48);
+                    float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 30 + 48);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .4f), 1f);
-                    Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), StaffTitle(a), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), (a.id == bestApp ? "<color=#f2b552>[おすすめ]</color> " : "") + StaffTitle(a), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 30, w - 20, sh), sub, 12, Ui.Muted);
+                    Sf3Bars(a, r.x + 10, r.y + 32 + sh, w - 20);
                     float bw = (w - 26) / 2, by = r.yMax - 46;
                     if (Ui.Button(new Rect(r.x + 10, by, bw, 40), "実技試験", 14))
                     {
@@ -71,7 +73,7 @@ namespace CookingLife
                             Ui.Text(new Rect(ar.x, yy, ar.width, 40), t.note, 13, Ui.Muted); return yy + 44; });
                     }
                     if (Ui.Button(new Rect(r.x + 16 + bw, by, bw, 40), "採用", 14, true))
-                    { S.applicants.Remove(aa); StaffSys.HrInit(aa); S.staff.Add(aa); if (S.hrTodayDay == S.day) S.hrToday[aa.id] = new Att(); State.Save(); Toast($"{aa.name}を日給{State.Yen(aa.wage)}で採用した"); }
+                    { S.applicants.Remove(aa); StaffSys.HrInit(aa); S.staff.Add(aa); if (S.hrTodayDay == S.day) S.hrToday[aa.id] = new Att(); State.Save(); Toast($"{aa.name}を採用した（時給{State.Yen((int)aa.payRate)}）"); }
                     y += r.height + 6;
                 }
                 return y + 20;

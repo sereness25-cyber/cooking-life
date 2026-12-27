@@ -64,7 +64,7 @@ namespace CookingLife
             s.shift = DefaultShift(s); s.want = R() < .4 ? "リーダー" : R() < .5 ? "料理長" : "一般スタッフ";
         }
         public static int[][] DefaultShift(Staff s) { int a = (s.id * 3) % 7, b = (s.id * 3 + 3) % 7; return Enumerable.Range(0, 7).Select(d => d == a || d == b ? null : new[] { 600, 1260 }).ToArray(); }
-        static double Hrs(int[] sh) => sh == null ? 0 : (sh[1] - sh[0]) / 60.0;
+        public static double Hrs(int[] sh) => sh == null ? 0 : (sh[1] - sh[0]) / 60.0;
         public static double Ability(Staff s) => (s.Sk("knife") + s.Sk("heat") + s.Sk("taste") + s.Sk("plate")) / 4.0;
         static int TitleBonus(Staff s) { foreach (var t in Titles) if (t.name == s.title) return t.bonus; return 0; }
         public static double WantPay(Staff s) { double b = 1000 + Ability(s) * 110 + Math.Min(300, s.days * 2) + TitleBonus(s) / 8.0; return s.payType == "hour" ? Rnd(b / 10) * 10 : Rnd(b * 170 / 1000) * 1000; }

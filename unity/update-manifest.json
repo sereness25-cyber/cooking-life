@@ -1,6 +1,6 @@
 {
-"version": "0.56.0",
-"note": "料理コンテストをわかりやすく・キッチンとレストランからカフェへ",
+"version": "0.56.1",
+"note": "スタッフをわかりやすく",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -67,8 +67,9 @@
 "Assets/CookingLife/Scripts/ShopGUI.cs": "77dbe7437e81843429fa99e1b8a20c8239fa4d10",
 "Assets/CookingLife/Scripts/ShopNextGUI.cs": "9c0368a9ae005b0c5d9c0cbade6768249bc135c4",
 "Assets/CookingLife/Scripts/SlotGUI.cs": "e5e40ed9e245b49fc27adcc396a9de1a9218ce7a",
-"Assets/CookingLife/Scripts/Staff.cs": "77bf583ace240f85fd7c06fdb9a8900da4be4a3b",
-"Assets/CookingLife/Scripts/StaffGUI.cs": "dec00f06f93a6d6fc2bdf967f2c220604d23182a",
+"Assets/CookingLife/Scripts/Staff.cs": "507f2df6cd8c4ffebbf01b869a02fa3fc17ca123",
+"Assets/CookingLife/Scripts/StaffGUI.cs": "03f1e875f59fb01480a8c04a7af32e6e31245ccc",
+"Assets/CookingLife/Scripts/StaffNextGUI.cs": "6da9b84a12b0ec6b7dec694de18dc2640a9338ec",
 "Assets/CookingLife/Scripts/State.cs": "b906badb1c9fae6735d881ff9243a1128a1fe473",
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "47f1ca0862ef839d693e4217ea29e3d00d046e98",
 "Assets/CookingLife/Scripts/Sushi.cs": "0d7a6a20729a9728025e235d2356dbe7162ae8d0",
@@ -2370,6 +2371,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "9ce14c7289a73426e32529b086449d658d84d564"
+"Assets/Resources/CookingLife/version.txt": "d24ed377e3fe6b88fe90b99c12a7ef10b063259e"
 }
 }
