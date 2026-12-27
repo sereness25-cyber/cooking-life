@@ -97,7 +97,19 @@ namespace CookingLife
             }
             else if (c.mode == "coffee" && c.co.stage == "grind")
             {
-                var co = c.co; var bg = Img.Get("cafe", "scene"); if (bg != null) GUI.DrawTexture(r0, bg); Ui.Fill(r0, new Color(.08f, .05f, .02f, .55f));
+                var co = c.co; var mill = Img.Spr("cafe_grind");
+                if (mill != null)   // ユーザーの絵（cafe2.js と同じ）
+                {
+                    float ms = Mathf.Max(r0.width / mill.width, r0.height / mill.height), mw = mill.width * ms, mh = mill.height * ms, mx = r0.x + (r0.width - mw) / 2, my = r0.y + (r0.height - mh) / 2;
+                    GUI.BeginGroup(r0); GUI.DrawTexture(new Rect(mx - r0.x, my - r0.y, mw, mh), mill); GUI.EndGroup();
+                    float axX = mx + .5841f * mw, knX = mx + .8488f * mw, knY = my + .1613f * mh, rx = knX - axX;
+                    float ang2 = (float)(co.gprog * Math.Max(2, (co.beans != null ? co.beans.g : 20) / 2.5)) * Mathf.PI * 2;
+                    var gp = new Vector2(axX + Mathf.Cos(ang2) * rx, knY + Mathf.Sin(ang2) * rx * .3f);
+                    Ellipse(gp, 20, 20, new Color(1, .82f, .43f, .25f)); Ellipse(gp, 10, 10, new Color(1, .86f, .5f, .45f));
+                    if (co.beans != null || co.gprog > 0) { float bw = W * .5f, bx = r0.x + W / 2 - bw / 2, by = r0.yMax - 22; Ui.Fill(new Rect(bx - 6, by - 6, bw + 12, 18), new Color(0, 0, 0, .45f)); Ui.Fill(new Rect(bx, by, bw, 6), new Color(1, 1, 1, .15f)); Ui.Fill(new Rect(bx, by, Mathf.Max(6, bw * Mathf.Clamp01((float)co.gprog)), 6), Ui.Gold2); }
+                    goto grindDone;
+                }
+                { var bg = Img.Get("cafe", "scene"); if (bg != null) GUI.DrawTexture(r0, bg); Ui.Fill(r0, new Color(.08f, .05f, .02f, .55f)); }
                 var gr = Img.Get("cafe", "grinder"); float gh = H * .78f;
                 if (gr != null) { float gw = gh * gr.width / gr.height; GUI.DrawTexture(new Rect(W / 2 - gw / 2, H * .1f, gw, gh), gr); }
                 float ang = (float)(co.gprog * Math.Max(2, (co.beans != null ? co.beans.g : 20) / 2.5)) * Mathf.PI * 2;
@@ -105,6 +117,7 @@ namespace CookingLife
                 for (int i = 0; i <= 10; i++) Ellipse(Vector2.Lerp(hc, hp, i / 10f), 3, 3, Ui.Hex("#c9ced1"));
                 Ellipse(hp, 9, 9, Ui.Hex("#2a1a12"));
                 if (co.gprog > 0) Ellipse(new Vector2(W / 2, H * .9f), 34 * (float)co.gprog + 4, 9, Ui.Hex("#4a2c1a"));
+                grindDone:;
             }
             else if (c.mode == "coffee")
             {

@@ -1,6 +1,6 @@
 {
-"version": "0.51.1",
-"note": "枝豆・さつまいも・とうもろこしを追加",
+"version": "0.51.2",
+"note": "カフェの粉砕をユーザーの絵に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -11,7 +11,7 @@
 "Assets/CookingLife/Scripts/BowlGUI.cs": "b23570645b662e3084ca99b373bb06f11725cf60",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "eacc89ca3e3e8f0d6c1682073f8f403170cc46d6",
 "Assets/CookingLife/Scripts/Cafe.cs": "49f14f0036094b4aea687f45be5a8fd2310ced57",
-"Assets/CookingLife/Scripts/CafeGUI.cs": "3df3224e7a39e8195fb6ea937b309bb2d312e019",
+"Assets/CookingLife/Scripts/CafeGUI.cs": "f720d9c8cce4616ee2710ddcf510803920c13557",
 "Assets/CookingLife/Scripts/Contest.cs": "43c02371fb87537757bbf0dfb471f6589e01ad94",
 "Assets/CookingLife/Scripts/ContestGUI.cs": "7de4aa81f3290fbf609197d9460229ea4cb05ddb",
 "Assets/CookingLife/Scripts/Cook.cs": "80a2bc8234aaf03e2869f545ad17a04677d5f0b6",
@@ -72,7 +72,7 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "15a27a776316e008e12926eac145944b2e01d2f5",
 "Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
 "Assets/Resources/CookingLife/data/game.json": "9021cb3e979c0f42e4374fee72466cd0ff3ac13b",
-"Assets/Resources/CookingLife/data/sprmeta.json": "ce04a071163c2ca6d6622255ce8d59f41df18762",
+"Assets/Resources/CookingLife/data/sprmeta.json": "78321bba24e56de955c8fa5449179eedefb30d7e",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -295,6 +295,7 @@
 "Assets/Resources/CookingLife/img/spr/c_whisky.png": "048f7d92d1a53c23dfa0073e40b4125ac540bd18",
 "Assets/Resources/CookingLife/img/spr/c_wine.png": "42bea7e95f4dc6890eb7ebb65d3e79c5a851e0f4",
 "Assets/Resources/CookingLife/img/spr/c_yeast.png": "aae4145b8c183dc15a10376ae625312745ef5699",
+"Assets/Resources/CookingLife/img/spr/cafe_grind.png": "137d4a76c33b451cd0788f8871fd8fca7f914b40",
 "Assets/Resources/CookingLife/img/spr/cheese.png": "20683b86839bb495d732e8c709c4671ea36a1f99",
 "Assets/Resources/CookingLife/img/spr/chicken_cube.png": "e4cc07590259d653131c769f39945b8043486a7e",
 "Assets/Resources/CookingLife/img/spr/chicken_mince.png": "17634d505c4fe8320cb03d2273367ef886f8f533",
@@ -1091,6 +1092,7 @@
 "Assets/Resources/CookingLife/img/spr_sil/c_whisky.png": "a79147dcc98dd948efe2af05ca1fc8b9147f8bac",
 "Assets/Resources/CookingLife/img/spr_sil/c_wine.png": "921d3115cb9388f35bb90dd025f11cf1006b5eda",
 "Assets/Resources/CookingLife/img/spr_sil/c_yeast.png": "eec85426a31fbafb5f0036d8cfadddc6654d40c7",
+"Assets/Resources/CookingLife/img/spr_sil/cafe_grind.png": "a39f675e605c4b80ef3590ec5593df2e4f47af42",
 "Assets/Resources/CookingLife/img/spr_sil/cheese.png": "2af063cb711030c983b44713a9313ca5edecfbd4",
 "Assets/Resources/CookingLife/img/spr_sil/chicken_cube.png": "8b844722734329f7488597589718f8373f7b3292",
 "Assets/Resources/CookingLife/img/spr_sil/chicken_mince.png": "2dccfb4c473aa811d9736aa35505faa52421a3fe",
@@ -2321,6 +2323,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "a0b9eb596727aeb3e78f3fe63a7db25b9e4e76e3"
+"Assets/Resources/CookingLife/version.txt": "44a5ab1d2c7136eed17151f7afbc2fd19b33f24c"
 }
 }
