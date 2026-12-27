@@ -50,11 +50,14 @@ namespace CookingLife
         {
             if (!swBackNow && s != screen && screen != "title") { hist.Add(screen); if (hist.Count > 30) hist.RemoveAt(0); }   // 戻る用の履歴
             if (s == "title") hist.Clear();
-            screen = s; scroll = Vector2.zero; sheetDraw = null;
+            if (s != screen && screen != null) scrollMem[screen] = scroll;   // 戻ったときに同じ位置へ（swipeback.js）
+            var keep = s != screen && (swBackNow || s == "hub") && scrollMem.TryGetValue(s, out var sv) ? sv : (s == screen ? scroll : Vector2.zero);
+            screen = s; scroll = keep; sheetDraw = null;
         }
 
         // ---- 左はしから右へなぞると、ひとつ前の画面に戻る（ブラウザ版 swipeback.js）----
         readonly System.Collections.Generic.List<string> hist = new System.Collections.Generic.List<string>();
+        readonly System.Collections.Generic.Dictionary<string, Vector2> scrollMem = new System.Collections.Generic.Dictionary<string, Vector2>();
         bool swBackNow; Vector2? swStart; float swDx, swDy;
         /// <summary>確認・ポップアップが開いていれば閉じる。なければひとつ前の画面へ</summary>
         public bool GoBack()

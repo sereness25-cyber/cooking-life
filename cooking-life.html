@@ -12157,6 +12157,17 @@ function goBack() {
 })();
 // どの画面も、画面ぜんたいが横にずれないようにする（タブの横スクロールはそのまま）
 addEventListener('scroll', e => { const t = e.target; if (t === document || t === document.documentElement || t === document.body) { if (scrollX) scrollTo(0, scrollY); return; } if (t.classList && t.classList.contains('scroll') && t.scrollLeft) t.scrollLeft = 0; }, true);
+// ひとつ前の画面に戻ったとき、前にいたスクロール位置に戻す
+UI.scrollMem = UI.scrollMem || {};
+function _scroller() { for (const q of ['#hub', '#main .scroll', '.scroll']) for (const e of document.querySelectorAll(q)) if (e.getClientRects().length && !e.hidden) return e; return document.scrollingElement || document.body; }
+const _goSM = go;
+go = function (sc) {
+  const from = UI.screen; const el = _scroller();
+  if (from && sc !== from && el) UI.scrollMem[from] = el.scrollTop;
+  const back = _swBack, r = _goSM.apply(this, arguments);
+  if ((back || sc === 'hub') && sc !== from && UI.scrollMem[sc] != null) { const y = UI.scrollMem[sc]; const put = () => { const e = _scroller(); if (e) e.scrollTop = y; }; put(); requestAnimationFrame(put); setTimeout(put, 120); setTimeout(put, 400); }
+  return r;
+};
 /* =========================================================
    COOKING LIFE — ユーザーの絵（足りなかった食材・料理・細かく切った形）を結びつける
    絵そのものは sprites_extra.js（ua_ 食材・ud_ 料理・uc_ 切った形）

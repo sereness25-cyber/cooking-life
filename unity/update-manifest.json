@@ -1,12 +1,12 @@
 {
-"version": "0.51.3",
-"note": "カクテルの影を消した・横ずれ防止・磯と清流の絵",
+"version": "0.51.4",
+"note": "戻ったときにスクロール位置を残す",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "1da2be494045d545e010e13b7656e1a94fcde47d",
 "Assets/CookingLife/Scripts/AchGUI.cs": "d76bf5016ab885f275288e78d2f33e398d0b4f65",
-"Assets/CookingLife/Scripts/App.cs": "798f3c969a72d93cb42f534b337cd84bc912567f",
+"Assets/CookingLife/Scripts/App.cs": "82bc8a6ef08862e7c8a9162434f05f06484f74b7",
 "Assets/CookingLife/Scripts/BizGUI.cs": "2451988c2acc68e013a9f1085f132f30770d690a",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "b23570645b662e3084ca99b373bb06f11725cf60",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "eacc89ca3e3e8f0d6c1682073f8f403170cc46d6",
@@ -2327,6 +2327,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "5f4f44a0b8e4d2d50bb767236232156c6c3ef28f"
+"Assets/Resources/CookingLife/version.txt": "241f50bf9348c50f549c45d0dff987df5ac30a2a"
 }
 }
