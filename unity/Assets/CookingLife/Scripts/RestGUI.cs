@@ -91,7 +91,22 @@ namespace CookingLife
                     }
                     return y + 60;
                 }
-                Ui.Text(new Rect(x, y, w, 24), $"客席{R.seats}席・評判 {Math.Round(S.rep, 1)}", 14, Ui.Muted, TextAnchor.MiddleLeft, false); y += 26;
+                {   // 客席・評判（★）と「営業を開始してキッチンへ」、お店の中の絵（rest2.js）
+                    float lw = (w - 10) * .45f; var sr = new Rect(x, y, lw, 64); Ui.Box(sr, new Color(0, 0, 0, .18f), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .55f), 2);
+                    Ui.Text(new Rect(sr.x + 12, sr.y + 6, lw - 16, 26), $"客席　<b>{R.seats}席</b>", 14, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    double rp = Math.Round(Math.Max(0, Math.Min(5, S.rep)) * 2) / 2; string stars = ""; for (int i = 1; i <= 5; i++) stars += rp >= i ? "<color=#f2c063>★</color>" : rp >= i - .5 ? "<color=#c9a15a>★</color>" : "<color=#ffffff40>★</color>";
+                    Ui.Text(new Rect(sr.x + 12, sr.y + 32, lw - 16, 26), $"評判　<b>{Math.Round(S.rep, 1)}</b> {stars}", 14, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    var gb = new Rect(x + lw + 10, y, w - lw - 10, 64);
+                    TutMark("svc", gb);
+                    if (Ui.Button(gb, R.open ? "営業を終了する" : "営業を開始して\nキッチンへ  ›", 15, !R.open))
+                    {
+                        if (!R.open) { if (R.menu.Count == 0) Toast("メニューが空なので、リクエスト注文だけ来ます"); R.open = true; R.nextSpawn = RestNow + 5000; State.Save(); Go("kitchen"); }
+                        else { R.open = false; R.cust.Clear(); State.Save(); Toast("営業を終了した"); }
+                    }
+                    y += 74;
+                    var hall = Img.Spr("rest_hall");
+                    if (hall != null) { float hh = Ui.W * hall.height / hall.width; GUI.DrawTexture(new Rect(0, y, Ui.W, hh), hall); if (R.open) { var bd = new Rect(12, y + 10, 190, 24); Ui.Box(bd, new Color(.08f, .05f, .02f, .75f), Ui.Gold, 1); Ui.Text(bd, $"営業中・お客さん {R.cust.Count}人", 13, Ui.Gold2, TextAnchor.MiddleCenter, false); } y += hh + 8; }
+                }
                 {   // 自動営業（ブラウザ版 bizui.js）
                     var A = S.restAuto; var crew = S.staff.Where(s => s.store == "main").ToList(); int nowN = crew.Count(s => StaffSys.OnShiftNow(S, s, S.min));
                     bool prob = A.issIng > 0 || A.issStaff > 0 || A.issBusy > 0;
@@ -102,17 +117,6 @@ namespace CookingLife
                     if (Ui.Button(new Rect(br.xMax - 94, br.y + 18, 86, 40), "設定", 13)) RestAutoSheet();
                     y += 84;
                 }
-                TutMark("svc", new Rect(x, y, w, 50));
-                if (Ui.Button(new Rect(x, y, w, 50), R.open ? "営業を終了する" : "営業を開始してキッチンへ", 16, !R.open))
-                {
-                    if (!R.open)
-                    {
-                        if (R.menu.Count == 0) Toast("メニューが空なので、リクエスト注文だけ来ます");
-                        R.open = true; R.nextSpawn = RestNow + 5000; State.Save(); Go("kitchen");
-                    }
-                    else { R.open = false; R.cust.Clear(); State.Save(); Toast("営業を終了した"); }
-                }
-                y += 60;
                 // メニュー
                 Ui.Text(new Rect(x, y, w, 28), "メニュー", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
                 string note = "保存したレシピを価格付きで登録します。お客さんはメニュー・リクエスト（「辛くない料理」など）・食材指定で注文します。料理の完成度とお客さんの好みは別々に評価されます。";
@@ -150,6 +154,18 @@ namespace CookingLife
                 // 拡張
                 Ui.Text(new Rect(x, y, w, 28), "店舗の拡張", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
                 int cost = R.seats * 12000;
+                {   // 今 → 広げたあと の絵（rest2.js）
+                    var bi = Img.Spr("rest_before"); var ai = Img.Spr("rest_after");
+                    if (bi != null && ai != null)
+                    {
+                        float aw = (w - 40) / 1.64f, bw2 = aw * .64f, ah = aw * ai.height / ai.width, bh = bw2 * bi.height / bi.width, hh = Mathf.Max(ah, bh);
+                        var b1 = new Rect(x, y + (hh - bh) / 2, bw2, bh); var a1 = new Rect(x + bw2 + 40, y + (hh - ah) / 2, aw, ah);
+                        GUI.DrawTexture(b1, bi); GUI.DrawTexture(a1, ai); Ui.Text(new Rect(x + bw2, y, 40, hh), "→", 26, Ui.Gold, TextAnchor.MiddleCenter, false);
+                        var l1 = new Rect(b1.center.x - 46, b1.yMax - 28, 92, 22); Ui.Box(l1, Ui.Hex("#2a1c12"), Ui.Gold, 1.2f); Ui.Text(l1, $"客席 {R.seats}席", 12, Ui.Ink, TextAnchor.MiddleCenter, false);
+                        if (R.seats < 12) { var l2 = new Rect(a1.center.x - 46, a1.yMax - 28, 92, 22); Ui.Box(l2, Ui.Hex("#2a1c12"), Ui.Gold, 1.2f); Ui.Text(l2, $"客席 {R.seats + 2}席", 12, Ui.Ink, TextAnchor.MiddleCenter, false); }
+                        y += hh + 8;
+                    }
+                }
                 y += ItemRow(x, y, w, "客席を2席増やす", $"現在{R.seats}席。大型店への移転は必須ではありません。", br => Ui.Button(br, R.seats >= 12 ? "満席" : State.Yen(cost), 13, false, R.seats < 12) && Do(() =>
                 {
                     if (S.money < cost) Toast("所持金が足りません"); else { S.money -= cost; R.seats += 2; State.Save(); Toast($"客席が{R.seats}席になった"); }

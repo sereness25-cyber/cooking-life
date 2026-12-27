@@ -19,7 +19,7 @@ renderHub = function () {
     forage: ['食材採集', `${season()}の山・海・森`],
     staff: ['スタッフ', S.staff.length ? `${S.staff.length}人在籍` : '採用・育成'],
     tools: ['調理器具・設備', '包丁・フライパン・計測器'],
-    layout: ['厨房レイアウト', `動線効率 ${Math.round(layoutScore().eff * 100)}%`],
+    layout: ['設備の拡張', `保管庫Lv${facil().storage}・作業台Lv${facil().counter}・動線Lv${facil().flow}`],
     status: ['料理人ステータス', `包丁Lv${lvl(S.skills.knife)}・火Lv${lvl(S.skills.heat)}・味Lv${lvl(S.skills.taste)}`],
     research: ['部位研究・解体', nBt ? `解体待ち${nBt}件・部位比較・熟成` : '部位比較・熟成・目利き'],
     dex: ['食材図鑑', `${Object.keys(S.seen).length}種を発見`],

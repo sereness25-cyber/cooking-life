@@ -69,7 +69,7 @@ namespace CookingLife
                 if (yeast && Ui.Button(new Rect(x, y, b2, 40), "発酵を待つ（30分）", 13)) FastForward(1800);
                 if (yeast && Tab(new Rect(x + b2 + 6, y, b2, 40), B.proofer ? "発酵器から出す" : "発酵器に入れる", B.proofer, 13))
                 {
-                    if (!State.S.layoutOwned.Contains("proofer")) Toast("発酵器がありません（厨房レイアウトで購入）");
+                    if (!State.S.layoutOwned.Contains("proofer")) Toast("発酵器がありません（設備の拡張で購入）");
                     else { B.proofer = !B.proofer; State.Save(); Toast(B.proofer ? "発酵器に入れた（35℃）" : "発酵器から出した"); }
                 }
                 if (yeast) y += 46;

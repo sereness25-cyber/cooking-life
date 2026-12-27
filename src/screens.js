@@ -58,7 +58,7 @@ function renderTop() {
     </div>`;
   const mb = $('#menuBtn'); if (mb) mb.onclick = () => go('hub');
 }
-const SCREEN_NAME = { cafe: 'カフェ・バー', farm: '農場', fish: '釣り場', forage: '食材採集', layout: '厨房レイアウト', kitchen: 'キッチン', shop: '食材ショップ', inv: '冷蔵庫・在庫', recipes: 'レシピ図鑑', dex: '食材図鑑', rest: 'レストラン', contest: '料理コンテスト', staff: 'スタッフ', tools: '調理器具・設備', status: '料理人ステータス' };
+const SCREEN_NAME = { cafe: 'カフェ・バー', farm: '農場', fish: '釣り場', forage: '食材採集', layout: '設備の拡張', kitchen: 'キッチン', shop: '食材ショップ', inv: '冷蔵庫・在庫', recipes: 'レシピ図鑑', dex: '食材図鑑', rest: 'レストラン', contest: '料理コンテスト', staff: 'スタッフ', tools: '調理器具・設備', status: '料理人ステータス' };
 function go(sc) {
   if (UI.screen === 'kitchen' && sc !== 'kitchen') { UI.sel.clear(); if (S.rest.open) toast('営業中：キッチンを離れている間もお客さんは待っています'); }
   const changed = UI.screen !== sc;
@@ -126,7 +126,7 @@ function renderHub(el) {
     ['farm', '農場', `${farmState().plots.filter(p => p.crop).length}/${farmState().plots.length}区画で栽培中`],
     ['fish', '釣り場', `エサ${S.bait || 0}回分・堤防/磯/清流`],
     ['forage', '食材採集', `${season()}の山・海・森`],
-    ['layout', '厨房レイアウト', `動線効率 ${Math.round(layoutScore().eff * 100)}%`],
+    ['layout', '設備の拡張', `保管庫Lv${facil().storage}・作業台Lv${facil().counter}・動線Lv${facil().flow}`],
     ['status', '料理人ステータス', `包丁Lv${lvl(S.skills.knife)}・火Lv${lvl(S.skills.heat)}・味Lv${lvl(S.skills.taste)}`]
   ];
   const clock = `${String(Math.floor(S.min / 60) % 24).padStart(2, '0')}:${String(Math.floor(S.min % 60)).padStart(2, '0')}`;
@@ -264,7 +264,7 @@ function invRow(x) {
 function procModal(uid, el) {
   const x = S.inv.find(l => l.uid === uid); const I = ING[x.id];
   const opts = Object.entries(PROC).filter(([k, p]) => p.cats.includes(I.cat) && (k !== 'smoke' || (S.layoutOwned && S.layoutOwned.smoker)));
-  if (!opts.length) return toast('燻製には燻製器が必要です（厨房レイアウトで購入）');
+  if (!opts.length) return toast('燻製には燻製器が必要です（設備の拡張で購入）');
   const g = I.unit === 'g' || I.unit === 'ml' ? x.amt : x.amt * I.unitW;
   const b = modal(`<h3>${esc(I.name)}を加工</h3><p class="muted" style="margin:0">${Math.round(g)}g 全量を加工します。完成までゲーム内の日数がかかり、その間も他の料理ができます。</p><div class="list">${opts.map(([k, p]) => { const need = p.need ? `${ING[p.need[0]].name} ${r1(g * p.need[1])}g` : '材料不要'; const ok = !p.need || invAmt(p.need[0]) >= g * p.need[1]; return `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.days}日・${need}</div></div><button class="btn sm pri" data-pk="${k}" ${ok ? '' : 'disabled'}>開始</button></div>`; }).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
   b.querySelector('[data-x=no]').onclick = closeModal;

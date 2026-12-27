@@ -73,53 +73,41 @@ namespace CookingLife
             });
         }
 
+        // 設備の拡張（ブラウザ版 facil.js）。マス目に並べるのはやめて、お金でレベルアップする
+        static readonly (string id, string name, int max, int[] price)[] FacUp = {
+            ("storage", "保管庫を大きくする", 4, new[] { 20000, 40000, 80000, 150000 }),
+            ("counter", "作業台を広げる", 2, new[] { 30000, 80000 }),
+            ("flow", "動線を整える", 2, new[] { 25000, 60000 }) };
+        static readonly (string id, string name, int price, string eff)[] FacBuy = {
+            ("dishwasher", "食洗機", 15000, "スタッフが料理を作ったときの疲れ −40%"),
+            ("proofer", "発酵器", 8000, "ボウルでパン生地を35℃で発酵できる"),
+            ("smoker", "燻製器", 12000, "冷蔵庫の「加工」で燻製ができる") };
+        static string FacEff(string id, int lv) => id == "storage" ? $"冷蔵庫・冷凍庫・常温棚に入る量 ×{1 + lv * .5:0.0}" : id == "counter" ? $"スタッフが同時に作れる料理 {2 + lv * 2}品" : $"スタッフの調理の速さ {100 + lv * 10}%";
+        static int FacLv(State S, string id) => id == "storage" ? S.facStorage : id == "counter" ? S.facCounter : S.facFlow;
         void LayoutGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return; }
-            float top = TopBar("厨房レイアウト");
+            float top = TopBar("設備の拡張");
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
-                var L = Layout.L(S); var sc = Layout.Score(S);
-                Ui.Text(new Rect(x, y, w, 26), $"動線効率 {Math.Round(sc.eff * 100)}%", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 28;
-                string exp = "大型設備をマス目に配置します。冷蔵庫→シンク→調理台→コンロ→盛り付け台の距離が短いほど、スタッフの調理が速くなります。設備で囲みすぎると通路が狭くなり効率が落ちます。"
-                    + (sc.missing.Count > 0 ? $"<color=#ff7a6b>不足：{string.Join("、", sc.missing)}</color>" : $"動線距離 {sc.dist}マス・混雑 {sc.crowd}");
-                float eh = Ui.TextH(exp, w, 12) + 4; Ui.Text(new Rect(x, y, w, eh), exp, 12, Ui.Muted); y += eh + 6;
-                // 置く道具
-                var tools = Layout.Equip.Select(e => (e.id, e.name)).Concat(new[] { ("erase", "撤去") }).ToList();
-                float bx = x;
-                foreach (var (tid, tn) in tools)
+                string exp = "お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。";
+                float eh = Ui.TextH(exp, w, 12) + 4; Ui.Text(new Rect(x, y, w, eh), exp, 12, Ui.Muted); y += eh + 8;
+                Ui.Text(new Rect(x, y, w, 30), "レベルアップ", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
+                foreach (var f in FacUp)
                 {
-                    float bw = Mathf.Max(56, tn.Length * 14 + 16); if (bx + bw > x + w) { bx = x; y += 40; }
-                    bool can = tid == "erase" || Layout.Owned(S, tid);
-                    if (Tab(new Rect(bx, y, bw, 34), tn, layTool == tid, 12, can) && can) layTool = tid;
-                    bx += bw + 4;
+                    var ff = f; int lv = FacLv(S, f.id); bool mx = lv >= f.max;
+                    string sub = $"いま：{FacEff(f.id, lv)}" + (mx ? "" : $"\n<color=#7cc47c>次：{FacEff(f.id, lv + 1)}</color>");
+                    y += ItemRow(x, y, w, $"{f.name}　Lv{lv}/{f.max}", sub, br => mx ? Tab(br, "最大", true, 14, false)
+                        : Ui.Button(br, State.Yen(ff.price[lv]), 13, true) && Do(() => Buy(ff.name, ff.price[lv], () => { if (ff.id == "storage") S.facStorage++; else if (ff.id == "counter") S.facCounter++; else S.facFlow++; })));
                 }
-                y += 42;
-                // マス目
-                float cs = Mathf.Min(64, (w - (L.w - 1) * 4) / L.w), gw = L.w * cs + (L.w - 1) * 4, gx = x + (w - gw) / 2;
-                for (int yy = 0; yy < L.h; yy++) for (int xx = 0; xx < L.w; xx++)
+                y += 6; Ui.Text(new Rect(x, y, w, 30), "設備を買う", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
+                foreach (var e in FacBuy)
                 {
-                    string k = $"{xx},{yy}"; L.cells.TryGetValue(k, out var t); var e = t != null ? Layout.E(t) : null;
-                    var r = new Rect(gx + xx * (cs + 4), y + yy * (cs + 4), cs, cs);
-                    if (e != null) { Ui.Fill(r, Ui.Hex(e.col)); Ui.Text(r, e.shortName, (int)(cs * .4f), Ui.Hex("#1a1410"), TextAnchor.MiddleCenter, false, false); }
-                    else Ui.Box(r, new Color(1, 1, 1, .04f), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .35f), 1);
-                    if (Ui.Hit(r)) { if (layTool == "erase") L.cells.Remove(k); else L.cells[k] = layTool; State.Save(); }
+                    var ee = e;
+                    y += ItemRow(x, y, w, e.name, e.eff, br => S.layoutOwned.Contains(ee.id) ? Tab(br, "導入済み", true, 14, false)
+                        : Ui.Button(br, State.Yen(ee.price), 13, true) && Do(() => Buy(ee.name, ee.price, () => S.layoutOwned.Add(ee.id))));
                 }
-                y += L.h * (cs + 4) + 6;
-                Ui.Text(new Rect(x, y, w, 20), "マスをタップすると、選んだ設備を置きます（「撤去」で片付け）", 11, Ui.Muted, TextAnchor.MiddleCenter, false); y += 28;
-                Ui.Text(new Rect(x, y, w, 30), "設備の購入", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
-                foreach (var e in Db.Equips)
-                {
-                    var eid = e.id; bool ready = eid == "proofer";
-                    y += ItemRow(x, y, w, e.name, (e.note ?? "") + (ready ? "" : "（Unity 版では、まだ効果がありません）"), br => S.layoutOwned.Contains(eid)
-                        ? Tab(br, "所有", true, 14, false)
-                        : Ui.Button(br, $"{State.Yen(e.price)}で購入", 13) && Do(() => Buy(e.name, e.price, () => S.layoutOwned.Add(eid))));
-                }
-                y += 6; Ui.Text(new Rect(x, y, w, 30), "厨房の拡張", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
-                y += ItemRow(x, y, w, $"厨房を広げる（{L.w}×{L.h} → {Math.Min(12, L.w + 2)}×{Math.Min(8, L.h + 1)}）", "専門調理エリアを作れる広さに", br => L.w >= 12
-                    ? Tab(br, "最大", true, 14, false)
-                    : Ui.Button(br, State.Yen(Layout.GrowCost(S)), 13) && Do(() => { var m = Layout.Grow(S); Toast(m ?? "厨房を広げた"); State.Save(); }));
                 return y + 20;
             });
         }

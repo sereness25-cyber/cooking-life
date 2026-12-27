@@ -143,7 +143,7 @@ function specialAction(a) {
   if (a === 'fish_fillet') { filletFish(p); UI.sel.clear(); return true; }
   if (a === 'shrimp_vein') { for (const q of sel) { q.devein = true; scalePiece(q, .98); } toast('背わたを取った'); addSpec('world', 1); logStep('エビの背わたを取る'); return true; }
   if (a === 'oven_power') { const O = K().oven; O.on = !O.on; if (O.on && !O.set) O.set = 180; logStep(`オーブン ${O.on ? O.set + '℃で' + (O.T < O.set - 20 ? '予熱' : '加熱') : '停止'}`); return true; }
-  if (a === 'proofer') { if (!(S.layoutOwned && S.layoutOwned.proofer)) { toast('発酵器がありません（厨房レイアウトで購入）'); return true; } K().bowl.proofer = !K().bowl.proofer; toast(K().bowl.proofer ? '発酵器に入れた（35℃）' : '発酵器から出した'); return true; }
+  if (a === 'proofer') { if (!(S.layoutOwned && S.layoutOwned.proofer)) { toast('発酵器がありません（設備の拡張で購入）'); return true; } K().bowl.proofer = !K().bowl.proofer; toast(K().bowl.proofer ? '発酵器に入れた（35℃）' : '発酵器から出した'); return true; }
   if (a === 'wait30') { fastForward(1800); return true; }
   if (a === 'mold') { const B = K().bowl; const m = B.pieces.find(q => q.look === 'mix'); if (!m) return true; const d = clamp(Math.sqrt(m.w * 1000 / 35 / Math.PI) * 2, 90, 220); m.dims = [d, d, 35]; m.fw = m.fh = d; m.shaped = true; m.mold = true; m.name = '型に入れた' + pieceName(m); toast('型に流し入れた'); return true; }
   return false;

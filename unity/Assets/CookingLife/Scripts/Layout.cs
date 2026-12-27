@@ -33,6 +33,7 @@ namespace CookingLife
         /// <summary>動線距離・混雑・効率（ブラウザ版 layoutScore）。効率はスタッフの調理の速さにかかる</summary>
         public static (int dist, int crowd, double eff, List<string> missing) Score(State S)
         {
+            return (0, 0, 1 + S.facFlow * .1, new List<string>());   // 設備の拡張の「動線」で決まる（facil.js）。マス目は使わない
             var Lc = L(S).cells; var pos = new Dictionary<string, List<int[]>>();
             foreach (var kv in Lc) { var a = kv.Key.Split(','); if (!pos.TryGetValue(kv.Value, out var l)) pos[kv.Value] = l = new List<int[]>(); l.Add(new[] { int.Parse(a[0]), int.Parse(a[1]) }); }
             int dist = 0; var missing = new List<string>();
@@ -44,7 +45,7 @@ namespace CookingLife
             }
             int crowd = 0; var occ = new HashSet<string>(Lc.Keys);
             foreach (var k in occ) { var a = k.Split(','); int x = int.Parse(a[0]), y = int.Parse(a[1]), n = 0; foreach (var d in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (occ.Contains($"{x + d.Item1},{y + d.Item2}")) n++; if (n >= 3) crowd++; }
-            double eff = missing.Count > 0 ? .6 : Math.Max(.55, Math.Min(1.2, 1.25 - dist * .04 - crowd * .05));
+            double eff = 1 + S.facFlow * .1;
             return (dist, crowd, eff, missing.Distinct().ToList());
         }
         public static int GrowCost(State S) => L(S).w * 6000;

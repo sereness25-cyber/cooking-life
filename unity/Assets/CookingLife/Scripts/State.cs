@@ -65,6 +65,7 @@ namespace CookingLife
         // キッチン（いまはまな板だけ）
         public List<Piece> board = new List<Piece>();
         public bool boardDirty;
+        public int facStorage, facCounter, facFlow;   // 設備の拡張のレベル（ブラウザ版 S.facil：保管庫・作業台・動線）
         public HashSet<string> layoutOwned = new HashSet<string>();   // 買った厨房設備（ブラウザ版 S.layoutOwned：発酵器・燻製器・食洗機）
         public List<Debris> debris = new List<Debris>();
         public PanState pan = new PanState();
@@ -163,7 +164,7 @@ namespace CookingLife
             foreach (var l in inv) if (l.loc == loc) a += l.Grams - (l.rem != null ? (Db.I(l.id)?.unitW ?? 0) - Parts.RemWeight(l.rem) : 0);
             return a;
         }
-        public static double Cap(string loc) => (Db.Cap.TryGetValue(loc, out var c) ? c : loc == "room" ? 15000 : loc == "fridge" ? 9000 : 4000) + (loc == "fridge" && S != null && S.tools.Contains("bigfridge") ? 12000 : 0);   // 大型冷蔵庫（parts.js の applyCap）
+        public static double Cap(string loc) => ((Db.Cap.TryGetValue(loc, out var c) ? c : loc == "room" ? 15000 : loc == "fridge" ? 9000 : 4000) + (loc == "fridge" && S != null && S.tools.Contains("bigfridge") ? 12000 : 0)) * (1 + (S != null ? S.facStorage : 0) * .5);   // 大型冷蔵庫（parts.js の applyCap）
 
         /// <summary>一日たつと鮮度が下がる（冷凍はほぼ止まる、冷蔵向きを常温に置くと早く落ちる）</summary>
         public void DecayDay()
@@ -254,7 +255,7 @@ namespace CookingLife
             sb.Append(string.Join(",", S.inv.Select(LotToJson)));
             sb.Append("],\"seen\":[").Append(string.Join(",", S.seen.Select(Q))).Append("],\"tools\":[").Append(string.Join(",", S.tools.Select(Q))).Append("],");
             sb.Append("\"skills\":{").Append(string.Join(",", S.skills.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
-            sb.Append($"\"knife\":{Q(S.knife)},\"sharp\":{N(S.sharp)},\"knives\":[{string.Join(",", S.knives.Select(Q))}],\"boardDirty\":{(S.boardDirty ? "true" : "false")},\"layoutOwned\":[{string.Join(",", S.layoutOwned.Select(Q))}],");
+            sb.Append($"\"knife\":{Q(S.knife)},\"sharp\":{N(S.sharp)},\"knives\":[{string.Join(",", S.knives.Select(Q))}],\"boardDirty\":{(S.boardDirty ? "true" : "false")},\"layoutOwned\":[{string.Join(",", S.layoutOwned.Select(Q))}],\"facil\":{{\"storage\":{S.facStorage},\"counter\":{S.facCounter},\"flow\":{S.facFlow}}},");
             sb.Append("\"board\":[").Append(string.Join(",", S.board.Select(Kitchen.ToJson))).Append("],");
             sb.Append($"\"bowl\":{Cook.BowlJson(S.bowl)},");
             sb.Append($"\"pot\":{Cook.PotJson(S.pot)},");
@@ -314,6 +315,7 @@ namespace CookingLife
             foreach (var x in J.L(J.G(o, "applicants"))) S.applicants.Add(StaffSys.FromJson(x));
             S.schoolDay = J.I(o, "schoolDay"); S.staffIdc = Math.Max(J.I(o, "staffIdc"), S.staff.Concat(S.applicants).Select(x => x.id).DefaultIfEmpty(0).Max()); S.autoShiftMain = J.B(o, "autoShiftMain");
             S.boardDirty = J.B(o, "boardDirty"); foreach (var x in J.L(J.G(o, "layoutOwned"))) S.layoutOwned.Add(J.Str(x));
+            { var fc = J.G(o, "facil"); if (fc != null) { S.facStorage = J.I(fc, "storage"); S.facCounter = J.I(fc, "counter"); S.facFlow = J.I(fc, "flow"); } }
             S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
             foreach (var x in J.L(J.G(o, "log"))) if (x is string ls) S.log.Add(ls);

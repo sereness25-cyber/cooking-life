@@ -161,6 +161,7 @@ namespace CookingLife
             var r = S.recipes.FirstOrDefault(x => x.uid == c.order.rid); if (r == null) return "レシピが見つかりません";
             var free = S.staff.Where(s => s.role != "hall" && s.fatigue < 90 && s.busy == null).ToList();
             if (free.Count == 0) return "手の空いているスタッフがいません";
+            int maxCook = 2 + S.facCounter * 2; if (S.staff.Count(s => s.busy != null) >= maxCook) return $"作業台がいっぱいです（同時に{maxCook}品まで。設備の拡張で広げられます）";
             var st = free.OrderByDescending(s => s.Mastery(r.uid)).First();
             var need = r.ings.Where(i => Db.I(i.id) != null && !Db.I(i.id).free && Db.I(i.id).kind != "season" && i.g > 5).ToList();
             foreach (var i in need) { var I = Db.I(i.id); if (S.InvAmt(i.id) < NeedAmt(I, i.g) * .9) return $"材料不足：{I.name}"; }
@@ -182,7 +183,7 @@ namespace CookingLife
                 var ev = new DishEval { total = total, taste = r.taste * k, texture = r.texture * k, aroma = r.aroma * k, look = r.look * k, tech = r.tech * k, creat = r.creat * k, cls = r.cls, match = r.match, name = r.name,
                     c = r.c ?? new[] { .3, 1, .2, .1, 1, .1, 1, .5 }, W = r.W, temp = r.temp != 0 ? r.temp : 65, f = new Features(), cost = r.cost, avgQ = 2, drink = r.drink != null, kind = r.drink };
                 foreach (var i in r.ings) ev.f.ingG[i.id] = i.g;
-                s.mastery[r.uid] = Math.Min(1, m + .05); s.xp["heat"] += 8; s.xp["plate"] += 5; s.fatigue += 12; msgs.AddRange(LevelUp(s));
+                s.mastery[r.uid] = Math.Min(1, m + .05); s.xp["heat"] += 8; s.xp["plate"] += 5; s.fatigue += S.layoutOwned.Contains("dishwasher") ? 12 * .6 : 12; msgs.AddRange(LevelUp(s));
                 msgs.Add($"{s.name}の「{r.name}」が完成（{total}点）→ {c.name}へ");
                 var res = Rest.Serve(S, c, ev, now); msgs.Add($"{res.name}「{res.words}」お会計 {State.Yen(res.pay)}"); if (res.referral != null) msgs.Add(res.referral);
             }
