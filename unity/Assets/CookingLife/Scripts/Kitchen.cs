@@ -253,7 +253,7 @@ namespace CookingLife
             var S = State.S; char ax = p.fw >= p.fh ? 'x' : 'y', mi = ax == 'x' ? 'y' : 'x';
             bool fish = !fine && EzFish.Contains(p.I?.cat);
             var list = EzCutAxis(new List<Piece> { p }, ax, fish ? 8 : 4); if (fine) list = EzCutAxis(list, mi, 9);
-            if (fish) foreach (var q in list) { var d = q.dims; var nd = ax == 'x' ? new[] { d[1], d[2], d[0] } : new[] { d[0], d[2], d[1] }; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く
+            if (fish) foreach (var q in list) { if (q.dims[2] < 12) { q.kiri = true; continue; } var d = q.dims; var nd = ax == 'x' ? new[] { d[1], d[2], d[0] } : new[] { d[0], d[2], d[1] }; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（イカの胴のような薄いものは、そのまま：厚み12mm未満）
             S.sharp = Math.Max(5, S.sharp - list.Count * .05 * Db.KnifeOf(S.knife).wear); S.AddXP("knife", 1 + list.Count * .2);
             if (list.Count > 30) Gather(list.Where(q => Board.Contains(q)).ToList());
             foreach (var q in list) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;

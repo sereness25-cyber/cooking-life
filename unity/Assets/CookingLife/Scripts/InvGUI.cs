@@ -16,12 +16,15 @@ namespace CookingLife
             var S = State.S; if (S == null) { Go("title"); return; }
             float y = TopBar("冷蔵庫・在庫");
             float x = 10, w = Ui.W - 20;
+            y += Iv3Card(S, x, y + 6, w) + 4;
             float tw = (w - 12) / 3;
             for (int i = 0; i < 3; i++)
             {
                 var (id, name, _) = State.Locs[i];
-                int n = S.inv.Count(l => l.loc == id);
-                if (Tab(new Rect(x + i * (tw + 6), y + 8, tw, 40), $"{name}（{n}）", invLoc == id, 15)) { invLoc = id; scroll = Vector2.zero; }
+                int n = S.inv.Count(l => l.loc == id); int wn = S.inv.Count(l => l.loc == id && (l.fresh < 25 || Iv3Soon(l)));
+                var tr = new Rect(x + i * (tw + 6), y + 8, tw, 40);
+                if (Tab(tr, $"{name}（{n}）", invLoc == id, 15)) { invLoc = id; scroll = Vector2.zero; }
+                if (wn > 0) { var br = new Rect(tr.xMax - 20, tr.y - 6, 20, 18); Ui.Box(br, Ui.Hex("#e5533d"), new Color(0, 0, 0, 0), 0); Ui.Text(br, wn.ToString(), 11, Color.white, TextAnchor.MiddleCenter, false); }
             }
             y += 56;
             // 容量
@@ -68,7 +71,7 @@ namespace CookingLife
             float tx = r.x + 66, tw = r.width - 66 - 110;
             Ui.Text(new Rect(tx, r.y + 6, tw, 26), l.Name + (l.frozen ? "  <size=11><color=#9cc3d8>冷凍</color></size>" : ""), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
             string tag = l.rem != null ? $"・<color=#8bf>未解体の残り {Math.Round(Parts.RemWeight(l.rem))}g</color>" : l.age != null ? $"・<color=#9cd>熟成{l.age.days}/{l.age.plan}日</color>" : I.anat != null ? "・<color=#7cc483>解体できる</color>" : "";
-            Ui.Text(new Rect(tx, r.y + 34, tw, 26), $"{Amount(l, I)}・<color=#f2b552>{Stars(l.q)}</color>{tag}", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(tx, r.y + 34, tw, 26), $"{Amount(l, I)}・<color=#f2b552>{Stars(l.q)}</color>{tag}・{Iv3Tag(l)}", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             // 鮮度
             var fb = new Rect(r.xMax - 102, r.y + 40, 90, 8);
             Ui.Fill(fb, Ui.Hex("#160e09")); Ui.Fill(new Rect(fb.x, fb.y, fb.width * (float)(l.fresh / 100), fb.height), FreshCol(l.fresh));
