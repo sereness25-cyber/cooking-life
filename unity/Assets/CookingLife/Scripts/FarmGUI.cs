@@ -35,6 +35,31 @@ namespace CookingLife
                 {
                     var p = F.plots[i]; float px0 = sc.x + (i % 4) * cw, py0 = sc.y + (i / 4) * ch, pad = 6;
                     var pr = new Rect(px0 + pad, py0 + pad, cw - pad * 2, ch - pad * 2);
+                    // 育った区画はユーザーの絵、育つまでは芽（farm2.js）
+                    var tile = p.crop != null ? Img.Spr("fv_" + p.crop) : null;
+                    if (tile != null)
+                    {
+                        var C2 = Farm.CropOf(p.crop); float g2 = Mathf.Clamp01((float)(p.grow / C2.days));
+                        if (g2 >= .5f)
+                        {
+                            float sc2 = Mathf.Min(pr.width / tile.width, pr.height / tile.height) * 1.08f; float tw2 = tile.width * sc2, th2 = tile.height * sc2;
+                            var tr = new Rect(px0 + cw / 2 - tw2 / 2, py0 + ch / 2 - th2 / 2, tw2, th2);
+                            if (g2 >= 1) Ui.Fill(new Rect(tr.x + 3, tr.y + 3, tr.width - 6, tr.height - 6), new Color(1, .86f, .47f, .35f + .15f * Mathf.Sin(t * 3)));
+                            GUI.DrawTexture(tr, tile, ScaleMode.ScaleToFit);
+                            if (g2 >= 1) { var lr = new Rect(px0 + cw / 2 - 34, pr.y + 2, 68, 20); Ui.Fill(lr, Ui.Gold2); Ui.Text(lr, "収穫OK", 12, new Color(.16f, .1f, .05f), TextAnchor.MiddleCenter, false); }
+                        }
+                        else
+                        {
+                            if (plotTex != null) GUI.DrawTexture(pr, plotTex, ScaleMode.StretchToFill); else Ui.Fill(pr, Ui.Hex("#6e4c30"));
+                            if (Farm.Wet(S, p)) Ui.Fill(pr, new Color(.12f, .06f, .02f, .28f));
+                            float ss = Mathf.Min(pr.width, pr.height) * (.45f + g2 * .7f); float cx2 = px0 + cw / 2, cy2 = py0 + ch * .62f;
+                            Ui.Fill(new Rect(cx2 - Mathf.Max(1, ss * .045f), cy2 - ss * .55f, Mathf.Max(2, ss * .09f), ss * .55f), Ui.Hex("#4e8f2c"));
+                            Ellipse(new Vector2(cx2 - ss * .26f, cy2 - ss * .62f), ss * .26f, ss * .12f, Ui.Hex("#7cc050"));
+                            Ellipse(new Vector2(cx2 + ss * .26f, cy2 - ss * .62f), ss * .26f, ss * .12f, Ui.Hex("#8fd25a"));
+                        }
+                        if (p.pest != 0) for (int k = 0; k < 5; k++) Ellipse(new Vector2(pr.x + Mathf.Repeat(k * .37f + i * .13f, 1) * pr.width, pr.y + Mathf.Repeat(k * .61f + i * .29f, 1) * pr.height), 1.8f, 1.8f, Ui.Hex("#222222"));
+                        continue;
+                    }
                     if (plotTex != null) GUI.DrawTexture(pr, plotTex, ScaleMode.StretchToFill); else Ui.Fill(pr, Ui.Hex("#6e4c30"));
                     if (Farm.Wet(S, p)) Ui.Fill(pr, new Color(.12f, .06f, .02f, .28f));
                     if (p.crop == null) continue;
@@ -72,7 +97,7 @@ namespace CookingLife
                             string lb = $"{Db.I(c.id)?.name} {State.Yen(c.seed)}";
                             bool inSeason = c.seasons.Contains(S.Season);
                             if (Ui.Button(br, "", 12, false, S.money >= c.seed)) FarmDo("plant", ii, c.id);
-                            IngIcon(new Rect(br.x + 4, br.y + 7, 28, 28), c.id);
+                            var ct = Img.Spr("fv_" + c.id); if (ct != null) Ui.Fit(new Rect(br.x + 3, br.y + 3, 34, 36), ct); else IngIcon(new Rect(br.x + 4, br.y + 7, 28, 28), c.id);
                             Ui.Text(new Rect(br.x + 34, br.y + 2, br.width - 36, 22), lb, FitFont(lb, br.width - 36, 12), Ui.Ink, TextAnchor.MiddleLeft, false);
                             Ui.Text(new Rect(br.x + 34, br.y + 21, br.width - 36, 18), $"{c.days}日・{(inSeason ? "旬" : "季節外れ")}", 10, inSeason ? Ui.Ok : Ui.Muted, TextAnchor.MiddleLeft, false);
                         }
@@ -81,7 +106,7 @@ namespace CookingLife
                     else
                     {
                         var c = Farm.CropOf(p.crop); bool ready = p.grow >= c.days;
-                        string st = $"成長 {Math.Min(100, Math.Round(p.grow / c.days * 100))}%・手入れ {Math.Round(p.care)}・" + (Farm.Wet(S, p) ? "水やり済" : "<color=#f2b552>水やりが必要</color>") + (p.pest != 0 ? "・<color=#e45a3d>害虫</color>" : "") + (c.seasons.Contains(S.Season) ? "・旬" : "・季節外れ");
+                        string st = $"成長 {Math.Min(100, Math.Round(p.grow / c.days * 100))}%・手入れ {Math.Round(p.care)}・" + (Farm.Wet(S, p) ? "水やり済" : "<color=#f2b552>水やりが必要</color>") + (p.pest != 0 ? "・<color=#e45a3d>害虫</color>" : "") + (c.seasons.Contains(S.Season) ? "・<color=#7cc47c>旬：" + string.Join("・", c.seasons) + "</color>" : "・旬：" + string.Join("・", c.seasons) + "（季節外れ）");
                         float sh = Ui.TextH(st, w - 70, 12) + 4; float h = 40 + sh + 50;
                         var r = new Rect(x, y, w, h); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
                         IngIcon(new Rect(r.x + 10, r.y + 8, 40, 40), p.crop);
