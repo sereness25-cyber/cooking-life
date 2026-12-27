@@ -55,8 +55,20 @@ namespace CookingLife
         {
             float W = R.width, H = R.height, t = Time.realtimeSinceStartup; bool rain = S.Weather == "雨";
             GUI.BeginGroup(R); var r0 = new Rect(0, 0, W, H);
-            var pier = Img.Get("cafe2", "pier"); Vector2 tip;
-            if (F.spot == "pier" && pier != null)
+            var pier = Img.Get("cafe2", "pier"); Vector2 tip; Vector2? flt = null;
+            var spImg = F.spot == "rocks" ? Img.Spr("fish_rocks") : F.spot == "river" ? Img.Spr("fish_river") : null;   // ユーザーの絵（cafe2.js と同じ）
+            if (spImg != null)
+            {
+                Ui.Cover(r0, spImg);
+                if (rain || S.Weather == "くもり") Ui.Fill(r0, rain ? new Color(.16f, .2f, .24f, .42f) : new Color(.24f, .27f, .31f, .22f));
+                bool rk = F.spot == "rocks"; tip = CoverP(r0, spImg, rk ? 388 : 398, rk ? 26 : 35); flt = CoverP(r0, spImg, rk ? 456 : 472, rk ? 266 : 290);
+                if (F.state != "idle")   // 絵のウキを、となりの水で隠す
+                {
+                    float cs = Mathf.Max(W / spImg.width, H / spImg.height); var f0 = flt.Value; float fx = rk ? 456 : 472, fy = rk ? 266 : 290;
+                    GUI.DrawTextureWithTexCoords(new Rect(f0.x - 16 * cs, f0.y - 26 * cs, 32 * cs, 40 * cs), spImg, new Rect((fx + 24) / spImg.width, 1 - (fy + 14) / spImg.height, 32f / spImg.width, 40f / spImg.height));
+                }
+            }
+            else if (F.spot == "pier" && pier != null)
             {
                 Ui.Cover(r0, pier);
                 if (rain || S.Weather == "くもり") Ui.Fill(r0, rain ? new Color(.16f, .2f, .24f, .42f) : new Color(.24f, .27f, .31f, .22f));
@@ -76,7 +88,7 @@ namespace CookingLife
             if (rain) for (int i = 0; i < 60; i++) { float xx = (i * 53 + t * 300) % W, yy = (i * 97 + t * 500) % H; Ui.Fill(new Rect(xx, yy, 1, 10), new Color(.86f, .9f, .94f, .35f)); }
             if (F.state != "idle")
             {
-                float bx = W * .7f, by = H * .52f + (F.state == "bite" ? 10 + Mathf.Sin(t * 30) * 4 : F.state == "reel" ? 6 : Mathf.Sin(t * 2) * 2);
+                float bx = flt?.x ?? W * .7f, by = (flt?.y ?? H * .52f) + (F.state == "bite" ? 10 + Mathf.Sin(t * 30) * 4 : F.state == "reel" ? 6 : Mathf.Sin(t * 2) * 2);
                 float pullX = F.state == "reel" ? Mathf.Lerp(bx, tip.x + 30, (float)F.prog) : bx;
                 var lc = F.state == "reel" ? new Color(1, 1 - (float)F.tension * .78f, 1 - (float)F.tension * .78f, .95f) : new Color(1, 1, 1, .85f);
                 var ctrl = new Vector2((tip.x + pullX) / 2, tip.y + (F.state == "reel" ? (float)F.tension * 40 : 50));

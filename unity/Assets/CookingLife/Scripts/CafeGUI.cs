@@ -142,12 +142,13 @@ namespace CookingLife
             {
                 var b = c.bar; var im = Img.Get("cafe2", "bar"); if (im != null) Ui.Cover(r0, im);
                 double ml = b.comp.Values.Sum(); float jit = barJit > 0 ? Mathf.Sin(t * 60) * 6 * barJit : 0; barJit = Mathf.Max(0, barJit - Time.deltaTime * 3);
-                var g = new Rect(W / 2 - 40 + jit, H * .18f, 80, H * .7f);
-                Ui.Fill(g, new Color(.86f, .92f, .94f, .14f));
-                if (ml > 0) { float lv = Mathf.Clamp((float)ml / 260, .05f, 1); var col = MixC(CompCol(b.comp), C255(230, 238, 240), .35f); col.a = .65f; Ui.Fill(new Rect(g.x + 2, g.yMax - g.height * lv, g.width - 4, g.height * lv - 2), col); }
-                for (int i = 0; i < Mathf.Min(b.ice, 9); i++) Ui.Fill(new Rect(g.x + 6 + (i % 3) * 23, g.yMax - 24 - (i / 3) * 24, 18, 18), new Color(.94f, .98f, 1, .45f));
-                if (b.comp.ContainsKey("mint")) for (int i = 0; i < 5; i++) Ellipse(new Vector2(g.x + 16 + i * 12, g.yMax - 10), 7, 3, MixC(C255(63, 170, 82), C255(40, 90, 40), (float)b.muddle));
-                Ui.Box(g, new Color(0, 0, 0, 0), new Color(1, 1, 1, .35f), 1.5f);
+                // 絵の上に影や箱を重ねない：入れた飲み物の色だけをグラスの中に（cafe2.js）
+                if (im != null && ml > 0)
+                {
+                    float cs = Mathf.Max(W / im.width, H / im.height) * im.width / 784f, ox = (W - im.width * Mathf.Max(W / im.width, H / im.height)) / 2, oy = (H - im.height * Mathf.Max(W / im.width, H / im.height)) / 2;
+                    float lv = Mathf.Clamp((float)ml / 200, .2f, 1); var col = CompCol(b.comp); col.a = .45f;
+                    for (int k = 0; k < 14; k++) { float u = k / 13f; float yy = 262 - 95 * lv * (1 - u); if (yy < 170) continue; float half = (yy - 278) / (156 - 278) * 117; Ui.Fill(new Rect(ox + (565 - half * .85f) * cs + jit, oy + yy * cs, half * 1.7f * cs, 95 * lv / 13 * cs + 1), col); }
+                }
             }
             else
             {

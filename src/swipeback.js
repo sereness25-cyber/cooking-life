@@ -46,3 +46,5 @@ function goBack() {
   });
   document.addEventListener('touchcancel', () => { st = null; hide(); });
 })();
+// どの画面も、画面ぜんたいが横にずれないようにする（タブの横スクロールはそのまま）
+addEventListener('scroll', e => { const t = e.target; if (t === document || t === document.documentElement || t === document.body) { if (scrollX) scrollTo(0, scrollY); return; } if (t.classList && t.classList.contains('scroll') && t.scrollLeft) t.scrollLeft = 0; }, true);

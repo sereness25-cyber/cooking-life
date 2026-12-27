@@ -1,6 +1,6 @@
 {
-"version": "0.51.2",
-"note": "カフェの粉砕をユーザーの絵に",
+"version": "0.51.3",
+"note": "カクテルの影を消した・横ずれ防止・磯と清流の絵",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -11,7 +11,7 @@
 "Assets/CookingLife/Scripts/BowlGUI.cs": "b23570645b662e3084ca99b373bb06f11725cf60",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "eacc89ca3e3e8f0d6c1682073f8f403170cc46d6",
 "Assets/CookingLife/Scripts/Cafe.cs": "49f14f0036094b4aea687f45be5a8fd2310ced57",
-"Assets/CookingLife/Scripts/CafeGUI.cs": "f720d9c8cce4616ee2710ddcf510803920c13557",
+"Assets/CookingLife/Scripts/CafeGUI.cs": "ef90aebbf7c37c2fbcd0399740c19013df3569e1",
 "Assets/CookingLife/Scripts/Contest.cs": "43c02371fb87537757bbf0dfb471f6589e01ad94",
 "Assets/CookingLife/Scripts/ContestGUI.cs": "7de4aa81f3290fbf609197d9460229ea4cb05ddb",
 "Assets/CookingLife/Scripts/Cook.cs": "80a2bc8234aaf03e2869f545ad17a04677d5f0b6",
@@ -26,7 +26,7 @@
 "Assets/CookingLife/Scripts/FarmGUI.cs": "21b8f5761fe7e48379d9e2a72a5a0e9d3b1c4104",
 "Assets/CookingLife/Scripts/FinishGUI.cs": "f8c79186f62e195b8079cbe0456f7587c5ac368e",
 "Assets/CookingLife/Scripts/Fish.cs": "a628c5653e04ce03899ebfafd3668c7ab7368369",
-"Assets/CookingLife/Scripts/FishGUI.cs": "6dbefbc00e435a94c95f75b047e87a991b960a8c",
+"Assets/CookingLife/Scripts/FishGUI.cs": "d958cf3032f44b57c6af1f119970568d6d5d5c8b",
 "Assets/CookingLife/Scripts/Goal.cs": "2191489eb23e3e20e5d78d062a9df1ef6e8350e5",
 "Assets/CookingLife/Scripts/GoalGUI.cs": "c266a77ea62ceff52105506f58799ef00750e6a0",
 "Assets/CookingLife/Scripts/GuideGUI.cs": "de43f4e4485e9a306e693a70baa49f15458c6041",
@@ -72,7 +72,7 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "15a27a776316e008e12926eac145944b2e01d2f5",
 "Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
 "Assets/Resources/CookingLife/data/game.json": "9021cb3e979c0f42e4374fee72466cd0ff3ac13b",
-"Assets/Resources/CookingLife/data/sprmeta.json": "78321bba24e56de955c8fa5449179eedefb30d7e",
+"Assets/Resources/CookingLife/data/sprmeta.json": "5bc41b16fc1022fbbc7bc8ca7747e80c1e1aeb72",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -500,6 +500,8 @@
 "Assets/Resources/CookingLife/img/spr/fi_edamame.png": "4a5bd90be12381291b5ab2fe6438255f109e09f0",
 "Assets/Resources/CookingLife/img/spr/fi_satsumaimo.png": "374ca0777ae2082519e89757fcfdf4a4e1c6ba9f",
 "Assets/Resources/CookingLife/img/spr/fi_toumorokoshi.png": "ddadf6837cb81bc0996cf76177d6ced33f60af3a",
+"Assets/Resources/CookingLife/img/spr/fish_river.png": "b2f32c8fa97176f7657403914b566a0c6c0f0321",
+"Assets/Resources/CookingLife/img/spr/fish_rocks.png": "d2ecd580469ecab37ed0bcdd3e7b221407aaf762",
 "Assets/Resources/CookingLife/img/spr/flour.png": "31b83c5dae200bb97129960fc703f6fbdcfab5c8",
 "Assets/Resources/CookingLife/img/spr/frypan.png": "30ef4095e457a795ba5bfcc71d89c3b0353c4db3",
 "Assets/Resources/CookingLife/img/spr/fv_broccoli.png": "0b4ecc9808c5ed1ae37d9939e095f6bf6e4d458b",
@@ -1297,6 +1299,8 @@
 "Assets/Resources/CookingLife/img/spr_sil/fi_edamame.png": "bdf2a353acb667b783c7bb8c2d3fd223b9f8d06f",
 "Assets/Resources/CookingLife/img/spr_sil/fi_satsumaimo.png": "16b091509a24728e31db7c10f947d78eb2245435",
 "Assets/Resources/CookingLife/img/spr_sil/fi_toumorokoshi.png": "9a3d2f0157e8fa1412d021bb887abdc302c00e65",
+"Assets/Resources/CookingLife/img/spr_sil/fish_river.png": "eae0a800d1e7edf15bf5c171ed5b93288dad7191",
+"Assets/Resources/CookingLife/img/spr_sil/fish_rocks.png": "eae0a800d1e7edf15bf5c171ed5b93288dad7191",
 "Assets/Resources/CookingLife/img/spr_sil/flour.png": "c19ccd91e1be45a30f5c0ad0729ed68156cb9fd8",
 "Assets/Resources/CookingLife/img/spr_sil/frypan.png": "6f9c74e63fa3c7c1922c5cbe7a0a2ae85bce920d",
 "Assets/Resources/CookingLife/img/spr_sil/fv_broccoli.png": "a6832fd24521cacc0f8d4cfb0e66a0e8da61360e",
@@ -2323,6 +2327,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "44a5ab1d2c7136eed17151f7afbc2fd19b33f24c"
+"Assets/Resources/CookingLife/version.txt": "5f4f44a0b8e4d2d50bb767236232156c6c3ef28f"
 }
 }
