@@ -74,9 +74,9 @@ function render() {
   if (UI.screen === 'kitchen') return renderKitchen();
   if (UI.screen === 'hub') return renderHub();
   const f = { cafe: renderCafe, farm: renderFarm, fish: renderFishing, forage: renderForage, layout: renderLayout, hub: renderHub, shop: renderShop, inv: renderInv, recipes: el => { renderRecipes(el); if (UI.rtab === 'book') { const rb = $('#rb'); const g0 = rb.querySelector('.grid');
-    const genres = ['すべて', ...new Set(RECIPES.map(r => r.genre))];
+    const genres = ['すべて', 'スイーツ', ...new Set(RECIPES.map(r => r.genre))];
     g0.insertAdjacentHTML('beforebegin', `<div class="row" id="gf">${genres.map(g => `<button class="btn sm ${(UI.bookGenre || 'すべて') === g ? 'on' : ''}" data-gf="${g}">${g}</button>`).join('')}</div>`);
-    const apply = () => { for (const c of g0.children) { const e = c.querySelector('.eyebrow'); c.hidden = !!(UI.bookGenre && UI.bookGenre !== 'すべて' && e && e.textContent !== UI.bookGenre); } };
+    const apply = () => { for (const c of g0.children) { const e = c.querySelector('.eyebrow'); c.hidden = !!(UI.bookGenre && UI.bookGenre !== 'すべて' && e && (UI.bookGenre === 'スイーツ' ? !SWEET_GENRES.includes(e.textContent) : e.textContent !== UI.bookGenre)); } };
     rb.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { UI.bookGenre = b.dataset.gf; rb.querySelectorAll('[data-gf]').forEach(x => x.classList.toggle('on', x === b)); apply(); }); apply();
     rb.insertAdjacentHTML('beforeend', drinkBookHTML()); } }, dex: renderDex2, rest: renderRest, contest: renderContest, staff: renderStaff, tools: renderTools, status: el => { renderStatus(el); el.insertAdjacentHTML('beforeend', specHTML()); } }[UI.screen];
   M.innerHTML = `<div class="scroll"><div class="wrap" id="scr"></div></div>`;

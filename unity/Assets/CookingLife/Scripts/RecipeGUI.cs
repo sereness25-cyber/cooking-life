@@ -113,16 +113,26 @@ namespace CookingLife
             return y + 56;
         }
 
+        string bookG;   // レシピ図鑑のジャンル（null は すべて）
+        public static readonly string[] SweetGenres = { "製菓", "和菓子", "製パン" };
         void BookList(float top)
         {
             var S = State.S; var D = S.discovered;
             var list = Db.Recipes.Where(r => Match(rq, D.ContainsKey(r.id) ? r.name : "", r.genre, string.Join(" ", r.need.SelectMany(n => n.ids).Select(IngName)))).ToList();
+            if (bookG == "スイーツ") list = list.Where(r => SweetGenres.Contains(r.genre)).ToList();
+            else if (bookG != null) list = list.Where(r => r.genre == bookG).ToList();
             if (rsBook == "found") list = list.OrderBy(r => D.ContainsKey(r.id) ? 0 : 1).ToList();
             else if (rsBook == "score") list = list.OrderByDescending(r => D.TryGetValue(r.id, out var v) ? v : -1).ToList();
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, gap = 8, cw = (w - gap) / 2, ch = 190, yy = 2;
                 Ui.Text(new Rect(x, yy, w, 40), "定番料理を作ると図鑑に登録されます。自由に作った料理は「定番」「アレンジ」「創作」に分類されます。", 12, Ui.Muted); yy += 46;
+                {   // ジャンルの絞りこみ（ブラウザ版 screens.js の #gf。「スイーツ」は製菓・和菓子・製パン）
+                    string[] gs = { "すべて", "スイーツ", "和菓子", "製菓" }; float gw = (w - 15) / 4;
+                    for (int g = 0; g < gs.Length; g++)
+                        if (Tab(new Rect(x + g * (gw + 5), yy, gw, 34), gs[g], (bookG ?? "すべて") == gs[g], 13)) { bookG = gs[g] == "すべて" ? null : gs[g]; scroll = Vector2.zero; }
+                    yy += 42;
+                }
                 for (int i = 0; i < list.Count; i++)
                 {
                     var r = list[i]; var rr = new Rect(x + (i % 2) * (cw + gap), yy + (i / 2) * (ch + gap), cw, ch);

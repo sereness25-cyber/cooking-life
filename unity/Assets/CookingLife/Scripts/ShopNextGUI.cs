@@ -31,18 +31,30 @@ namespace CookingLife
             }
             return (miss, buy, ng, buy.Sum(b => b.Item1.price * b.Item2));
         }
+        string sh3g;   // 料理から買う：ジャンル（null は すべて）
         void Sh3RecSheet()
         {
             var S = State.S;
-            var L = Db.Recipes.Select(r => (r, d: Sh3Need(S, r), known: S.discovered.ContainsKey(r.id))).Where(x => !x.d.ng)
-                .OrderBy(x => x.known ? 0 : 1).ThenBy(x => x.d.buy.Count).ThenBy(x => x.d.cost).Take(60).ToList();
+            var all = Db.Recipes.Select(r => (r, d: Sh3Need(S, r), known: S.discovered.ContainsKey(r.id))).Where(x => !x.d.ng)
+                .OrderBy(x => x.known ? 0 : 1).ThenBy(x => x.d.buy.Count).ThenBy(x => x.d.cost).ToList();
+            var L = all;   // 絞りこんでから先頭60品を出す（ブラウザ版と同じ）
             Sheet("料理から買う", rr =>
             {
                 float y = rr.y, x = rr.x, w = rr.width;
                 string h = "作りたい料理を選ぶと、足りない食材をカートに入れます（その料理に最低限いる分。今の店で売っていなければ、いちばん安い店のもの）。";
                 float hh = Ui.TextH(h, w, 13); Ui.Text(new Rect(x, y, w, hh), h, 13, Ui.Muted); y += hh + 8;
+                {   // すべて／スイーツ／和菓子（ブラウザ版 shop3.js の data-s3g）
+                    string[] gs = { "すべて", "スイーツ", "和菓子" }; float gw = (w - 10) / 3;
+                    for (int g = 0; g < gs.Length; g++)
+                        if (Tab(new Rect(x + g * (gw + 5), y, gw, 34), gs[g], (sh3g ?? "すべて") == gs[g], 13)) sh3g = gs[g] == "すべて" ? null : gs[g];
+                    y += 42;
+                }
+                int shown = 0;
                 foreach (var it in L)
                 {
+                    if (sh3g == "スイーツ" ? !SweetGenres.Contains(it.r.genre) : sh3g != null && it.r.genre != sh3g) continue;
+                    if (shown >= 60) break;
+                    shown++;
                     var b = new Rect(x, y, w, 58); bool ok = it.d.buy.Count == 0;
                     Ui.Box(b, Ui.Hex("#2a1c12"), ok ? new Color(.43f, .75f, .45f, .7f) : new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.5f);
                     Ui.Text(new Rect(b.x + 10, b.y + 4, w - 110, 24), it.r.name + (it.known ? "  <size=11><color=#9fd3f2>作ったことあり</color></size>" : ""), 15, Ui.Ink, TextAnchor.MiddleLeft, false);
@@ -57,7 +69,7 @@ namespace CookingLife
                     }
                     y += 64;
                 }
-                if (L.Count == 0) { Ui.Text(new Rect(x, y, w, 30), "あてはまる料理がありません", 14, Ui.Muted); y += 34; }
+                if (shown == 0) { Ui.Text(new Rect(x, y, w, 30), "あてはまる料理がありません", 14, Ui.Muted); y += 34; }
                 return y - rr.y + 10;
             });
         }

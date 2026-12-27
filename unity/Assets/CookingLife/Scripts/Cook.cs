@@ -659,7 +659,7 @@ namespace CookingLife
         public static string MixtureForm(Dictionary<string, double> comp, double w)
         {
             bool meat = comp.Keys.Any(k => Db.I(k)?.prof == "mince");
-            double flour = G(comp, "flour") + G(comp, "katakuri") + G(comp, "bflour");
+            double flour = G(comp, "flour") + G(comp, "katakuri") + G(comp, "bflour") + G(comp, "shiratama") + G(comp, "warabiko") + G(comp, "almondpow");   // 白玉粉などは sweets.js
             double liq = G(comp, "milk") + G(comp, "water") + G(comp, "egg") + G(comp, "cream") + G(comp, "coconut");
             if (meat || (flour / w > .25 && liq / w < .42)) return "paste";
             return "liquid";
@@ -668,6 +668,8 @@ namespace CookingLife
         public static string MixtureName(Piece m)
         {
             var c = m.comp; double W = m.w;
+            if (G(c, "shiratama") / W > .22) return "白玉生地";
+            if (G(c, "warabiko") / W > .12) return "わらび餅生地";
             double fl0 = G(c, "bflour") + G(c, "flour");
             if (fl0 / W > .22) return G(c, "yeast") > 0 ? "パン生地" : G(c, "egg") / W > .25 ? "ケーキ生地" : G(c, "butter") > 0 ? "クッキー生地" : "生地";
             var nonSea = c.Keys.Where(k => Db.I(k) != null && !Db.I(k).IsSeason).ToList();

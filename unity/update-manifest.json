@@ -1,6 +1,6 @@
 {
-"version": "0.57.6",
-"note": "保温ランプ・コンロの絵と値段を見本どおりに",
+"version": "0.57.7",
+"note": "スイーツ12品と材料・スイーツの絞りこみ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -15,13 +15,13 @@
 "Assets/CookingLife/Scripts/Contest.cs": "43c02371fb87537757bbf0dfb471f6589e01ad94",
 "Assets/CookingLife/Scripts/ContestGUI.cs": "b8904837d6b3789030a8e88d65fc17674d0042ef",
 "Assets/CookingLife/Scripts/ContestNextGUI.cs": "df3154b1510d6aa26710a4f45804687839b08fcb",
-"Assets/CookingLife/Scripts/Cook.cs": "ad81a0028aa74209a8d49e0fe5a1e7caac8da572",
+"Assets/CookingLife/Scripts/Cook.cs": "a1923bed8705c948eaa098898e04c176b890a050",
 "Assets/CookingLife/Scripts/Corp.cs": "30713b9ce4ae3b534ae8e58529051b5465ef2488",
 "Assets/CookingLife/Scripts/Db.cs": "de825bafe2265fd83d2e136fdc0495c7518949d5",
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
 "Assets/CookingLife/Scripts/Dumpling.cs": "b2e3e187db26085008ead3f57c584ea98a399f89",
 "Assets/CookingLife/Scripts/Equip2.cs": "f6c9274f4532cda5dd326a7bb3db47005c65fa65",
-"Assets/CookingLife/Scripts/Eval.cs": "d318e6e42b774aff1502fc50df8c36a8d17d4eae",
+"Assets/CookingLife/Scripts/Eval.cs": "ce9b136c63a5de2e9c1f37b140bed6bcc206f669",
 "Assets/CookingLife/Scripts/FacilArtGUI.cs": "6f5b5ff5ca0b72c56efd07a0659431eacdcaf6dd",
 "Assets/CookingLife/Scripts/Factory.cs": "1cddf7783c7db7667c2fea969db0c2ea762203e1",
 "Assets/CookingLife/Scripts/FactoryGUI.cs": "d555922adbe4af526d3e4cf9c4606f24b14d2185",
@@ -57,7 +57,7 @@
 "Assets/CookingLife/Scripts/QuestGUI.cs": "287f0374fe2c4fddc698146126d4b71a6358727c",
 "Assets/CookingLife/Scripts/Ranch.cs": "c50a64e1702200e2527a378bdf5d0680103f48f9",
 "Assets/CookingLife/Scripts/RanchGUI.cs": "8ef96d18755690eff3e5a653b1e4060140dc02f7",
-"Assets/CookingLife/Scripts/RecipeGUI.cs": "7e7bc8f8639e06a13832280275b67dc98a13e03a",
+"Assets/CookingLife/Scripts/RecipeGUI.cs": "370b5508d7f85cdcb3da48b27d355e4c52e79d52",
 "Assets/CookingLife/Scripts/ResearchGUI.cs": "e2fc669659347a2beb1732c7fb2c0649e0aa40f7",
 "Assets/CookingLife/Scripts/Rest.cs": "25ff0dc2e96febaad2b2fe83da20ac9c9e7a5bfb",
 "Assets/CookingLife/Scripts/RestGUI.cs": "474819f771e562c908ef98daa233bb6ef4705f37",
@@ -68,7 +68,7 @@
 "Assets/CookingLife/Scripts/SeasonEventGUI.cs": "b3bdca08ad6db91cf9b1df5821097ea590bec3f2",
 "Assets/CookingLife/Scripts/Sfx.cs": "d47d7e2f04fb248d94f3a40bc8ea34b3833c9f71",
 "Assets/CookingLife/Scripts/ShopGUI.cs": "77dbe7437e81843429fa99e1b8a20c8239fa4d10",
-"Assets/CookingLife/Scripts/ShopNextGUI.cs": "9c0368a9ae005b0c5d9c0cbade6768249bc135c4",
+"Assets/CookingLife/Scripts/ShopNextGUI.cs": "0cfd2549691945a38b78c99d6e33c9761a58338b",
 "Assets/CookingLife/Scripts/SlotGUI.cs": "e5e40ed9e245b49fc27adcc396a9de1a9218ce7a",
 "Assets/CookingLife/Scripts/Staff.cs": "a201791bc91cde87ad496ed0b23ac0042397b58f",
 "Assets/CookingLife/Scripts/StaffGUI.cs": "ab6565d30dedb1f52781d792c5f5c2b4e57b54c0",
@@ -80,7 +80,7 @@
 "Assets/CookingLife/Scripts/ToolsGUI.cs": "1aa953fc56af736ce47cce303119b4a6fa19a238",
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
 "Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
-"Assets/Resources/CookingLife/data/game.json": "299d531bd87484f0058f99c91afdd08e1ac80a64",
+"Assets/Resources/CookingLife/data/game.json": "dfeb59e461e88f9fffccc5bff5b75c2137d25090",
 "Assets/Resources/CookingLife/data/sprmeta.json": "fd7930b424c6cf6c2d5804271f6555e3148240f0",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
@@ -2397,6 +2397,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "af44b04e31b6f074243c5193903968f0de472a10"
+"Assets/Resources/CookingLife/version.txt": "f1438e4c6ac6074633c4c1318587a7da19ccfb7e"
 }
 }

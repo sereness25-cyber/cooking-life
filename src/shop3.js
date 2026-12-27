@@ -30,12 +30,12 @@ function sh3AddBuy(buy) { UI.cart = UI.cart || {}; for (const b of buy) { const 
 function sh3RecSheet(el) {
   openSheet('sh3rec', '料理から買う', body => {
     const q = (UI.sh3q || '').trim();
-    const L = RECIPES.filter(r => !q || r.name.includes(q) || (r.genre || '').includes(q)).map(r => ({ r, d: sh3Need(r), known: S.discovered[r.id] != null }))
+    const L = RECIPES.filter(r => !q || r.name.includes(q) || (r.genre || '').includes(q) || (q === 'スイーツ' && SWEET_GENRES.includes(r.genre))).map(r => ({ r, d: sh3Need(r), known: S.discovered[r.id] != null }))
       .filter(x => !x.d.ng).sort((a, b) => (b.known - a.known) || (a.d.buy.length - b.d.buy.length) || (a.d.cost - b.d.cost)).slice(0, 60);
     body.innerHTML = `<p class="muted" style="margin:0 0 8px">作りたい料理を選ぶと、足りない食材をカートに入れます（その料理に最低限いる分。今の店で売っていなければ、いちばん安い店のもの）。</p>
-      <input class="iv3-q" id="sh3q" type="search" placeholder="🔍 料理名・ジャンルでさがす" value="${esc(UI.sh3q || '')}" style="margin:0 0 8px">
+      <input class="iv3-q" id="sh3q" type="search" placeholder="🔍 料理名・ジャンルでさがす" value="${esc(UI.sh3q || '')}" style="margin:0 0 8px"><div class="row" style="margin:0 0 8px;gap:6px">${[['', 'すべて'], ['スイーツ', '🍰 スイーツ'], ['和菓子', '和菓子']].map(([v, t]) => `<button class="btn sm ${q === v ? 'on' : ''}" data-s3g="${v}">${t}</button>`).join('')}</div>
       <div class="sh3-recs">${L.map(x => `<button class="sh3-rec ${x.d.buy.length ? '' : 'ok'}" data-sr="${x.r.id}"><b>${esc(x.r.name)}${x.known ? ' <span class="sh3-k">作ったことあり</span>' : ''}</b><small>${x.d.buy.length ? `足りない：${esc(x.d.miss.join('・'))}` : '材料は全部そろっています'}</small><span class="sh3-p">${x.d.buy.length ? yen(x.d.cost) : '✓'}</span></button>`).join('') || '<div class="muted">あてはまる料理がありません</div>'}</div>`;
-    const qi = body.querySelector('#sh3q'); qi.onchange = () => { UI.sh3q = qi.value; sh3RecSheet(el); };
+    const qi = body.querySelector('#sh3q'); qi.onchange = () => { UI.sh3q = qi.value; sh3RecSheet(el); }; body.querySelectorAll('[data-s3g]').forEach(b => b.onclick = () => { UI.sh3q = b.dataset.s3g; sh3RecSheet(el); });
     body.querySelectorAll('[data-sr]').forEach(b => b.onclick = () => {
       const r = RECIPE[b.dataset.sr]; const d = sh3Need(r);
       if (!d.buy.length) { closeModal(); return confirmBox(`${r.name}の材料は全部そろっています。キッチンで作りますか？`, 'キッチンへ', () => { S.guide = { type: 'builtin', id: r.id }; UI.guideOpen = false; go('kitchen'); }); }

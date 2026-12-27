@@ -409,7 +409,9 @@ namespace CookingLife
                 ["vegsoup"] = f => f.soup ? 1 : .4,
                 ["cabbagesalad"] = f => { f.cutOf.TryGetValue("cabbage", out var c); return c == "千切り" ? 1 : .5; },
                 ["roll"] = f => Clamp((f.proofMax > .6 ? .5 : 0) + (f.glutenMax > .6 ? .5 : 0), 0, 1),
-                ["sponge"] = f => f.airMax > .5 ? 1 : .4,
+                ["sponge"] = f => (f.airMax > .5 ? 1 : .4) * (f.G("cream") >= 20 ? .85 : 1),   // ロールケーキと区別（sweets.js）
+                ["rollcake"] = f => f.airMax > .5 ? 1 : .4,
+                ["cookie"] = f => f.G("milk") >= 15 && f.G("egg") >= 15 ? .85 : 1,   // マフィンと区別
                 ["tempered"] = f => f.tempered ? 1 : .35,
                 ["sashimi"] = f => f.filleted ? 1 : .4,
                 ["roastbeef"] = f => f.beefThick >= 15 ? 1 : .6,
