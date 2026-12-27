@@ -730,6 +730,21 @@ class Program
                 Console.WriteLine("かんたんに切る（野菜・肉）をくらべました");
             }
             {
+                var B0 = S.board.ToList(); var lo = S.layoutOwned.ToList(); double sh0 = S.sharp; int st0 = S.facStove; var seq = new List<string>();
+                S.layoutOwned.Add("fproc"); S.layoutOwned.Add("peeler");
+                foreach (var (id, g, act) in new[] { ("onion", 0.0, "v"), ("carrot", 0.0, "h"), ("beef", 250.0, "v"), ("tofu", 0.0, "v"), ("potato", 0.0, "p"), ("carrot", 0.0, "pv") })
+                {
+                    S.board.Clear(); var I = Db.I(id); foreach (var q in Kitchen.MakePieces(id, g > 0 ? g : I.unitW, 2, 100)) { q.x = 0; q.y = 0; S.board.Add(q); }
+                    foreach (var c in act) { var sel = S.board.ToList(); if (c == 'p') Equip2.Peel(sel); else Equip2.Proc(sel, c.ToString()); }
+                    var L = S.board.Where(x => x.ing == id).ToList();
+                    seq.Add($"{id}:{act}={(L.Count > 6 || L.Any(x => x.pile) ? "grp" : L.Count.ToString())}:{Kitchen.CutStyle(L.FirstOrDefault(x => x.pile) ?? L[0])}:{Math.Round(L.Sum(x => x.w), MidpointRounding.AwayFromZero)}:{(L[0].peel == null ? "-" : R(L[0].peel.Value).ToString())}");
+                }
+                string pt0 = S.panTool; S.panTool = "nonstick"; S.facStove = 2; var P = Cook.Pan; int h0 = P.heat; double T0 = P.T; P.heat = 6; P.T = 22; for (int i = 0; i < 10; i++) Cook.PanStep(1); seq.Add("pan:" + R(P.T)); P.heat = h0; P.T = T0;
+                S.panTool = pt0; S.facStove = st0; S.sharp = sh0; S.board.Clear(); S.board.AddRange(B0); S.layoutOwned.Clear(); foreach (var x in lo) S.layoutOwned.Add(x);
+                Eq("料理を速くする機材", string.Join(" | ", seq), J.Str(J.G(exp, "equip2")));
+                Console.WriteLine("フードプロセッサー・皮むき機・コンロの火力をくらべました");
+            }
+            {
                 // セーブスロット：スロット2に保存→スロット3にコピー→スロット1は前のまま
                 int slot0 = State.Slot; var keep = State.S; State.SetSlot(1); State.Save(); int m1 = State.S.money;
                 State.SetSlot(2); State.S.money = m1 + 777; State.Save(); State.CopySlot(3);

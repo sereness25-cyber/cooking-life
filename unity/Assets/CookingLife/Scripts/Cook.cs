@@ -145,7 +145,7 @@ namespace CookingLife
         {
             var P = Pan; var tool = Db.PanOf(State.S.panTool);
             double target = 22 + P.heat * 26.5 * tool.hot;
-            P.T += (target - P.T) * Math.Min(1, tool.resp * dt);
+            P.T += (target - P.T) * Math.Min(1, tool.resp * Equip2.StoveMul() * dt);   // コンロの火力（設備の拡張）
             double oil = P.Oil;
             double load = 0;
             foreach (var p in P.pieces) load += (P.T - p.core) * p.w * .00008 * (1 - p.dryB * .5);
@@ -245,7 +245,14 @@ namespace CookingLife
         }
 
         /// <summary>鍋（ブラウザ版 potStep ＋ せいろ）</summary>
+        /// <summary>鍋：強いコンロなら、お湯の温まる速さを上げる（ブラウザ版 equip2.js）</summary>
         public static string PotStep(double dt)
+        {
+            var Q0 = Pot; double T0 = Q0.T; var r0 = PotStep0(dt); double mm = Equip2.StoveMul();
+            if (mm > 1 && Q0.boilMode == "water" && Q0.heat > 0 && Q0.T > T0 && Q0.T < 100) Q0.T = Math.Min(100, Q0.T + (Q0.T - T0) * (mm - 1));
+            return r0;
+        }
+        static string PotStep0(double dt)
         {
             var Q = Pot; var pool = Q.pool; string msg = null;
             double pW = Q.pieces.Sum(p => p.w);
@@ -497,7 +504,7 @@ namespace CookingLife
         public static void Simulate(double dt)
         {
             var S = State.S; S.kt += dt;
-            PanStep(dt); Note(PotStep(dt)); SvHold(dt); Note(RiceStep(State.S != null && State.S.layoutOwned.Contains("ricecooker") ? dt * 1.6 : dt), 1); BakeHooks(dt); PlateStep(dt); IdleStep(dt);
+            PanStep(dt); Note(PotStep(dt)); SvHold(dt); Note(RiceStep(State.S != null && State.S.layoutOwned.Contains("ricecooker") ? dt * 1.6 : dt), 1); BakeHooks(dt); PlateStep(State.S != null && State.S.layoutOwned.Contains("heatlamp") ? dt / 3 : dt); IdleStep(dt);   // 保温ランプ：冷める速さ 1/3
             if ((int)Math.Floor(S.minF) != S.min) S.minF = S.min;   // ほかの所で時刻が変わったとき
             S.minF += dt / 60; S.min = (int)Math.Floor(S.minF);
             if (Pan.shake > 0) Pan.shake = Math.Max(0, Pan.shake - dt * 2);

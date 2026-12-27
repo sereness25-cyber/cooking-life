@@ -533,6 +533,15 @@ const { chromium } = require('playwright');
         for (const d of sq) { const q = K().board.pieces.find(x => x.ing === id); ezStep(q, d); const L = K().board.pieces.filter(x => x.ing === id); st.push(L.length > 6 || L.some(x => x.pile) ? 'grp:' + cutStyle(L.find(x => x.pile) || L[0]) + ':' + Math.round(L.reduce((a, x) => a + x.w, 0)) : L.map(x => cutStyle(x) + ':' + Math.round(x.w)).sort().join('+')); }
         seq.push(id + ':' + sq + '=' + st.join('>')); }
       out.ezcut = seq.join(' | '); K().board.pieces = B0; }
+    { const B0 = K().board.pieces.slice(); const lo = Object.assign({}, S.layoutOwned); const sh0 = S.tools.sharp; const st0 = (S.facil || {}).stove; const seq = [];
+      S.layoutOwned.fproc = 1; S.layoutOwned.peeler = 1; const ust0 = UI.station, pt0 = S.tools.pan; UI.station = 'board'; S.tools.pan = 'nonstick';
+      for (const [id, g, act] of [['onion', 0, 'v'], ['carrot', 0, 'h'], ['beef', 250, 'v'], ['tofu', 0, 'v'], ['potato', 0, 'p'], ['carrot', 0, 'pv']]) {
+        K().board.pieces = []; const I = ING[id]; for (const q of makePieces(id, g || I.unitW, 2, 100)) { q.x = 0; q.y = 0; K().board.pieces.push(q); }
+        for (const c of act) { UI.sel = new Set(K().board.pieces.map(q => q.id)); if (c === 'p') e2Peel(); else e2Proc(c); }
+        const L = K().board.pieces.filter(x => x.ing === id);
+        seq.push(id + ':' + act + '=' + (L.length > 6 || L.some(x => x.pile) ? 'grp' : L.length) + ':' + cutStyle(L.find(x => x.pile) || L[0]) + ':' + Math.round(L.reduce((a, x) => a + x.w, 0)) + ':' + (L[0].peel == null ? '-' : R(L[0].peel))); }
+      facil().stove = 2; const P = K().pan, P0 = JSON.stringify({ h: P.heat, T: P.T }); P.heat = 6; P.T = 22; for (let i = 0; i < 10; i++) panStep(1); seq.push('pan:' + R(P.T)); const pp = JSON.parse(P0); P.heat = pp.h; P.T = pp.T;
+      facil().stove = st0 || 0; UI.station = ust0; S.tools.pan = pt0; S.tools.sharp = sh0; out.equip2 = seq.join(' | '); K().board.pieces = B0; S.layoutOwned = lo; UI.sel = new Set(); }
     { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
       S.layout = null; sc.push(f(layoutScore()));
       S.layout = { w: 8, h: 5, cells: { '0,0': 'fridge', '1,0': 'sink', '2,0': 'counter', '3,0': 'stove', '4,0': 'plate', '1,1': 'oven', '0,1': 'proofer', '2,1': 'smoker' } }; sc.push(f(layoutScore()));

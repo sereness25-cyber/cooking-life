@@ -143,6 +143,14 @@ namespace CookingLife
                 }, true));
             }
             if (ss.Any(q => !q.washed && Kitchen.WashCats.Contains(q.I?.cat))) acts.Add(("洗う", () => { foreach (var q in ss) { q.washed = true; q.contam = false; } Toast("食材を洗った"); }, false));
+            // 料理を速く・楽にする機材（設備の拡張で買う。Equip2.cs）
+            if (Equip2.Has("peeler") && ss.Any(q => q.peel != null && q.peel < 1)) acts.Add(("皮むき機", () => Toast(Equip2.Peel(ss)), false));
+            if (Equip2.Has("fproc") && ss.Any(Equip2.CanProc))
+            {
+                bool veg = ss.Any(q => (q.ezK ?? Kitchen.EzKind(q)) == "veg");
+                acts.Add((veg ? "プロセッサー：みじん切り" : "プロセッサー：角切り", () => { var m = Equip2.Proc(ss, "v"); sel.Clear(); Toast(m); }, true));
+                acts.Add(("プロセッサー：薄切り", () => { var m = Equip2.Proc(ss, "h"); sel.Clear(); Toast(m); }, false));
+            }
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss); sel.Clear(); if (g != null) sel.Add(g.id); }, false));
             if (ss.Count == 1 && (p.pile || p.form == "paste" || p.form == "grain") && p.w >= 2) acts.Add(("分ける", () => SplitSheet(p), false));
             if (ss.Any(q => q.form != "liquid" || q.cracked)) acts.Add(("→フライパン", () => { foreach (var q in ss) { S.board.Remove(q); q.rot = 0; Cook.AddToPan(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }, false));

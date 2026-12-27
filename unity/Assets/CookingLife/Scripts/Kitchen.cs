@@ -262,7 +262,7 @@ namespace CookingLife
             foreach (var q in list) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
             S.LogStep($"{p.I?.name}を{(fine ? "細切り" : fish ? "切り付け" : "薄切り")}");
         }
-        static (List<Piece>, string) EzStep(Piece p, string dir)
+        internal static (List<Piece>, string) EzStep(Piece p, string dir)
         {
             if (p.look != "mix" && !p.cut && IngFit.NoBoard(p.ing)) return (null, $"{Db.I(p.ing)?.name ?? "これ"}は、まな板では切りません");   // つぶれるだけにしない
             var S = State.S; double sharp0 = S.sharp;   // 切れ味は、なぞった回数で一定だけ下がる

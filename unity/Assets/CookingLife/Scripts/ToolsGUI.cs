@@ -96,7 +96,8 @@ namespace CookingLife
         static readonly (string id, string name, int max, int[] price)[] FacUp = {
             ("storage", "保管庫を大きくする", 4, new[] { 20000, 40000, 80000, 150000 }),
             ("counter", "作業台を広げる", 2, new[] { 30000, 80000 }),
-            ("flow", "動線を整える", 2, new[] { 25000, 60000 }) };
+            ("flow", "動線を整える", 2, new[] { 25000, 60000 }),
+            ("stove", "コンロの火力を上げる", 2, new[] { 20000, 50000 }) };
         static readonly (string id, string name, int price, string eff)[] FacBuy = {
             ("dishwasher", "食洗機", 15000, "スタッフが料理を作ったときの疲れ −40%"),
             ("proofer", "発酵器", 8000, "ボウルでパン生地を35℃で発酵できる"),
@@ -106,9 +107,12 @@ namespace CookingLife
             ("icemaker", "製氷機", 10000, "透明な氷：冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点 +3"),
             ("pizzaoven", "ピザ窯", 40000, "オーブンの設定温度が450℃まで上がる（ふつうは250℃まで）"),
             ("ricecooker", "業務用炊飯器", 18000, "鍋でご飯が1.6倍の速さで炊ける"),
-            ("vacuum", "真空包装機", 22000, "冷蔵庫・冷凍庫の食材の鮮度の落ち方 −40%") };
-        static string FacEff(string id, int lv) => id == "storage" ? $"冷蔵庫・冷凍庫・常温棚に入る量 ×{1 + lv * .5:0.0}" : id == "counter" ? $"スタッフが同時に作れる料理 {2 + lv * 2}品" : $"スタッフの調理の速さ {100 + lv * 10}%";
-        static int FacLv(State S, string id) => id == "storage" ? S.facStorage : id == "counter" ? S.facCounter : S.facFlow;
+            ("vacuum", "真空包装機", 22000, "冷蔵庫・冷凍庫の食材の鮮度の落ち方 −40%"),
+            ("fproc", "フードプロセッサー", 28000, "まな板で選んだ食材を、ボタン1つでみじん切り（野菜）・角切り（肉・魚など）・薄切りにする（包丁は減らない）"),
+            ("peeler", "皮むき機", 12000, "まな板で選んだ野菜の皮を、ボタン1つでむく"),
+            ("heatlamp", "保温ランプ", 9000, "皿に盛った料理が冷めにくい（冷める速さ 1/3）") };
+        static string FacEff(string id, int lv) => id == "stove" ? $"フライパン・鍋の温まる速さ {100 + lv * 30}%" : id == "storage" ? $"冷蔵庫・冷凍庫・常温棚に入る量 ×{1 + lv * .5:0.0}" : id == "counter" ? $"スタッフが同時に作れる料理 {2 + lv * 2}品" : $"スタッフの調理の速さ {100 + lv * 10}%";
+        static int FacLv(State S, string id) => id == "stove" ? S.facStove : id == "storage" ? S.facStorage : id == "counter" ? S.facCounter : S.facFlow;
         void LayoutGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return; }
@@ -124,7 +128,7 @@ namespace CookingLife
                 {
                     var ff = f; int lv = FacLv(S, f.id); bool mx = lv >= f.max;
                     string sub = $"いま：{FacEff(f.id, lv)}" + (mx ? "" : $"\n<color=#9be06a>→ 次：{FacEff(f.id, lv + 1)}</color>");
-                    y += FaRow(x, y, w, f.id, f.name, lv, f.max, sub, mx ? 0 : f.price[lv], mx, () => Buy(ff.name, ff.price[lv], () => { if (ff.id == "storage") S.facStorage++; else if (ff.id == "counter") S.facCounter++; else S.facFlow++; }));
+                    y += FaRow(x, y, w, f.id, f.name, lv, f.max, sub, mx ? 0 : f.price[lv], mx, () => Buy(ff.name, ff.price[lv], () => { if (ff.id == "stove") S.facStove++; else if (ff.id == "storage") S.facStorage++; else if (ff.id == "counter") S.facCounter++; else S.facFlow++; }));
                 }
                 y += 6; y += FaHeading(x, y, w, "設備を買う");
                 foreach (var e in FacBuy)
