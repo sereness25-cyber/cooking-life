@@ -56,6 +56,8 @@ namespace CookingLife
             var used = new HashSet<string>(S.staff.Concat(S.applicants).Select(x => x.name));
             var free = Names.Where(n => !used.Contains(n)).ToArray();
             if (free.Length > 0) s.name = free[(int)(R() * free.Length)];
+            // 時給は腕で決める（希望時給と同じ式：1000円＋腕の平均×110円）。wage は1日8時間ぶん
+            s.wage = Rnd((1000 + Ability(s) * 110) / 10) * 10 * 8;
             return s;
         }
         public static void RefreshApplicants(State S) { S.applicants.Clear(); S.applicants.Add(MakeApplicant(S, "ad")); if (R() < .5) S.applicants.Add(MakeApplicant(S, "ad")); }

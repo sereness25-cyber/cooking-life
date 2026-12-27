@@ -13930,6 +13930,8 @@ makeApplicant = function (kind) {
   const used = new Set([...(S.staff || []), ...(S.applicants || [])].map(x => x.name));
   const free = STAFF_NAMES.filter(n => !used.has(n));
   if (free.length) a.name = free[(Math.random() * free.length) | 0];
+  // 時給は腕で決める（希望時給と同じ式：1000円＋腕の平均×110円）。wage は1日8時間ぶん
+  a.wage = Math.round((1000 + abilityOf(a) * 110) / 10) * 10 * 8;
   return a;
 };
 const _renderStaffSF3b = renderStaff;
