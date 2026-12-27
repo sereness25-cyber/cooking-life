@@ -80,3 +80,5 @@ specialAction = function (a) {
   if (a === 'e2_peel') { e2Peel(); return true; }
   return _specialActionE2(a);
 };
+// 絵（ユーザーの見本から切り出した。facil_assets.js）
+Object.assign(FA_IC, { fproc: 'fproc', peeler: 'peeler' });
