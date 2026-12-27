@@ -1,6 +1,6 @@
 {
-"version": "0.55.1",
-"note": "調理器具・設備と設備の拡張を一つに",
+"version": "0.55.2",
+"note": "キッチンをわかりやすく",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -35,7 +35,8 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "4466eecd94068cf3cdf719da76878302f48895da",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "daa7dc3fc628809ca6a592c1b8310891de8ba19e",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "6305b33c2babfcb6288f07f5eea38ad2f958144d",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "bf000acb91ec4eb0a72319f8aefbbe79a5c31f55",
+"Assets/CookingLife/Scripts/KitchenNextGUI.cs": "5b9e9f8df9f3d7850f2147872b1de020bd84b533",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
 "Assets/CookingLife/Scripts/LoginBonusGUI.cs": "4964c74c4ceff46b60e1091a222bd2f5d5d9969b",
@@ -2366,6 +2367,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "b5172ed35e95e4c1983f0ca2df5b75beeeb1c8f5"
+"Assets/Resources/CookingLife/version.txt": "432a0d73124df6db47dd2569fa7b82ba8118e286"
 }
 }

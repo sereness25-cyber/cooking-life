@@ -31,10 +31,12 @@ namespace CookingLife
             if (S.staff.Count > 0 && Ui.Button(new Rect(106, 9, 80, 40), "手伝い", 14)) StaffHelpSheet();
             float x = 8, w = Ui.W - 16;
             // 場所の切りかえ
+            y += Kt3Next(S, x, y + 4, w) + 4; string kt3st = Kt3Step(S).st;
             int ns = Stations.Length; float tw = (w - (ns - 1) * 4) / ns;
             for (int i = 0; i < Stations.Length; i++)
             {
                 var r = new Rect(x + i * (tw + 4), y + 6, tw, 34);
+                if (Stations[i].id == kt3st && station != kt3st) { float a = .55f + .45f * Mathf.Sin(Time.realtimeSinceStartup * 4.5f); Ui.Box(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(0, 0, 0, 0), new Color(.95f, .71f, .32f, a), 2.5f); }
                 string id = Stations[i].id; TutMark("st:" + id, r);
                 string label = Stations[i].name + ((id == "pan" && S.pan.heat > 0) || (id == "pot" && S.pot.heat > 0) || (id == "oven" && S.oven.on) ? "*" : "");
                 if (Tab(r, label, id == station, FitFont(label, tw, 13)))
