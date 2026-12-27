@@ -22,7 +22,8 @@ namespace CookingLife
                 if (Ui.Button(new Rect(x, y, bw, 44), "全部に水やり", 15, true)) FarmDo("waterall", -1);
                 if (Ui.Button(new Rect(x + bw + 8, y, bw, 44), $"畑を広げる {State.Yen(F.plots.Count * 2000)}", 13, false, F.plots.Count < 12)) FarmDo("expand", -1);
                 y += 50;
-                string intro = "種を植え、毎日水をやると育ちます。旬の作物はよく育ち、手入れするほど品質（★）が上がります。" + (S.Weather == "雨" ? "今日は雨なので水やり不要。" : "");
+                y = Fm3Next(S, x, y, w);
+                string intro = "毎日水をやって1日を終えると育ちます。旬の作物はよく育ち、水・肥料で手入れするほど品質（★）が上がります。" + (S.Weather == "雨" ? "今日は雨なので水やり不要。" : "") + "\n畑の絵をタップすると、その区画を操作できます。";
                 float ih = Ui.TextH(intro, w, 12) + 4; Ui.Text(new Rect(x, y, w, ih), intro, 12, Ui.Muted); y += ih + 6;
                 // 畑の絵
                 int cols = Math.Min(4, F.plots.Count), rows = (F.plots.Count + 3) / 4;
@@ -35,6 +36,7 @@ namespace CookingLife
                 {
                     var p = F.plots[i]; float px0 = sc.x + (i % 4) * cw, py0 = sc.y + (i / 4) * ch, pad = 6;
                     var pr = new Rect(px0 + pad, py0 + pad, cw - pad * 2, ch - pad * 2);
+                    if (Ui.Hit(pr)) { if (p.crop == null) { if (!fmSeeds.Add(i)) fmSeeds.Remove(i); } else if (p.grow >= Farm.CropOf(p.crop).days) FarmDo("harvest", i); }
                     // 育った区画はユーザーの絵、育つまでは芽（farm2.js）
                     var tile = p.crop != null ? Img.Spr("fv_" + p.crop) : null;
                     if (tile != null)
@@ -88,15 +90,19 @@ namespace CookingLife
                     var p = F.plots[i]; int ii = i;
                     if (p.crop == null)
                     {
-                        int n = Farm.Crops.Count; float cbw = (w - 20 - 12) / 3; float h = 40 + (n + 2) / 3 * 48;
+                        bool all = fmSeeds.Contains(i);
+                        var list = Farm.Crops.OrderBy(c0 => c0.seasons.Contains(S.Season) ? 0 : 1).ToList(); if (!all) list = list.Take(3).ToList();
+                        int n = list.Count; float cbw = (w - 20 - 12) / 3; float h = 40 + 18 + (n + 2) / 3 * 48 + 46;
                         var r = new Rect(x, y, w, h); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
                         Ui.Text(new Rect(r.x + 10, r.y + 6, w - 20, 26), $"区画{i + 1}：空き", 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+                        Ui.Text(new Rect(r.x + 10, r.y + 34, w - 20, 18), all ? "種をえらぶ（旬が先）" : "旬のおすすめ", 11, Ui.Ok, TextAnchor.MiddleLeft, false);
+                        if (Ui.Button(new Rect(r.x + 10, r.yMax - 44, w - 20, 38), all ? "閉じる" : $"ほかの種も見る（{Farm.Crops.Count}種）", 14, !all)) { if (all) fmSeeds.Remove(ii); else fmSeeds.Add(ii); }
                         for (int k = 0; k < n; k++)
                         {
-                            var c = Farm.Crops[k]; var br = new Rect(r.x + 10 + (k % 3) * (cbw + 6), r.y + 38 + (k / 3) * 48, cbw, 42);
+                            var c = list[k]; var br = new Rect(r.x + 10 + (k % 3) * (cbw + 6), r.y + 56 + (k / 3) * 48, cbw, 42);
                             string lb = $"{Db.I(c.id)?.name} {State.Yen(c.seed)}";
                             bool inSeason = c.seasons.Contains(S.Season);
-                            if (Ui.Button(br, "", 12, false, S.money >= c.seed)) FarmDo("plant", ii, c.id);
+                            if (Ui.Button(br, "", 12, false, S.money >= c.seed)) { FarmDo("plant", ii, c.id); fmSeeds.Remove(ii); }
                             var ct = Img.Spr("fv_" + c.id); if (ct != null) Ui.Fit(new Rect(br.x + 3, br.y + 3, 34, 36), ct); else IngIcon(new Rect(br.x + 4, br.y + 7, 28, 28), c.id);
                             Ui.Text(new Rect(br.x + 34, br.y + 2, br.width - 36, 22), lb, FitFont(lb, br.width - 36, 12), Ui.Ink, TextAnchor.MiddleLeft, false);
                             Ui.Text(new Rect(br.x + 34, br.y + 21, br.width - 36, 18), $"{c.days}日・{(inSeason ? "旬" : "季節外れ")}", 10, inSeason ? Ui.Ok : Ui.Muted, TextAnchor.MiddleLeft, false);
@@ -110,7 +116,7 @@ namespace CookingLife
                         float sh = Ui.TextH(st, w - 70, 12) + 4; float h = 40 + sh + 50;
                         var r = new Rect(x, y, w, h); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
                         IngIcon(new Rect(r.x + 10, r.y + 8, 40, 40), p.crop);
-                        Ui.Text(new Rect(r.x + 58, r.y + 6, w - 70, 26), $"区画{i + 1}：{Db.I(p.crop)?.name}", 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+                        Ui.Text(new Rect(r.x + 58, r.y + 6, w - 70, 26), $"区画{i + 1}：{Db.I(p.crop)?.name}  " + (ready ? "<size=12><color=#f2b552>収穫できます</color></size>" : $"<size=12><color=#e8cfa0>あと約{Fm3Left(S, p)}日</color></size>"), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                         Ui.Text(new Rect(r.x + 58, r.y + 34, w - 70, sh), st, 12, Ui.Muted);
                         float by = r.yMax - 46, b3 = (w - 20 - 12) / 3;
                         if (ready) { if (Ui.Button(new Rect(r.x + 10, by, b3 * 2 + 6, 40), "収穫", 15, true)) FarmDo("harvest", ii); }
@@ -125,6 +131,39 @@ namespace CookingLife
                 }
                 return y + 20;
             });
+        }
+
+        // 農場をわかりやすく（farm3.js）
+        readonly System.Collections.Generic.HashSet<int> fmSeeds = new System.Collections.Generic.HashSet<int>();
+        static int Fm3Left(State S, Plot p) { var c = Farm.CropOf(p.crop); double r = (c.seasons.Contains(S.Season) ? 1.15 : .6) * (p.pest != 0 ? .7 : 1); return Math.Max(0, (int)Math.Ceiling((c.days - p.grow) / r - 1e-9)); }
+        float Fm3Next(State S, float x, float y, float w)
+        {
+            var F = S.farm; var P = Enumerable.Range(0, F.plots.Count).ToList();
+            bool Grown(int i) => F.plots[i].crop != null && F.plots[i].grow >= Farm.CropOf(F.plots[i].crop).days;
+            var ready = P.Where(Grown).ToList(); var pest = P.Where(i => F.plots[i].crop != null && F.plots[i].pest != 0 && !Grown(i)).ToList();
+            var dry = P.Where(i => F.plots[i].crop != null && !Farm.Wet(S, F.plots[i]) && !Grown(i)).ToList(); var empty = P.Where(i => F.plots[i].crop == null).ToList();
+            int n; string t, d, b; Action act;
+            if (ready.Count > 0) { n = 4; t = "収穫しよう"; d = $"{string.Join("・", ready.Select(i => Db.I(F.plots[i].crop)?.name).Distinct().Take(3))} が育ちました（{ready.Count}区画）。"; b = ready.Count > 1 ? $"まとめて収穫（{ready.Count}）" : "収穫する"; act = () => { foreach (var i in ready) FarmDo("harvest", i); }; }
+            else if (pest.Count > 0) { n = 3; t = "害虫をとろう"; d = $"{pest.Count}区画に害虫がいます。放っておくと育ちが遅くなり、品質も下がります。"; b = "害虫をとる"; act = () => { foreach (var i in pest) FarmDo("pest", i); }; }
+            else if (dry.Count > 0) { n = 2; t = "水をやろう"; d = $"{dry.Count}区画が水をほしがっています。水をやらないと、ほとんど育ちません。"; b = "全部に水やり"; act = () => FarmDo("waterall", -1); }
+            else if (empty.Count > 0) { n = 1; t = "種をまこう"; d = $"空いている区画が {empty.Count} あります。今が旬なのは {string.Join("・", Farm.Crops.Where(c => c.seasons.Contains(S.Season)).Take(3).Select(c => Db.I(c.id)?.name))} など。旬の作物はよく育ちます。"; b = "種をえらぶ"; int e0 = empty[0]; act = () => fmSeeds.Add(e0); }
+            else { var g = P.Where(i => F.plots[i].crop != null).OrderBy(i => Fm3Left(S, F.plots[i])).Select(i => F.plots[i]).FirstOrDefault(); n = 3; t = "今日の作業は完了！"; d = g != null ? $"1日を終えると育ちます。いちばん早いのは{Db.I(g.crop)?.name}で、あと約{Fm3Left(S, g)}日。毎日水をやりましょう。" : "1日を終えると育ちます。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 50 + 46 + dh + 10;
+            var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
+            string[] names = { "種まき", "水やり", "育てる", "収穫" }; float sw = (w - 20) / 4;
+            for (int i = 0; i < 4; i++)
+            {
+                float cx = x + 10 + sw * i + sw / 2; var cr = new Rect(cx - 14, y + 8, 28, 28); bool now = i + 1 == n;
+                Ui.Box(cr, now ? Ui.Hex("#f2b552") : Ui.Hex("#3a2c1c"), now ? Ui.Hex("#ffe2a0") : Ui.Hex("#6a5232"), 1.5f);
+                Ui.Text(cr, (i + 1).ToString(), 12, now ? Ui.Hex("#2a1a0c") : Ui.Muted, TextAnchor.MiddleCenter, false);
+                Ui.Text(new Rect(cx - sw / 2, y + 36, sw, 14), names[i], 11, now ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
+            }
+            float ty = y + 54;
+            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
+            if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();
+            return y + hgt + 8;
         }
 
         string fgLoc = "mountain";
