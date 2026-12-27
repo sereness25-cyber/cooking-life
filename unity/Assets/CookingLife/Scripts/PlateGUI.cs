@@ -55,10 +55,9 @@ namespace CookingLife
             var ss = PlateSelected();
             float selH = 100;
             var sr = new Rect(x, y, w, selH);
-            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            if (ss.Count == 0) Ui.Text(sr, L.pieces.Count == 0 && L.pool.w <= 1 ? "フライパン・鍋の「皿に盛る」や、各場所の「→皿」で盛り付けます" : "食材をタップすると、回す・まとめるなどができます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else PlateSelPanel(sr, ss);
-            y += selH + 8;
+            if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, L.pieces.Count == 0 && L.pool.w <= 1 ? "フライパン・鍋の「皿に盛る」や、各場所の「移す」の「皿」で盛り付けます" : "食材をタップすると、回す・まとめるなどができます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
+            else PlateSelPanel(plateR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
+            if (ss.Count == 0) y += selH + 8;
             float b3 = (w - 12) / 3;
             if (Ui.Button(new Rect(x, y, b3, 50), "調味料", 16, true)) SeasonSheet("plate");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
@@ -108,7 +107,6 @@ namespace CookingLife
             var S = State.S; var p = ss[0]; string info;
             if (ss.Count == 1) info = $"<b>{Kitchen.PieceName(p)}</b>  {Math.Round(p.w, 1)}g  <color=#f2b552>{Cook.DoneText(p)}</color>  {Math.Round(p.core)}℃";
             else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
-            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 44), info, 13, Ui.Ink);
             var acts = new List<(string label, Action act)>
             {
                 ("左に回す", () => { foreach (var q in ss) q.rot -= Math.PI / 12; }),
@@ -117,9 +115,7 @@ namespace CookingLife
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.plate.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
             acts.Add(("→まな板", () => { foreach (var q in ss.Where(q => q.form != "liquid")) { S.plate.pieces.Remove(q); q.rot = 0; q.x = (Kitchen.Rng.NextDouble() - .5) * 200; q.y = (Kitchen.Rng.NextDouble() - .5) * 120; S.board.Add(q); } sel.Clear(); }));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.plate.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })));
-            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
-            for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 48, bw, 40), acts[i].label, 13)) { acts[i].act(); State.Save(); }
+            KmDraw(r, ss.Count, info, KmL(acts));
         }
 
         /// <summary>鍋から盛る量をえらぶ</summary>
@@ -208,6 +204,7 @@ namespace CookingLife
 
         void PlateInput()
         {
+            if (KmBlock()) return;   // 「移す・する」の欄の上は調理台の操作にしない
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
             var L = State.S.plate;
             if (e.type == EventType.MouseDown && plateR.Contains(e.mousePosition))

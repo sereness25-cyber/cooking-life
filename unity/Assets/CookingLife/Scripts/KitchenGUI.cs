@@ -99,8 +99,8 @@ namespace CookingLife
         }
 
         Rect kmR;
-        static readonly Dictionary<string, string> KmIcon = new Dictionary<string, string> { { "→寿司台", "sushi" }, { "→ボウル", "t_bowl" }, { "→フライパン", "t_pan" }, { "→鍋", "t_pot" }, { "→オーブン", "t_oven" }, { "→皿", "t_plate" } };
-        static readonly string[] KmOrder = { "→寿司台", "→ボウル", "→フライパン", "→鍋", "→オーブン", "→皿" };
+        static readonly Dictionary<string, string> KmIcon = new Dictionary<string, string> { { "→まな板", "t_board" }, { "→寿司台", "sushi" }, { "→ボウル", "t_bowl" }, { "→フライパン", "t_pan" }, { "→鍋", "t_pot" }, { "→オーブン", "t_oven" }, { "→皿", "t_plate" } };
+        static readonly string[] KmOrder = { "→まな板", "→寿司台", "→ボウル", "→フライパン", "→鍋", "→オーブン", "→皿" };
         /// <summary>選んだ食材の名前・重さ・切り方など（1行目は名前）</summary>
         string SelInfo(List<Piece> ss)
         {
@@ -164,36 +164,46 @@ namespace CookingLife
             return new Rect(boardR.x + 6, boardR.yMax - h - 6, boardR.width - 12, h);
         }
         /// <summary>まな板の上に出す「移す・する」の欄（ブラウザ版 kmove.js）</summary>
-        void KmPanel(Rect r, List<Piece> ss)
+        void KmPanel(Rect r, List<Piece> ss) => KmDraw(boardR, ss.Count, SelInfo(ss), SelActs(ss));
+        int kmFrame = -9;
+        /// <summary>「移す・する」の欄の上を押したときは、下の調理台の操作にしない（前の描画で出ていた欄）</summary>
+        bool KmBlock() { var e = Event.current; return e.type == EventType.MouseDown && kmFrame >= Time.frameCount - 2 && kmR.width > 0 && kmR.Contains(e.mousePosition); }
+        static List<(string label, Action act, bool hot)> KmL(List<(string label, Action act)> a) => a.Select(t => (t.label, t.act, false)).ToList();
+        /// <summary>選んだ食材の「移す・する」の欄を、調理台（host）の下のほうに重ねて出す。どの機材でも同じ形</summary>
+        void KmDraw(Rect host, int n, string info, List<(string label, Action act, bool hot)> A)
         {
-            var A = SelActs(ss);
-            Ui.Box(r, new Color(.12f, .07f, .03f, .92f), Ui.Hex("#e2b765"), 1.5f);
-            float x = r.x + 6, w = r.width - 12, y = r.y + 4;
-            var xr = new Rect(r.xMax - 32, y, 26, 26);
-            Ui.Text(new Rect(x, y, w - 34, 26), $"<color=#ffd98a><b>選んだ {ss.Count}品</b></color>  " + SelInfo(ss).Replace("\n", "・"), 12, Ui.Ink, TextAnchor.MiddleLeft, false);
-            if (Ui.Button(xr, "×", 14)) { sel.Clear(); return; }
-            y += 28;
             var mv = KmOrder.Select(l => A.FirstOrDefault(t => t.label == l)).Where(t => t.label != null).ToList();
             var ot = A.Where(t => !t.label.StartsWith("→")).ToList();
-            Ui.Text(new Rect(x, y, w, 16), "移す（機材を押す）", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
-            float tw = (w - (mv.Count - 1) * 4) / Math.Max(1, mv.Count);
-            for (int i = 0; i < mv.Count; i++)
+            float h = 8 + 26 + (mv.Count > 0 ? 16 + 54 : 0) + (ot.Count > 0 ? 16 + KmActRows(ot.Count) * 36 : 0) + 4;
+            h = Mathf.Min(h, Mathf.Max(120, host.height - 8));
+            var r = new Rect(host.x + 6, host.yMax - h - 6, host.width - 12, h);
+            kmR = r; kmFrame = Time.frameCount;
+            Ui.Box(r, new Color(.12f, .07f, .03f, .92f), Ui.Hex("#e2b765"), 1.5f);
+            float x = r.x + 6, w = r.width - 12, y = r.y + 4;
+            Ui.Text(new Rect(x, y, w - 34, 26), $"<color=#ffd98a><b>選んだ {n}品</b></color>  " + (info ?? "").Replace("\n", "・"), 12, Ui.Ink, TextAnchor.MiddleLeft, false);
+            if (Ui.Button(new Rect(r.xMax - 32, y, 26, 26), "×", 14)) { sel.Clear(); return; }
+            y += 28;
+            if (mv.Count > 0)
             {
-                var it = mv[i]; var tr = new Rect(x + i * (tw + 4), y, tw, 50); string nm = it.label.Substring(1);
-                if (it.label == "→フライパン") TutMark("topan", tr);
-                bool hit = Ui.Button(tr, "", 10);
-                var ic = KmIcon[it.label] == "sushi" ? Img.Spr("dd_s_maguro") : Img.Get("kitchen", KmIcon[it.label]);
-                if (ic != null) Ui.Fit(new Rect(tr.x + 4, tr.y + 3, tr.width - 8, 28), ic);
-                Ui.Text(new Rect(tr.x, tr.y + 31, tr.width, 17), nm, FitFont(nm, tr.width - 2, 11), Ui.Hex("#fbe3b0"), TextAnchor.MiddleCenter, false);
-                if (hit) { it.act(); State.Save(); return; }
+                Ui.Text(new Rect(x, y, w, 16), "移す（機材を押す）", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
+                float tw = (w - (mv.Count - 1) * 4) / mv.Count;
+                for (int i = 0; i < mv.Count; i++)
+                {
+                    var it = mv[i]; var tr = new Rect(x + i * (tw + 4), y, tw, 50); string nm = it.label.Substring(1);
+                    if (it.label == "→フライパン") TutMark("topan", tr);
+                    bool hit = Ui.Button(tr, "", 10);
+                    var ic = KmIcon[it.label] == "sushi" ? Img.Spr("dd_s_maguro") : Img.Get("kitchen", KmIcon[it.label]);
+                    if (ic != null) Ui.Fit(new Rect(tr.x + 4, tr.y + 3, tr.width - 8, 28), ic);
+                    Ui.Text(new Rect(tr.x, tr.y + 31, tr.width, 17), nm, FitFont(nm, tr.width - 2, 11), Ui.Hex("#fbe3b0"), TextAnchor.MiddleCenter, false);
+                    if (hit) { it.act(); State.Save(); return; }
+                }
+                y += 54;
             }
-            y += 54;
             if (ot.Count == 0 || y + 16 > r.yMax) return;
             Ui.Text(new Rect(x, y, w, 16), "する", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
-            int per = 5;
-            for (int k = 0; k < ot.Count; k += per)
+            for (int k = 0; k < ot.Count; k += 5)
             {
-                var row = ot.Skip(k).Take(per).ToList(); float bw = (w - (row.Count - 1) * 4) / row.Count;
+                var row = ot.Skip(k).Take(5).ToList(); float bw = (w - (row.Count - 1) * 4) / row.Count;
                 if (y + 32 > r.yMax) break;
                 for (int c = 0; c < row.Count; c++)
                 {

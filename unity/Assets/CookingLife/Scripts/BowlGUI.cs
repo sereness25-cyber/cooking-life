@@ -32,10 +32,9 @@ namespace CookingLife
             var ss = BowlSelected();
             float selH = 124;
             var sr = new Rect(x, y, w, selH);
-            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            if (ss.Count == 0) Ui.Text(sr, B.pieces.Count == 0 && B.pool.w <= 0 ? "まな板で食材を選んで「→ボウル」で入れます\n牛乳・しょうゆなどは「調味料」から" : "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else BowlSelPanel(sr, ss);
-            y += selH + 8;
+            if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, B.pieces.Count == 0 && B.pool.w <= 0 ? "まな板で食材を選んで「移す」の「ボウル」で入れます\n牛乳・しょうゆなどは「調味料」から" : "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
+            else BowlSelPanel(bowlR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
+            if (ss.Count == 0) y += selH + 8;
             var mix = B.pieces.FirstOrDefault(p => p.look == "mix");
             float b3 = (w - 12) / 3;
             if (Ui.Button(new Rect(x, y, b3, 48), "調味料", 16, true)) SeasonSheet("bowl");
@@ -106,7 +105,6 @@ namespace CookingLife
                 if (tags.Count > 0) info += "\n" + string.Join("・", tags);
             }
             else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
-            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 50), info, 14, Ui.Ink);
             var acts = new List<(string label, Action act)>
             {
                 ("→フライパン", () => { foreach (var q in ss) { S.bowl.pieces.Remove(q); q.rot = 0; Cook.AddToPanAny(q); } sel.Clear(); Toast("フライパンへ移した" + (S.pan.heat == 0 ? "（火はまだついていません）" : "")); }),
@@ -125,14 +123,7 @@ namespace CookingLife
                 sel.Clear();
             }));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.bowl.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })));
-            int rows = acts.Count > 6 ? 2 : 1, per = (acts.Count + rows - 1) / rows; float bh = rows == 2 ? 32 : 42;
-            for (int i = 0; i < acts.Count; i++)
-            {
-                int row = i / per, col = i % per, inRow = Math.Min(per, acts.Count - row * per);
-                float bw = (r.width - 20 - (inRow - 1) * 6) / inRow;
-                var br = new Rect(r.x + 10 + col * (bw + 6), r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4, bw, bh);
-                if (Ui.Button(br, acts[i].label, FitFont(acts[i].label, bw, rows == 2 ? 13 : 15))) { acts[i].act(); State.Save(); }
-            }
+            KmDraw(r, ss.Count, info, KmL(acts));
         }
 
         /// <summary>ボウルの調味料だけの混ぜ物に名前をつけて、調味料として在庫に入れる（ブラウザ版 saveSauceModal）</summary>
@@ -245,6 +236,7 @@ namespace CookingLife
 
         void BowlInput()
         {
+            if (KmBlock()) return;   // 「移す・する」の欄の上は調理台の操作にしない
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
             var S = State.S;
             if (e.type == EventType.MouseDown && bowlR.Contains(e.mousePosition))

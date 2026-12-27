@@ -20,7 +20,7 @@ namespace CookingLife
                 new TutStep { t = "キッチンへ行く", h = "光っている「キッチン」を押そう", ok = s => screen == "kitchen", hi = s => screen == "hub" ? "card:kitchen" : "back" },
                 new TutStep { t = "卵をまな板に出す", h = "「食材を出す」を押して、「卵」を選ぼう", ok = s => TutEgg(s.board) != null || TutEgg(s.pan.pieces) != null,
                     hi = s => sheetDraw != null ? "lot:egg" : station != "board" ? "st:board" : "drawer" },
-                new TutStep { t = "卵をフライパンに入れる", h = "まな板の卵をタップして選び、「→フライパン」を押そう", ok = s => TutEgg(s.pan.pieces) != null,
+                new TutStep { t = "卵をフライパンに入れる", h = "まな板の卵をタップして選び、まな板の上に出る「移す」のフライパンを押そう", ok = s => TutEgg(s.pan.pieces) != null,
                     hi = s => station != "board" ? "st:board" : "topan", arrow = "卵をタップ" },
                 new TutStep { t = "卵を割る", h = "フライパンの上の卵を、指で下になぞると割れるよ", ok = s => { var e = TutEgg(s.pan.pieces); return e != null && (e.cracked || e.form != "egg"); },
                     hi = s => station != "pan" ? "st:pan" : "panArea", arrow = "卵を下になぞる" },

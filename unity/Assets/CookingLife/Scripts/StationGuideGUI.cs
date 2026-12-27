@@ -13,7 +13,7 @@ namespace CookingLife
         static readonly Dictionary<string, (string title, StDef[] defs)> StGuide = new Dictionary<string, (string, StDef[])>
         {
             ["board"] = ("まな板でできること", new[] {
-                new StDef { name = "切る", inn = "食材", how = "「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り", next = "切ったら選んで「→フライパン」「→鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "切る", inn = "食材", how = "「切る」にして縦になぞる。野菜は1回で千切り、ほかは1回で半分・2回で3等分・3回で角切り", next = "切ったら選んで「移す」の「フライパン」「移す」の「鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "薄切り・輪切り・細切り", inn = "食材", how = "「切る」にして横になぞる。1回で輪切り（丸い野菜）か薄切り（魚は切り付け）、2回で細切り", next = "炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "みじん切り", inn = "玉ねぎなど", how = "縦・横に何回も細かく切る", next = "ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）", note = null, items = new[] { ("onion", 1.0) } },
                 new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "「皮むき」にして、食材の上をこする", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },
@@ -38,7 +38,7 @@ namespace CookingLife
                 new StDef { name = "クッキー", inn = "成形したクッキー生地", how = "170〜180℃くらいで焼く", next = "焼き色がついたら「皿に移す」", note = null, items = null },
                 new StDef { name = "プリン", inn = "プリン液（ボウルで作る）", how = "ボウルで「型に入れる」→ 低め（150℃くらい）でじっくり", next = "固まったら「皿に移す」", note = null, items = null } }),
             ["sushi"] = ("寿司台でできること", new[] {
-                new StDef { name = "にぎり寿司", inn = "酢飯（ボウルで作る）・切った刺身", how = "「シャリを取る」→ 押し続けて握る →「ネタをのせる」", next = "できたら「→皿」で盛り付けへ", note = null, items = null },
+                new StDef { name = "にぎり寿司", inn = "酢飯（ボウルで作る）・切った刺身", how = "「シャリを取る」→ 押し続けて握る →「ネタをのせる」", next = "できたら「移す」の「皿」で盛り付けへ", note = null, items = null },
                 new StDef { name = "巻き寿司", inn = "海苔・酢飯・具", how = "「巻きすで巻く」→ 上になぞる →「切り分ける」", next = "切ったら盛り付けへ", note = null, items = null },
                 new StDef { name = "軍艦・いなり・手巻き", inn = "酢飯・海苔や油揚げ・具", how = "「軍艦にする」「いなりにする」「手巻きにする」", next = "できたら盛り付けへ", note = null, items = null } }),
             ["plate"] = ("盛り付けでできること", new[] {
@@ -125,7 +125,7 @@ namespace CookingLife
             {
                 if (ps.Count == 0) return ("まな板は空です", "「冷蔵庫」から出すか、「まな板でできること」を見よう", null);
                 if (ps.Any(p => !p.washed && new[] { "野菜", "香味野菜", "ハーブ" }.Contains(Db.I(p.ing)?.cat))) h.Add("野菜は、選んで「洗う」ときれいになるよ");
-                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("縦になぞると千切り・半分、横になぞると輪切り・薄切りになるよ"); else h.Add("切れたら、選んで「→フライパン」「→鍋」などへ");
+                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("縦になぞると千切り・半分、横になぞると輪切り・薄切りになるよ"); else h.Add("切れたら、選んで「移す」の「フライパン」「移す」の「鍋」などへ");
                 return ("今：" + names, J2(), null);
             }
             if (st == "pan")
@@ -186,7 +186,7 @@ namespace CookingLife
                 {   // 空：①温度を決めてつける → ②予熱 → ③入れる
                     if (!O.on) return ($"オーブン：①温度を決めてつける（設定 {O.set}℃）", "「設定温度」を動かして、「オーブンをつける」を押そう", null);
                     if (O.T < O.set - 15) return ($"オーブン：②予熱中（{Math.Round(O.T)}℃／{O.set}℃）", "温まるまで待とう", null);
-                    return ("オーブン：③食材を入れよう", "温まったよ。生地や型に入れたものを「→オーブン」で入れよう", "予熱できた！ 食材を入れよう");
+                    return ("オーブン：③食材を入れよう", "温まったよ。生地や型に入れたものを「移す」の「オーブン」で入れよう", "予熱できた！ 食材を入れよう");
                 }
                 double pr = ps.Min(p => Math.Max(0, Math.Min(1, (p.maxCore - 20) / 70))); bool burn = ps.Any(p => p.brT > 1 || p.brB > 1);
                 string word = burn ? "焦げそう" : pr >= 1 ? "焼けた" : pr >= .7 ? "もう少し" : pr >= .25 ? "焼けてきた" : "生";
@@ -200,7 +200,7 @@ namespace CookingLife
             }
             if (st == "sushi")
             {
-                if (ps.Count == 0) return ("寿司台は空です", "酢飯（ボウルで作る）と、切り付けた刺身を「→寿司台」で入れよう", null);
+                if (ps.Count == 0) return ("寿司台は空です", "酢飯（ボウルで作る）と、切り付けた刺身を「移す」の「寿司台」で入れよう", null);
                 bool press = S.sushi.mode == "press";
                 Func<Piece, string> stg = p => p.sushi?.stage;
                 Func<double, string> bar5 = v => { int n = Math.Min(5, (int)Math.Floor(Math.Max(0, Math.Min(1, v)) * 5 + 1e-9)); return new string('■', n) + new string('□', 5 - n); };
@@ -215,12 +215,12 @@ namespace CookingLife
                     string bar = $"握り具合 {bar5(d / .62)} {word}";
                     if (d < .48) return ($"にぎり：②握ろう（{bar}）", press ? "シャリ玉を押し続けて握ろう" : "上の「握る」にして、シャリ玉を押し続けよう", null);
                     if (t < 5) return ($"にぎり：③形を整えよう（あと{5 - t}回）", press ? "シャリ玉を軽くタップして形を整えよう" : "「握る」にして、シャリ玉を軽くタップしよう", null);
-                    if (!ps.Any(p => p.sushi == null && p.ing != "rice" && p.ing != "nori")) return ("にぎり：④ネタを用意しよう", "まな板で魚を横に1回なぞって切り付け、「→寿司台」で入れよう", null);
+                    if (!ps.Any(p => p.sushi == null && p.ing != "rice" && p.ing != "nori")) return ("にぎり：④ネタを用意しよう", "まな板で魚を横に1回なぞって切り付け、「移す」の「寿司台」で入れよう", null);
                     return ("にぎり：④ネタをのせよう", press ? "「動かす」にして、シャリ玉とネタを両方タップして「ネタをのせる」" : "シャリ玉とネタを両方タップして選び、「ネタをのせる」", null);
                 }
                 var done = ps.Where(p => p.sushi != null && stg(p) != "ball" && stg(p) != "rolling" && stg(p) != "log").ToList();
-                if (done.Count > 0) return ($"できた！ {Kitchen.PieceName(done[0])}" + (done.Count > 1 ? $" ほか{done.Count - 1}個" : ""), "「→皿」で盛り付けへ。続けて作るなら「シャリを取る」", null);
-                if (!ps.Any(p => SushiCook.ShariOK(p))) return ("寿司台：酢飯がないよ", "ボウルでご飯と酢を混ぜて、「→寿司台」で入れよう", null);
+                if (done.Count > 0) return ($"できた！ {Kitchen.PieceName(done[0])}" + (done.Count > 1 ? $" ほか{done.Count - 1}個" : ""), "「移す」の「皿」で盛り付けへ。続けて作るなら「シャリを取る」", null);
+                if (!ps.Any(p => SushiCook.ShariOK(p))) return ("寿司台：酢飯がないよ", "ボウルでご飯と酢を混ぜて、「移す」の「寿司台」で入れよう", null);
                 return ("にぎり：①シャリを取ろう", "「シャリを取る」で、にぎり1個分（15〜20g）を取ろう", null);
             }
             if (st == "plate")

@@ -50,10 +50,9 @@ namespace CookingLife
             var ss = PotSelected();
             float selH = 100;
             var sr = new Rect(x, y, w, selH);
-            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            if (ss.Count == 0) Ui.Text(sr, Q.pieces.Count == 0 ? "「調味料」から水か油を入れて、まな板・ボウルから食材を移します" : "食材をタップすると、煮え具合が見られます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else PotSelPanel(sr, ss);
-            y += selH + 6;
+            if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, Q.pieces.Count == 0 ? "「調味料」から水か油を入れて、まな板・ボウルから食材を移します" : "食材をタップすると、煮え具合が見られます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
+            else PotSelPanel(potR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
+            if (ss.Count == 0) y += selH + 6;
             float b4 = (w - 18) / 4;
             if (Ui.Button(new Rect(x, y, b4, 44), "調味料", 15, true)) SeasonSheet("pot");
             if (Ui.Button(new Rect(x + (b4 + 6), y, b4, 44), "かき混ぜる", 13, false, Q.pieces.Count > 0 || Q.pool.w > 0)) { Cook.PotStir(.6); State.Save(); }
@@ -88,7 +87,6 @@ namespace CookingLife
                 if (tags.Count > 0) info += "\n" + string.Join("・", tags);
             }
             else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
-            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 46), info, 13, Ui.Ink);
             void Out(Action<Piece> to) { foreach (var q in ss) { S.pot.pieces.Remove(q); q.rot = 0; to(q); } sel.Clear(); }
             var acts = new List<(string label, Action act)>
             {
@@ -97,9 +95,7 @@ namespace CookingLife
                 ("→フライパン", () => { Out(Cook.AddToPanAny); Toast("フライパンへ移した"); }),
                 ("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.pot.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })),
             };
-            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
-            for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 48, bw, 40), acts[i].label, acts[i].label.Length > 5 ? 12 : 14)) { acts[i].act(); State.Save(); }
+            KmDraw(r, ss.Count, info, KmL(acts));
         }
 
         void PotDraw()
@@ -179,6 +175,7 @@ namespace CookingLife
 
         void PotInput()
         {
+            if (KmBlock()) return;   // 「移す・する」の欄の上は調理台の操作にしない
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
             if (e.type == EventType.MouseDown && potR.Contains(e.mousePosition))
             {

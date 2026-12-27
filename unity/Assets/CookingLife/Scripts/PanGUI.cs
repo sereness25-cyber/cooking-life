@@ -66,10 +66,9 @@ namespace CookingLife
             var ss = PanSelected();
             float selH = 104;
             var sr = new Rect(x, y, w, selH);
-            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            if (ss.Count == 0) Ui.Text(sr, P.pieces.Count == 0 ? "まな板で食材を選んで「→フライパン」で入れます" : "食材をタップすると、焼け具合が見られます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else PanSelPanel(sr, ss);
-            y += selH + 6;
+            if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, P.pieces.Count == 0 ? "まな板で食材を選んで「移す」の「フライパン」で入れます" : "食材をタップすると、焼け具合が見られます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
+            else PanSelPanel(panR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
+            if (ss.Count == 0) y += selH + 6;
             // ボタン
             float b4 = (w - 18) / 4;
             if (Ui.Button(new Rect(x, y, b4, 44), "調味料", 15, true)) SeasonSheet("pan");
@@ -104,7 +103,6 @@ namespace CookingLife
                 if (tags.Count > 0) info += "\n" + string.Join("・", tags);
             }
             else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
-            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 46), info, 13, Ui.Ink);
             var acts = new List<(string label, Action act)>
             {
                 ("選んだのを裏返す", () => { string m = null; foreach (var q in ss) m = Cook.Flip(q) ?? m; if (m != null) Toast(m); }),
@@ -120,9 +118,7 @@ namespace CookingLife
                 ("保存", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.board.AddRange(ss); StoreSel(ss); }),
                 ("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.pan.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })),
             };
-            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
-            for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 48, bw, 40), acts[i].label, FitFont(acts[i].label, bw, 14))) { acts[i].act(); State.Save(); }
+            KmDraw(r, ss.Count, info, KmL(acts));
         }
 
         /// <summary>ボタンの幅に文字がおさまる大きさ（日本語は1文字 ≒ 文字の大きさ）</summary>
@@ -344,6 +340,7 @@ namespace CookingLife
 
         void PanInput()
         {
+            if (KmBlock()) return;   // 「移す・する」の欄の上は調理台の操作にしない
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
             var S = State.S;
             if (e.type == EventType.MouseDown && panR.Contains(e.mousePosition))

@@ -83,7 +83,7 @@ namespace CookingLife
         (string line, string hint) BowlStatus()
         {
             var B = State.S.bowl;
-            if (B.pieces.Count == 0 && B.pool.w <= 0) return ("ボウルは空です", "「ボウルでできるもの」から材料を出すか、まな板から「→ボウル」で入れよう");
+            if (B.pieces.Count == 0 && B.pool.w <= 0) return ("ボウルは空です", "「ボウルでできるもの」から材料を出すか、まな板から「移す」の「ボウル」で入れよう");
             bool egg = B.pieces.Any(p => p.ing == "egg" && p.form == "egg");
             if (B.pieces.Any(p => p.ing == "kome") && B.pool.w > 1) return ("米をといでいます", "ぐるぐるなぞってとごう。とげたら鍋に移して炊こう");
             var mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
@@ -107,7 +107,7 @@ namespace CookingLife
             double fl = G("flour") + G("bflour"); if (fl > 0 && fl / W <= .22) nx.Add("粉をもっと入れると、生地になるよ");
             if (nm == "パン生地") nx.Add("こねられた！ このまま置いておくと発酵するよ");
             if (nm.EndsWith("のミックス")) nx.Add("「ボウルでできるもの」で、何を入れると何になるか見られるよ");
-            return (line, how ?? nx.FirstOrDefault() ?? "「→フライパン」「→オーブン」などへ移そう");
+            return (line, how ?? nx.FirstOrDefault() ?? "「移す」の「フライパン」「移す」の「オーブン」などへ移そう");
         }
         readonly HashSet<string> bowlTold = new HashSet<string>();
         /// <summary>ボウルの上に今の様子を出し、できたら次の手順を知らせる。使った高さを返す</summary>

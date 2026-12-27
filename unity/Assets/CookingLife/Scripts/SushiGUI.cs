@@ -1,5 +1,5 @@
 // 寿司台の画面（ブラウザ版のキッチンの「寿司台」と同じ遊び方）
-//  ボウルで ご飯＋酢 → 「→寿司台」 → 「シャリを取る」 → 「握る」で押し続けて握り、軽くタップで形を整える
+//  ボウルで ご飯＋酢 → 「移す」の「寿司台」 → 「シャリを取る」 → 「握る」で押し続けて握り、軽くタップで形を整える
 //  → シャリ玉とネタを選んで「ネタをのせる」。海苔＋シャリ（＋具）を選んで「巻きすで巻く」→ 上へ3回なぞる →「切り分ける」
 using System;
 using System.Collections.Generic;
@@ -42,10 +42,10 @@ namespace CookingLife
             y = suR.yMax + 4;
             // 選んだもの
             float selH = 92; var sr = new Rect(x, y, w, selH);
-            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            if (ssel.Count == 0) Ui.Text(sr, X.pieces.Count == 0 ? "ボウルでご飯と酢を合わせてシャリを作り、ネタや海苔と一緒に「→寿司台」で置きます" : "シャリ・ネタ・海苔をタップして選びます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else SushiSelPanel(sr, ssel);
-            y += selH + 6;
+            if (ssel.Count == 0) Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+            if (ssel.Count == 0) Ui.Text(sr, X.pieces.Count == 0 ? "ボウルでご飯と酢を合わせてシャリを作り、ネタや海苔と一緒に「移す」の「寿司台」で置きます" : "シャリ・ネタ・海苔をタップして選びます", 13, Ui.Muted, TextAnchor.MiddleCenter);
+            else SushiSelPanel(suR, ssel);   // 選んだ食材の「移す・する」は寿司台の上に重ねて出す
+            if (ssel.Count == 0) y += selH + 6;
             // 寿司の操作（ブラウザ版 sushiActions）
             var balls = ssel.Where(p => p.sushi != null && p.sushi.stage == "ball").ToList(); var others = ssel.Where(p => p.sushi == null).ToList();
             var acts = new List<(string, Action, bool)>();
@@ -79,7 +79,6 @@ namespace CookingLife
                 if (p.sushi == null && SushiCook.ShariOK(p)) info += $"  シャリ {Math.Round(p.core)}℃" + (S.SpecLv("shari") >= 2 ? $"・酢 {p.comp["vinegar"] / p.w * 100:0.0}%" : "");
             }
             else info = $"<b>{ss2.Count}品を選択</b>  {Math.Round(ss2.Sum(q => q.w), 1)}g";
-            Ui.Text(new Rect(r.x + 10, r.y + 4, r.width - 20, 40), info, 13, Ui.Ink);
             void Out(Action<Piece> to) { foreach (var q in ss2) { S.sushi.pieces.Remove(q); q.rot = 0; to(q); } sel.Clear(); }
             var acts = new List<(string label, Action act)>
             {
@@ -88,9 +87,7 @@ namespace CookingLife
                 ("→ボウル", () => { Out(Cook.AddToBowl); Toast("ボウルへ移した"); }),
                 ("捨てる", () => Ask($"{(ss2.Count == 1 ? Kitchen.PieceName(p) : ss2.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss2) S.sushi.pieces.Remove(q); S.waste += ss2.Count; sel.Clear(); State.Save(); Toast($"{ss2.Count}品を捨てた"); })),
             };
-            float bw = (r.width - 20 - (acts.Count - 1) * 6) / acts.Count;
-            for (int i = 0; i < acts.Count; i++)
-                if (Ui.Button(new Rect(r.x + 10 + i * (bw + 6), r.yMax - 44, bw, 38), acts[i].label, FitFont(acts[i].label, bw, 14))) { acts[i].act(); State.Save(); }
+            KmDraw(r, ss2.Count, info, KmL(acts));
         }
 
         // ---------- シャリを取る・切り分ける ----------
@@ -244,6 +241,7 @@ namespace CookingLife
 
         void SushiInput()
         {
+            if (KmBlock()) return;   // 「移す・する」の欄の上は寿司台の操作にしない
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
             var X = State.S.sushi;
             if (e.type == EventType.MouseDown && suR.Contains(e.mousePosition))
