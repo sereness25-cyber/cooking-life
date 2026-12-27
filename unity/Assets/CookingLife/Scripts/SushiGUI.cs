@@ -44,8 +44,8 @@ namespace CookingLife
             float selH = 92; var sr = new Rect(x, y, w, selH);
             if (ssel.Count == 0) Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
             if (ssel.Count == 0) Ui.Text(sr, X.pieces.Count == 0 ? "ボウルでご飯と酢を合わせてシャリを作り、ネタや海苔と一緒に「移す」の「寿司台」で置きます" : "シャリ・ネタ・海苔をタップして選びます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else SushiSelPanel(suR, ssel);   // 選んだ食材の「移す・する」は寿司台の上に重ねて出す
-            if (ssel.Count == 0) y += selH + 6;
+            else { kmAt = sr; SushiSelPanel(suR, ssel); }   // 選んだ食材の「移す・する」は寿司台のすぐ下に出す
+            y += ssel.Count == 0 ? selH + 6 : kmUsedH + 6;
             // 寿司の操作（ブラウザ版 sushiActions）
             var balls = ssel.Where(p => p.sushi != null && p.sushi.stage == "ball").ToList(); var others = ssel.Where(p => p.sushi == null).ToList();
             var acts = new List<(string, Action, bool)>();

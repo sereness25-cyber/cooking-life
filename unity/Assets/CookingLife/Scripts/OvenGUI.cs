@@ -44,8 +44,8 @@ namespace CookingLife
             float selH = 100;
             var sr = new Rect(x, y, w, selH);
             if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, O.pieces.Count == 0 ? "まな板・ボウル・フライパンで食材を選んで「移す」の「オーブン」で入れます" : "食材をタップすると、焼け具合が見られます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
-            else OvenSelPanel(ovenR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
-            if (ss.Count == 0) y += selH + 6;
+            else { kmAt = sr; OvenSelPanel(ovenR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
+            y += ss.Count == 0 ? selH + 6 : kmUsedH + 6;
             float b3 = (w - 12) / 3;
             if (Tab(new Rect(x, y, b3, 48), O.on ? "オーブンを止める" : "オーブンをつける", O.on, 14))
             { O.on = !O.on; if (O.on && O.set <= 0) O.set = 180; Toast(O.on ? $"オーブン {O.set}℃で{(O.T < O.set - 20 ? "予熱" : "加熱")}" : "オーブンを止めた"); State.Save(); }

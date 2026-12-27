@@ -67,8 +67,8 @@ namespace CookingLife
             float selH = 100;
             var sr = new Rect(x, y, w, selH);
             if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, L.pieces.Count == 0 && L.pool.w <= 1 ? "フライパン・鍋の「皿に盛る」や、各場所の「移す」の「皿」で盛り付けます" : "食材をタップすると、回す・まとめるなどができます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
-            else PlateSelPanel(plateR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
-            if (ss.Count == 0) y += selH + 8;
+            else { kmAt = sr; PlateSelPanel(plateR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
+            y += ss.Count == 0 ? selH + 8 : kmUsedH + 8;
             float b3 = (w - 12) / 3;
             if (Ui.Button(new Rect(x, y, b3, 50), "調味料", 16, true)) SeasonSheet("plate");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))

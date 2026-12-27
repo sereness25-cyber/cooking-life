@@ -51,8 +51,8 @@ namespace CookingLife
             float selH = 100;
             var sr = new Rect(x, y, w, selH);
             if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, Q.pieces.Count == 0 ? "「調味料」から水か油を入れて、まな板・ボウルから食材を移します" : "食材をタップすると、煮え具合が見られます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
-            else PotSelPanel(potR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
-            if (ss.Count == 0) y += selH + 6;
+            else { kmAt = sr; PotSelPanel(potR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
+            y += ss.Count == 0 ? selH + 6 : kmUsedH + 6;
             float b4 = (w - 18) / 4;
             if (Ui.Button(new Rect(x, y, b4, 44), "調味料", 15, true)) SeasonSheet("pot");
             if (Ui.Button(new Rect(x + (b4 + 6), y, b4, 44), "かき混ぜる", 13, false, Q.pieces.Count > 0 || Q.pool.w > 0)) { Cook.PotStir(.6); State.Save(); }

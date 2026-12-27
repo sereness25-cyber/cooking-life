@@ -65,10 +65,9 @@ namespace CookingLife
             bs = Mathf.Min((Ui.W - 4) / 470f, (Ui.H * .40f) / 292f);
             float bw = 470 * bs, bh = 292 * bs;
             boardR = new Rect((Ui.W - bw) / 2, y, bw, bh);
-            var ss0 = Selected(); kmR = ss0.Count > 0 ? KmRect(ss0) : default;   // 選んだ食材の「移す・する」は、まな板の上に出す（下に隠れないように）
+            kmR = default;   // 選んだ食材の「移す・する」は、まな板の下に出す（まな板の食材が隠れないように）
             BoardDraw();
             BoardInput();
-            if (ss0.Count > 0 && Selected().Count > 0) KmPanel(kmR, Selected());
             y = boardR.yMax + 6;
             // 包丁の情報
             var kn = Db.KnifeOf(S.knife);
@@ -85,9 +84,10 @@ namespace CookingLife
             {
                 var sr = new Rect(x, y, w, 44);
                 Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-                Ui.Text(sr, "食材をタップすると、まな板の上に「移す」「する」が出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
+                Ui.Text(sr, "食材をタップすると、ここに「移す」「する」が出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
                 y += 52;
             }
+            else { kmAt = new Rect(x, y, w, 0); KmPanel(kmR, ss); y += kmUsedH + 8; }
             // 下のボタン
             float b2 = (w - 8) / 3;
             TutMark("drawer", new Rect(x, y, b2, 52));
@@ -191,45 +191,45 @@ namespace CookingLife
             Ui.Text(tr, $"コンロ{(cur == 1 ? 2 : 1)}：{Equip2.OtherText(kind)}", 11, Ui.Hex("#e3d1b0"), TextAnchor.MiddleCenter, false);
         }
         static List<(string label, Action act, bool hot)> KmL(List<(string label, Action act)> a) => a.Select(t => (t.label, t.act, false)).ToList();
-        /// <summary>選んだ食材の「移す・する」の欄を、調理台（host）の下のほうに重ねて出す。どの機材でも同じ形</summary>
+        /// <summary>選んだ食材の「移す・する」の欄。調理台には重ねず、すぐ下（kmAt）に出す。どの機材でも同じ形（ブラウザ版 kmove.js）</summary>
+        Rect kmAt; float kmUsedH;
         void KmDraw(Rect host, int n, string info, List<(string label, Action act, bool hot)> A)
         {
             var mv = KmOrder.Select(l => A.FirstOrDefault(t => t.label == l)).Where(t => t.label != null).ToList();
             var ot = A.Where(t => !t.label.StartsWith("→")).ToList();
-            float h = 8 + 26 + (mv.Count > 0 ? 16 + 54 : 0) + (ot.Count > 0 ? 16 + KmActRows(ot.Count) * 36 : 0) + 4;
-            h = Mathf.Min(h, Mathf.Max(120, host.height - 8));
-            var r = new Rect(host.x + 6, host.yMax - h - 6, host.width - 12, h);
-            kmR = r; kmFrame = Time.frameCount;
-            Ui.Box(r, new Color(.12f, .07f, .03f, .92f), Ui.Hex("#e2b765"), 1.5f);
-            float x = r.x + 6, w = r.width - 12, y = r.y + 4;
+            float h = 4 + 26 + (mv.Count > 0 ? 4 + 46 : 0) + (ot.Count > 0 ? 4 + KmActRows(ot.Count) * 36 - 4 : 0) + 6;
+            var at = kmAt.width > 0 ? kmAt : new Rect(host.x + 6, host.yMax + 6, host.width - 12, 0);
+            var r = new Rect(at.x, at.y, at.width, h);
+            kmR = r; kmFrame = Time.frameCount; kmUsedH = h; kmAt = default;
+            Ui.Box(r, new Color(.12f, .07f, .03f, .94f), Ui.Hex("#e2b765"), 1.5f);
+            float x = r.x + 6, w = r.width - 12, y = r.y + 4, lw = 34;
             Ui.Text(new Rect(x, y, w - 34, 26), $"<color=#ffd98a><b>選んだ {n}品</b></color>  " + (info ?? "").Replace("\n", "・"), 12, Ui.Ink, TextAnchor.MiddleLeft, false);
             if (Ui.Button(new Rect(r.xMax - 32, y, 26, 26), "×", 14)) { sel.Clear(); return; }
-            y += 28;
+            y += 30;
             if (mv.Count > 0)
             {
-                Ui.Text(new Rect(x, y, w, 16), "移す（機材を押す）", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
-                float tw = (w - (mv.Count - 1) * 4) / mv.Count;
+                Ui.Text(new Rect(x, y, lw, 46), "移す", 11, Ui.Hex("#cfae7a"), TextAnchor.MiddleCenter, false);
+                float tx = x + lw, tw = (w - lw - (mv.Count - 1) * 4) / mv.Count;
                 for (int i = 0; i < mv.Count; i++)
                 {
-                    var it = mv[i]; var tr = new Rect(x + i * (tw + 4), y, tw, 50); string nm = it.label.Substring(1);
+                    var it = mv[i]; var tr = new Rect(tx + i * (tw + 4), y, tw, 46); string nm = it.label.Substring(1);
                     if (it.label == "→フライパン") TutMark("topan", tr);
                     bool hit = Ui.Button(tr, "", 10);
                     var ic = KmIcon[it.label] == "sushi" ? Img.Spr("dd_s_maguro") : Img.Get("kitchen", KmIcon[it.label]);
-                    if (ic != null) Ui.Fit(new Rect(tr.x + 4, tr.y + 3, tr.width - 8, 28), ic);
-                    Ui.Text(new Rect(tr.x, tr.y + 31, tr.width, 17), nm, FitFont(nm, tr.width - 2, 11), Ui.Hex("#fbe3b0"), TextAnchor.MiddleCenter, false);
+                    if (ic != null) Ui.Fit(new Rect(tr.x + 4, tr.y + 3, tr.width - 8, 24), ic);
+                    Ui.Text(new Rect(tr.x, tr.y + 28, tr.width, 16), nm, FitFont(nm, tr.width - 2, 11), Ui.Hex("#fbe3b0"), TextAnchor.MiddleCenter, false);
                     if (hit) { it.act(); State.Save(); return; }
                 }
-                y += 54;
+                y += 50;
             }
-            if (ot.Count == 0 || y + 16 > r.yMax) return;
-            Ui.Text(new Rect(x, y, w, 16), "する", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
+            if (ot.Count == 0) return;
+            Ui.Text(new Rect(x, y, lw, 32), "する", 11, Ui.Hex("#cfae7a"), TextAnchor.MiddleCenter, false);
             for (int k = 0; k < ot.Count; k += 5)
             {
-                var row = ot.Skip(k).Take(5).ToList(); float bw = (w - (row.Count - 1) * 4) / row.Count;
-                if (y + 32 > r.yMax) break;
+                var row = ot.Skip(k).Take(5).ToList(); float bx = x + lw, bw = (w - lw - (row.Count - 1) * 4) / row.Count;
                 for (int c = 0; c < row.Count; c++)
                 {
-                    var it = row[c]; var br = new Rect(x + c * (bw + 4), y, bw, 32);
+                    var it = row[c]; var br = new Rect(bx + c * (bw + 4), y, bw, 32);
                     if (Ui.Button(br, it.label, FitFont(it.label, bw - 4, 13), it.hot)) { it.act(); State.Save(); return; }
                 }
                 y += 36;

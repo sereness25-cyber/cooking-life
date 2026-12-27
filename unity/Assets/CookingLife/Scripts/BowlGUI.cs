@@ -33,8 +33,8 @@ namespace CookingLife
             float selH = 124;
             var sr = new Rect(x, y, w, selH);
             if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, B.pieces.Count == 0 && B.pool.w <= 0 ? "まな板で食材を選んで「移す」の「ボウル」で入れます\n牛乳・しょうゆなどは「調味料」から" : "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
-            else BowlSelPanel(bowlR, ss);   // 選んだ食材の「移す・する」は調理台の上に重ねて出す（下に隠れないように）
-            if (ss.Count == 0) y += selH + 8;
+            else { kmAt = sr; BowlSelPanel(bowlR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
+            y += ss.Count == 0 ? selH + 8 : kmUsedH + 8;
             var mix = B.pieces.FirstOrDefault(p => p.look == "mix");
             float b3 = (w - 12) / 3;
             if (Ui.Button(new Rect(x, y, b3, 48), "調味料", 16, true)) SeasonSheet("bowl");
