@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace CookingLife
 {
-    public class AchState { public Dictionary<string, int> got = new Dictionary<string, int>(); public int best, fish, farm, qfull, maxSales; public string title = ""; }
+    public class AchState { public Dictionary<string, int> got = new Dictionary<string, int>(); public int best, fish, farm, qfull, maxSales, caseSold; public string title = ""; }
 
     public static class Ach
     {
@@ -32,6 +32,11 @@ namespace CookingLife
             new Def { id = "q10", t = "依頼の達人", d = "今日の依頼を3つ全部、10日達成する", ti = "依頼の達人", r = 10000, ok = (S, A) => A.qfull >= 10 },
             new Def { id = "win", t = "コンテスト優勝", d = "料理コンテストで優勝する", ti = "チャンピオン", r = 10000, ok = (S, A) => S.wins >= 1 },
             new Def { id = "day30", t = "30日目", d = "30日目になる", ti = "ベテラン", r = 5000, ok = (S, A) => S.day >= 30 },
+            // スイーツ（sweets2.js）
+            new Def { id = "sw1", t = "初めてのスイーツ", d = "スイーツを1種作る", ti = "甘党", r = 2000, ok = (S, A) => Showcase.SweetKinds(S) >= 1 },
+            new Def { id = "sw10", t = "スイーツ10種", d = "スイーツを10種作る（レシピ図鑑に登録）", ti = "パティシエ", r = 10000, ok = (S, A) => Showcase.SweetKinds(S) >= 10 },
+            new Def { id = "wg6", t = "和菓子6種", d = "和菓子を6種作る（レシピ図鑑に登録）", ti = "和菓子職人", r = 8000, ok = (S, A) => Showcase.WagashiKinds(S) >= 6 },
+            new Def { id = "case20", t = "ショーケースで20個", d = "カフェのショーケースでスイーツを20個売る", ti = "カフェの看板", r = 5000, ok = (S, A) => A.caseSold >= 20 },
         };
         /// <summary>解除したときに知らせる（画面側が Toast をつなぐ）</summary>
         public static Action<string> Notify;

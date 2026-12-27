@@ -23,6 +23,12 @@ namespace CookingLife
             new Def { id = "farm1", t = "農場で収穫する", ev = "spec:farm", n = 1, r = 3000, c = S => S.farm != null && S.farm.plots.Any(p => p != null && p.crop != null) },
             new Def { id = "butch1", t = "肉や魚を解体する・ひき肉にする", ev = "spec:kaitai", n = 1, r = 4000, c = S => S.dishes >= 3 },
             new Def { id = "mkt1", t = "市場に出品する", ev = "list", n = 1, r = 3000, c = S => S.mkt != null && S.mkt.contracts.Count > 0 },
+            // スイーツ（sweets2.js）
+            new Def { id = "sweet1", t = "スイーツを1品作る", ev = "sweet", n = 1, r = 3000, c = S => S.dishes >= 2 },
+            new Def { id = "mk_daifuku", t = "いちご大福を作る", ev = "dish:ichigodaifuku", n = 1, r = 5000, c = S => S.dishes >= 3 },
+            new Def { id = "mk_dorayaki", t = "どら焼きを作る", ev = "dish:dorayaki", n = 1, r = 5000, c = S => S.dishes >= 3 },
+            new Def { id = "mk_shortcake", t = "ショートケーキを作る", ev = "dish:shortcake", n = 1, r = 6000, c = S => S.dishes >= 5 },
+            new Def { id = "case2", t = "ショーケースのスイーツを2個売る", ev = "casesell", n = 2, r = 4000, c = S => S.restOwned },
         };
         /// <summary>達成したときに知らせる（画面側が Toast をつなぐ）</summary>
         public static Action<string> Notify;

@@ -522,6 +522,8 @@ const { chromium } = require('playwright');
       for (const [dd, ro, ds] of [[1, false, 0], [2, true, 10], [7, true, 3], [30, false, 6], [123, true, 9]]) { S.rest.owned = ro; S.dishes = ds; qs.push(dd + ':' + questPick(dd).join(',')); }
       S.day = 5; S.quest = null; S.money = 0; S.rest.owned = true; S.dishes = 10; questState(); for (const it of S.quest.list) { const d = questDef(it.id); if (d.ev !== 'list') questEv(d.ev, d.n); }
       qs.push(S.quest.list.map(x => x.id + '=' + questProg(x)).join(','), S.quest.list.map((x, i) => questClaim(i) ? 1 : 0).join(''), S.money);
+      { const c = cafeState(); const sv2 = c.case, m1 = S.money, d1 = S.rest.daySales; c.case = [{ name: 'a', match: 'mitarashi', score: 64, price: 800 }, { name: 'b', match: 'dorayaki', score: 91, price: 1050 }]; const pays = [caseSell(null), caseSell(null), caseSell(null)];
+        out.showcase = [0, 40, 64, 99].map(casePrice).join(',') + '|' + pays.join(',') + '|' + (S.money - m1) + '|' + ['mitarashi', 'dorayaki', 'shortcake', 'crepe', 'karaage'].map(id => (isSweetRecipe(id) ? 1 : 0) + '' + (isWagashi(id) ? 1 : 0)).join(','); c.case = sv2; S.money = m1; S.rest.daySales = d1; }
       out.quest = qs.join('|'); Object.assign(S, { dishes: sv.dishes, money: sv.money, quest: sv.q, day: sv.day }); S.rest.owned = sv.ro; }
     { const sv = { ro: S.rest.owned, dishes: S.dishes, money: S.money, ach: S.ach, day: S.day, wins: S.wins }; const as = [];
       for (const [ds, mo, dy, wi, best, fish, farm, qf, ms] of [[0, 0, 1, 0, 0, 0, 0, 0, 0], [12, 50000, 5, 0, 82, 10, 3, 0, 0], [120, 1200000, 31, 1, 96, 2, 10, 10, 60000]]) {

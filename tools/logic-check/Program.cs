@@ -698,6 +698,14 @@ class Program
                 foreach (var it in S.quest.list) { var d = Quest.DefOf(it.id); if (d.ev != "list") Quest.Ev(S, d.ev, d.n); }
                 qs.Add(string.Join(",", S.quest.list.Select(x => x.id + "=" + Quest.Prog(S, x)))); qs.Add(string.Join("", S.quest.list.Select((x, i) => Quest.Claim(S, i) != null ? "1" : "0"))); qs.Add(S.money.ToString());
                 Eq("今日の依頼", string.Join("|", qs), J.Str(J.G(exp, "quest")));
+                {   // ショーケース（sweets2.js）
+                    var sv2 = S.cafe.showcase; int m1 = S.money, d1 = S.rest.daySales;
+                    S.cafe.showcase = new List<CaseItem> { new CaseItem { name = "a", match = "mitarashi", score = 64, price = 800 }, new CaseItem { name = "b", match = "dorayaki", score = 91, price = 1050 } };
+                    var pays = new[] { Showcase.Sell(S, null), Showcase.Sell(S, null), Showcase.Sell(S, null) };
+                    string sc = string.Join(",", new[] { 0, 40, 64, 99 }.Select(Showcase.Price)) + "|" + string.Join(",", pays) + "|" + (S.money - m1) + "|" + string.Join(",", new[] { "mitarashi", "dorayaki", "shortcake", "crepe", "karaage" }.Select(id => (Showcase.IsSweet(id) ? "1" : "0") + (Showcase.IsWagashi(id) ? "1" : "0")));
+                    Eq("ショーケース", sc, J.Str(J.G(exp, "showcase")));
+                    S.cafe.showcase = sv2; S.money = m1; S.rest.daySales = d1;
+                }
                 S.dishes = d0; S.money = m0; S.day = day0; S.restOwned = ro0; S.quest = q0;
                 Console.WriteLine("今日の依頼（選び方・進み具合・ごほうび）をくらべました");
             }

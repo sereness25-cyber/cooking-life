@@ -27,7 +27,7 @@ namespace CookingLife
     {
         public int total; public double taste, texture, aroma, look, tech, creat;
         public string cls, match, name; public double matchScore, W, temp, meatG, vegG, cost, avgQ, burntShare;
-        public bool drink; public string kind; public string info;   // ドリンク（ブラウザ版 evaluateDrink の drink・kind）
+        public bool drink; public string kind; public string info; public int deco;   // ドリンク（ブラウザ版 evaluateDrink の drink・kind）
         public double[] c; public Features f; public List<string> notes = new List<string>(), unsafeL = new List<string>(); public bool soup;
     }
 
@@ -629,7 +629,7 @@ namespace CookingLife
             if (aw != 0) { double d = Math.Sqrt((cx / aw) * (cx / aw) + (cy / aw) * (cy / aw)) / R; look += 3 * Clamp(1 - d * 1.6, 0, 1); } else look += 2;
             look += overlaps > 0 ? 1.5 : pieces.Count == 1 ? 1 : .5;
             if (sauced) look += 1;
-            if (plate != null) look += Dessert.Look(plate);   // デザート台の飾り
+            if (plate != null) { look += Dessert.Look(plate); ev.deco = Dessert.Kinds(plate); }   // デザート台の飾り
             if (pieces.Any(p => p.I?.prof == "herb" || G(p.comp, "parsley") != 0 || G(p.comp, "basil") != 0)) look += 1;
             if (plate != null) { if (f.soup && plate.type == "flat") { look -= 4; notes.Add("汁物を平皿に盛っている"); } if (f.soup && plate.type != "flat") look += 1; }
             look -= burntShare * 6; look -= (aw != 0 ? outside / aw : 0) * 6;

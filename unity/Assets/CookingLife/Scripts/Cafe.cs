@@ -12,7 +12,7 @@ namespace CookingLife
     public class TeaState { public string leaf = "tea_black"; public int g = 3, temp = 95, water; public double t, ex, milk, sugar; public bool steeping; }
     public class BarState { public Dictionary<string, double> comp = new Dictionary<string, double>(); public int ice, shake; public double stir, muddle; }
     public class BlendState { public Dictionary<string, double> comp = new Dictionary<string, double>(); public double prog; public int ice; }
-    public class CafeState { public string mode = "coffee"; public CoffeeState co = new CoffeeState(); public TeaState te = new TeaState(); public BarState bar = new BarState(); public BlendState bl = new BlendState(); }
+    public class CafeState { public string mode = "coffee"; public CoffeeState co = new CoffeeState(); public TeaState te = new TeaState(); public BarState bar = new BarState(); public BlendState bl = new BlendState(); public List<CaseItem> showcase = new List<CaseItem>(); }
 
     /// <summary>できたドリンク（ブラウザ版 finishCoffee などの d）</summary>
     public class Drink
@@ -257,7 +257,7 @@ namespace CookingLife
             var co = c.co; var te = c.te;
             return $"{{\"mode\":{Q(c.mode)},\"co\":{{\"stage\":{Q(co.stage)},\"roastG\":{N(co.roastG)},\"roast\":{N(co.roast)},\"even\":{N(co.even)},\"gprog\":{N(co.gprog)},\"fines\":{N(co.fines)},\"poured\":{N(co.poured)},\"bed\":{N(co.bed)},\"t\":{N(co.t)},\"ey\":{N(co.ey)},\"milk\":{N(co.milk)},\"sugar\":{N(co.sugar)},\"heat\":{co.heat},\"grind\":{co.grind},\"kettle\":{co.kettle},\"beans\":{Bn(co.beans)},\"ground\":{Bn(co.ground)}}}," +
                 $"\"te\":{{\"leaf\":{Q(te.leaf)},\"g\":{te.g},\"temp\":{te.temp},\"water\":{te.water},\"t\":{N(te.t)},\"ex\":{N(te.ex)},\"milk\":{N(te.milk)},\"sugar\":{N(te.sugar)},\"steeping\":{(te.steeping ? "true" : "false")}}}," +
-                $"\"bar\":{{\"comp\":{D(c.bar.comp)},\"ice\":{c.bar.ice},\"shake\":{c.bar.shake},\"stir\":{N(c.bar.stir)},\"muddle\":{N(c.bar.muddle)}}},\"bl\":{{\"comp\":{D(c.bl.comp)},\"prog\":{N(c.bl.prog)},\"ice\":{c.bl.ice}}}}}";
+                $"\"bar\":{{\"comp\":{D(c.bar.comp)},\"ice\":{c.bar.ice},\"shake\":{c.bar.shake},\"stir\":{N(c.bar.stir)},\"muddle\":{N(c.bar.muddle)}}},\"bl\":{{\"comp\":{D(c.bl.comp)},\"prog\":{N(c.bl.prog)},\"ice\":{c.bl.ice}}},\"case\":{Ser.To(c.showcase ?? new List<CaseItem>())}}}";
         }
         public static CafeState FromJson(object o)
         {
@@ -267,6 +267,7 @@ namespace CookingLife
             var t = J.G(o, "te"); if (J.O(t) != null) c.te = new TeaState { leaf = J.S(t, "leaf", "tea_black"), g = J.I(t, "g", 3), temp = J.I(t, "temp", 95), water = J.I(t, "water"), t = J.D(t, "t"), ex = J.D(t, "ex"), milk = J.D(t, "milk"), sugar = J.D(t, "sugar"), steeping = J.B(t, "steeping") };
             var b = J.G(o, "bar"); if (J.O(b) != null) c.bar = new BarState { comp = DFrom(J.G(b, "comp")), ice = J.I(b, "ice"), shake = J.I(b, "shake"), stir = J.D(b, "stir"), muddle = J.D(b, "muddle") };
             var l = J.G(o, "bl"); if (J.O(l) != null) c.bl = new BlendState { comp = DFrom(J.G(l, "comp")), prog = J.D(l, "prog"), ice = J.I(l, "ice") };
+            if (J.G(o, "case") != null) c.showcase = Ser.From<List<CaseItem>>(J.G(o, "case")) ?? new List<CaseItem>();   // ショーケース（sweets2.js）
             return c;
         }
     }

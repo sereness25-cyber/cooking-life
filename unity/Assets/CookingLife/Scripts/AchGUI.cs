@@ -13,6 +13,7 @@ namespace CookingLife
             var S = State.S; if (S == null || screen == "title") return;
             achAcc += Time.unscaledDeltaTime; if (achAcc < 1.5f) return; achAcc = 0;
             if (Ach.Notify == null) Ach.Notify = m => Toast(m);
+            if (Showcase.Notify == null) Showcase.Notify = m => Toast(m);
             if (Ach.Check(S).Count > 0) State.Save();
         }
         float AchRowGUI(float x, float y, float w)

@@ -11,6 +11,8 @@ namespace CookingLife
         public static readonly (string id, string name, string col)[] Dust = { ("sugar", "粉砂糖", "#fbfaf6"), ("cocoa", "ココア", "#5a3220"), ("matcha", "抹茶", "#6a9a3a"), ("kinako", "きな粉", "#d9b36a") };
         public static bool On => Equip2.Has("dessert");
         /// <summary>見た目の点：絞った +1・のせた +1・ふった +0.5（ブラウザ版 dessertLook）</summary>
+        /// <summary>飾りの種類の数（絞る・のせる・ふる。sweets2.js の decoKinds）</summary>
+        public static int Kinds(PlateState L) => L == null ? 0 : (L.decoPipe ? 1 : 0) + (L.decoTop > 0 ? 1 : 0) + (L.decoDust ? 1 : 0);
         public static double Look(PlateState L) => L == null ? 0 : (L.decoPipe ? 1 : 0) + (L.decoTop > 0 ? 1 : 0) + (L.decoDust ? .5 : 0);
         public static List<Cook.SauceSrc> PipeSources()
         {

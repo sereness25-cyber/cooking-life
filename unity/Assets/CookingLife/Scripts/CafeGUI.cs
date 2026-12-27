@@ -38,7 +38,7 @@ namespace CookingLife
             CafeDraw(c); CafeInput(c);
             y += sh + 4;
             Ui.Text(new Rect(x, y, w, 40), CafeHud(c), 12, Ui.Gold2, TextAnchor.MiddleCenter); y += 42;
-            Scroll(new Rect(0, y, Ui.W, Ui.H - y), () => CafeControls(c));
+            Scroll(new Rect(0, y, Ui.W, Ui.H - y), () => { float h = CafeControls(c); return h + CaseGUI(h); });
             if (Event.current.type == EventType.MouseUp) { holdPourBtn = false; holdBlendBtn = false; }
         }
 

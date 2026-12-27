@@ -31,6 +31,7 @@ namespace CookingLife
                 {
                     if (!S.discovered.ContainsKey(ev.match)) msgs.Insert(0, $"新しい料理を発見！「{Db.RecipeOf[ev.match].name}」が料理図鑑に登録された");
                     S.discovered[ev.match] = Math.Max(S.discovered.TryGetValue(ev.match, out var old) ? old : 0, ev.total);
+                    if (Showcase.IsSweet(ev.match)) Quest.Ev(S, "sweet"); Quest.Ev(S, "dish:" + ev.match);   // スイーツの依頼（sweets2.js）
                 }
                 State.Save();
             }
@@ -105,6 +106,16 @@ namespace CookingLife
             {
                 if (Ui.Button(new Rect(x, y, w, 46), "出品する", 15, true, ev.unsafeL.Count == 0))
                 { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); ev.name = nm; CloseSheet(); ClearPlate(); SubmitContest(ev); return y; }
+                y += 52;
+            }
+            if (Showcase.CanAdd(ev))   // カフェのショーケースに並べる（sweets2.js）
+            {
+                if (Ui.Button(new Rect(x, y, w, 46), $"ショーケースに並べる（{State.Yen(Showcase.Price(ev.total))}）", 15, true))
+                {
+                    string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim();
+                    if (!Showcase.Add(S, ev, nm)) Toast($"ショーケースがいっぱいです（{Showcase.Max}個まで）");
+                    else { CloseSheet(); ClearPlate(); Toast($"「{nm}」をカフェのショーケースに並べた（{State.Yen(Showcase.Price(ev.total))}）"); return y; }
+                }
                 y += 52;
             }
             if (Ui.Button(new Rect(x, y, bw, 50), "試食して片付ける", 15, true)) { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); CloseSheet(); ClearPlate(); Toast($"{nm}を味わった"); }

@@ -65,6 +65,7 @@ namespace CookingLife
                 Ui.Text(new Rect(x, y, w, 50), $"{res.rank}位{(res.rank == 1 ? " 優勝！" : "")}", 34, res.rank == 1 ? Ui.Accent : Ui.Gold2, TextAnchor.MiddleLeft, false); y += 54;
                 string t = $"出品：{res.dish}（{res.cls}）"; float th = Ui.TextH(t, w, 13) + 4; Ui.Text(new Rect(x, y, w, th), t, 13, Ui.Muted); y += th + 2;
                 if (!res.req) { Ui.Text(new Rect(x, y, w, 22), "出場条件を満たしていない（減点）", 13, Ui.Hot); y += 24; }
+                if (res.decoBonus > 0) { Ui.Text(new Rect(x, y, w, 22), $"デザート台の飾り（{res.decoBonus}種類）で見た目 +{res.decoBonus}", 13, Ui.Gold2); y += 24; }
                 y += 6;
                 foreach (var (j, s) in res.scores)
                 {

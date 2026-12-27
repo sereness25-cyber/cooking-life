@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace CookingLife
 {
-    public class ContestResult { public ContestDef c; public List<(JudgeDef j, int s)> scores = new List<(JudgeDef, int)>(); public int avg, rank, prize; public bool req; public string dish, cls; }
+    public class ContestResult { public ContestDef c; public List<(JudgeDef j, int s)> scores = new List<(JudgeDef, int)>(); public int avg, rank, prize, decoBonus; public bool req; public string dish, cls; }
 
     public static class Contest
     {
@@ -21,7 +21,8 @@ namespace CookingLife
                 case "creative": return d.cls == "創作料理" || d.cls == "アレンジ料理";
                 case "egg": return d.f.G("egg") >= 50;
                 case "bread": return d.f.G("bflour") >= 50 && d.f.meth.TryGetValue("bflour", out var m) && m.Contains("oven");
-                case "sweets": return d.c[0] >= 1.2;
+                case "sweets": return d.c[0] >= 1.2 && !Showcase.IsWagashi(d.match);   // 洋菓子大会（sweets2.js）
+                case "wagashi": return Showcase.IsWagashi(d.match) && d.cls != "調理失敗";
                 case "trad": return d.cls == "定番料理";
                 case "world": return d.match != null && Db.RecipeOf.TryGetValue(d.match, out var r) && World.Contains(r.genre);
                 default: return true;
@@ -35,8 +36,9 @@ namespace CookingLife
         public static ContestResult Judge(State S, DishEval ev)
         {
             var c = Of(S.contest); S.contest = null; if (c == null) return null;
-            var max = new (string k, double m, double v)[] { ("taste", 30, ev.taste), ("texture", 20, ev.texture), ("aroma", 15, ev.aroma), ("look", 15, ev.look), ("tech", 15, ev.tech), ("creat", 5, ev.creat) };
-            var res = new ContestResult { c = c, req = Req(c, ev), dish = ev.name, cls = ev.cls };
+            int deco = c.id == "sweets" || c.id == "wagashi" ? Math.Min(3, ev.deco) : 0;   // デザート台の飾り：種類ごとに見た目 +1（sweets2.js）
+            var max = new (string k, double m, double v)[] { ("taste", 30, ev.taste), ("texture", 20, ev.texture), ("aroma", 15, ev.aroma), ("look", 15, Math.Min(15, ev.look + deco)), ("tech", 15, ev.tech), ("creat", 5, ev.creat) };
+            var res = new ContestResult { c = c, req = Req(c, ev), dish = ev.name, cls = ev.cls, decoBonus = deco };
             foreach (var j in Db.Judges)
             {
                 double num = 0, den = 0;

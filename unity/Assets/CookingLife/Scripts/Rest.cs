@@ -172,6 +172,7 @@ namespace CookingLife
             }
             string words = sat > .85 ? "すごくおいしい！また来ます！" : sat > .7 ? "おいしかった、ごちそうさま" : sat > .5 ? "まあまあかな" : sat > .3 ? "注文と違う気がする…" : "残念…";
             string why = fit < .5 ? "（注文に合っていない）" : pf < .45 ? "（好みに合わない）" : tf < .7 ? "（冷めていた）" : "";
+            if (Showcase.List(S).Count > 0 && Random01() < (o.type == "drink" ? .7 : .35)) Showcase.Sell(S, c.name);   // ショーケースのスイーツも一緒に買う（sweets2.js）
             return new ServeResult { name = c.name, words = words, why = why, fit = fit, pf = pf, tf = tf, sat = sat, temp = ev.temp, total = ev.total, pay = pay, price = o.price, referral = referral };
         }
 
