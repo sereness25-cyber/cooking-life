@@ -57,7 +57,7 @@ namespace CookingLife
             Ui.Text(new Rect(x + w - 130, y - 6, 130, 54), $"<b>{ev.total}</b><size=18>/100</size>", 44, Ui.Gold2, TextAnchor.MiddleRight, false);
             y += 56;
             // レシピに70%以上一致したら、レシピの絵を大きく
-            var tex = R != null && ev.cls != "調理失敗" && ev.matchScore >= .7 && R.spr != null ? Img.Spr(R.spr) : null;
+            var tex = R != null && ev.cls != "調理失敗" && R.art != null ? Img.Spr(R.art) : null;   // その料理の絵があれば出す（一致70%未満でも）
             if (tex != null)
             {
                 float h = Mathf.Min(w * .62f, 240); var box = new Rect(x, y, w, h);

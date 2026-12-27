@@ -67,7 +67,7 @@ namespace CookingLife
         {
             var I = Db.I(l.id);
             Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            IngIcon(new Rect(r.x + 8, r.y + 8, 50, 50), l.id);
+            LotIcon(new Rect(r.x + 8, r.y + 8, 50, 50), l);
             float tx = r.x + 66, tw = r.width - 66 - 110;
             Ui.Text(new Rect(tx, r.y + 6, tw, 26), l.Name + (l.frozen ? "  <size=11><color=#9cc3d8>冷凍</color></size>" : ""), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
             string tag = l.rem != null ? $"・<color=#8bf>未解体の残り {Math.Round(Parts.RemWeight(l.rem))}g</color>" : l.age != null ? $"・<color=#9cd>熟成{l.age.days}/{l.age.plan}日</color>" : I.anat != null ? "・<color=#7cc483>解体できる</color>" : "";
@@ -87,7 +87,7 @@ namespace CookingLife
                 var S = State.S;
                 if (!S.inv.Contains(l)) { CloseSheet(); return 0; }
                 float x = area.x, w = area.width, y = 0;
-                IngIcon(new Rect(x, y, 96, 96), l.id);
+                LotIcon(new Rect(x, y, 96, 96), l);
                 string info = $"{(l.dish != null ? "下ごしらえした食材（3日ほどで傷みます）" : I.cat)}\n量　{Amount(l, I)}\n品質　<color=#f2b552>{Stars(l.q)}</color>\n鮮度　<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>{Math.Round(l.fresh)}</color>\n保存場所　{State.LocName(l.loc)}（向いているのは{State.LocName(I.store)}）";
                 Ui.Text(new Rect(x + 110, y, w - 110, 130), info, 14, Ui.Ink);
                 y += 136;

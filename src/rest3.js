@@ -101,7 +101,7 @@ function rs3CustSheet(c) {
   const ch = c.cid ? CHARS.find(x => x.id === c.cid) : null; const g = c.cid ? S.rest.regulars[c.cid] : null; const p = c.pref || {}; const l = rs3Left(c); const ck = rs3Cook(c);
   const pf = [p.spicy > 0 ? '辛いのが好き' : p.spicy < 0 ? '辛いのは苦手' : '', p.salty < 0 ? 'うす味が好き' : '', p.rich > 0 ? 'こってり好き' : p.rich < 0 ? 'あっさり好き' : '', p.sweet > 0 ? '甘めが好き' : '', p.veg ? '野菜たっぷりが好き' : '', p.soft ? 'やわらかいのが好き' : '', p.portion > 330 ? '大盛りが好き' : ''].filter(Boolean);
   const o = c.order; const kind = { menu: 'メニューの料理', req: 'リクエスト（条件に合えば何でもOK）', drink: '飲み物（カフェ・バーで作る）', ing: '食材の指定（その食材を20g以上）' }[o.type];
-  const b = modal(`<div class="eyebrow">${c.vip ? 'VIP のお客さん' : ch ? '常連のお客さん' : 'お客さん'}</div><h2>${esc(c.name)}${ch ? ` <small class="muted">${esc(ch.role)}・${ch.age}歳</small>` : ''}</h2>
+  const b = modal(`<div class="eyebrow">${c.vip ? 'VIP のお客さん' : ch ? '常連のお客さん' : 'お客さん'}</div><h2 class="rs3-nm">${esc(c.name)}${ch ? `<small class="muted">${esc(ch.role)}・${ch.age}歳</small>` : ''}</h2>
     <div class="aqgrid"><span>注文</span><b>${esc(o.text)}</b><span>種類</span><b>${kind}</b><span>値段</span><b>${yen(o.price)}</b><span>好み</span><b>${pf.join('・') || 'とくになし'}</b>${ch ? `<span>ヒント</span><b>${esc(ch.hint || '')}</b>` : ''}${g ? `<span>来店</span><b>${g.visits}回・なじみ度 ${Math.round(g.aff * 10) / 10}</b>` : ''}<span>待てる時間</span><b>${l > .55 ? 'まだ大丈夫' : l > .3 ? 'そろそろ急いで' : 'もうすぐ帰ってしまう'}（${Math.round(l * 100)}%）</b>${ck ? `<span>調理</span><b>${esc(ck)}が作っています</b>` : ''}</div>
     <p class="muted" style="margin:6px 0 0;font-size:12px">満足度は「料理の完成度」「注文に合っているか」「好み」「温かさ」「待ち時間」で決まります。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button><button class="btn pri" data-x="go">${o.type === 'drink' ? 'カフェ・バーで作る' : 'この注文を作る'}</button></div>`);
@@ -162,4 +162,23 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .rs3-warn{color:#ffb4a6!important}
 .rs3-rep{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}.rs3-rep div{background:rgba(0,0,0,.2);border:1px solid rgba(242,181,82,.35);border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center}
 .rs3-rep span{font-size:11px;opacity:.8}.rs3-rep b{font-size:15px}.rs3-rep .big{grid-column:span 3}.rs3-rep .big b{font-size:18px}
+</style>`);
+
+// 「いらっしゃいませ！」が何枚も重ならないように、続けて来たお客さんは1枚にまとめる
+let RS3_WEL = null;
+const _toastRS3 = toast;
+toast = function (msg, ms) {
+  const m = /^いらっしゃいませ！ (.+?)：/.exec(msg || '');
+  if (m && RS3_WEL && RS3_WEL.el.isConnected && performance.now() < RS3_WEL.until) {
+    RS3_WEL.names.push(m[1]); RS3_WEL.until = performance.now() + 2400;
+    RS3_WEL.el.textContent = `いらっしゃいませ！ ${RS3_WEL.names.join('・')}（${RS3_WEL.names.length}人）`; return;
+  }
+  const r = _toastRS3.apply(this, arguments);
+  if (m) { const t = document.getElementById('toast'); const el = t && t.lastElementChild; RS3_WEL = el && el.textContent === msg ? { el, names: [m[1]], until: performance.now() + 2400 } : null; }
+  return r;
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+.rs3-nm small{display:block;font-size:13px;font-weight:600;margin-top:2px;font-family:inherit}
+.ux-sectabs[data-scr="rest"]{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;overflow:visible!important}
+.ux-sectabs[data-scr="rest"] .btn{width:100%;justify-content:center}
 </style>`);

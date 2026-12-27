@@ -7697,8 +7697,9 @@ const _finishDishHero = finishDish;
 finishDish = function () {
   const r = _finishDishHero.apply(this, arguments);
   const ev = UI.lastEval; const box = document.querySelector('#modal .box');
-  if (!ev || !box || box.querySelector('.dh-hero') || !ev.match || ev.cls === '調理失敗' || (ev.matchScore || 0) < .7) return r;
-  const k = recipeSpr(ev.match); const u = k && sprURL(k); if (!u) return r;
+  // その料理の絵があるときだけ出す（一致70%未満でも。食材の絵にはしない）
+  if (!ev || !box || box.querySelector('.dh-hero') || !ev.match || ev.cls === '調理失敗') return r;
+  const k = dishArtKey(ev.match); const u = k && sprURL(k); if (!u) return r;
   const R = RECIPE[ev.match]; const pct = Math.min(100, Math.round(ev.matchScore * 100));
   const sp = Array.from({ length: 10 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${10 + (i * 53) % 70}%;animation-delay:${(i * .37) % 2.4}s"></i>`).join('');
   const st = Array.from({ length: 3 }, (_, i) => `<b style="left:${38 + i * 12}%;animation-delay:${i * .9}s"></b>`).join('');
@@ -9469,7 +9470,7 @@ function uxSecTabs(scr, scrn, cfg) {
     if (cfg.count) { const n = b.els.reduce((a, e) => a + e.querySelectorAll('.list > :not(.muted)').length, 0); b.label += ` <span class="ux-n">${n}</span>`; }
   });
   UI.secTab = UI.secTab || {}; let ix = Math.min(UI.secTab[scrn] || 0, blocks.length - 1);
-  const bar = document.createElement('div'); bar.className = 'segbar ux-sectabs';
+  const bar = document.createElement('div'); bar.className = 'segbar ux-sectabs'; bar.dataset.scr = scrn;
   bar.innerHTML = blocks.map((b, i) => `<button class="btn sm ${i === ix ? 'on' : ''}" data-sx="${i}">${b.label}</button>`).join('');
   blocks[0].els[0].before(bar);
   const show = i => { blocks.forEach((b, j) => b.els.forEach(e => e.classList.toggle('ux-off', j !== i))); bar.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); };
@@ -9889,7 +9890,7 @@ function updateDrawer() {
     if (groups.length > 1) h += `<div class="ifil">${['すべて', ...groups].map(g => `<button class="${(UI.ingGrp || 'すべて') === g ? 'on' : ''}" data-ig="${g}">${g}</button>`).join('')}</div>`;
     if (!all.length) h += `<div class="muted" style="padding:10px;grid-column:1/-1">食材がありません。メニューの「食材ショップ」で買いましょう。</div>`;
     for (const x of lots) {
-      if (x.dish) { h += `<button class="ingt" data-take="${x.uid}" title="${esc(x.dish.name)}"><div class="sw" style="background:${rgb(x.dish.col || [180, 140, 90])}"></div><b>${esc(x.dish.name)}</b><small>調理済み ${Math.round(x.dish.w)}g</small></button>`; continue; }
+      if (x.dish) { h += `<button class="ingt" data-take="${x.uid}" title="${esc(x.dish.name)}">${dishThumb(x, 44) || `<div class="sw" style="background:${rgb(x.dish.col || [180, 140, 90])}"></div>`}<b>${esc(x.dish.name)}</b><small>調理済み ${Math.round(x.dish.w)}g</small></button>`; continue; }
       const I = ING[x.id]; if (!I) continue;
       const amt = `${Math.round(x.amt)}${I.unit}`;
       const fc = x.fresh < 25 ? 'var(--hot)' : x.fresh < 55 ? '#e8b04a' : 'var(--muted)';
@@ -10949,7 +10950,7 @@ function invRow(x) {
   const fp = x.fresh < 25 ? 'bad' : x.fresh < 55 ? 'warn' : 'ok';
   const mv = ['fridge', 'freezer', 'room'].filter(l => l !== x.loc).map(l => `<button class="btn sm" data-mv="${x.uid}:${l}">${{ fridge: '冷蔵', freezer: '冷凍', room: '常温' }[l]}へ</button>`).join('');
   const canProc = !x.dish && Object.entries(PROC).some(([k, p]) => p.cats.includes(I.cat) && (k !== 'smoke' || (S.layoutOwned && S.layoutOwned.smoker)));
-  return `<div class="item">${x.dish ? `<div class="sw" style="width:26px;height:26px;border-radius:7px;background:${rgb(x.dish.col || [180, 140, 90])}"></div>` : swHTML(x.id, "width:34px;height:34px;border-radius:7px")}<div class="grow"><div class="t">${esc(name)}</div><div class="s">${amt}・<span class="stars">${'★'.repeat(x.q || 2)}</span>・<span class="pill ${fp}">鮮度${Math.round(x.fresh)}</span>${x.frozen ? ' <span class="pill">冷凍</span>' : ''}</div></div><div class="row">${mv}${canProc ? `<button class="btn sm" data-proc="${x.uid}">加工</button>` : ''}<button class="btn sm hot" data-del="${x.uid}">廃棄</button></div></div>`;
+  return `<div class="item">${x.dish ? (dishThumb(x, 40) || `<div class="sw" style="width:26px;height:26px;border-radius:7px;background:${rgb(x.dish.col || [180, 140, 90])}"></div>`) : swHTML(x.id, "width:34px;height:34px;border-radius:7px")}<div class="grow"><div class="t">${esc(name)}</div><div class="s">${amt}・<span class="stars">${'★'.repeat(x.q || 2)}</span>・<span class="pill ${fp}">鮮度${Math.round(x.fresh)}</span>${x.frozen ? ' <span class="pill">冷凍</span>' : ''}</div></div><div class="row">${mv}${canProc ? `<button class="btn sm" data-proc="${x.uid}">加工</button>` : ''}<button class="btn sm hot" data-del="${x.uid}">廃棄</button></div></div>`;
 }
 function procModal(uid, el) {
   const x = S.inv.find(l => l.uid === uid); const I = ING[x.id];
@@ -12858,12 +12859,12 @@ staffCookTick = function (now) {
 renderLayout = function (el) {
   const F = facil(); facilApply();
   const row = (id, f) => { const lv = F[id], mx = lv >= f.max;
-    return `<div class="card fc-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name} <span class="pill">Lv${lv}/${f.max}</span></h3>
+    return `<div class="card fcl-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name} <span class="pill">Lv${lv}/${f.max}</span></h3>
       <div class="fc-lv">${Array.from({ length: f.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
       <div class="s">いま：${f.eff(lv)}</div>${mx ? '' : `<div class="s fc-next">次：${f.eff(lv + 1)}</div>`}</div>
       ${mx ? '<span class="pill ok">最大</span>' : `<button class="btn sm pri" data-fu="${id}">${yen(f.price[lv])}</button>`}</div>`; };
   const buy = (id, f) => { const has = S.layoutOwned[id];
-    return `<div class="card fc-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name}</h3><div class="s">${f.eff}</div></div>${has ? '<span class="pill ok">導入済み</span>' : `<button class="btn sm pri" data-fb="${id}">${yen(f.price)}</button>`}</div>`; };
+    return `<div class="card fcl-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name}</h3><div class="s">${f.eff}</div></div>${has ? '<span class="pill ok">導入済み</span>' : `<button class="btn sm pri" data-fb="${id}">${yen(f.price)}</button>`}</div>`; };
   el.innerHTML = `<div class="eyebrow">厨房・お店の設備</div><h2>設備の拡張</h2>
   <p class="muted">お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。</p>
   <div class="section"><h3>レベルアップ</h3><div class="list">${Object.entries(FACIL).map(([id, f]) => row(id, f)).join('')}</div></div>
@@ -12874,9 +12875,9 @@ renderLayout = function (el) {
 // 読みこみ・新しいゲームのたびに保管庫の大きさを合わせる
 { const t0 = setInterval(() => { if (typeof S !== 'undefined' && S) facilApply(); }, 1000); }
 document.head.insertAdjacentHTML('beforeend', `<style>
-.fc-card{display:flex!important;flex-direction:row!important;text-align:left!important;gap:12px;align-items:center!important;justify-content:flex-start!important;cursor:default}.fc-card .grow{flex:1;min-width:0}.fc-card>.btn,.fc-card>.pill{flex:none}
+.fcl-card{display:flex!important;flex-direction:row!important;text-align:left!important;gap:12px;align-items:center!important;justify-content:flex-start!important;cursor:default}.fcl-card .grow{flex:1;min-width:0}.fcl-card>.btn,.fcl-card>.pill{flex:none}
 .fc-ic{flex:none;width:48px;height:48px;border-radius:12px;background:rgba(242,181,82,.12);display:grid;place-items:center;font-size:26px}
-.fc-card h3{margin:0 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fcl-card h3{margin:0 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .fc-lv{display:flex;gap:4px;margin:2px 0 4px}.fc-lv i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}.fc-lv i.on{background:#f2b552}
 .fc-next{color:#7cc47c}
 </style>`);
@@ -13368,7 +13369,7 @@ function rs3CustSheet(c) {
   const ch = c.cid ? CHARS.find(x => x.id === c.cid) : null; const g = c.cid ? S.rest.regulars[c.cid] : null; const p = c.pref || {}; const l = rs3Left(c); const ck = rs3Cook(c);
   const pf = [p.spicy > 0 ? '辛いのが好き' : p.spicy < 0 ? '辛いのは苦手' : '', p.salty < 0 ? 'うす味が好き' : '', p.rich > 0 ? 'こってり好き' : p.rich < 0 ? 'あっさり好き' : '', p.sweet > 0 ? '甘めが好き' : '', p.veg ? '野菜たっぷりが好き' : '', p.soft ? 'やわらかいのが好き' : '', p.portion > 330 ? '大盛りが好き' : ''].filter(Boolean);
   const o = c.order; const kind = { menu: 'メニューの料理', req: 'リクエスト（条件に合えば何でもOK）', drink: '飲み物（カフェ・バーで作る）', ing: '食材の指定（その食材を20g以上）' }[o.type];
-  const b = modal(`<div class="eyebrow">${c.vip ? 'VIP のお客さん' : ch ? '常連のお客さん' : 'お客さん'}</div><h2>${esc(c.name)}${ch ? ` <small class="muted">${esc(ch.role)}・${ch.age}歳</small>` : ''}</h2>
+  const b = modal(`<div class="eyebrow">${c.vip ? 'VIP のお客さん' : ch ? '常連のお客さん' : 'お客さん'}</div><h2 class="rs3-nm">${esc(c.name)}${ch ? `<small class="muted">${esc(ch.role)}・${ch.age}歳</small>` : ''}</h2>
     <div class="aqgrid"><span>注文</span><b>${esc(o.text)}</b><span>種類</span><b>${kind}</b><span>値段</span><b>${yen(o.price)}</b><span>好み</span><b>${pf.join('・') || 'とくになし'}</b>${ch ? `<span>ヒント</span><b>${esc(ch.hint || '')}</b>` : ''}${g ? `<span>来店</span><b>${g.visits}回・なじみ度 ${Math.round(g.aff * 10) / 10}</b>` : ''}<span>待てる時間</span><b>${l > .55 ? 'まだ大丈夫' : l > .3 ? 'そろそろ急いで' : 'もうすぐ帰ってしまう'}（${Math.round(l * 100)}%）</b>${ck ? `<span>調理</span><b>${esc(ck)}が作っています</b>` : ''}</div>
     <p class="muted" style="margin:6px 0 0;font-size:12px">満足度は「料理の完成度」「注文に合っているか」「好み」「温かさ」「待ち時間」で決まります。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button><button class="btn pri" data-x="go">${o.type === 'drink' ? 'カフェ・バーで作る' : 'この注文を作る'}</button></div>`);
@@ -13429,6 +13430,25 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .rs3-warn{color:#ffb4a6!important}
 .rs3-rep{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}.rs3-rep div{background:rgba(0,0,0,.2);border:1px solid rgba(242,181,82,.35);border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center}
 .rs3-rep span{font-size:11px;opacity:.8}.rs3-rep b{font-size:15px}.rs3-rep .big{grid-column:span 3}.rs3-rep .big b{font-size:18px}
+</style>`);
+
+// 「いらっしゃいませ！」が何枚も重ならないように、続けて来たお客さんは1枚にまとめる
+let RS3_WEL = null;
+const _toastRS3 = toast;
+toast = function (msg, ms) {
+  const m = /^いらっしゃいませ！ (.+?)：/.exec(msg || '');
+  if (m && RS3_WEL && RS3_WEL.el.isConnected && performance.now() < RS3_WEL.until) {
+    RS3_WEL.names.push(m[1]); RS3_WEL.until = performance.now() + 2400;
+    RS3_WEL.el.textContent = `いらっしゃいませ！ ${RS3_WEL.names.join('・')}（${RS3_WEL.names.length}人）`; return;
+  }
+  const r = _toastRS3.apply(this, arguments);
+  if (m) { const t = document.getElementById('toast'); const el = t && t.lastElementChild; RS3_WEL = el && el.textContent === msg ? { el, names: [m[1]], until: performance.now() + 2400 } : null; }
+  return r;
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+.rs3-nm small{display:block;font-size:13px;font-weight:600;margin-top:2px;font-family:inherit}
+.ux-sectabs[data-scr="rest"]{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;overflow:visible!important}
+.ux-sectabs[data-scr="rest"] .btn{width:100%;justify-content:center}
 </style>`);
 /* =========================================================
    COOKING LIFE — 「調理器具・設備」と「設備の拡張」を一つの画面に
@@ -13981,9 +14001,9 @@ function fa5Dress(el) {
   // タブ：包丁とお店の絵
   el.querySelectorAll('.t2-tabs [data-t2]').forEach(b => { if (b.querySelector('img')) return; const k = b.dataset.t2 === 'tools' ? 'knife' : 'shop'; const t = b.dataset.t2 === 'tools' ? '調理器具' : '設備の拡張'; const sm = b.querySelector('small'); b.innerHTML = `<img src="${FA_IMG[k]}" alt=""><span><b>${t}</b>${sm ? sm.outerHTML : ''}</span>`; });
   const body = el.querySelector('#t2Body'); if (!body) return;
-  body.querySelectorAll('.fc-card .pill.ok').forEach(p => { if (!p.dataset.fa) { p.dataset.fa = 1; p.classList.add('fa5-done'); p.innerHTML = '✓ ' + p.textContent; } });
+  body.querySelectorAll('.fcl-card .pill.ok').forEach(p => { if (!p.dataset.fa) { p.dataset.fa = 1; p.classList.add('fa5-done'); p.innerHTML = '✓ ' + p.textContent; } });
   // 設備の拡張
-  body.querySelectorAll('.fc-card').forEach(c => {
+  body.querySelectorAll('.fcl-card').forEach(c => {
     const btn = c.querySelector('[data-fu],[data-fb]'); const id = btn ? (btn.dataset.fu || btn.dataset.fb) : null;
     const key = id ? FA_IC[id] : null; const ic = c.querySelector('.fc-ic');
     if (!id) { const h = c.querySelector('h3'); const name = h ? h.textContent.replace(/\s*Lv.*$/, '').trim() : ''; const f = Object.entries(Object.assign({}, FACIL, FACIL_BUY)).find(([, v]) => v.name === name); if (f && ic && FA_IC[f[0]]) ic.innerHTML = `<img src="${FA_IMG[FA_IC[f[0]]]}" alt="">`, ic.classList.add('img'); }
@@ -14016,10 +14036,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fa5-ribbon{display:flex;justify-content:center;margin:12px 0 8px;position:relative}.fa5-ribbon img{width:min(100%,330px);display:block;-webkit-mask-image:radial-gradient(ellipse 52% 60% at 50% 50%,#000 78%,transparent 100%);mask-image:radial-gradient(ellipse 52% 60% at 50% 50%,#000 78%,transparent 100%)}
 .fa5-ribbon::before,.fa5-ribbon::after{content:'';position:absolute;top:50%;width:14%;height:1.5px;background:linear-gradient(90deg,transparent,#c99a4a)}.fa5-ribbon::before{left:0}.fa5-ribbon::after{right:0;transform:scaleX(-1)}
 .fa5-plaque{display:flex;justify-content:center;margin:16px 0 8px}.fa5-plaque span{padding:6px 34px;border-radius:10px;border:2px solid #c99a4a;background:linear-gradient(180deg,#5a3518,#3a2210);color:#fbe3b0;font-weight:900;font-size:18px;letter-spacing:.08em;box-shadow:0 0 0 3px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.4)}
-#t2Body .fc-card{background:linear-gradient(180deg,#3a2414,#2a190d)!important;border:2px solid #c99a4a!important;border-radius:16px!important;padding:12px 10px!important;gap:9px!important;box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 3px 8px rgba(0,0,0,.35)}
+#t2Body .fcl-card{background:linear-gradient(180deg,#3a2414,#2a190d)!important;border:2px solid #c99a4a!important;border-radius:16px!important;padding:12px 10px!important;gap:9px!important;box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 3px 8px rgba(0,0,0,.35)}
 #t2Body .fc-ic.img{width:64px;height:64px;background:none;border-radius:12px;overflow:hidden}#t2Body .fc-ic.img img{width:100%;height:100%;object-fit:contain}
-#t2Body .fc-card h3{font-size:16px;color:#fff2d6;word-break:keep-all;overflow-wrap:anywhere}#t2Body .fc-card h3 .pill{background:none;border:1.5px solid #c99a4a;color:#f3d79a}
-#t2Body .fc-card .s{font-size:13px;color:#e3d1b0;line-height:1.45}#t2Body .fc-next{color:#9be06a!important}.fa5-arrow{color:#7fd04a;margin-right:4px}
+#t2Body .fcl-card h3{font-size:16px;color:#fff2d6;word-break:keep-all;overflow-wrap:anywhere}#t2Body .fcl-card h3 .pill{background:none;border:1.5px solid #c99a4a;color:#f3d79a}
+#t2Body .fcl-card .s{font-size:13px;color:#e3d1b0;line-height:1.45}#t2Body .fc-next{color:#9be06a!important}.fa5-arrow{color:#7fd04a;margin-right:4px}
 #t2Body .fc-lv i{width:28px;height:7px}#t2Body .fc-lv i.on{background:linear-gradient(#ffd27a,#f0a83a)}
 #t2Body [data-fu],#t2Body [data-fb]{display:inline-flex;align-items:center;gap:5px;padding:7px 10px!important;border-radius:999px!important;font-size:13px!important;white-space:nowrap;font-weight:900;background:linear-gradient(#ffd98a,#eba640)!important;color:#3a220c!important;border:1.5px solid #ffe7b0!important;box-shadow:0 0 10px rgba(242,181,82,.35)}
 #t2Body [data-fu] img,#t2Body [data-fb] img{width:16px;height:16px;object-fit:contain}
@@ -14031,4 +14051,72 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 const _renderToolsFA5 = renderTools;
 renderTools = function (el) { const r = _renderToolsFA5.apply(this, arguments); if (el && el.id === 't2Body') fa5Dress(el.parentElement); return r; };
+/* =========================================================
+   COOKING LIFE — 機材に合う食材だけを選べるように
+   ・まな板：切るものだけ（卵・麺・米・ひき肉・缶詰・骨・皮などは出さない）
+   ・まな板に乗っていても、切るものでなければ切らない（つぶれるだけにしない）
+   ・フライパン・オーブン：骨・乾燥大豆・麹・麦芽・ホップは出さない
+   ========================================================= */
+const FIT_NOBOARD_CAT = ['卵', '麺類', '米', '発酵材料', '醸造材料', '生地・皮'];
+const FIT_NOBOARD_ID = ['tunacan', 'corn', 'ikura', 'tobiko', 'uni', 'k_miso', 'daizu', 'moyashi', 'edamame'];
+const FIT_NOHEAT_CAT = ['発酵材料', '醸造材料'];
+function fitBone(I) { return I.cat === 'だし素材・副産物' && /骨|ガラ/.test(I.name); }
+function fitNoBoard(id) {
+  const I = ING[id]; if (!I) return false;
+  if (I.kind && I.kind !== 'solid') return true;   // ひき肉・すり身・ご飯・飲みもの
+  if (FIT_NOBOARD_CAT.includes(I.cat) || fitBone(I)) return true;
+  if (FIT_NOBOARD_ID.includes(id)) return true;
+  return /缶）?$|（乾燥）$/.test(I.name);   // 缶詰・乾物
+}
+function fitStation(st, id) {
+  const I = ING[id]; if (!I) return true;
+  if (st === 'board') return !fitNoBoard(id);
+  if (st === 'pan' || st === 'oven') return !(FIT_NOHEAT_CAT.includes(I.cat) || fitBone(I) || /（乾燥）/.test(I.name));
+  return true;
+}
+// 切らない食材は、まな板でなぞっても切らない
+const _ezStepFIT = ezStep;
+ezStep = function (p, dir) {
+  if (p && p.look !== 'mix' && !p.cut && fitNoBoard(p.ing)) { toast(`${(ING[p.ing] || {}).name || 'これ'}は、まな板では切りません`); return; }
+  return _ezStepFIT.apply(this, arguments);
+};
+// 食材パネル：いまの機材に合わないものは出さない
+const _updateDrawerFIT = updateDrawer;
+updateDrawer = function () {
+  const r = _updateDrawerFIT.apply(this, arguments);
+  if (UI.dtab !== 'ing') return r;
+  const l = document.getElementById('dl'); if (!l) return r;
+  const st = UI.station; let hid = 0;
+  l.querySelectorAll('[data-take]').forEach(b => { const x = S.inv.find(q => String(q.uid) === b.dataset.take); if (x && !x.dish && !fitStation(st, x.id)) { b.remove(); hid++; } });
+  if (hid) {
+    const msg = `<div class="muted fit-note">${ST_NAME[st] || 'この機材'}で使わない食材 ${hid}品は出していません（${st === 'board' ? '鍋・ボウルなど' : 'ほかの機材'}を選ぶと出ます）</div>`;
+    const hint = l.querySelector('.ihint'); if (hint) hint.insertAdjacentHTML('afterend', msg); else l.insertAdjacentHTML('afterbegin', msg);
+  }
+  return r;
+};
+document.head.insertAdjacentHTML('beforeend', `<style>.fit-note{grid-column:1/-1;font-size:11.5px;padding:2px 4px 6px}</style>`);
+/* =========================================================
+   COOKING LIFE — 料理の完成品に、料理のイラストを出す
+   ・完成画面：レシピに合っていて、その料理の絵があれば出す（一致70%未満でも）
+   ・冷蔵庫に保存した料理・キッチンの食材パネル：色の四角のかわりに料理の絵
+   ========================================================= */
+function dishArtKey(rid) { const k = rid && RECIPE_SPR[rid]; return k && SPRITE_MAP[k] ? k : null; }
+function dishRid(x) {
+  const d = x && x.dish; if (!d) return null;
+  if (d.rid) return d.rid;
+  const r = RECIPES.find(r => r.name === d.name); return r ? r.id : null;   // 前に保存した料理は名前で
+}
+function dishThumb(x, size) {
+  const k = dishArtKey(dishRid(x)); const u = k && sprURL(k); if (!u) return '';
+  return `<img class="dish-th" src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;flex:none">`;
+}
+// 保存するとき、どの料理か（レシピ）を覚えておく
+const _keepDishDA = keepDish;
+keepDish = function (name) {
+  const ev = UI.lastEval; const n0 = S.inv.length;
+  const r = _keepDishDA.apply(this, arguments);
+  const x = S.inv[S.inv.length - 1];
+  if (S.inv.length > n0 && x && x.dish && ev && ev.match && ev.cls !== '調理失敗') { x.dish.rid = ev.match; save(); }
+  return r;
+};
 </script>

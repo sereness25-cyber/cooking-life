@@ -264,6 +264,7 @@ namespace CookingLife
         }
         static (List<Piece>, string) EzStep(Piece p, string dir)
         {
+            if (p.look != "mix" && !p.cut && IngFit.NoBoard(p.ing)) return (null, $"{Db.I(p.ing)?.name ?? "これ"}は、まな板では切りません");   // つぶれるだけにしない
             var S = State.S; double sharp0 = S.sharp;   // 切れ味は、なぞった回数で一定だけ下がる
             string kind = p.ezK ?? EzKind(p); bool same = p.ezG != null && (p.ezD ?? "v") == dir; int n = same ? p.ezN + 1 : 1;
             int max = dir == "h" ? 2 : kind == "veg" ? 2 : 3;

@@ -89,7 +89,7 @@ function uxSecTabs(scr, scrn, cfg) {
     if (cfg.count) { const n = b.els.reduce((a, e) => a + e.querySelectorAll('.list > :not(.muted)').length, 0); b.label += ` <span class="ux-n">${n}</span>`; }
   });
   UI.secTab = UI.secTab || {}; let ix = Math.min(UI.secTab[scrn] || 0, blocks.length - 1);
-  const bar = document.createElement('div'); bar.className = 'segbar ux-sectabs';
+  const bar = document.createElement('div'); bar.className = 'segbar ux-sectabs'; bar.dataset.scr = scrn;
   bar.innerHTML = blocks.map((b, i) => `<button class="btn sm ${i === ix ? 'on' : ''}" data-sx="${i}">${b.label}</button>`).join('');
   blocks[0].els[0].before(bar);
   const show = i => { blocks.forEach((b, j) => b.els.forEach(e => e.classList.toggle('ux-off', j !== i))); bar.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); };

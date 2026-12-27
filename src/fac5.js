@@ -13,9 +13,9 @@ function fa5Dress(el) {
   // タブ：包丁とお店の絵
   el.querySelectorAll('.t2-tabs [data-t2]').forEach(b => { if (b.querySelector('img')) return; const k = b.dataset.t2 === 'tools' ? 'knife' : 'shop'; const t = b.dataset.t2 === 'tools' ? '調理器具' : '設備の拡張'; const sm = b.querySelector('small'); b.innerHTML = `<img src="${FA_IMG[k]}" alt=""><span><b>${t}</b>${sm ? sm.outerHTML : ''}</span>`; });
   const body = el.querySelector('#t2Body'); if (!body) return;
-  body.querySelectorAll('.fc-card .pill.ok').forEach(p => { if (!p.dataset.fa) { p.dataset.fa = 1; p.classList.add('fa5-done'); p.innerHTML = '✓ ' + p.textContent; } });
+  body.querySelectorAll('.fcl-card .pill.ok').forEach(p => { if (!p.dataset.fa) { p.dataset.fa = 1; p.classList.add('fa5-done'); p.innerHTML = '✓ ' + p.textContent; } });
   // 設備の拡張
-  body.querySelectorAll('.fc-card').forEach(c => {
+  body.querySelectorAll('.fcl-card').forEach(c => {
     const btn = c.querySelector('[data-fu],[data-fb]'); const id = btn ? (btn.dataset.fu || btn.dataset.fb) : null;
     const key = id ? FA_IC[id] : null; const ic = c.querySelector('.fc-ic');
     if (!id) { const h = c.querySelector('h3'); const name = h ? h.textContent.replace(/\s*Lv.*$/, '').trim() : ''; const f = Object.entries(Object.assign({}, FACIL, FACIL_BUY)).find(([, v]) => v.name === name); if (f && ic && FA_IC[f[0]]) ic.innerHTML = `<img src="${FA_IMG[FA_IC[f[0]]]}" alt="">`, ic.classList.add('img'); }
@@ -48,10 +48,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fa5-ribbon{display:flex;justify-content:center;margin:12px 0 8px;position:relative}.fa5-ribbon img{width:min(100%,330px);display:block;-webkit-mask-image:radial-gradient(ellipse 52% 60% at 50% 50%,#000 78%,transparent 100%);mask-image:radial-gradient(ellipse 52% 60% at 50% 50%,#000 78%,transparent 100%)}
 .fa5-ribbon::before,.fa5-ribbon::after{content:'';position:absolute;top:50%;width:14%;height:1.5px;background:linear-gradient(90deg,transparent,#c99a4a)}.fa5-ribbon::before{left:0}.fa5-ribbon::after{right:0;transform:scaleX(-1)}
 .fa5-plaque{display:flex;justify-content:center;margin:16px 0 8px}.fa5-plaque span{padding:6px 34px;border-radius:10px;border:2px solid #c99a4a;background:linear-gradient(180deg,#5a3518,#3a2210);color:#fbe3b0;font-weight:900;font-size:18px;letter-spacing:.08em;box-shadow:0 0 0 3px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.4)}
-#t2Body .fc-card{background:linear-gradient(180deg,#3a2414,#2a190d)!important;border:2px solid #c99a4a!important;border-radius:16px!important;padding:12px 10px!important;gap:9px!important;box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 3px 8px rgba(0,0,0,.35)}
+#t2Body .fcl-card{background:linear-gradient(180deg,#3a2414,#2a190d)!important;border:2px solid #c99a4a!important;border-radius:16px!important;padding:12px 10px!important;gap:9px!important;box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 3px 8px rgba(0,0,0,.35)}
 #t2Body .fc-ic.img{width:64px;height:64px;background:none;border-radius:12px;overflow:hidden}#t2Body .fc-ic.img img{width:100%;height:100%;object-fit:contain}
-#t2Body .fc-card h3{font-size:16px;color:#fff2d6;word-break:keep-all;overflow-wrap:anywhere}#t2Body .fc-card h3 .pill{background:none;border:1.5px solid #c99a4a;color:#f3d79a}
-#t2Body .fc-card .s{font-size:13px;color:#e3d1b0;line-height:1.45}#t2Body .fc-next{color:#9be06a!important}.fa5-arrow{color:#7fd04a;margin-right:4px}
+#t2Body .fcl-card h3{font-size:16px;color:#fff2d6;word-break:keep-all;overflow-wrap:anywhere}#t2Body .fcl-card h3 .pill{background:none;border:1.5px solid #c99a4a;color:#f3d79a}
+#t2Body .fcl-card .s{font-size:13px;color:#e3d1b0;line-height:1.45}#t2Body .fc-next{color:#9be06a!important}.fa5-arrow{color:#7fd04a;margin-right:4px}
 #t2Body .fc-lv i{width:28px;height:7px}#t2Body .fc-lv i.on{background:linear-gradient(#ffd27a,#f0a83a)}
 #t2Body [data-fu],#t2Body [data-fb]{display:inline-flex;align-items:center;gap:5px;padding:7px 10px!important;border-radius:999px!important;font-size:13px!important;white-space:nowrap;font-weight:900;background:linear-gradient(#ffd98a,#eba640)!important;color:#3a220c!important;border:1.5px solid #ffe7b0!important;box-shadow:0 0 10px rgba(242,181,82,.35)}
 #t2Body [data-fu] img,#t2Body [data-fb] img{width:16px;height:16px;object-fit:contain}

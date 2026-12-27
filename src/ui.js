@@ -272,7 +272,7 @@ function updateDrawer() {
     if (groups.length > 1) h += `<div class="ifil">${['すべて', ...groups].map(g => `<button class="${(UI.ingGrp || 'すべて') === g ? 'on' : ''}" data-ig="${g}">${g}</button>`).join('')}</div>`;
     if (!all.length) h += `<div class="muted" style="padding:10px;grid-column:1/-1">食材がありません。メニューの「食材ショップ」で買いましょう。</div>`;
     for (const x of lots) {
-      if (x.dish) { h += `<button class="ingt" data-take="${x.uid}" title="${esc(x.dish.name)}"><div class="sw" style="background:${rgb(x.dish.col || [180, 140, 90])}"></div><b>${esc(x.dish.name)}</b><small>調理済み ${Math.round(x.dish.w)}g</small></button>`; continue; }
+      if (x.dish) { h += `<button class="ingt" data-take="${x.uid}" title="${esc(x.dish.name)}">${dishThumb(x, 44) || `<div class="sw" style="background:${rgb(x.dish.col || [180, 140, 90])}"></div>`}<b>${esc(x.dish.name)}</b><small>調理済み ${Math.round(x.dish.w)}g</small></button>`; continue; }
       const I = ING[x.id]; if (!I) continue;
       const amt = `${Math.round(x.amt)}${I.unit}`;
       const fc = x.fresh < 25 ? 'var(--hot)' : x.fresh < 55 ? '#e8b04a' : 'var(--muted)';

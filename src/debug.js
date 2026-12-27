@@ -160,8 +160,9 @@ const _finishDishHero = finishDish;
 finishDish = function () {
   const r = _finishDishHero.apply(this, arguments);
   const ev = UI.lastEval; const box = document.querySelector('#modal .box');
-  if (!ev || !box || box.querySelector('.dh-hero') || !ev.match || ev.cls === '調理失敗' || (ev.matchScore || 0) < .7) return r;
-  const k = recipeSpr(ev.match); const u = k && sprURL(k); if (!u) return r;
+  // その料理の絵があるときだけ出す（一致70%未満でも。食材の絵にはしない）
+  if (!ev || !box || box.querySelector('.dh-hero') || !ev.match || ev.cls === '調理失敗') return r;
+  const k = dishArtKey(ev.match); const u = k && sprURL(k); if (!u) return r;
   const R = RECIPE[ev.match]; const pct = Math.min(100, Math.round(ev.matchScore * 100));
   const sp = Array.from({ length: 10 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${10 + (i * 53) % 70}%;animation-delay:${(i * .37) % 2.4}s"></i>`).join('');
   const st = Array.from({ length: 3 }, (_, i) => `<b style="left:${38 + i * 12}%;animation-delay:${i * .9}s"></b>`).join('');

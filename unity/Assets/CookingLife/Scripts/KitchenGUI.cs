@@ -216,11 +216,11 @@ namespace CookingLife
                     var l = lots[i]; var I = Db.I(l.id);
                     var r = new Rect(x + (i % cols) * (cw + 8), y + (i / cols) * (ch + 8), cw, ch);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .6f), 1.2f);
-                    IngIcon(new Rect(r.x + (cw - 60) / 2, r.y + 6, 60, 52), l.id);
+                    LotIcon(new Rect(r.x + (cw - 60) / 2, r.y + 6, 60, 52), l);
                     Ui.Text(new Rect(r.x + 4, r.y + 60, cw - 8, 22), l.Name, l.Name.Length > 7 ? 11 : 13, Ui.Ink, TextAnchor.MiddleCenter, false);
                     string amt = l.dish != null ? $"{Math.Round(l.dish.w)}g" : $"{Math.Round(l.amt)}{I.unit}";
                     Ui.Text(new Rect(r.x + 4, r.y + 82, cw - 8, 18), $"{amt}・<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>鮮{Math.Round(l.fresh)}</color>{(l.loc == "freezer" ? "・冷凍" : "")}", 11, Ui.Muted, TextAnchor.MiddleCenter, false);
-                    Ui.Text(new Rect(r.x + 4, r.y + 98, cw - 8, 16), Stars(l.q), 11, Ui.Accent, TextAnchor.MiddleCenter, false);
+                    Ui.Text(new Rect(r.x + 4, r.y + 98, cw - 8, 16), l.dish == null && IngFit.NoBoard(l.id) ? "<color=#9be06a>鍋・ボウルへ</color>" : Stars(l.q), 11, Ui.Accent, TextAnchor.MiddleCenter, false);
                     TutMark("lot:" + l.id, r);
                     if (Ui.Hit(r)) TakeLot(l);
                 }
@@ -228,6 +228,29 @@ namespace CookingLife
             });
         }
 
+        /// <summary>まな板で切らない食材（卵・麺・米・ひき肉…）は、まな板に置かず、入れる先を選ぶ（ブラウザ版 ingfit.js）</summary>
+        void FitRoute(string id, int b0)
+        {
+            var S = State.S; if (!IngFit.NoBoard(id) || S.board.Count <= b0) return;
+            var ps = S.board.Skip(b0).Where(q => q.ing == id).ToList(); if (ps.Count == 0) return;
+            string nm = Db.I(id)?.name ?? "食材";
+            Sheet($"{nm}をどこに入れる？", ar =>
+            {
+                float x = ar.x, w = ar.width, y = 0;
+                Ui.Text(new Rect(x, y, w, 40), $"{nm}は、まな板では切りません。使う機材を選んでください。", 13, Ui.Muted); y += 44;
+                var dst = new (string label, Action<Piece> add)[] { ("鍋", Cook.AddToPot), ("フライパン", Cook.AddToPanAny), ("ボウル", Cook.AddToBowl) };
+                float bw = (w - 16) / 3;
+                for (int i = 0; i < dst.Length; i++)
+                {
+                    var d = dst[i];
+                    if (Ui.Button(new Rect(x + i * (bw + 8), y, bw, 50), d.label, 16, i == 0))
+                    { foreach (var q in ps) { S.board.Remove(q); d.add(q); } State.Save(); CloseSheet(); Toast($"{nm}を{d.label}に入れた"); }
+                }
+                y += 58;
+                if (Ui.Button(new Rect(x, y, w, 40), "あとで（まな板に置いておく）", 13)) CloseSheet();
+                return y + 46;
+            });
+        }
         void TakeLot(Lot l)
         {
             var S = State.S;
@@ -238,7 +261,7 @@ namespace CookingLife
             }
             var I = Db.I(l.id);
             if (I.anat != null) { CloseSheet(); OpenButcher(l.uid, "kitchen"); return; }   // 丸ごと・ブロックは解体の画面へ
-            if (!I.ByWeight) { var m = Kitchen.TakeToBoard(l.id, 1); State.Save(); CloseSheet(); if (m != null) Toast(m); return; }
+            if (!I.ByWeight) { int b0 = S.board.Count; var m = Kitchen.TakeToBoard(l.id, 1); State.Save(); CloseSheet(); if (m != null) Toast(m); FitRoute(l.id, b0); return; }
             int max = (int)Math.Round(S.InvAmt(l.id));
             float v = Math.Min(max, I.buyQty <= 100 ? I.buyQty : I.id == "pasta" ? 100 : I.id == "rice" ? 200 : I.buyQty);
             Sheet($"{I.name}を取り出す", area =>
@@ -255,7 +278,7 @@ namespace CookingLife
                     if (Ui.Button(new Rect(x + i * (bw + 6), y, bw, 40), i < pres.Count ? val.ToString() : "全部", 14)) v = val;
                 }
                 y += 50;
-                if (Ui.Button(new Rect(x, y, w, 52), "取り出す", 18, true)) { var m = Kitchen.TakeToBoard(l.id, v); State.Save(); CloseSheet(); if (m != null) Toast(m); }
+                if (Ui.Button(new Rect(x, y, w, 52), IngFit.NoBoard(l.id) ? "取り出す（このあと入れる先を選ぶ）" : "取り出す", 16, true)) { int b0 = S.board.Count; var m = Kitchen.TakeToBoard(l.id, v); State.Save(); CloseSheet(); if (m != null) Toast(m); FitRoute(l.id, b0); }
                 return y + 58;
             });
         }

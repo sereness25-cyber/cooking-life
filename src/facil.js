@@ -69,12 +69,12 @@ staffCookTick = function (now) {
 renderLayout = function (el) {
   const F = facil(); facilApply();
   const row = (id, f) => { const lv = F[id], mx = lv >= f.max;
-    return `<div class="card fc-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name} <span class="pill">Lv${lv}/${f.max}</span></h3>
+    return `<div class="card fcl-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name} <span class="pill">Lv${lv}/${f.max}</span></h3>
       <div class="fc-lv">${Array.from({ length: f.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
       <div class="s">いま：${f.eff(lv)}</div>${mx ? '' : `<div class="s fc-next">次：${f.eff(lv + 1)}</div>`}</div>
       ${mx ? '<span class="pill ok">最大</span>' : `<button class="btn sm pri" data-fu="${id}">${yen(f.price[lv])}</button>`}</div>`; };
   const buy = (id, f) => { const has = S.layoutOwned[id];
-    return `<div class="card fc-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name}</h3><div class="s">${f.eff}</div></div>${has ? '<span class="pill ok">導入済み</span>' : `<button class="btn sm pri" data-fb="${id}">${yen(f.price)}</button>`}</div>`; };
+    return `<div class="card fcl-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name}</h3><div class="s">${f.eff}</div></div>${has ? '<span class="pill ok">導入済み</span>' : `<button class="btn sm pri" data-fb="${id}">${yen(f.price)}</button>`}</div>`; };
   el.innerHTML = `<div class="eyebrow">厨房・お店の設備</div><h2>設備の拡張</h2>
   <p class="muted">お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。</p>
   <div class="section"><h3>レベルアップ</h3><div class="list">${Object.entries(FACIL).map(([id, f]) => row(id, f)).join('')}</div></div>
@@ -85,9 +85,9 @@ renderLayout = function (el) {
 // 読みこみ・新しいゲームのたびに保管庫の大きさを合わせる
 { const t0 = setInterval(() => { if (typeof S !== 'undefined' && S) facilApply(); }, 1000); }
 document.head.insertAdjacentHTML('beforeend', `<style>
-.fc-card{display:flex!important;flex-direction:row!important;text-align:left!important;gap:12px;align-items:center!important;justify-content:flex-start!important;cursor:default}.fc-card .grow{flex:1;min-width:0}.fc-card>.btn,.fc-card>.pill{flex:none}
+.fcl-card{display:flex!important;flex-direction:row!important;text-align:left!important;gap:12px;align-items:center!important;justify-content:flex-start!important;cursor:default}.fcl-card .grow{flex:1;min-width:0}.fcl-card>.btn,.fcl-card>.pill{flex:none}
 .fc-ic{flex:none;width:48px;height:48px;border-radius:12px;background:rgba(242,181,82,.12);display:grid;place-items:center;font-size:26px}
-.fc-card h3{margin:0 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fcl-card h3{margin:0 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .fc-lv{display:flex;gap:4px;margin:2px 0 4px}.fc-lv i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}.fc-lv i.on{background:#f2b552}
 .fc-next{color:#7cc47c}
 </style>`);

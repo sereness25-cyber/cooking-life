@@ -35,7 +35,7 @@ namespace CookingLife
     public class Need { public string i, m; public double g; public string[] ids; }
     public class Recipe
     {
-        public string id, name, genre, spr, spec; public bool partLevel;
+        public string id, name, genre, spr, art, spec; public bool partLevel;   // art：その料理の絵（食材の絵ではない）
         public List<Need> need = new List<Need>(); public List<string> opt = new List<string>(), steps = new List<string>();
     }
 
@@ -156,7 +156,7 @@ namespace CookingLife
             }
             foreach (var x in J.L(J.G(o, "recipes")))
             {
-                var r = new Recipe { id = J.S(x, "id"), name = J.S(x, "name"), genre = J.S(x, "genre"), spr = J.S(x, "spr", null), spec = J.S(x, "spec", null), partLevel = J.B(x, "partLevel") };
+                var r = new Recipe { id = J.S(x, "id"), name = J.S(x, "name"), genre = J.S(x, "genre"), spr = J.S(x, "spr", null), art = J.S(x, "art", null), spec = J.S(x, "spec", null), partLevel = J.B(x, "partLevel") };
                 foreach (var n in J.L(J.G(x, "need"))) { var nd = new Need { i = J.S(n, "i"), m = J.S(n, "m", null), g = J.D(n, "g") }; nd.ids = nd.i.Split('|'); r.need.Add(nd); }
                 foreach (var t in J.L(J.G(x, "opt"))) r.opt.Add(J.Str(t));
                 foreach (var t in J.L(J.G(x, "steps"))) r.steps.Add(J.Str(t));

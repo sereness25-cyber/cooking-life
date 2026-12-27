@@ -164,6 +164,12 @@ namespace CookingLife
         static string Stars(int q) => new string('★', Mathf.Clamp(q, 0, 5));
 
         /// <summary>食材の絵（なければ色の四角）</summary>
+        /// <summary>在庫の絵：保存した料理は、その料理の絵（あれば）</summary>
+        static void LotIcon(Rect r, Lot l)
+        {
+            if (l.dish != null) { var R = Db.Recipes.FirstOrDefault(q => q.name == l.dishName); var t = R?.art != null ? Img.Spr(R.art) : null; if (t != null) { Ui.Fill(r, new Color(1, 1, 1, .06f)); Ui.Fit(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), t); return; } }
+            IngIcon(r, l.id);
+        }
         static void IngIcon(Rect r, string id)
         {
             Ui.Fill(r, new Color(1, 1, 1, .06f));
