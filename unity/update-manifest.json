@@ -1,6 +1,6 @@
 {
-"version": "0.56.9",
-"note": "ほかの機材も移す・するの欄を機材の上に",
+"version": "0.57.0",
+"note": "冷蔵庫・在庫の移す・するの欄を上に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -35,7 +35,7 @@
 "Assets/CookingLife/Scripts/HubExtraGUI.cs": "37084e1351f29433f96c0984d827649e351c832d",
 "Assets/CookingLife/Scripts/Img.cs": "465e11371a562042ed900e2b127b2b98bdec01dc",
 "Assets/CookingLife/Scripts/IngFit.cs": "82d819bb0e6837e331249e50555634be27dd7556",
-"Assets/CookingLife/Scripts/InvGUI.cs": "af6922db5c5a6c4f6de5ceaa8ec4521ecd909d1c",
+"Assets/CookingLife/Scripts/InvGUI.cs": "d4b3491d14513b6ad0a97e9876adace14944d16c",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "4f98bc78c1b93d70e933c173cc465aa99a05c374",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "63e4f8a72cb7f4f191fa271bc3091d6bf580b074",
@@ -2391,6 +2391,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "587633b4aebebc5589d6de0bd5e9a48f388452cd"
+"Assets/Resources/CookingLife/version.txt": "43a5495503f3e1e67987a844d4274ed95923f643"
 }
 }
