@@ -6,11 +6,11 @@ using System.Text.RegularExpressions;
 
 namespace CookingLife
 {
-    public class MkContract { public int rank, since; }
+    public class MkContract { public int rank, since, paid; }
     public class MkSrc { public string lot, id; public int q; public double pack; }
     public class MkListing
     {
-        public int id, day, qty, sold, q; public bool comp; public string mk, key, name, genre, policy, brand, seller, lot;
+        public int id, day, qty, sold, q, outDay; public bool comp, pulled; public string mk, key, name, genre, policy, brand, seller, lot;
         public double cost, @ref, price, fresh, decay; public MkSrc src;
     }
     public class MkCompDay { public int day; public List<MkListing> list = new List<MkListing>(); }
@@ -92,7 +92,7 @@ namespace CookingLife
             if (B.Count == 0) B.Add(new FBrand { id = Factory.NewId(S, "BR"), name = S.corp != null && S.corp.name != null ? S.corp.name : "わたしのキッチン", color = "#c0392b", concept = "家庭的", target = "ファミリー", logo = "食", aware = 3, trust = 30, pop = 5, repeat = 10 });
             return B;
         }
-        public static double BrandValue(FBrand b) => Rnd(b.aware * 10000 + b.trust * 8000 + b.pop * 6000 + b.sales * .05);
+        public static double BrandValue(FBrand b) => Rnd(Math.Max(0, b.aware - 3) * 10000 + Math.Max(0, b.trust - 30) * 8000 + Math.Max(0, b.pop - 5) * 6000 + b.sales * .05);
 
         // ---------- 出品の計算 ----------
         public static string LotGenre(Lot l)
@@ -136,6 +136,7 @@ namespace CookingLife
             foreach (var p in PromoFor(S, L)) { if (p.type == "sale") pr *= 1 - p.v / 100; if (p.type == "clear" && L.fresh < 60) pr *= 1 - p.v / 100; }
             return Rnd(pr);
         }
+        public static double AdTraffic(State S, string mk) { double m = 1; foreach (var a in MK(S).ads) if (a.until >= S.day && (a.mk == null || a.mk == mk)) m += a.power; return m; }
         public static double AdMul(State S, string mk, string brand, string age)
         {
             double m = 1;
@@ -185,7 +186,7 @@ namespace CookingLife
             double peak = 1 + .5 * Math.Exp(-Math.Pow((hourMin - (M.open + M.close) / 2.0) / 120, 2));
             double w = S.Weather == "晴れ" ? 1 : S.Weather == "くもり" ? .9 : S.Weather == "雨" ? .65 : 1;
             double se = S.Season == "春" ? 1.05 : S.Season == "夏" ? 1 : S.Season == "秋" ? 1.1 : S.Season == "冬" ? .9 : 1;
-            return M.traffic * (wk >= 5 ? 1.35 : 1) * w * se * peak * AdMul(S, mk, null, null) / 1;
+            return M.traffic * (wk >= 5 ? 1.35 : 1) * w * se * peak * AdTraffic(S, mk);
         }
         static void SimMarketHour(State S, string mk, double minute)
         {
@@ -210,7 +211,7 @@ namespace CookingLife
             var M = MK(S); double pr = EffPrice(S, L); var pf = PromoFor(S, L);
             double disc = pf.Any(p => p.type == "bulk" || p.type == "set") && k > 1 ? .9 : 1; double coupon = pf.Any(p => p.type == "coupon") ? .95 : 1;
             int gross = Rnd(pr * k * disc * coupon); var rank = Ranks[M.contracts.TryGetValue(mk, out var ct) && ct.rank != 0 ? ct.rank : 1]; int fee = Rnd(gross * rank.comm);
-            L.qty -= k; L.sold += k;
+            L.qty -= k; L.sold += k; if (L.qty <= 0) L.outDay = S.day;
             S.money += gross - fee; Factory.Book(S, "小売・販売", gross, $"市場販売：{L.name}"); Factory.Book(S, "小売・販売", -fee, "販売手数料", "cost"); Factory.Book(S, "小売・販売", -L.cost * k, "売上原価", "cogs");
             string dk = S.day.ToString(); if (!M.stats.TryGetValue(dk, out var day)) M.stats[dk] = day = new Dictionary<string, MkStat>();
             if (!day.TryGetValue(L.key, out var st)) day[L.key] = st = new MkStat { name = L.name, mk = mk, price = pr, q = L.q };
@@ -237,7 +238,19 @@ namespace CookingLife
                 if (r.recent.Count > 20) r.recent.RemoveRange(20, r.recent.Count - 20);
             }
         }
+        public static List<string> LastLost = new List<string>();
+        /// <summary>売れたときのお知らせ（画面がトーストを出す）</summary>
+        public static Action<string> OnSold;
         public static void Tick(State S, bool final)
+        {
+            var M = MK(S); var before = new Dictionary<string, int>(); if (M.stats.TryGetValue(S.day.ToString(), out var d0)) foreach (var kv in d0) before[kv.Key] = kv.Value.n;
+            TickCore(S, final);
+            if (final || OnSold == null || !M.stats.TryGetValue(S.day.ToString(), out var d1)) return;
+            var sold = new List<string>(); double net = 0;
+            foreach (var kv in d1) { int dn = kv.Value.n - (before.TryGetValue(kv.Key, out var b0) ? b0 : 0); if (dn > 0) { sold.Add($"{kv.Value.name}×{dn}"); net += Math.Round((kv.Value.rev - kv.Value.fee) / kv.Value.n * dn); } }
+            if (sold.Count > 0) OnSold($"市場で売れた：{string.Join("・", sold.Take(2))}{(sold.Count > 2 ? $" ほか{sold.Count - 2}品" : "")}　＋{State.Yen((int)net)}");
+        }
+        static void TickCore(State S, bool final)
         {
             var M = MK(S); double T = Factory.NowT(S); if (M.clock == null) M.clock = T;
             double t = Math.Ceiling(M.clock.Value / 60) * 60; double end = final ? S.day * 1440 + 1440 : T; int guard = 0;
@@ -266,18 +279,82 @@ namespace CookingLife
             M.list = keep;
             foreach (var r in M.rev.Values) r.buzz *= .85;
             M.ads.RemoveAll(a => a.until < S.day); M.promos.RemoveAll(p => p.until < S.day - 1);
-            if ((S.day - 1) % 30 == 0) foreach (var kv in M.contracts) { var r = Ranks[kv.Value.rank]; S.money -= r.monthly; Factory.Book(S, "小売・販売", -r.monthly, $"{Mk(kv.Key).name} 月額維持費", "cost"); }
+            foreach (var kv in M.contracts) { var c = kv.Value; int last = c.paid != 0 ? c.paid : (c.since != 0 ? c.since : 1); if (S.day - last < 30) continue; c.paid = last + 30; var r = Ranks[c.rank]; S.money -= r.monthly; Factory.Book(S, "小売・販売", -r.monthly, $"{Mk(kv.Key).name} 月額維持費", "cost"); }
             foreach (var d in M.stats.Keys.ToList()) if (int.Parse(d) < S.day - 60) M.stats.Remove(d);
             M.visited.Remove((S.day - 2).ToString());
         }
         public static void ReturnLot(State S, MkListing L)
         {
+            L.pulled = true;
             var src = L.src;
             if (src.lot != null) { for (int i = 0; i < L.qty; i++) { var l = State.LotFromJson(Json.Parse(src.lot)); l.uid = ++S.uidc; l.amt = 1; l.fresh = L.fresh; S.inv.Add(l); } }
             else S.InvAdd(src.id, L.qty * (src.pack != 0 ? src.pack : 1), src.q, L.fresh);
             L.qty = 0;
         }
         public static void Hist(State S, string t) { var M = MK(S); M.hist.Insert(0, new MkHist { day = S.day, t = t }); if (M.hist.Count > 60) M.hist.RemoveRange(60, M.hist.Count - 60); }
+
+        // ---------- 出品を使いやすく（market2.js） ----------
+        public class MkGroup { public string k, name, genre, unitLabel; public bool dish; public List<Lot> lots = new List<Lot>(); public Lot l; public int n, q; public double amt, cost, @ref; public LotU u; }
+        public static List<MkGroup> Groups(State S)
+        {
+            var by = new Dictionary<string, MkGroup>(); var order = new List<MkGroup>();
+            foreach (var l in S.inv)
+            {
+                if (l.rem != null) continue;
+                if (l.dish != null) { string k = "d:" + l.dishName; if (!by.TryGetValue(k, out var g)) { by[k] = g = new MkGroup { k = k, dish = true, name = l.dishName }; order.Add(g); } g.lots.Add(l); g.n++; continue; }
+                var I = Db.I(l.id); if (I == null || I.IsSeason || I.anat != null) continue;
+                { string k = "i:" + l.id; if (!by.TryGetValue(k, out var g)) { by[k] = g = new MkGroup { k = k, dish = false, name = I.name }; order.Add(g); } g.lots.Add(l); g.amt += l.amt; }
+            }
+            var outL = new List<MkGroup>();
+            foreach (var g in order)
+            {
+                g.l = g.lots.OrderByDescending(x => x.fresh).First();
+                if (!g.dish) { var tmp = State.LotFromJson(Json.Parse(State.LotToJson(g.l))); tmp.amt = g.amt; g.u = LotUnit(tmp); g.n = g.u.n; if (g.n < 1) continue; } else g.u = LotUnit(g.l);
+                g.genre = LotGenre(g.l); g.q = LotQuality(S, g.l); g.cost = LotCost(S, g.l); g.@ref = RefPrice(g.genre, g.q, g.cost); g.unitLabel = g.u.label;
+                outL.Add(g);
+            }
+            return outL.OrderByDescending(g => g.dish ? 1 : 0).ThenBy(g => g.name, StringComparer.Ordinal).ToList();
+        }
+        public static string AmountText(MkGroup g, int n) => g.dish ? $"{n}皿" : g.u.pack != 0 ? $"{g.u.label}×{n}" : $"{n}{g.u.label}";
+        public static MkListing Preview(State S, MkGroup g, string mk, double price, int qty) => new MkListing { mk = mk, genre = g.genre, q = g.q, cost = g.cost, @ref = g.@ref, price = price, fresh = g.l.fresh, qty = qty, key = mk + ":" + (g.dish ? g.name : g.l.id), brand = Brands(S).Count > 0 ? Brands(S)[0].id : null, name = g.name };
+        public class Best { public double price, n, profit; public int lo, hi; }
+        public static Best BestPrice(State S, MkGroup g, string mk, int qty)
+        {
+            double lo = Math.Max(10, Math.Ceiling(g.cost * 1.02 / 10) * 10), hi = Math.Max(lo + 10, Rnd(g.@ref * 1.8 / 10) * 10);
+            double step = Math.Max(10, Rnd((hi - lo) / 24 / 10) * 10); Best best = null;
+            for (double p = lo; p <= hi; p += step) { var f = Forecast(S, Preview(S, g, mk, p, qty)); if (f.n >= .5 && (best == null || f.profit > best.profit)) best = new Best { price = p, n = f.n, lo = f.lo, hi = f.hi, profit = f.profit }; }
+            return best;
+        }
+        public static int SlotsLeft(State S, string mk) { var M = MK(S); if (!M.contracts.TryGetValue(mk, out var c)) return 0; return Ranks[c.rank].slots - M.list.Count(l => l.mk == mk && l.qty > 0); }
+        public static string ListGroup(State S, MkGroup g, string mk, int qty, double price, string brand, string policy, bool carry, bool noTime)
+        {
+            var M = MK(S); EnsureBrand(S);
+            if (SlotsLeft(S, mk) <= 0) return "出品枠がいっぱいです（ランクアップで広がります）";
+            qty = Math.Max(1, Math.Min(qty, g.n)); MkSrc src;
+            if (g.dish) { var same = S.inv.Where(y => y.dish != null && y.dishName == g.name).OrderByDescending(y => y.fresh).Take(qty).ToList(); qty = same.Count; if (qty == 0) return "もうありません"; src = new MkSrc { lot = State.LotToJson(same[0]) }; S.inv.RemoveAll(y => same.Contains(y)); }
+            else { double pack = g.u.pack != 0 ? g.u.pack : 1; S.InvTake(g.l.id, qty * pack); src = new MkSrc { id = g.l.id, q = g.l.q, pack = pack }; }
+            if (carry) { if (!noTime) S.min += CarryMin; Visit(S, mk); } else { S.money -= Ship; Factory.Book(S, "小売・販売", -Ship, "市場への配送費", "sell"); }
+            var I = Db.I(g.l.id); double decay = g.dish ? 30 : g.l.id.StartsWith("fp_") ? 4 : Math.Max(2, 100 / ((I != null && I.shelf != 0 ? I.shelf : 7) * 1.1));
+            M.list.Add(new MkListing { id = ++S.uidc, mk = mk, key = mk + ":" + (g.dish ? g.name : g.l.id), name = g.dish ? g.name : (I?.name ?? g.l.id) + (g.u.pack != 0 ? $"（{g.u.label}）" : ""), genre = g.genre, q = g.q, cost = g.cost, @ref = g.@ref, price = Math.Max(10, price), fresh = g.l.fresh, decay = decay, qty = qty, sold = 0, policy = policy ?? "keep", brand = brand ?? Brands(S)[0].id, src = src, day = S.day });
+            return null;
+        }
+        public class Plan { public MkGroup g; public string mk; public double price, profit; public int qty, lo, hi; }
+        public static (List<Plan> plan, List<string> skip) AutoPlan(State S)
+        {
+            var M = MK(S); var mks = M.contracts.Keys.ToList(); var left = mks.ToDictionary(k => k, k => SlotsLeft(S, k));
+            var plan = new List<Plan>(); var skip = new List<string>();
+            foreach (var g in Groups(S).Where(g => g.dish))
+            {
+                string bm = null; Best bb = null;
+                foreach (var mk in mks) { if (left[mk] <= 0) continue; var b = BestPrice(S, g, mk, g.n); if (b != null && b.profit > 0 && (bb == null || b.profit > bb.profit)) { bm = mk; bb = b; } }
+                if (bb == null) { skip.Add(g.name); continue; }
+                left[bm]--; plan.Add(new Plan { g = g, mk = bm, price = bb.price, qty = g.n, lo = bb.lo, hi = bb.hi, profit = bb.profit });
+            }
+            return (plan, skip);
+        }
+        // その日の市場の売上（締めの表用）
+        public static (int n, double net) DaySales(State S, int day) { var M = MK(S); if (!M.stats.TryGetValue(day.ToString(), out var d)) return (0, 0); return (d.Values.Sum(x => x.n), d.Values.Sum(x => x.rev - x.fee)); }
+        public static List<string> DayLost(State S, int day) => MK(S).hist.Where(h => h.day == day && h.t.Contains("鮮度切れ")).Select(h => h.t.Split(new[] { "が鮮度切れ" }, StringSplitOptions.None)[0]).ToList();
 
         // ---------- 予測 ----------
         public class Fc { public double n; public int lo, hi, left, acc; public double rev, profit; }

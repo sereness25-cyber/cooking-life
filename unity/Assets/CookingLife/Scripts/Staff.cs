@@ -341,6 +341,7 @@ namespace CookingLife
             AutoTick(S, true);
             var csn = Corp.BeforeEndDay(S);   // 会社の帳簿（corp.js の endDay 上書き）
             if (S.mkt != null) Market.Day(S);   // 市場（market.js）
+            if (S.mkt != null) { var (mn, mnet) = Market.DaySales(S, S.day); if (mn > 0) lines.Add(($"市場の売上（{mn}個・手数料を引いた分）", (int)Math.Round(mnet))); Market.LastLost = Market.DayLost(S, S.day); }   // market2.js
             double fm0 = Factory.BeforeEndDay(S);   // 食品工場（factory.js の endDay 上書き）
             // もとの締め
             Farm.Day(S);

@@ -28,9 +28,13 @@ namespace CookingLife
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
-                Ui.Text(new Rect(x, y, w - 130, 20), "委託販売・NPCが買うと売上になります", 12, Ui.Gold2, TextAnchor.MiddleLeft, false);
-                if (Ui.Button(new Rect(x + w - 124, y, 124, 40), "＋ 出品する", 14, true)) MkListSheet();
-                y += 46;
+                Ui.Text(new Rect(x, y, w, 20), "委託販売・NPCが買うと売上になります", 12, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 24;
+                { float bw = (w - 12) / 3;
+                  if (Ui.Button(new Rect(x, y, bw, 42), "市場のしくみ ？", 13)) MkHelpSheet();
+                  if (Ui.Button(new Rect(x + bw + 6, y, bw, 42), "おまかせ出品", 14)) MkAutoSheet();
+                  if (Ui.Button(new Rect(x + 2 * (bw + 6), y, bw, 42), "＋ 出品する", 14, true)) MkListSheet(); }
+                y += 50;
+                y = MkGuide(S, x, y, w);
                 foreach (var R in Market.Markets)
                 {
                     M.contracts.TryGetValue(R.k, out var c); var rk = c != null ? Market.Ranks[c.rank] : null; int wk = Rest.Weekday(S); bool open = R.days.Contains(wk) && S.min >= R.open && S.min < R.close; var k = R.k;
@@ -61,6 +65,14 @@ namespace CookingLife
         float MkList(State S, float x, float y, float w)
         {
             var M = Market.MK(S); var L0 = M.list.Where(l => l.qty > 0).ToList();
+            var outs = M.list.Where(l => l.qty <= 0 && l.outDay == S.day && !l.pulled).ToList();
+            foreach (var L in outs)
+            {
+                var gs = Market.Groups(S); var g = gs.FirstOrDefault(z => z.k == (L.src != null && L.src.lot != null ? "d:" + L.name : "i:" + (L.src != null ? L.src.id : "")));
+                y = g != null ? FRow(x, y, w, L.name + "  <color=#7cc47c>売り切れ！</color>", $"{Market.Mk(L.mk).name}・{L.sold}個売れた", B("もう一度出品", () => MkList2Sheet(g.k), true, true))
+                              : FRow(x, y, w, L.name + "  <color=#7cc47c>売り切れ！</color>", $"{Market.Mk(L.mk).name}・{L.sold}個売れた（在庫なし）");
+            }
+            if (L0.Count == 0 && outs.Count > 0) return y;
             if (L0.Count == 0) return FNote(x, y, w, "出品している商品はありません。「出品する」から、作った料理・自社製品・収穫物を市場に預けよう。NPCが買うと売上になります。", 13, Ui.Ink);
             foreach (var L in L0)
             {
@@ -89,7 +101,8 @@ namespace CookingLife
                 return y + 52;
             });
         }
-        void MkListSheet()
+        void MkListSheet() { MkList2Sheet(); }
+        void MkListSheetOld()
         {
             var S0 = State.S; var M0 = Market.MK(S0); var mks = M0.contracts.Keys.ToList();
             if (mks.Count == 0) { Toast("まず市場と出品契約を結んでください"); return; }

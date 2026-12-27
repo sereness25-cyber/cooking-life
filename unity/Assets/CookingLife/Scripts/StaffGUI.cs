@@ -281,7 +281,7 @@ namespace CookingLife
             var msgs = new List<string>();
             if (S.rest.open) msgs.AddRange(StaffSys.CookTick(S, RestNow));
             if (S.restAuto.on) { if (S.hrTodayDay != S.day) StaffSys.RollAttendance(S); StaffSys.AutoTick(S, false); }
-            if (S.mkt != null) Market.Tick(S, false);   // 市場の販売（market.js の frame 上書き）
+            if (S.mkt != null) { Market.OnSold = m => Toast(m); Market.Tick(S, false); }   // 市場の販売（market.js の frame 上書き）・売れたらお知らせ（market2.js）
             if (msgs.Count > 0) { Toast(string.Join("\n", msgs)); State.Save(); }
         }
 
@@ -299,6 +299,7 @@ namespace CookingLife
                     Ui.Text(new Rect(x, y, w - 130, 26), n, 14, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(x + w - 130, y, 130, 26), (v < 0 ? "−" : "+") + State.Yen(Math.Abs(v)), 14, v < 0 ? Ui.Hot : Ui.Hex("#7cc483"), TextAnchor.MiddleRight, false); y += 28;
                 }
+                if (Market.LastLost.Count > 0) { string ll = "市場で鮮度切れ：" + string.Join("・", Market.LastLost); float lh = Ui.TextH(ll, w, 12) + 4; Ui.Text(new Rect(x, y, w, lh), ll, 12, Ui.Muted); y += lh + 2; }
                 y += 6;
                 foreach (var m in msgs) { float mh = Ui.TextH(m, w, 13) + 4; Ui.Text(new Rect(x, y, w, mh), m, 13, Ui.Gold2); y += mh + 2; }
                 string t = $"{S.day}日目 {S.WeekDay}曜日・{S.Weather}。所持金 {State.Yen(S.money)}" + (S.money < 0 ? "（赤字です。食材を工夫しよう）" : "") + "。食材の鮮度が少し下がりました。";

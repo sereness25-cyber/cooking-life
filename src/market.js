@@ -27,7 +27,7 @@ function mkNpc(i) {
 /* ---------- brands (shared with factory) ---------- */
 function brands() { return FS2().brands; }
 function ensureBrand() { const B = brands(); if (!B.length) B.push({ id: fNewId('BR'), name: (S.corp && S.corp.name) || 'わたしのキッチン', color: '#c0392b', concept: '家庭的', target: 'ファミリー', logo: '🍳', aware: 3, trust: 30, pop: 5, repeat: 10 }); return B; }
-function brandValue(b) { return Math.round(b.aware * 10000 + b.trust * 8000 + b.pop * 6000 + (b.sales || 0) * .05); }
+function brandValue(b) { return Math.round(Math.max(0, b.aware - 3) * 10000 + Math.max(0, b.trust - 30) * 8000 + Math.max(0, b.pop - 5) * 6000 + (b.sales || 0) * .05); }
 
 /* ---------- listing helpers ---------- */
 function lotGenre(l) {
@@ -48,6 +48,7 @@ function revAvg(key) { const r = revOf(key); return r.n ? r.sum / r.n : 0; }
 /* ---------- NPC decision ---------- */
 function promoFor(L) { return MK().promos.filter(p => p.until >= S.day && (!p.brand || p.brand === L.brand) && (!p.mk || p.mk === L.mk)); }
 function effPrice(L) { let pr = L.price; for (const p of promoFor(L)) { if (p.type === 'sale') pr *= 1 - p.v / 100; if (p.type === 'clear' && L.fresh < 60) pr *= 1 - p.v / 100; if (p.type === 'season' && p.until >= S.day) pr *= 1; } return Math.round(pr); }
+function adTraffic(mk) { let m = 1; for (const a of MK().ads) if (a.until >= S.day && (!a.mk || a.mk === mk)) m += a.power; return m; }
 function adMul(mk, brand, age) { let m = 1; for (const a of MK().ads) if (a.until >= S.day && (!a.mk || a.mk === mk)) { if (!a.brand || a.brand === brand) m += a.power * (a.age && a.age !== age ? .3 : 1); } return m; }
 function npcUtil(n, L, mk, comp) {
   const M = MCFG.markets[mk]; const pr = comp ? L.price : effPrice(L); const ref = L.ref || pr;
@@ -69,7 +70,7 @@ function genComp(mk) {
 function trafficOf(mk, hourMin) {
   const M = MCFG.markets[mk]; const wk = weekday(); if (!M.days.includes(wk)) return 0;
   const peak = 1 + .5 * Math.exp(-Math.pow((hourMin - (M.open + M.close) / 2) / 120, 2));
-  return M.traffic * (wk >= 5 ? 1.35 : 1) * ({ 晴れ: 1, くもり: .9, 雨: .65 }[S.weather] || 1) * ({ 春: 1.05, 夏: 1, 秋: 1.1, 冬: .9 }[season()] || 1) * peak * adMul(mk, null, null) / 1;
+  return M.traffic * (wk >= 5 ? 1.35 : 1) * ({ 晴れ: 1, くもり: .9, 雨: .65 }[S.weather] || 1) * ({ 春: 1.05, 夏: 1, 秋: 1.1, 冬: .9 }[season()] || 1) * peak * adTraffic(mk);
 }
 function simMarketHour(mk, minute) {
   const M = MK(); const L = M.list.filter(x => x.mk === mk && x.qty > 0 && x.fresh >= 15); const comp = genComp(mk);
@@ -89,7 +90,7 @@ function simMarketHour(mk, minute) {
 function sellOne(L, npc, mk, k, minute) {
   const M = MK(); const pr = effPrice(L); const disc = promoFor(L).some(p => p.type === 'bulk' || p.type === 'set') && k > 1 ? .9 : 1; const coupon = promoFor(L).some(p => p.type === 'coupon') ? .95 : 1;
   const gross = Math.round(pr * k * disc * coupon); const rank = MCFG.ranks[(M.contracts[mk] || {}).rank || 1]; const fee = Math.round(gross * rank.comm);
-  L.qty -= k; L.sold = (L.sold || 0) + k;
+  L.qty -= k; L.sold = (L.sold || 0) + k; if (L.qty <= 0) L.outDay = S.day;
   S.money += gross - fee; bizBook('小売・販売', gross, `市場販売：${L.name}`); bizBook('小売・販売', -fee, '販売手数料', 'cost'); bizBook('小売・販売', -L.cost * k, '売上原価', 'cogs');
   const day = M.stats[S.day] = M.stats[S.day] || {}; const st = day[L.key] = day[L.key] || { name: L.name, mk, n: 0, rev: 0, fee: 0, cost: 0, price: pr, q: L.q }; st.n += k; st.rev += gross; st.fee += fee; st.cost += L.cost * k;
   npc.bought++; npc.last[L.key] = (npc.last[L.key] || 0) + 1;
@@ -121,11 +122,11 @@ function marketDay() {
   M.list = keep;
   for (const k in M.rev) M.rev[k].buzz *= .85;
   M.ads = M.ads.filter(a => a.until >= S.day); M.promos = M.promos.filter(p => p.until >= S.day - 1);
-  if ((S.day - 1) % 30 === 0) for (const mk in M.contracts) { const r = MCFG.ranks[M.contracts[mk].rank]; S.money -= r.monthly; bizBook('小売・販売', -r.monthly, `${MCFG.markets[mk].name} 月額維持費`, 'cost'); }
+  for (const mk in M.contracts) { const c = M.contracts[mk]; const last = c.paid || c.since || 1; if (S.day - last < 30) continue; c.paid = last + 30; const r = MCFG.ranks[c.rank]; S.money -= r.monthly; bizBook('小売・販売', -r.monthly, `${MCFG.markets[mk].name} 月額維持費`, 'cost'); }
   for (const d in M.stats) if (+d < S.day - 60) delete M.stats[d];
   delete M.visited[S.day - 2];
 }
-function returnLot(L) { const src = L.src; if (src.dish) { for (let i = 0; i < L.qty; i++) S.inv.push(Object.assign(JSON.parse(JSON.stringify(src)), { uid: nid(), amt: 1, fresh: L.fresh })); } else invAdd(src.id, L.qty * (src.pack || 1), src.q, L.fresh); L.qty = 0; }
+function returnLot(L) { L.pulled = true; const src = L.src; if (src.dish) { for (let i = 0; i < L.qty; i++) S.inv.push(Object.assign(JSON.parse(JSON.stringify(src)), { uid: nid(), amt: 1, fresh: L.fresh })); } else invAdd(src.id, L.qty * (src.pack || 1), src.q, L.fresh); L.qty = 0; }
 function flogM(t) { const M = MK(); M.hist.unshift({ day: S.day, t }); M.hist.length = Math.min(M.hist.length, 60); }
 
 /* ---------- forecast ---------- */
