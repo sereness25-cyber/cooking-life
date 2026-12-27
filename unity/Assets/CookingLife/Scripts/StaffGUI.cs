@@ -49,7 +49,7 @@ namespace CookingLife
                     {
                         if (k == "school" && S.schoolDay == S.day) Toast("料理学校への依頼は1日1回");
                         else if (S.money < cost) Toast("所持金が足りません");
-                        else { S.money -= cost; if (k == "school") S.schoolDay = S.day; int n = k == "ad" ? 3 : 1; for (int j = 0; j < n; j++) S.applicants.Add(StaffSys.MakeApplicant(S, k)); State.Save(); }
+                        else { S.money -= cost; if (k == "school") S.schoolDay = S.day; int n = k == "ad" ? 3 : 1; var add = new List<Staff>(); for (int j = 0; j < n; j++) { var na = StaffSys.MakeApplicant(S, k); add.Add(na); S.applicants.Add(na); } S.applicants.RemoveAll(add.Contains); S.applicants.InsertRange(0, add); sf3New = add.Select(q => q.id).ToList(); Toast(string.Join("・", add.Select(q => q.name)) + "が応募してきた"); State.Save(); }
                     }
                 }
                 y += 50;
@@ -60,7 +60,7 @@ namespace CookingLife
                     var aa = a; string sub = StaffSub(a, false);
                     float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 30 + 48);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .4f), 1f);
-                    Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), (a.id == bestApp ? "<color=#f2b552>[おすすめ]</color> " : "") + StaffTitle(a), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), (sf3New.Contains(a.id) ? "<color=#9be06a>[新着]</color> " : "") + (a.id == bestApp ? "<color=#f2b552>[おすすめ]</color> " : "") + StaffTitle(a), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 30, w - 20, sh), sub, 12, Ui.Muted);
                     Sf3Bars(a, r.x + 10, r.y + 32 + sh, w - 20);
                     float bw = (w - 26) / 2, by = r.yMax - 46;

@@ -343,6 +343,7 @@ class Program
             // スタッフ（同じ乱数で）
             {
                 var wStf = J.G(exp, "staff"); long seed = 12345; var old01 = Rest.Random01; Rest.Random01 = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647.0; };
+                S.staff.Clear(); S.applicants.Clear();   // 名前のかぶりよけが同じになるように
                 var st = new[] { "ad", "school", "scout" }.Select((k, i) => { var a = StaffSys.MakeApplicant(S, k); a.id = 11 + i; return a; }).ToList();
                 Eq("スタッフ 応募者", string.Join(",", st.Select(a => string.Join("/", a.name, a.age, string.Join(":", StaffSys.Keys.Select(k => a.sk[k])), R(a.growth), a.trait, a.wage, a.hope))), J.Str(J.G(wStf, "app")));
                 foreach (var a in st) StaffSys.HrInit(a);

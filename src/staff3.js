@@ -63,3 +63,27 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .item.sf3-bestit{border-color:#f2b552!important;box-shadow:0 0 10px rgba(242,181,82,.3)}
 .sf3-st{display:inline-block;font-size:10.5px;border-radius:999px;padding:0 7px;border:1px solid rgba(255,255,255,.25);color:#d8c4a0;font-weight:400}.sf3-st.ok{border-color:#6fbf73;color:#8fd493}.sf3-st.b{border-color:#ff7a66;color:#ff7a66}
 </style>`);
+// 採用のなおし：名前がかぶらない／募集したら知らせて新着を上に／採用したらすぐ保存
+const _makeApplicantSF3 = makeApplicant;
+makeApplicant = function (kind) {
+  const a = _makeApplicantSF3.apply(this, arguments);
+  const used = new Set([...(S.staff || []), ...(S.applicants || [])].map(x => x.name));
+  const free = STAFF_NAMES.filter(n => !used.has(n));
+  if (free.length) a.name = free[(Math.random() * free.length) | 0];
+  return a;
+};
+const _renderStaffSF3b = renderStaff;
+renderStaff = function (el) {
+  const r = _renderStaffSF3b.apply(this, arguments);
+  const NEW = UI.sf3New || [];
+  el.querySelectorAll('[data-hire]').forEach(b => { if (!NEW.includes(+b.dataset.hire)) return; const t = b.closest('.item')?.querySelector('.t'); if (t && !t.querySelector('.sf3-new')) t.insertAdjacentHTML('afterbegin', '<span class="sf3-new">新着</span>'); });
+  el.querySelectorAll('[data-rc]').forEach(b => { const orig = b.onclick; b.onclick = () => {
+    const before = new Set(S.applicants.map(a => a.id)); orig();
+    const add = S.applicants.filter(a => !before.has(a.id)); if (!add.length) return;
+    S.applicants = [...add, ...S.applicants.filter(a => before.has(a.id))]; UI.sf3New = add.map(a => a.id);
+    toast(`${add.map(a => a.name).join('・')}が応募してきた`); save(); renderStaff(el);
+  }; });
+  el.querySelectorAll('[data-hire]').forEach(b => { const orig = b.onclick; b.onclick = () => { orig(); save(); renderTop(); }; });
+  return r;
+};
+document.head.insertAdjacentHTML('beforeend', `<style>.sf3-new{display:inline-block;font-size:10.5px;background:#6fcf4a;color:#14280a;border-radius:999px;padding:0 7px;margin-right:5px;font-weight:800}</style>`);

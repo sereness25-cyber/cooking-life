@@ -223,6 +223,7 @@ const { chromium } = require('playwright');
     S.recipes.shift(); S.rest.open = false;
     // スタッフ（同じ乱数で）
     { let seed = 12345; const _mr = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      S.staff = []; S.applicants = [];   // 名前のかぶりよけが同じになるように
       const st = ['ad', 'school', 'scout'].map((k, i) => { const a = makeApplicant(k); a.id = 11 + i; return a; });
       const app = st.map(a => [a.name, a.age, Object.values(a.sk).join(':'), R(a.growth), a.trait, a.wage, a.hope].join('/')).join(',');
       st.forEach(hrInit);

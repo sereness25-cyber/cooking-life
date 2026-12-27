@@ -52,6 +52,10 @@ namespace CookingLife
             s.name = Names[(int)(R() * Names.Length)]; s.age = 18 + (int)(R() * 30);
             s.growth = kind == "school" ? 1.8 : .9 + R() * .6; s.trait = Traits[(int)(R() * Traits.Length)];
             s.wage = Rnd((2500 + tot * 450) / 100.0) * 100; s.hope = Hopes[(int)(R() * 4)];
+            // 名前がかぶらないように（在籍・応募者にいない名前から選ぶ）
+            var used = new HashSet<string>(S.staff.Concat(S.applicants).Select(x => x.name));
+            var free = Names.Where(n => !used.Contains(n)).ToArray();
+            if (free.Length > 0) s.name = free[(int)(R() * free.Length)];
             return s;
         }
         public static void RefreshApplicants(State S) { S.applicants.Clear(); S.applicants.Add(MakeApplicant(S, "ad")); if (R() < .5) S.applicants.Add(MakeApplicant(S, "ad")); }

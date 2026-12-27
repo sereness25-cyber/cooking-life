@@ -21,6 +21,19 @@ namespace CookingLife
             if (t != null) { float iw = Mathf.Min(w, 330), ih = iw * t.height / t.width; GUI.DrawTexture(new Rect(x + (w - iw) / 2, y, iw, ih), t, ScaleMode.StretchToFill); return ih + 8; }
             float pw = 200; var r = new Rect(x + (w - pw) / 2, y + 2, pw, 40); Ui.Box(r, Ui.Hex("#4a2b14"), Ui.Hex("#c99a4a"), 2); Ui.Text(r, text, 17, Ui.Hex("#fbe3b0"), TextAnchor.MiddleCenter, false); return 50;
         }
+        /// <summary>金色の値段ボタン（コインの絵つき）</summary>
+        bool FaBuyBtn(Rect br, int price)
+        {
+            bool hit = Ui.Button(br, "     " + State.Yen(price), 13, true);
+            var coin = Img.Get("facil", "coin"); if (coin != null) GUI.DrawTexture(new Rect(br.x + 12, br.y + (br.height - 18) / 2, 18, 18), coin, ScaleMode.ScaleToFit);
+            return hit;
+        }
+        /// <summary>緑の札（使用中・所有・導入済み）</summary>
+        bool FaDone(Rect br, string text, bool click = false)
+        {
+            Ui.Box(br, new Color(.24f, .43f, .16f, .18f), Ui.Hex("#6fcf4a"), 1.5f); Ui.Text(br, text, 13, Ui.Hex("#9be06a"), TextAnchor.MiddleCenter, false);
+            return click && Ui.Hit(br);
+        }
         /// <summary>設備の1行：左に絵、まん中に名前・Lv・説明、右に値段（コイン）か「導入済み」</summary>
         float FaRow(float x, float y, float w, string id, string title, int lv, int max, string sub, int price, bool done, Action buy)
         {

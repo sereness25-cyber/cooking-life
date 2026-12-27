@@ -8,6 +8,7 @@ namespace CookingLife
 {
     public partial class App
     {
+        List<int> sf3New = new List<int>();   // さっき応募してきた人（新着の印）
         static readonly (string k, string n)[] Sf3Sk = { ("knife", "包丁"), ("heat", "火加減"), ("taste", "味覚"), ("plate", "盛り付け") };
         static double Sf3Rate(Staff s, bool hired) => hired ? s.payRate : Math.Max(950, Math.Round(s.wage / 8 / 10, MidpointRounding.AwayFromZero) * 10);
         static bool Sf3Working(State S, Staff s) { var sh = s.shift[Rest.Weekday(S)]; S.hrToday.TryGetValue(s.id, out var t); return sh != null && (t == null || (!t.off && !t.absent)); }

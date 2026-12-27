@@ -23,9 +23,14 @@ function fa5Dress(el) {
     if (btn && !btn.querySelector('img')) btn.innerHTML = `<img src="${FA_IMG.coin}" alt="">${btn.textContent}`;
     const nx = c.querySelector('.fc-next'); if (nx && !nx.dataset.fa) { nx.dataset.fa = 1; nx.innerHTML = `<span class="fa5-arrow">➜</span>${nx.innerHTML}`; }
   });
+  // 調理器具タブ：同じカード・コインのボタン・緑の「使用中／所有」
+  body.querySelectorAll('.item').forEach(it => it.classList.add('fa5-item'));
+  body.querySelectorAll('[data-bp],[data-bk],[data-bg]').forEach(b => { if (b.querySelector('img')) return; b.classList.add('fa5-buy'); b.innerHTML = `<img src="${FA_IMG.coin}" alt="">${b.textContent.replace('で購入', '')}`; });
+  body.querySelectorAll('.item .pill.ok').forEach(p => { if (!p.dataset.fa) { p.dataset.fa = 1; p.classList.add('fa5-done'); p.innerHTML = '✓ ' + p.textContent; } });
+  body.querySelectorAll('[data-use].on,[data-uk].on').forEach(b => b.classList.add('fa5-using'));
   body.querySelectorAll('.section > h3').forEach(h => {
     if (h.textContent.trim() === 'レベルアップ' && FA_IMG.ribbon) h.outerHTML = `<div class="fa5-ribbon"><img src="${FA_IMG.ribbon}" alt="レベルアップ"></div>`;
-    else if (h.textContent.trim() === '設備を買う') h.outerHTML = `<div class="fa5-plaque"><span>設備を買う</span></div>`;
+    else h.outerHTML = `<div class="fa5-plaque"><span>${h.textContent.trim()}</span></div>`;
   });
 }
 const _t2RenderFA5 = t2Render;
@@ -50,4 +55,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #t2Body .fc-lv i{width:28px;height:7px}#t2Body .fc-lv i.on{background:linear-gradient(#ffd27a,#f0a83a)}
 #t2Body [data-fu],#t2Body [data-fb]{display:inline-flex;align-items:center;gap:5px;padding:7px 10px!important;border-radius:999px!important;font-size:13px!important;white-space:nowrap;font-weight:900;background:linear-gradient(#ffd98a,#eba640)!important;color:#3a220c!important;border:1.5px solid #ffe7b0!important;box-shadow:0 0 10px rgba(242,181,82,.35)}
 #t2Body [data-fu] img,#t2Body [data-fb] img{width:16px;height:16px;object-fit:contain}
+#t2Body .fa5-item{background:linear-gradient(180deg,#3a2414,#2a190d)!important;border:2px solid #c99a4a!important;border-radius:16px!important;padding:12px!important;box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 3px 8px rgba(0,0,0,.35);gap:8px}
+#t2Body .fa5-item .t{font-size:16px;color:#fff2d6;font-weight:800}#t2Body .fa5-item .s{font-size:13px;color:#e3d1b0;line-height:1.45}
+#t2Body .fa5-buy{display:inline-flex;align-items:center;gap:5px;padding:7px 10px!important;border-radius:999px!important;font-size:13px!important;font-weight:900;white-space:nowrap;background:linear-gradient(#ffd98a,#eba640)!important;color:#3a220c!important;border:1.5px solid #ffe7b0!important;box-shadow:0 0 10px rgba(242,181,82,.35)}
+#t2Body .fa5-buy img{width:16px;height:16px;object-fit:contain}
+#t2Body .fa5-using{background:rgba(60,110,40,.18)!important;border:1.5px solid #6fcf4a!important;color:#9be06a!important;font-weight:800;border-radius:999px!important}
 </style>`);
+const _renderToolsFA5 = renderTools;
+renderTools = function (el) { const r = _renderToolsFA5.apply(this, arguments); if (el && el.id === 't2Body') fa5Dress(el.parentElement); return r; };
