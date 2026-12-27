@@ -65,8 +65,10 @@ namespace CookingLife
             bs = Mathf.Min((Ui.W - 4) / 470f, (Ui.H * .40f) / 292f);
             float bw = 470 * bs, bh = 292 * bs;
             boardR = new Rect((Ui.W - bw) / 2, y, bw, bh);
+            var ss0 = Selected(); kmR = ss0.Count > 0 ? KmRect(ss0) : default;   // 選んだ食材の「移す・する」は、まな板の上に出す（下に隠れないように）
             BoardDraw();
             BoardInput();
+            if (ss0.Count > 0 && Selected().Count > 0) KmPanel(kmR, Selected());
             y = boardR.yMax + 6;
             // 包丁の情報
             var kn = Db.KnifeOf(S.knife);
@@ -79,12 +81,13 @@ namespace CookingLife
             y += 50;
             // 選んでいるもの
             var ss = Selected();
-            float selH = 140;
-            var sr = new Rect(x, y, w, selH);
-            Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-            if (ss.Count == 0) Ui.Text(sr, "食材をタップすると、ここに情報とできることが出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-            else SelPanel(sr, ss);
-            y += selH + 8;
+            if (ss.Count == 0)
+            {
+                var sr = new Rect(x, y, w, 44);
+                Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+                Ui.Text(sr, "食材をタップすると、まな板の上に「移す」「する」が出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
+                y += 52;
+            }
             // 下のボタン
             float b2 = (w - 8) / 3;
             TutMark("drawer", new Rect(x, y, b2, 52));
@@ -95,7 +98,11 @@ namespace CookingLife
             { S.boardDirty = false; S.debris.Clear(); State.Save(); Toast("まな板を洗って、皮などのくずを捨てた"); }
         }
 
-        void SelPanel(Rect r, List<Piece> ss)
+        Rect kmR;
+        static readonly Dictionary<string, string> KmIcon = new Dictionary<string, string> { { "→寿司台", "sushi" }, { "→ボウル", "t_bowl" }, { "→フライパン", "t_pan" }, { "→鍋", "t_pot" }, { "→オーブン", "t_oven" }, { "→皿", "t_plate" } };
+        static readonly string[] KmOrder = { "→寿司台", "→ボウル", "→フライパン", "→鍋", "→オーブン", "→皿" };
+        /// <summary>選んだ食材の名前・重さ・切り方など（1行目は名前）</summary>
+        string SelInfo(List<Piece> ss)
         {
             var S = State.S; var p = ss[0];
             string info;
@@ -112,8 +119,12 @@ namespace CookingLife
                 if (tags.Count > 0) info += "\n" + string.Join("・", tags);
             }
             else info = $"<b>{ss.Count}品を選択</b>  {Math.Round(ss.Sum(q => q.w), 1)}g";
-            Ui.Text(new Rect(r.x + 10, r.y + 6, r.width - 20, 50), info, 14, Ui.Ink);
-            // できること
+            return info;
+        }
+        /// <summary>選んだ食材でできること（「→」がついたものは移す）</summary>
+        List<(string label, Action act, bool hot)> SelActs(List<Piece> ss)
+        {
+            var S = State.S; var p = ss[0];
             var acts = new List<(string label, Action act, bool hot)>();
             // 生地・点心（ブラウザ版 sushi.js の specialActs）
             if (ss.Count == 1 && p.look == "mix" && Cook.IsDough(p) && !p.sheet) acts.Add(("生地を伸ばす", () => DuNote(DumpCook.RollDough(p)), true));
@@ -142,26 +153,54 @@ namespace CookingLife
             acts.Add(("→皿", () => { foreach (var q in ss) { S.board.Remove(q); Cook.AddToPlate(q); } GoPlate("皿へ移した"); }, false));
             acts.Add(("保存", () => StoreSel(ss), false));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.board.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); }), true));
-            // 「移す」（ほかの機材へ）と「する」に分けて、左に見出しをつける
-            var mv = acts.Where(t => t.label.StartsWith("→")).ToList(); var ot = acts.Where(t => !t.label.StartsWith("→")).ToList();
-            var lines = new List<(string lab, List<(string label, Action act, bool hot)> items)>();
-            if (mv.Count > 0) lines.Add(("移す", mv));
-            int per2 = ot.Count > 10 ? (ot.Count + 1) / 2 : Math.Max(1, ot.Count);
-            for (int k = 0; k < ot.Count; k += per2) lines.Add((k == 0 ? "する" : "", ot.Skip(k).Take(per2).ToList()));
-            int rows = lines.Count; float bh = rows >= 3 ? 28 : rows == 2 ? 32 : 42; const float labW = 34;
-            for (int row = 0; row < rows; row++)
+            return acts;
+        }
+        int KmActRows(int n) => n <= 0 ? 0 : (n + 4) / 5;
+        Rect KmRect(List<Piece> ss)
+        {
+            var A = SelActs(ss); int mv = A.Count(t => t.label.StartsWith("→")), ot = A.Count - mv;
+            float h = 8 + 26 + 16 + 54 + (ot > 0 ? 16 + KmActRows(ot) * 36 : 0) + 6;
+            h = Mathf.Min(h, boardR.height - 8);
+            return new Rect(boardR.x + 6, boardR.yMax - h - 6, boardR.width - 12, h);
+        }
+        /// <summary>まな板の上に出す「移す・する」の欄（ブラウザ版 kmove.js）</summary>
+        void KmPanel(Rect r, List<Piece> ss)
+        {
+            var A = SelActs(ss);
+            Ui.Box(r, new Color(.12f, .07f, .03f, .92f), Ui.Hex("#e2b765"), 1.5f);
+            float x = r.x + 6, w = r.width - 12, y = r.y + 4;
+            var xr = new Rect(r.xMax - 32, y, 26, 26);
+            Ui.Text(new Rect(x, y, w - 34, 26), $"<color=#ffd98a><b>選んだ {ss.Count}品</b></color>  " + SelInfo(ss).Replace("\n", "・"), 12, Ui.Ink, TextAnchor.MiddleLeft, false);
+            if (Ui.Button(xr, "×", 14)) { sel.Clear(); return; }
+            y += 28;
+            var mv = KmOrder.Select(l => A.FirstOrDefault(t => t.label == l)).Where(t => t.label != null).ToList();
+            var ot = A.Where(t => !t.label.StartsWith("→")).ToList();
+            Ui.Text(new Rect(x, y, w, 16), "移す（機材を押す）", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
+            float tw = (w - (mv.Count - 1) * 4) / Math.Max(1, mv.Count);
+            for (int i = 0; i < mv.Count; i++)
             {
-                var (lab, items) = lines[row]; int inRow = items.Count;
-                float y0 = r.yMax - 8 - (rows - row) * bh - (rows - row - 1) * 4;
-                if (lab != "") Ui.Text(new Rect(r.x + 6, y0, labW, bh), lab, 11, Ui.Hex("#cfae7a"), TextAnchor.MiddleCenter, false);
-                float bw = (r.width - 16 - labW - (inRow - 1) * 5) / inRow;
-                for (int col = 0; col < inRow; col++)
+                var it = mv[i]; var tr = new Rect(x + i * (tw + 4), y, tw, 50); string nm = it.label.Substring(1);
+                if (it.label == "→フライパン") TutMark("topan", tr);
+                bool hit = Ui.Button(tr, "", 10);
+                var ic = KmIcon[it.label] == "sushi" ? Img.Spr("dd_s_maguro") : Img.Get("kitchen", KmIcon[it.label]);
+                if (ic != null) Ui.Fit(new Rect(tr.x + 4, tr.y + 3, tr.width - 8, 28), ic);
+                Ui.Text(new Rect(tr.x, tr.y + 31, tr.width, 17), nm, FitFont(nm, tr.width - 2, 11), Ui.Hex("#fbe3b0"), TextAnchor.MiddleCenter, false);
+                if (hit) { it.act(); State.Save(); return; }
+            }
+            y += 54;
+            if (ot.Count == 0 || y + 16 > r.yMax) return;
+            Ui.Text(new Rect(x, y, w, 16), "する", 10, Ui.Hex("#cfae7a"), TextAnchor.MiddleLeft, false); y += 16;
+            int per = 5;
+            for (int k = 0; k < ot.Count; k += per)
+            {
+                var row = ot.Skip(k).Take(per).ToList(); float bw = (w - (row.Count - 1) * 4) / row.Count;
+                if (y + 32 > r.yMax) break;
+                for (int c = 0; c < row.Count; c++)
                 {
-                    var it = items[col]; string shown = it.label.StartsWith("→") ? it.label.Substring(1) : it.label;
-                    var br = new Rect(r.x + 8 + labW + col * (bw + 5), y0, bw, bh);
-                    if (it.label == "→フライパン") TutMark("topan", br);
-                    if (Ui.Button(br, shown, FitFont(shown, bw, rows >= 2 ? 13 : 15), it.hot)) { it.act(); State.Save(); }
+                    var it = row[c]; var br = new Rect(x + c * (bw + 4), y, bw, 32);
+                    if (Ui.Button(br, it.label, FitFont(it.label, bw - 4, 13), it.hot)) { it.act(); State.Save(); return; }
                 }
+                y += 36;
             }
         }
 
@@ -424,6 +463,7 @@ namespace CookingLife
         {
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
             var S = State.S;
+            if (e.type == EventType.MouseDown && kmR.width > 0 && kmR.Contains(e.mousePosition)) return;   // 「移す・する」の欄の上は、まな板の操作にしない
             if (e.type == EventType.MouseDown && boardR.Contains(e.mousePosition))
             {
                 ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PieceAt(e.mousePosition);
