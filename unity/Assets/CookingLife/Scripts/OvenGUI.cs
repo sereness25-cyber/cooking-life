@@ -37,7 +37,7 @@ namespace CookingLife
             OvenInput();
             y = ovenR.yMax + 4;
             Ui.Text(new Rect(x, y, 80, 34), "設定温度", 15, Ui.Ink, TextAnchor.MiddleLeft);
-            O.set = Math.Round(GUI.HorizontalSlider(new Rect(x + 84, y + 10, w - 190, 30), (float)O.set, 100, 250) / 10f) * 10;
+            O.set = Math.Round(GUI.HorizontalSlider(new Rect(x + 84, y + 10, w - 190, 30), (float)O.set, 100, State.S != null && State.S.layoutOwned.Contains("pizzaoven") ? 450 : 250) / 10f) * 10;
             Ui.Text(new Rect(x + w - 100, y, 100, 34), $"{O.set}℃", 18, Ui.Gold2, TextAnchor.MiddleRight);
             y += 38;
             var ss = OvenSelected();

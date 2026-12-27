@@ -174,7 +174,8 @@ namespace CookingLife
             {
                 var I = Db.I(l.id); double shelf = l.dish != null ? 3 : I != null && I.shelf > 0 ? I.shelf : 30, mult = 1;
                 if (l.loc == "freezer") mult = .06; else if (l.loc == "room" && I?.store == "fridge") mult = 3.5; else if (l.loc == "fridge" && I?.store == "room") mult = .8;
-                l.fresh = Math.Max(0, l.fresh - 100 / shelf * mult * (l.dish != null ? 1 : .9));
+                double kk = 1; if (l.dish != null && layoutOwned.Contains("chiller")) kk *= .5; if (l.dish == null && (l.loc == "fridge" || l.loc == "freezer") && layoutOwned.Contains("vacuum")) kk *= .6;   // ブラストチラー・真空包装機（facil.js）
+                l.fresh = Math.Max(0, l.fresh - 100 / shelf * mult * (l.dish != null ? 1 : .9) * kk);
                 if (l.loc == "freezer") l.frozen = true;
             }
             Parts.AgeDay(this, ageBefore);

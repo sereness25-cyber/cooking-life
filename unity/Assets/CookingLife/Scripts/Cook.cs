@@ -42,7 +42,7 @@ namespace CookingLife
     public class PotState
     {
         public List<Piece> pieces = new List<Piece>();
-        public double T = 22, oil, lastStir, maxT = 22, scorch; public int heat; public bool lid, steamer;
+        public double T = 22, oil, lastStir, maxT = 22, scorch; public int heat; public bool lid, steamer, sv;
         public string oilType = "oil", boilMode = "";
         public Pool pool = new Pool();
     }
@@ -312,6 +312,13 @@ namespace CookingLife
         }
 
         /// <summary>米を炊く・蒸らす（ブラウザ版 riceStep）</summary>
+        /// <summary>低温調理器：鍋のお湯を63℃に保つ（facil.js）</summary>
+        public static void SvHold(double dt)
+        {
+            var Q = Pot; if (!Q.sv || State.S == null || !State.S.layoutOwned.Contains("sousvide")) return;
+            if (Q.boilMode != "water") { Q.sv = false; return; }
+            Q.T = Q.T > 63 ? Math.Max(63, Q.T - 1.5 * dt) : Math.Min(63, Q.T + .06 * dt);
+        }
         public static string RiceStep(double dt)
         {
             var Q = Pot; string msg = null;
@@ -490,7 +497,7 @@ namespace CookingLife
         public static void Simulate(double dt)
         {
             var S = State.S; S.kt += dt;
-            PanStep(dt); Note(PotStep(dt)); Note(RiceStep(dt), 1); BakeHooks(dt); PlateStep(dt); IdleStep(dt);
+            PanStep(dt); Note(PotStep(dt)); SvHold(dt); Note(RiceStep(State.S != null && State.S.layoutOwned.Contains("ricecooker") ? dt * 1.6 : dt), 1); BakeHooks(dt); PlateStep(dt); IdleStep(dt);
             if ((int)Math.Floor(S.minF) != S.min) S.minF = S.min;   // ほかの所で時刻が変わったとき
             S.minF += dt / 60; S.min = (int)Math.Floor(S.minF);
             if (Pan.shake > 0) Pan.shake = Math.Max(0, Pan.shake - dt * 2);

@@ -15,8 +15,36 @@ const FACIL = {
 const FACIL_BUY = {
   dishwasher: { name: '食洗機', ic: '🫧', price: 15000, eff: 'スタッフが料理を作ったときの疲れ −40%' },
   proofer: { name: '発酵器', ic: '🍞', price: 8000, eff: 'ボウルでパン生地を35℃で発酵できる' },
-  smoker: { name: '燻製器', ic: '🔥', price: 12000, eff: '冷蔵庫の「加工」で燻製ができる' }
+  smoker: { name: '燻製器', ic: '🔥', price: 12000, eff: '冷蔵庫の「加工」で燻製ができる' },
+  sousvide: { name: '低温調理器', ic: '🌡', price: 25000, eff: '鍋に「低温調理 63℃」ボタン。お湯を63℃に保ち、肉をしっとり仕上げる' },
+  chiller: { name: 'ブラストチラー', ic: '❄', price: 30000, eff: '作った料理（作り置き）の鮮度の落ち方が半分になる' },
+  icemaker: { name: '製氷機', ic: '🧊', price: 10000, eff: '透明な氷：冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点 +3' },
+  pizzaoven: { name: 'ピザ窯', ic: '🍕', price: 40000, eff: 'オーブンの設定温度が450℃まで上がる（ふつうは250℃まで）' },
+  ricecooker: { name: '業務用炊飯器', ic: '🍚', price: 18000, eff: '鍋でご飯が1.6倍の速さで炊ける' },
+  vacuum: { name: '真空包装機', ic: '📦', price: 22000, eff: '冷蔵庫・冷凍庫の食材の鮮度の落ち方 −40%' }
 };
+const facHas = id => !!(S && S.layoutOwned && S.layoutOwned[id]);
+// 低温調理器：鍋のお湯を63℃に保つ
+const _doActionFC = doAction;
+doAction = function (a) { if (a === 'sv') { const Q = K().pot; Q.sv = !Q.sv; logStep(Q.sv ? '低温調理（63℃）を始める' : '低温調理を止める'); updateKitchen(); return; } return _doActionFC.apply(this, arguments); };
+const _potStepFC = potStep;
+potStep = function (dt) { const r = _potStepFC.apply(this, arguments); const Q = K().pot; if (Q.sv && facHas('sousvide')) { if (Q.boilMode !== 'water') Q.sv = false; else { if (Q.T > 63) Q.T = Math.max(63, Q.T - 1.5 * dt); else Q.T = Math.min(63, Q.T + .06 * dt); } } return r; };
+// 業務用炊飯器：ご飯が速く炊ける（riceStep を多めに進める）
+const _riceStepFC = riceStep;
+riceStep = function (dt) { return _riceStepFC.call(this, facHas('ricecooker') ? dt * 1.6 : dt); };
+// ブラストチラー・真空包装機：一日の鮮度の落ち方
+const _decayDayFC = decayDay;
+decayDay = function () {
+  const before = S.inv.map(l => [l, l.fresh]); const r = _decayDayFC.apply(this, arguments);
+  for (const [l, f0] of before) { const d = f0 - l.fresh; if (d <= 0) continue; let k = 1; if (l.dish && facHas('chiller')) k *= .5; if (!l.dish && (l.loc === 'fridge' || l.loc === 'freezer') && facHas('vacuum')) k *= .6; if (k < 1) l.fresh = f0 - d * k; }
+  return r;
+};
+// 製氷機：冷たいドリンクの点
+const _evaluateDrinkFC = evaluateDrink;
+evaluateDrink = function (d) { const e = _evaluateDrinkFC.apply(this, arguments); if (facHas('icemaker') && (d.kind === 'cocktail' || d.kind === 'juice')) { const l0 = e.sub.look, t0 = e.sub.texture; e.sub.look = Math.min(15, l0 + 2); e.sub.texture = Math.min(20, t0 + 1); e.total = Math.min(100, Math.round(e.total + (e.sub.look - l0) + (e.sub.texture - t0))); e.notes = [...(e.notes || []), '製氷機の透明な氷']; } return e; };
+// ピザ窯：オーブンの設定温度の上限
+const _updateKitchenFC = updateKitchen;
+updateKitchen = function () { const r = _updateKitchenFC.apply(this, arguments); const hr = document.getElementById('heatR'); if (hr && UI.station === 'oven' && +hr.max === 250 && facHas('pizzaoven')) { hr.max = 450; hr.value = K().oven.set; } return r; };
 const CAP_BASE = { room: 15000, fridge: 9000, freezer: 4000 };
 function facil() { S.facil = S.facil || { storage: 0, counter: 0, flow: 0 }; S.layoutOwned = S.layoutOwned || {}; return S.facil; }
 function facilApply() { if (typeof S === 'undefined' || !S) return; const F = facil(); for (const k in CAP_BASE) CAP[k] = Math.round((CAP_BASE[k] + (k === 'fridge' && S.tools && S.tools.bigfridge ? 12000 : 0)) * (1 + F.storage * .5)); }

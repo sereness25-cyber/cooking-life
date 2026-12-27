@@ -68,6 +68,8 @@ namespace CookingLife
             if (Tab(new Rect(x + b3 + 6, y, b3, 44), Q.steamer ? "せいろを外す" : "せいろをのせる", Q.steamer, 13)) { Q.steamer = !Q.steamer; Toast(Q.steamer ? "せいろをのせた。湯を沸かしてフタをすると蒸せる" : "せいろを外した"); State.Save(); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), Q.pieces.Count > 0 && sel.Count == Q.pieces.Count ? "選択を解除" : "全選択", 14, false, Q.pieces.Count > 0))
             { if (sel.Count == Q.pieces.Count) sel.Clear(); else foreach (var p in Q.pieces) sel.Add(p.id); }
+            if (S.layoutOwned.Contains("sousvide") && Q.pool.water > 15)   // 低温調理器（facil.js）
+            { y += 50; if (Tab(new Rect(x, y, w, 44), Q.sv ? "低温調理を止める" : "低温調理 63℃", Q.sv, 14)) { Q.sv = !Q.sv; S.LogStep(Q.sv ? "低温調理（63℃）を始める" : "低温調理を止める"); State.Save(); } }
         }
 
         void PotSelPanel(Rect r, List<Piece> ss)

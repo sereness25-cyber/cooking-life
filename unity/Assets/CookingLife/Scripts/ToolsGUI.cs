@@ -81,7 +81,13 @@ namespace CookingLife
         static readonly (string id, string name, int price, string eff)[] FacBuy = {
             ("dishwasher", "食洗機", 15000, "スタッフが料理を作ったときの疲れ −40%"),
             ("proofer", "発酵器", 8000, "ボウルでパン生地を35℃で発酵できる"),
-            ("smoker", "燻製器", 12000, "冷蔵庫の「加工」で燻製ができる") };
+            ("smoker", "燻製器", 12000, "冷蔵庫の「加工」で燻製ができる"),
+            ("sousvide", "低温調理器", 25000, "鍋に「低温調理 63℃」ボタン。お湯を63℃に保ち、肉をしっとり仕上げる"),
+            ("chiller", "ブラストチラー", 30000, "作った料理（作り置き）の鮮度の落ち方が半分になる"),
+            ("icemaker", "製氷機", 10000, "透明な氷：冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点 +3"),
+            ("pizzaoven", "ピザ窯", 40000, "オーブンの設定温度が450℃まで上がる（ふつうは250℃まで）"),
+            ("ricecooker", "業務用炊飯器", 18000, "鍋でご飯が1.6倍の速さで炊ける"),
+            ("vacuum", "真空包装機", 22000, "冷蔵庫・冷凍庫の食材の鮮度の落ち方 −40%") };
         static string FacEff(string id, int lv) => id == "storage" ? $"冷蔵庫・冷凍庫・常温棚に入る量 ×{1 + lv * .5:0.0}" : id == "counter" ? $"スタッフが同時に作れる料理 {2 + lv * 2}品" : $"スタッフの調理の速さ {100 + lv * 10}%";
         static int FacLv(State S, string id) => id == "storage" ? S.facStorage : id == "counter" ? S.facCounter : S.facFlow;
         void LayoutGUI()

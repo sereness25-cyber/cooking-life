@@ -183,6 +183,7 @@ function updateActions() {
   } else if (st === 'pot') {
     const Q = k.pot;
     h += actBtn('lid', Q.lid ? 'フタを取る' : 'フタをする', { cls: Q.lid ? 'on' : '' }) + actBtn('stir', 'かき混ぜる') + actBtn('ladle', '量って盛る', { cls: 'pri' });
+    if (S.layoutOwned && S.layoutOwned.sousvide && Q.pool.water > 15) h += actBtn('sv', Q.sv ? '低温調理を止める' : '低温調理 63℃', { cls: Q.sv ? 'on' : '' });
     if (Q.pool.water > 15) h += actBtn('drain', '湯を切る');
     h += actBtn('steamer', Q.steamer ? 'せいろを外す' : 'せいろをのせる', { cls: Q.steamer ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('selall', '全選択');
     if (Q.oil > 0) h += actBtn('dropoil', '油をあける');
