@@ -5,7 +5,7 @@
    ・しくみ：K().pan / K().pot が「今見ているコンロ」。もう一方は K().pan2 / K().pot2 にしまっておき、
      切りかえるときに入れかえる。毎フレーム、しまってある方も入れかえて同じように火を通す
    ========================================================= */
-FACIL_BUY.stove2 = { name: 'コンロを増やす（2台目）', ic: '🔥', price: 60000, eff: 'フライパンと鍋をもう1つずつ使える（フライパン・鍋の画面の「コンロ1｜コンロ2」で切りかえ。見ていない方も火は進む）' };
+FACIL_BUY.stove2 = { name: 'コンロを増やす（2台目）', ic: '🔥', price: 45000, eff: 'フライパンと鍋をもう1つずつ使える（フライパン・鍋の画面の「コンロ1｜コンロ2」で切りかえ。見ていない方も火は進む）' };
 const S2_KINDS = ['pan', 'pot'];
 function s2On() { return typeof facHas === 'function' && facHas('stove2'); }
 function s2Alt(kind) { const k = K(); k.s2 = k.s2 || { pan: 1, pot: 1 }; if (!k[kind + '2']) k[kind + '2'] = freshKitchen()[kind]; return k[kind + '2']; }

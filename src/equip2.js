@@ -9,7 +9,7 @@ FACIL.stove = { name: 'コンロの火力を上げる', ic: '🔥', max: 2, pric
 Object.assign(FACIL_BUY, {
   fproc: { name: 'フードプロセッサー', ic: '🌀', price: 28000, eff: 'まな板で選んだ食材を、ボタン1つでみじん切り（野菜）・角切り（肉・魚など）・薄切りにする（包丁は減らない）' },
   peeler: { name: '皮むき機', ic: '🥔', price: 32000, eff: 'まな板で選んだ野菜の皮を、ボタン1つでむく' },
-  heatlamp: { name: '保温ランプ', ic: '💡', price: 9000, eff: '皿に盛った料理が冷めにくい（冷める速さ 1/3）' }
+  heatlamp: { name: '保温ランプ', ic: '💡', price: 15000, eff: '皿に盛った料理が冷めにくい（冷める速さ 1/3）' }
 });
 const _facilE2 = facil;
 facil = function () { const F = _facilE2.apply(this, arguments); if (F.stove == null) F.stove = 0; return F; };
@@ -81,4 +81,4 @@ specialAction = function (a) {
   return _specialActionE2(a);
 };
 // 絵（ユーザーの見本から切り出した。facil_assets.js）
-Object.assign(FA_IC, { fproc: 'fproc', peeler: 'peeler' });
+Object.assign(FA_IC, { fproc: 'fproc', peeler: 'peeler', heatlamp: 'heatlamp', stove: 'stove', stove2: 'stove2' });
