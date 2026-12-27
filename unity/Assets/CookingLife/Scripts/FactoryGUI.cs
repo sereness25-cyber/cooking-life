@@ -69,6 +69,45 @@ namespace CookingLife
         static (string, bool, bool, Action) B(string label, Action act, bool on = true, bool gold = false) => (label, on, gold, act);
 
         // ================= メイン =================
+        // 食品工場をわかりやすく（factory4.js）
+        float Fc4Next(State S, FactoryState F, float x, float y, float w, out string tab)
+        {
+            var fin = F.products.Where(p => p.versions.Any(v => v.final)).ToList(); int n; string t, d, b;
+            var alert = F.lines.FirstOrDefault(L => L.status == "原材料不足" || L.status == "設備異常" || L.status == "品質異常" || L.status == "一時停止");
+            int offers = F.orders.Count(o => o.status == "offer"), acc = F.orders.Count(o => o.status == "accepted"), stock = F.wh.Sum(l => l.qty);
+            List<string> lack = fin.SelectMany(Factory.ProdEqs).Distinct().Where(k => !F.eq.ContainsKey(k)).ToList();
+            FProduct p0 = fin.FirstOrDefault(); var sh = p0 != null ? Factory.Shortages(S, p0.versions.Last(v => v.final), 100) : new List<(string id, double a)>();
+            bool anyRun = F.lines.Any(L => L.batch != null), anyJob = F.jobs.Any(j => j.status != "done" && j.status != "stopped" && (j.mode == "continuous" || j.done < j.qty));
+            string IN(string id) => Db.I(id)?.name ?? id;
+            if (F.products.Count == 0) { n = 1; t = "商品を開発しよう"; d = "工場で作る商品（パン・ソース・冷凍食品など）を決めます。「商品開発」でジャンルを選び、材料と分量を決めます。"; b = "商品開発を開く"; tab = "dev"; }
+            else if (fin.Count == 0) { n = 2; t = "レシピを確定しよう"; d = $"「{F.products[0].name}」のレシピがまだ試作です。安全基準OKになったら「製品版として確定」を押すと、製造できるようになります。"; b = "商品開発を開く"; tab = "dev"; }
+            else if (lack.Count > 0) { n = 3; t = "設備をそろえよう"; d = $"製造に必要な設備がありません：{string.Join("・", lack.Take(3).Select(k => Factory.Eq[k].name))}{(lack.Count > 3 ? " ほか" : "")}。「設備管理」で買えます。"; b = "設備管理を開く"; tab = "eq"; }
+            else if (alert != null) { bool raw = alert.status == "原材料不足"; n = raw ? 4 : 5; t = $"ラインが止まっています（{alert.status}）"; d = raw ? "原材料が足りません。「在庫管理」で発注するか、冷蔵庫・農場などから搬入しましょう。" : "「製造管理」でラインの様子を確かめましょう。"; b = raw ? "在庫管理を開く" : "製造管理を開く"; tab = raw ? "stock" : "prod"; }
+            else if (sh.Count > 0 && !anyRun) { n = 4; t = "原材料を用意しよう"; d = $"「{p0.name}」100個分には、{string.Join("・", sh.Take(3).Select(z => $"{IN(z.id)} {Math.Round(z.a, 1)}{Db.I(z.id)?.unit}"))} が足りません。「在庫管理」で発注できます。"; b = "在庫管理を開く"; tab = "stock"; }
+            else if (!anyJob && !anyRun) { n = 5; t = "製造を指示しよう"; d = "「製造管理」で、作る商品と数を指示します。原材料と設備がそろっていれば、ラインが動き出します。"; b = "製造管理を開く"; tab = "prod"; }
+            else if (offers > 0) { n = 6; t = "注文が来ています"; d = $"取引先から注文の打診が {offers}件。受けるかどうか決めましょう。"; b = "受注管理を開く"; tab = "orders"; }
+            else if (acc > 0 && stock > 0) { n = 6; t = "注文の品を出荷しよう"; d = $"受けた注文が {acc}件。倉庫の在庫から出荷できます（配送車が必要）。"; b = "受注管理を開く"; tab = "orders"; }
+            else if (stock > 0 && !F.customers.Any(c => c.status == "active") && F.contracts.Count == 0) { n = 6; t = "売り先を見つけよう"; d = $"倉庫に製品が {stock}個 あります。「営業」で取引先をまわると、注文が来るようになります。"; b = "営業を開く"; tab = "sales"; }
+            else { n = 6; t = anyRun ? "製造中です" : "順調です"; d = anyRun ? "時間がたつと製造が進みます。できた製品は倉庫に入り、注文に合わせて出荷します。1日を終えると、注文や配送も進みます。" : "新しい商品の開発や、営業で売り先を広げましょう。"; b = "1日を終える"; tab = "endday"; }
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
+            var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
+            string[] names = { "開発", "確定", "設備", "原材料", "製造", "販売" }; float sw = (w - 20) / 6;
+            for (int i = 0; i < 6; i++)
+            {
+                float cx = x + 10 + sw * i + sw / 2; var cr = new Rect(cx - 12, y + 8, 24, 24);
+                Color bg = i + 1 < n ? Ui.Hex("#4c7a2c") : i + 1 == n ? Ui.Hex("#f2b552") : Ui.Hex("#3a2c1c");
+                Ui.Box(cr, bg, i + 1 == n ? Ui.Hex("#ffe2a0") : Ui.Hex("#6a5232"), 1.5f);
+                Ui.Text(cr, i + 1 < n ? "済" : (i + 1).ToString(), 11, i + 1 == n ? Ui.Hex("#2a1a0c") : Ui.Ink, TextAnchor.MiddleCenter, false);
+                Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
+            }
+            float ty = y + 50;
+            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, FitFont(t, dw, 17), Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
+            string tb = tab;
+            if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) { if (tb == "endday") Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); else FTab(tb); }
+            return y + hgt + 10;
+        }
         void FactoryGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return; }
@@ -97,6 +136,7 @@ namespace CookingLife
                 float cx = hi.x + 10, cy = hi.yMax - 40;
                 foreach (var (t, c, go) in chips) { float cw = Mathf.Min(150, Ui.TextH(t, 999, 13) > 0 ? t.Length * 14 + 24 : 80); var cr = new Rect(cx, cy, cw, 30); Ui.Box(cr, new Color(.1f, .06f, .03f, .85f), c, 1.5f); Ui.Text(cr, t, FitFont(t, cw, 13), c, TextAnchor.MiddleCenter, false); if (go != null && Ui.Hit(cr)) FTab(go); cx += cw + 6; }
                 y = hr.yMax + 10;
+                string nextTab; y = Fc4Next(S, F, x, y, w, out nextTab);
                 // ゾーン
                 var pr = new Rect(x, y, w, 0); float zw = (w - 24 - 16) / 3, zh = zw * 1.0f; float py = y + 12;
                 pr.height = 12 + zh * 2 + 8 + 70; Ui.Box(pr, Ui.Hex("#f3e7d2"), Ui.Gold, 2);
@@ -123,14 +163,18 @@ namespace CookingLife
                 float lh = Mathf.Max(40, Ui.TextH(lt, w - 24, 13) + 14); Ui.Box(new Rect(x, y, w, lh), Ui.Hex("#2a1c12"), Ui.Gold, 1.2f); Ui.Text(new Rect(x + 12, y, w - 24, lh), lt, 13, Ui.Ink, TextAnchor.MiddleLeft);
                 if (Ui.Hit(new Rect(x, y, w, lh))) FTab("qc");
                 y += lh + 14;
-                Ui.Text(new Rect(x, y, w, 28), "工場の管理  <size=11><color=#b9a88f>アイコンをタップで開く</color></size>", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 32;
+                Ui.Text(new Rect(x, y, w, 28), "工場の管理  <size=11><color=#b9a88f>光っているのが次に使うもの</color></size>", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 32;
                 float tw = (w - 18) / 4, th = tw * .95f;
-                for (int i = 0; i < FTabs.Length; i++)
+                var first = new[] { "prod", "stock", "orders", "sales", "dev", "eq" }; var tabs = FTabs.OrderBy(t0 => Array.IndexOf(first, t0.k) is var ix && ix >= 0 ? ix : 99).ToArray();
+                for (int i = 0; i < tabs.Length; i++)
                 {
-                    var r = new Rect(x + (i % 4) * (tw + 6), y + (i / 4) * (th + 6), tw, th); Ui.Box(r, Ui.Hex("#2a1c12"), Ui.Gold, 1.2f);
-                    var ic = Img.Get("factory", "t_" + FTabs[i].k); if (ic != null) Ui.Fit(new Rect(r.x + 8, r.y + 6, tw - 16, th * .58f), ic);
-                    Ui.Text(new Rect(r.x, r.yMax - th * .34f, tw, th * .3f), FTabs[i].n, FitFont(FTabs[i].n, tw, 13), Ui.Ink, TextAnchor.MiddleCenter, false);
-                    if (Ui.Hit(r)) FTab(FTabs[i].k);
+                    var r = new Rect(x + (i % 4) * (tw + 6), y + (i / 4) * (th + 6), tw, th); bool now = tabs[i].k == nextTab;
+                    Ui.Box(r, Ui.Hex("#2a1c12"), now ? Ui.Hex("#f2b552") : Ui.Gold, now ? 3f : 1.2f);
+                    var ic = Img.Get("factory", "t_" + tabs[i].k); if (ic != null) Ui.Fit(new Rect(r.x + 8, r.y + 6, tw - 16, th * .58f), ic);
+                    Ui.Text(new Rect(r.x, r.yMax - th * .34f, tw, th * .3f), tabs[i].n, FitFont(tabs[i].n, tw, 13), Ui.Ink, TextAnchor.MiddleCenter, false);
+                    int badge = tabs[i].k == "orders" ? offers : tabs[i].k == "prod" ? alerts : 0;
+                    if (badge > 0) { var br = new Rect(r.xMax - 22, r.y + 3, 19, 19); Ui.Box(br, Ui.Hot, new Color(0, 0, 0, 0), 0); Ui.Text(br, badge.ToString(), 11, Color.white, TextAnchor.MiddleCenter, false); }
+                    if (Ui.Hit(r)) FTab(tabs[i].k);
                 }
                 y += ((FTabs.Length + 3) / 4) * (th + 6) + 6;
                 var bread = Img.Get("factory", "bread"); if (bread != null) { Ui.Fit(new Rect(x + w * .15f, y, w * .7f, w * .7f * 180 / 380f), bread); y += w * .7f * 180 / 380f; }
