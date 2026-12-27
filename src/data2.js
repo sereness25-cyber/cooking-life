@@ -177,6 +177,10 @@ VEG('paprika_y', 'パプリカ（黄）', { unitW: 150, price: 150, taste: [.9, 
 VEG('nasu', 'なす', { unitW: 90, price: 60, taste: [.2, 0, 0, .15, .2, 0, .1, .2], col: '#4a2050', ckCol: '#5a3a4a', dims: [150, 50, 50], water: .93, seasonBest: '夏', soakOil: 1 });
 VEG('zucchini', 'ズッキーニ', { unitW: 200, price: 150, taste: [.2, 0, 0, .1, .2, 0, .1, .2], col: '#3d6a2a', dims: [200, 45, 45], water: .95, seasonBest: '夏', tier: 1 });
 VEG('kyuri', 'きゅうり', { unitW: 100, price: 50, taste: [.15, 0, 0, .1, .1, 0, 0, .8], col: '#3d7a2a', dims: [200, 32, 32], water: .95, seasonBest: '夏' });
+// 農場で育てられる野菜（数値は仮）
+VEG('edamame', '枝豆', { unit: 'g', buyQty: 200, price: 200, taste: [.3, .05, 0, .1, .5, 0, .2, .4], col: '#8cbf4a', ckCol: '#7fb043', dims: [60, 15, 10], water: .7, seasonBest: '夏' });
+VEG('satsumaimo', 'さつまいも', { unitW: 250, price: 120, store: 'room', shelf: 30, water: .66, taste: [.6, 0, 0, .05, .2, 0, .4, .1], look: 'potato', col: '#f1d27a', skin: '#b0405a', ckCol: '#f5c860', prof: 'root', dims: [180, 60, 55], peel: .1, brown: 1.2, hard: 1.4, seasonBest: '秋' });
+VEG('toumorokoshi', 'とうもろこし', { unitW: 300, price: 150, taste: [.6, 0, 0, .05, .3, 0, .3, .3], col: '#f2cf3a', ckCol: '#f0c030', dims: [200, 55, 55], water: .73, seasonBest: '夏' });
 VEG('daikon', '大根', { unit: 'g', buyQty: 500, price: 120, taste: [.3, 0, 0, .1, .2, .3, 0, .3], col: '#f2efe4', ckCol: '#e8dcc0', prof: 'root', dims: [180, 70, 70], water: .94, seasonBest: '冬', peel: .06, cookShift: 1 });
 VEG('spinach', 'ほうれん草', { cat: '野菜', unit: 'g', buyQty: 200, price: 150, taste: [.2, .05, 0, .35, .6, 0, .1, .4], col: '#2f6a2a', ckCol: '#2a5a24', dims: [180, 90, 30], water: .92, shelf: 4, seasonBest: '冬', leafy: 1 });
 VEG('komatsuna', '小松菜', { unit: 'g', buyQty: 200, price: 130, taste: [.2, .05, 0, .3, .4, .1, .1, .5], col: '#3a7a2e', ckCol: '#2e6a28', dims: [200, 90, 30], water: .93, shelf: 4, leafy: 1 });

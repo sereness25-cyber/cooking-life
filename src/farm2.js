@@ -16,12 +16,18 @@ Object.assign(CROPS, {
   lettuce: { days: 5, seasons: ['春', '秋'], seed: 250, yield: [2, 4] },
   spinach: { days: 4, seasons: ['秋', '冬', '春'], seed: 200, yield: [200, 400] },
   daikon: { days: 7, seasons: ['秋', '冬'], seed: 250, yield: [1000, 2000] },
-  broccoli: { days: 7, seasons: ['秋', '冬'], seed: 300, yield: [2, 4] }
+  broccoli: { days: 7, seasons: ['秋', '冬'], seed: 300, yield: [2, 4] },
+  edamame: { days: 6, seasons: ['夏'], seed: 250, yield: [200, 400] },
+  satsumaimo: { days: 8, seasons: ['夏', '秋'], seed: 250, yield: [3, 6] },
+  toumorokoshi: { days: 7, seasons: ['夏'], seed: 250, yield: [2, 4] }
 });
-const FARM_TILE = {}; for (const id of ['negi', 'hakusai', 'nasu', 'kyuri', 'piman', 'chili', 'kabocha', 'shiitake', 'tomato', 'carrot', 'potato', 'onion', 'cabbage', 'lettuce', 'spinach', 'daikon', 'broccoli']) FARM_TILE[id] = 'fv_' + id;
+const FARM_TILE = {}; for (const id of ['negi', 'hakusai', 'nasu', 'kyuri', 'piman', 'chili', 'kabocha', 'shiitake', 'tomato', 'carrot', 'potato', 'onion', 'cabbage', 'lettuce', 'spinach', 'daikon', 'broccoli', 'edamame', 'satsumaimo', 'toumorokoshi']) FARM_TILE[id] = 'fv_' + id;
+// 枝豆・さつまいも・とうもろこしの食材の絵（畑の絵から切りぬいたもの）
+Object.assign(ING_SPR, { edamame: 'fi_edamame', satsumaimo: 'fi_satsumaimo', toumorokoshi: 'fi_toumorokoshi' });
+for (const k of ['fi_edamame', 'fi_satsumaimo', 'fi_toumorokoshi']) if (!SPRITE_MAP[k]) SPRITE_MAP[k] = [0, 0, 1, 1];
 for (const k of Object.values(FARM_TILE)) if (!SPRITE_MAP[k]) SPRITE_MAP[k] = [0, 0, 1, 1];
 const _sprCanvasF2 = sprCanvas;
-sprCanvas = function (key) { if (/^fv_/.test(key) && !SPR.extra[key]) return null; return _sprCanvasF2.apply(this, arguments); };
+sprCanvas = function (key) { if (/^f[vi]_/.test(key) && !SPR.extra[key]) return null; return _sprCanvasF2.apply(this, arguments); };
 function farmTileURL(id) { const k = FARM_TILE[id]; return k && SPR.extra[k] ? sprURL(k) : null; }
 function farmIconURL(id) { const k = ING_SPR[id]; return k && sprURL(k) ? sprURL(k) : null; }
 
@@ -101,3 +107,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fm2-seed img{width:60px;height:60px;object-fit:contain}.fm2-seed b{font-size:12px}.fm2-seed small{font-size:10.5px;opacity:.75}
 .fm2-shun{position:absolute;top:3px;right:3px;font-size:10px;font-weight:800;background:#7cc47c;color:#10240f;border-radius:6px;padding:0 4px}
 </style>`);
+// 絵が読みこめたら描きなおす
+{ const ks = [...Object.values(FARM_TILE), 'fi_edamame', 'fi_satsumaimo', 'fi_toumorokoshi']; const t0 = Date.now(); const iv = setInterval(() => { if (ks.every(k => SPR.extra[k]) || Date.now() - t0 > 15000) { clearInterval(iv); if (SPR.ready && typeof onSpritesReady === 'function') onSpritesReady(); } }, 200); }
