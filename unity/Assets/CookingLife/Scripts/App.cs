@@ -349,7 +349,7 @@ namespace CookingLife
         };
         static readonly (string id, string name, string desc)[] HubMng =
         {
-            ("staff", "スタッフ", "採用・育成"), ("tools", "調理器具・設備", "包丁・フライパン"), ("layout", "設備の拡張", "保管庫・作業台・動線"),
+            ("staff", "スタッフ", "採用・育成"), ("tools", "調理器具・設備", "包丁・フライパン・設備の拡張"),
             ("status", "料理人ステータス", "包丁・火・味"), ("research", "部位研究・解体", "部位比較・熟成"), ("dex", "食材図鑑", "発見した食材"),
             ("contest", "料理コンテスト", "任意参加・賞金あり"),
         };
@@ -487,7 +487,7 @@ namespace CookingLife
             var S0 = State.S; if (c.id == "contest" && S0.contest != null) c.desc = "出場中";
             if (c.id == "ranch" && S0.ranch.animals.Count > 0) c.desc = $"{S0.ranch.animals.Count}頭羽を飼育中";
             if (c.id == "aqua" && S0.aqua.facs.Count > 0) { int rdy = S0.aqua.facs.Sum(f => f.lot != null ? Ranch.Harvestable(f.lot) : 0); c.desc = $"Lv{Ranch.AqLevel(S0)}・設備{S0.aqua.facs.Count}" + (rdy > 0 ? $"・出荷可{rdy}" : ""); }
-            if (c.id == "layout") c.desc = $"保管庫Lv{S0.facStorage}・作業台Lv{S0.facCounter}・動線Lv{S0.facFlow}";
+            if (c.id == "tools") c.desc = $"包丁・フライパン・設備の拡張（保管庫Lv{S0.facStorage}）";
             if (c.id == "rest" && S0.restOwned) c.desc = S0.rest.open ? $"営業中（{S0.rest.cust.Count}人）" : $"客席{S0.rest.seats}席・メニュー{S0.rest.menu.Count}品";
             Ui.Fill(r, Ui.Gold);
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);

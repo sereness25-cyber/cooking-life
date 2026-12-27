@@ -24,6 +24,21 @@ namespace CookingLife
             return h + 6;
         }
 
+        /// <summary>「調理器具」「設備の拡張」を切りかえるタブ（ブラウザ版 tools2.js）</summary>
+        float ToolTabs(float x, float y, float w, string cur)
+        {
+            float bw = (w - 8) / 2;
+            var items = new[] { ("tools", "調理器具", "包丁・フライパン・計測器"), ("layout", "設備の拡張", "保管庫・作業台・オーブン など") };
+            for (int i = 0; i < 2; i++)
+            {
+                var r = new Rect(x + i * (bw + 8), y, bw, 56); bool on = items[i].Item1 == cur;
+                Ui.Box(r, on ? Ui.Hex("#eeb85a") : new Color(0, 0, 0, .2f), on ? Ui.Hex("#ffe2a0") : new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .45f), 1.5f);
+                Ui.Text(new Rect(r.x, r.y + 6, r.width, 24), items[i].Item2, 15, on ? Ui.Hex("#2a1a0c") : Ui.Ink, TextAnchor.MiddleCenter, false);
+                Ui.Text(new Rect(r.x, r.y + 30, r.width, 20), items[i].Item3, 10, on ? Ui.Hex("#4a3418") : Ui.Muted, TextAnchor.MiddleCenter, false);
+                if (!on && Ui.Hit(r)) Go(items[i].Item1);
+            }
+            return y + 66;
+        }
         void ToolsGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return; }
@@ -31,6 +46,7 @@ namespace CookingLife
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
+                y = ToolTabs(x, y, w, "tools");
                 Ui.Text(new Rect(x, y, w, 30), "フライパン", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
                 foreach (var p in Db.Pans)
                 {
@@ -93,10 +109,11 @@ namespace CookingLife
         void LayoutGUI()
         {
             var S = State.S; if (S == null) { Go("title"); return; }
-            float top = TopBar("設備の拡張");
+            float top = TopBar("調理器具・設備");
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
+                y = ToolTabs(x, y, w, "layout");
                 string exp = "お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。";
                 float eh = Ui.TextH(exp, w, 12) + 4; Ui.Text(new Rect(x, y, w, eh), exp, 12, Ui.Muted); y += eh + 8;
                 Ui.Text(new Rect(x, y, w, 30), "レベルアップ", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;

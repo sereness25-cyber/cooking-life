@@ -1,12 +1,12 @@
 {
-"version": "0.55.0",
-"note": "レストランをシミュレーションゲームのように",
+"version": "0.55.1",
+"note": "調理器具・設備と設備の拡張を一つに",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "1da2be494045d545e010e13b7656e1a94fcde47d",
 "Assets/CookingLife/Scripts/AchGUI.cs": "d76bf5016ab885f275288e78d2f33e398d0b4f65",
-"Assets/CookingLife/Scripts/App.cs": "7478f511e57586f7142e5980d16023671a03e890",
+"Assets/CookingLife/Scripts/App.cs": "7f6277fcee89246c3b8c0d943838696f4a0da565",
 "Assets/CookingLife/Scripts/BizGUI.cs": "2451988c2acc68e013a9f1085f132f30770d690a",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "cd29be89e76a1f82e60fa4e17aa2315f0292fe54",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "eacc89ca3e3e8f0d6c1682073f8f403170cc46d6",
@@ -69,7 +69,7 @@
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "52fecca31d0ac993399b67564e4827c6eae4831a",
 "Assets/CookingLife/Scripts/Sushi.cs": "0d7a6a20729a9728025e235d2356dbe7162ae8d0",
 "Assets/CookingLife/Scripts/SushiGUI.cs": "04c2932eedb37536714b63e7574f528afe80e563",
-"Assets/CookingLife/Scripts/ToolsGUI.cs": "3d4152d0b4275072f406bca048268cde7b961e9c",
+"Assets/CookingLife/Scripts/ToolsGUI.cs": "2046d9d591da58fee336cc0795a708630265e254",
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "15a27a776316e008e12926eac145944b2e01d2f5",
 "Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
 "Assets/Resources/CookingLife/data/game.json": "544fcf43b2e2a5090326a8b1e5cb6419b23d982f",
@@ -2366,6 +2366,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "098547e949e272fc01db5a654cbbc8ff5ce942ce"
+"Assets/Resources/CookingLife/version.txt": "b5172ed35e95e4c1983f0ca2df5b75beeeb1c8f5"
 }
 }

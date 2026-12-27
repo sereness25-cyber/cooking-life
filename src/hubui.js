@@ -18,7 +18,7 @@ renderHub = function () {
     fish: ['釣り場', `エサ${S.bait || 0}回分・堤防/磯/清流`],
     forage: ['食材採集', `${season()}の山・海・森`],
     staff: ['スタッフ', S.staff.length ? `${S.staff.length}人在籍` : '採用・育成'],
-    tools: ['調理器具・設備', '包丁・フライパン・計測器'],
+    tools: ['調理器具・設備', `包丁・フライパン・設備の拡張（保管庫Lv${facil().storage}）`],
     layout: ['設備の拡張', `保管庫Lv${facil().storage}・作業台Lv${facil().counter}・動線Lv${facil().flow}`],
     status: ['料理人ステータス', `包丁Lv${lvl(S.skills.knife)}・火Lv${lvl(S.skills.heat)}・味Lv${lvl(S.skills.taste)}`],
     research: ['部位研究・解体', nBt ? `解体待ち${nBt}件・部位比較・熟成` : '部位比較・熟成・目利き'],
@@ -37,7 +37,7 @@ renderHub = function () {
       <div class="hb-btns"><button id="endDay">📅 一日を終える</button><button id="settings">⚙ 設定</button></div></div>
     ${sec('i_secMain', 'メイン')}<div class="hb-main">${['kitchen', 'cafe', 'rest', 'shop', 'inv', 'recipes'].map(big).join('')}</div>
     ${sec('i_secProd', '生産・調達')}<div class="hb-g5">${['farm', 'ranch', 'aqua', 'fish', 'forage'].map(id => sm(id, 'v')).join('')}</div>
-    ${sec('i_secMng', '育成・管理')}<div class="hb-g4 hb-g2">${['staff', 'tools', 'layout', 'status'].map(id => sm(id, 'm')).join('')}</div><div class="hb-g3 hb-g2">${['research', 'dex', 'contest'].map(id => sm(id, 'm w')).join('')}</div>
+    ${sec('i_secMng', '育成・管理')}<div class="hb-g3 hb-g2">${['staff', 'tools', 'status'].map(id => sm(id, 'm w')).join('')}</div><div class="hb-g3 hb-g2">${['research', 'dex', 'contest'].map(id => sm(id, 'm w')).join('')}</div>
     ${notes.length ? `<details class="hb-notes" ${UI.hubNotesOpen ? 'open' : ''}><summary>📝 今日のメモ（${notes.length}）</summary>${notes.map(n => `<p>${n}</p>`).join('')}</details>` : ''}
     <img class="hb-orn" src="${I.orn}" alt="">
   </div></div>`;
