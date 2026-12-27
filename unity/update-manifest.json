@@ -1,6 +1,6 @@
 {
-"version": "0.56.1",
-"note": "スタッフをわかりやすく",
+"version": "0.56.2",
+"note": "調理器具・設備をユーザーの絵どおりの見た目に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -21,6 +21,7 @@
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
 "Assets/CookingLife/Scripts/Dumpling.cs": "b2e3e187db26085008ead3f57c584ea98a399f89",
 "Assets/CookingLife/Scripts/Eval.cs": "d318e6e42b774aff1502fc50df8c36a8d17d4eae",
+"Assets/CookingLife/Scripts/FacilArtGUI.cs": "cfaa8c3609c3cb8b5348f039caf7c9b65c7f081a",
 "Assets/CookingLife/Scripts/Factory.cs": "1cddf7783c7db7667c2fea969db0c2ea762203e1",
 "Assets/CookingLife/Scripts/FactoryGUI.cs": "d555922adbe4af526d3e4cf9c4606f24b14d2185",
 "Assets/CookingLife/Scripts/Farm.cs": "94a0c262bf2eb99d9f66d27a238539a81ee58f3c",
@@ -74,7 +75,7 @@
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "47f1ca0862ef839d693e4217ea29e3d00d046e98",
 "Assets/CookingLife/Scripts/Sushi.cs": "0d7a6a20729a9728025e235d2356dbe7162ae8d0",
 "Assets/CookingLife/Scripts/SushiGUI.cs": "04c2932eedb37536714b63e7574f528afe80e563",
-"Assets/CookingLife/Scripts/ToolsGUI.cs": "2046d9d591da58fee336cc0795a708630265e254",
+"Assets/CookingLife/Scripts/ToolsGUI.cs": "4fd83ed1e1a0c1fe2f1415bad6cf03b7e1a738aa",
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "15a27a776316e008e12926eac145944b2e01d2f5",
 "Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
 "Assets/Resources/CookingLife/data/game.json": "544fcf43b2e2a5090326a8b1e5cb6419b23d982f",
@@ -90,6 +91,24 @@
 "Assets/Resources/CookingLife/img/cafe2/roast.png": "d9c21f4e19cd8f87322db774b96c6d9773c8c591",
 "Assets/Resources/CookingLife/img/cafe2/rod.png": "7dc1377b99d3ed4a30cb47d513eb43d7c80bab70",
 "Assets/Resources/CookingLife/img/cafe2/tea.png": "7acbffa40b02543dc64e4ea257465650fe41daa6",
+"Assets/Resources/CookingLife/img/facil/banner.png": "2240ccab8d20b4feec0fc552f50a8ca600ac88f6",
+"Assets/Resources/CookingLife/img/facil/chef.png": "8b0fd62e910c3be2fc0ff0222d449c6a96209732",
+"Assets/Resources/CookingLife/img/facil/chiller.png": "70e672cee65e8ea638f52163ee6bef2bd1a4f513",
+"Assets/Resources/CookingLife/img/facil/coin.png": "6fe2a93754014cf92c03a794aad3842b9b721e08",
+"Assets/Resources/CookingLife/img/facil/dishwasher.png": "bd10940383e27e8be3d47a4d18af283f986bf39d",
+"Assets/Resources/CookingLife/img/facil/fridge.png": "6ca5199d4372b642761162fa28ebb1f3b9786371",
+"Assets/Resources/CookingLife/img/facil/hat.png": "05ca86a902640e816df5b79ff88179bf95ca7dfd",
+"Assets/Resources/CookingLife/img/facil/icemaker.png": "e3bbad01e16f601d1bb7512d56c6c53bc12f7416",
+"Assets/Resources/CookingLife/img/facil/knife.png": "3903cb01993cff2fbc1dadb2b5a27066af0c1d77",
+"Assets/Resources/CookingLife/img/facil/pizzaoven.png": "eb409c619f01ff2363505523d205f47f8d6d7a96",
+"Assets/Resources/CookingLife/img/facil/proofer.png": "918405722b61212585c105fa8b66a3d9f1754084",
+"Assets/Resources/CookingLife/img/facil/ribbon.png": "a7fee97043a22eb55c06e2d6cbf7cf0f87e2dcd0",
+"Assets/Resources/CookingLife/img/facil/ricecooker.png": "57dbceff3ca33c6233f1c8552f171bddf8087499",
+"Assets/Resources/CookingLife/img/facil/shop.png": "3dba106c5f50e058d49344c80079a510b9626394",
+"Assets/Resources/CookingLife/img/facil/smoker.png": "915d5e9ce6f2aff4d0f3f5d190ef60d4b2d57690",
+"Assets/Resources/CookingLife/img/facil/sousvide.png": "2d6740739ee02b77055e2d987060d47bcfc5eac6",
+"Assets/Resources/CookingLife/img/facil/table.png": "0501f2b0968c7cfe8f20ee01f0a8affa0230bfd1",
+"Assets/Resources/CookingLife/img/facil/vacuum.png": "aefd8f73143aaaeb78001bf6f141e77079607092",
 "Assets/Resources/CookingLife/img/factory/bread.png": "04574fd9f2630f6dc7e735caf917951a1283669f",
 "Assets/Resources/CookingLife/img/factory/fac.png": "52f6856ef6b85a7a081d8436dab56d768445f990",
 "Assets/Resources/CookingLife/img/factory/gear.png": "b1893b69977bcd8428785610453274a204b5d6b6",
@@ -2371,6 +2390,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "d24ed377e3fe6b88fe90b99c12a7ef10b063259e"
+"Assets/Resources/CookingLife/version.txt": "3caf4341c926fccbdf14c64d2fb3eaa3318dee35"
 }
 }

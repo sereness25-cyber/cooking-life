@@ -27,14 +27,17 @@ namespace CookingLife
         /// <summary>「調理器具」「設備の拡張」を切りかえるタブ（ブラウザ版 tools2.js）</summary>
         float ToolTabs(float x, float y, float w, string cur)
         {
+            y += FaBanner(y);   // 看板の絵（ユーザーの絵）
             float bw = (w - 8) / 2;
             var items = new[] { ("tools", "調理器具", "包丁・フライパン・計測器"), ("layout", "設備の拡張", "保管庫・作業台・オーブン など") };
             for (int i = 0; i < 2; i++)
             {
                 var r = new Rect(x + i * (bw + 8), y, bw, 56); bool on = items[i].Item1 == cur;
                 Ui.Box(r, on ? Ui.Hex("#eeb85a") : new Color(0, 0, 0, .2f), on ? Ui.Hex("#ffe2a0") : new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .45f), 1.5f);
-                Ui.Text(new Rect(r.x, r.y + 6, r.width, 24), items[i].Item2, 15, on ? Ui.Hex("#2a1a0c") : Ui.Ink, TextAnchor.MiddleCenter, false);
-                Ui.Text(new Rect(r.x, r.y + 30, r.width, 20), items[i].Item3, 10, on ? Ui.Hex("#4a3418") : Ui.Muted, TextAnchor.MiddleCenter, false);
+                var tic = Img.Get("facil", i == 0 ? "knife" : "shop"); float ix = tic != null ? 46 : 0;
+                if (tic != null) GUI.DrawTexture(new Rect(r.x + 6, r.y + 6, 40, 44), tic, ScaleMode.ScaleToFit);
+                Ui.Text(new Rect(r.x + ix, r.y + 6, r.width - ix, 24), items[i].Item2, 15, on ? Ui.Hex("#2a1a0c") : Ui.Ink, TextAnchor.MiddleCenter, false);
+                Ui.Text(new Rect(r.x + ix, r.y + 30, r.width - ix, 20), items[i].Item3, FitFont(items[i].Item3, r.width - ix - 4, 10), on ? Ui.Hex("#4a3418") : Ui.Muted, TextAnchor.MiddleCenter, false);
                 if (!on && Ui.Hit(r)) Go(items[i].Item1);
             }
             return y + 66;
@@ -45,7 +48,7 @@ namespace CookingLife
             float top = TopBar("調理器具・設備");
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
-                float x = 10, w = Ui.W - 20, y = 8;
+                float x = 10, w = Ui.W - 20, y = 0;
                 y = ToolTabs(x, y, w, "tools");
                 Ui.Text(new Rect(x, y, w, 30), "フライパン", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
                 foreach (var p in Db.Pans)
@@ -112,24 +115,22 @@ namespace CookingLife
             float top = TopBar("調理器具・設備");
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
-                float x = 10, w = Ui.W - 20, y = 8;
+                float x = 10, w = Ui.W - 20, y = 0;
                 y = ToolTabs(x, y, w, "layout");
                 string exp = "お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。";
                 float eh = Ui.TextH(exp, w, 12) + 4; Ui.Text(new Rect(x, y, w, eh), exp, 12, Ui.Muted); y += eh + 8;
-                Ui.Text(new Rect(x, y, w, 30), "レベルアップ", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
+                y += FaHeading(x, y, w, "レベルアップ");
                 foreach (var f in FacUp)
                 {
                     var ff = f; int lv = FacLv(S, f.id); bool mx = lv >= f.max;
-                    string sub = $"いま：{FacEff(f.id, lv)}" + (mx ? "" : $"\n<color=#7cc47c>次：{FacEff(f.id, lv + 1)}</color>");
-                    y += ItemRow(x, y, w, $"{f.name}　Lv{lv}/{f.max}", sub, br => mx ? Tab(br, "最大", true, 14, false)
-                        : Ui.Button(br, State.Yen(ff.price[lv]), 13, true) && Do(() => Buy(ff.name, ff.price[lv], () => { if (ff.id == "storage") S.facStorage++; else if (ff.id == "counter") S.facCounter++; else S.facFlow++; })));
+                    string sub = $"いま：{FacEff(f.id, lv)}" + (mx ? "" : $"\n<color=#9be06a>→ 次：{FacEff(f.id, lv + 1)}</color>");
+                    y += FaRow(x, y, w, f.id, f.name, lv, f.max, sub, mx ? 0 : f.price[lv], mx, () => Buy(ff.name, ff.price[lv], () => { if (ff.id == "storage") S.facStorage++; else if (ff.id == "counter") S.facCounter++; else S.facFlow++; }));
                 }
-                y += 6; Ui.Text(new Rect(x, y, w, 30), "設備を買う", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
+                y += 6; y += FaHeading(x, y, w, "設備を買う");
                 foreach (var e in FacBuy)
                 {
                     var ee = e;
-                    y += ItemRow(x, y, w, e.name, e.eff, br => S.layoutOwned.Contains(ee.id) ? Tab(br, "導入済み", true, 14, false)
-                        : Ui.Button(br, State.Yen(ee.price), 13, true) && Do(() => Buy(ee.name, ee.price, () => S.layoutOwned.Add(ee.id))));
+                    y += FaRow(x, y, w, e.id, e.name, 0, 0, e.eff, e.price, S.layoutOwned.Contains(e.id), () => Buy(ee.name, ee.price, () => S.layoutOwned.Add(ee.id)));
                 }
                 return y + 20;
             });

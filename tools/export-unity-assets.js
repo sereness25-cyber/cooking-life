@@ -4,9 +4,9 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.dirname(__dirname), SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'unity/Assets/Resources/CookingLife/img');
-const groups = { TITLE_IMG: 'title', HUB_IMG: 'hub', HUB2_IMG: 'hub2', CAFE_IMG: 'cafe', CF2_IMG: 'cafe2', KIT_IMG: 'kitchen', PROD_IMG: 'prod', RN2_IMG: 'ranch2', FC_IMG: 'factory' };
+const groups = { TITLE_IMG: 'title', HUB_IMG: 'hub', HUB2_IMG: 'hub2', CAFE_IMG: 'cafe', CF2_IMG: 'cafe2', KIT_IMG: 'kitchen', PROD_IMG: 'prod', RN2_IMG: 'ranch2', FC_IMG: 'factory', FA_IMG: 'facil' };
 const ctx = {};
-const files = ['title_assets', 'hub_assets', 'cafe_assets', 'kitchen_assets', 'sushi_assets', 'prod_assets', 'ranch2_assets', 'hub2_assets', 'cafefish_assets', 'factory_assets', 'sprites_data'];
+const files = ['title_assets', 'hub_assets', 'cafe_assets', 'kitchen_assets', 'sushi_assets', 'prod_assets', 'ranch2_assets', 'hub2_assets', 'cafefish_assets', 'factory_assets', 'facil_assets', 'sprites_data'];
 let code = files.map(f => fs.readFileSync(path.join(SRC, f + '.js'), 'utf8')).join('\n').replace(/^const ([A-Z0-9_]+)\s*=/gm, 'ctx.$1=').replace(/^(Object\.assign\()([A-Z0-9_]+)/gm, '$1ctx.$2').replace(/^SPRITE_MAP\s*=/gm, 'ctx.SPRITE_MAP=');
 new Function('ctx', code)(ctx);
 const tmp = path.join(require('os').tmpdir(), 'cl-export'); fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
