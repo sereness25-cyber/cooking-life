@@ -154,6 +154,16 @@ NR('hamcheesesand', 'ハムチーズサンド', '軽食', [N('bread', 50), N('ha
 NR('tunasand', 'ツナサンド', '軽食', [N('bread', 50), N('tunacan', 20), N('mayo', 3)], ['lettuce', 'kyuri', 'onion', 'pepper'], ['ツナとマヨネーズを混ぜる', 'レタスと一緒にパンに挟む', '少しおいてなじませる', '切って盛る']);
 NR('teriyakisand', '照り焼きチキンサンド', '軽食', [N('bread', 50), N('chicken', 30, 'pan'), N('soy', 2)], ['mirin', 'sugar', 'lettuce', 'mayo'], ['鶏肉を照り焼きにする', '冷まして切る', 'レタス・マヨネーズと一緒にパンに挟む', '切って盛る']);
 NR('blt', 'BLTサンド', '軽食', [N('bread', 50), N('bacon', 10, 'pan'), N('lettuce', 10, 'raw'), N('tomato', 15)], ['mayo', 'pepper'], ['ベーコンをカリカリに焼く', 'トマトを輪切りにする', 'パンにベーコン・レタス・トマトを挟む', '切って盛る']);
+// ピザ（数値は仮）。生地は強力粉・イースト・水・塩をこねて発酵、平たくしてオーブンで焼く
+NR('margherita', 'マルゲリータ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('tomato', 20), N('cheese', 20, 'oven'), N('basil', 2)], ['yeast', 'oliveoil', 'salt', 'water'], ['生地をこねて発酵させ、平たく伸ばす', 'トマトをつぶしてぬり、チーズをのせる', '高温のオーブンで焼く（ピザ窯なら450℃）', 'バジルを飾り、オリーブオイルをかける'], { spec: 'bread' });
+NR('mixpizza', 'ミックスピザ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('cheese', 20, 'oven'), N('sausage|ham|bacon', 20), N('piman|onion', 15)], ['tomato', 'ketchup', 'yeast', 'oliveoil', 'salt', 'water', 'shimeji', 'corn', 'toumorokoshi'], ['生地をこねて発酵させ、平たく伸ばす', 'ケチャップかトマトをぬる', 'ソーセージ・ピーマン・玉ねぎ・チーズをのせる', 'オーブンで焼く'], { spec: 'bread' });
+NR('seafoodpizza', 'シーフードピザ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('cheese', 20, 'oven'), N('shrimp|squid|scallop', 25)], ['tomato', 'garlic', 'yeast', 'oliveoil', 'salt', 'water', 'basil', 'onion', 'piman'], ['生地をこねて発酵させ、平たく伸ばす', 'トマトとにんにくをぬる', 'エビ・イカ・チーズをのせる', 'オーブンで焼く'], { spec: 'bread' });
+NR('baconpotatopizza', 'ベーコンポテトピザ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('cheese', 20, 'oven'), N('bacon', 15), N('potato', 30)], ['onion', 'yeast', 'oliveoil', 'salt', 'water', 'pepper', 'cream'], ['生地をこねて発酵させ、平たく伸ばす', 'じゃがいもを薄切りにして下ゆでする', 'じゃがいも・ベーコン・チーズをのせる', 'オーブンで焼く'], { spec: 'bread' });
+NR('tunacornpizza', 'ツナコーンピザ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('cheese', 20, 'oven'), N('tuna', 20), N('corn|toumorokoshi', 15)], ['onion', 'ketchup', 'tomato', 'yeast', 'oliveoil', 'salt', 'water', 'piman'], ['生地をこねて発酵させ、平たく伸ばす', 'ケチャップをぬる', 'ツナ・コーン・玉ねぎ・チーズをのせる', 'オーブンで焼く'], { spec: 'bread' });
+NR('mushroompizza', 'きのこのピザ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('cheese', 20, 'oven'), N('shimeji|shiitake|eringi', 25)], ['garlic', 'bacon', 'yeast', 'oliveoil', 'salt', 'water', 'onion', 'pepper', 'cream'], ['生地をこねて発酵させ、平たく伸ばす', 'きのこをにんにくとオリーブオイルで炒める', 'きのこ・チーズをのせる', 'オーブンで焼く'], { spec: 'bread' });
+NR('honeycheesepizza', 'はちみつチーズピザ', 'イタリアン', [N('bflour|flour', 60, 'oven'), N('cheese', 30, 'oven'), N('honey', 8)], ['yeast', 'oliveoil', 'salt', 'water', 'pepper'], ['生地をこねて発酵させ、平たく伸ばす', 'チーズをたっぷりのせる（トマトはなし）', 'オーブンで焼く', '焼きたてにはちみつをかける'], { spec: 'bread' });
 for (const r of RECIPES) RECIPE[r.id] = r;
+// 具がのったピザは、ふつうの「ピザ」より具の名前のピザを優先する
+RECIPE.pizza.chk = f => (f.ingG.basil || 0) >= 1 || (f.ingG.honey || 0) >= 4 ? .9 : 1;
 for (const id of ['shionigiri', 'shakenigiri', 'tunamayonigiri', 'umenigiri', 'konbunigiri', 'eggsand', 'hamcheesesand', 'tunasand', 'teriyakisand', 'blt']) RECIPE_SPR[id] = 'dd_' + id;
 Object.assign(ING_SPR, { nori: 'nori', umeboshi: 'chilisauce' });

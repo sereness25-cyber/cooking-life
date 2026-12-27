@@ -400,6 +400,7 @@ namespace CookingLife
                 ["tamagoyaki"] = f => f.eggMixed && f.eggStir < 1.2 ? 1 : .4,
                 ["yudetamago"] = f => f.eggWhole ? 1 : .3,
                 ["steak"] = f => f.beefThick >= 10 ? 1 : .6,
+                ["pizza"] = f => f.G("basil") >= 1 || f.G("honey") >= 4 ? .9 : 1,   // 具の名前のピザを優先（data3.js）
                 ["fries"] = f => { f.cutOf.TryGetValue("potato", out var c); return c == "細切り" || c == "ぶつ切り" || c == "角切り" ? 1 : .7; },
                 ["misosoup"] = f => f.soup ? 1 : .3,
                 ["hamburg"] = f => f.kneaded ? 1 : .6,

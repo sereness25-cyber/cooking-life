@@ -91,3 +91,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fc-lv{display:flex;gap:4px;margin:2px 0 4px}.fc-lv i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}.fc-lv i.on{background:#f2b552}
 .fc-next{color:#7cc47c}
 </style>`);
+
+// ピザの仲間は、絵がとどくまで「ピザ」の絵を使う
+for (const id of ['margherita', 'mixpizza', 'seafoodpizza', 'baconpotatopizza', 'tunacornpizza', 'mushroompizza', 'honeycheesepizza']) if (!RECIPE_SPR[id]) RECIPE_SPR[id] = RECIPE_SPR.pizza;
