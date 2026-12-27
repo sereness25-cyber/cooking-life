@@ -13,7 +13,7 @@ namespace CookingLife
     public class Piece
     {
         public int id, seed, n = 1, q = 2, cuts, ax, ay = 1;
-        public string ezG, ezK, ezD; public int ezN; public bool kiri;   // かんたんに切る：組と、なぞった回数（保存しない）
+        public string ezG, ezK, ezD; public int ezN, ezT = -1; public bool kiri;   // かんたんに切る：組と、なぞった回数（保存しない）
         public string ing, form = "solid", look, name;
         public double w, fresh = 100, fw, fh, x, y, rot, var, core = 5, maxCore = 5;
         public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
@@ -266,6 +266,9 @@ namespace CookingLife
             string kind = p.ezK ?? EzKind(p); bool same = p.ezG != null && (p.ezD ?? "v") == dir; int n = same ? p.ezN + 1 : 1;
             int max = dir == "h" ? 2 : kind == "veg" ? 2 : 3;
             if (n > max) return (null, dir == "h" ? "もう細切りになっています" : kind == "veg" ? "もうみじん切りになっています" : "もう角切りになっています");
+            // なぞった回数は、縦・横あわせて数える（縦3回のあとに横3回、のようには切れない）
+            int T = p.ezG != null ? (p.ezT >= 0 ? p.ezT : p.ezN) : 0, maxT = kind == "veg" ? 2 : 3;
+            if (T >= maxT) return (null, $"もうこれ以上は切れません（縦・横あわせて{maxT}回まで）");
             string g = p.ezG ?? ("ez" + NewId()); var bas = p;
             if (p.ezG != null)
             {
@@ -297,11 +300,11 @@ namespace CookingLife
                 S.LogStep($"{bas.I.name}を角切り");
             }
             var made = Board.Where(q => !before.Contains(q) || q == bas).ToList();
-            foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; }
+            foreach (var q in made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; q.ezT = T + 1; }
             if (dir == "v" && kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
             string what = dir == "h" && n == 1 && EzFish.Contains(bas.I?.cat) ? "切り付け（にぎり・刺身用）にした" : dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
-            string nxt = n < max ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
+            string nxt = n < max && T + 1 < maxT ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
             S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear);
             return (made, bas.I.name + "を" + what + nxt);
         }

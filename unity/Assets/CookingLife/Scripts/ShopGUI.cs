@@ -76,6 +76,7 @@ namespace CookingLife
             if (cartDay != S.day) { cart.Clear(); cartDay = S.day; }   // 日がかわると値段がかわるのでカートは空に
             float y = TopBar("食材ショップ");
             float x = 10, w = Ui.W - 20;
+            y += Sh3Card(S, x, y + 6, w) + 2;
             // 店のボタン（2段）＋全店くらべる
             var shops = Db.Shops;
             int cols = 4, rows = (shops.Count + 1 + cols - 1) / cols;
@@ -86,7 +87,7 @@ namespace CookingLife
                 if (i == shops.Count) { if (Tab(r, "全店くらべる", shopAll, 13)) { shopAll = true; scroll = Vector2.zero; } continue; }
                 var sh = shops[i]; bool open = S.ShopOpen(sh);
                 string lab = sh.name.Replace("コーヒー・紅茶専門店", "コーヒー・紅茶").Replace("スパイス専門店", "スパイス店");
-                if (Tab(r, open ? lab : lab + "（未）", !shopAll && shopId == sh.id, lab.Length > 6 ? 12 : 13, open)) { shopId = sh.id; shopAll = false; scroll = Vector2.zero; }
+                if (Tab(r, open ? lab : lab + $"（あと{sh.need - S.dishes}品）", !shopAll && shopId == sh.id, lab.Length > 6 ? 12 : 13, open)) { shopId = sh.id; shopAll = false; scroll = Vector2.zero; }
                 else if (!open && !Ui.Block && Event.current.type == EventType.MouseUp && r.Contains(Event.current.mousePosition))
                     Toast($"{sh.name}は、料理を{sh.need}品作ると開きます");
             }

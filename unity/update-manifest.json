@@ -1,6 +1,6 @@
 {
-"version": "0.55.4",
-"note": "冷蔵庫をわかりやすく・イカの切り付けを直す",
+"version": "0.55.5",
+"note": "食材ショップをわかりやすく・切る回数を縦横あわせて数える",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -35,7 +35,7 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "c31e595405b6649553d5fed5312a98deccff951b",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "4f98bc78c1b93d70e933c173cc465aa99a05c374",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "e92cce05b3115f95a81206556543cfa1794f0d64",
+"Assets/CookingLife/Scripts/Kitchen.cs": "c8cbac02d89230f708d49839f7942cf6e8aae7a2",
 "Assets/CookingLife/Scripts/KitchenGUI.cs": "f459a063953859e4dde47f9b4f21518931a02e60",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "5b9e9f8df9f3d7850f2147872b1de020bd84b533",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
@@ -63,7 +63,8 @@
 "Assets/CookingLife/Scripts/SeasonEvent.cs": "87d8686eda8e832bd8b3f3777852b6b4bb6bfce4",
 "Assets/CookingLife/Scripts/SeasonEventGUI.cs": "b3bdca08ad6db91cf9b1df5821097ea590bec3f2",
 "Assets/CookingLife/Scripts/Sfx.cs": "d47d7e2f04fb248d94f3a40bc8ea34b3833c9f71",
-"Assets/CookingLife/Scripts/ShopGUI.cs": "60a8a7963189cde469998abf694a521f3c5f4e8c",
+"Assets/CookingLife/Scripts/ShopGUI.cs": "77dbe7437e81843429fa99e1b8a20c8239fa4d10",
+"Assets/CookingLife/Scripts/ShopNextGUI.cs": "9c0368a9ae005b0c5d9c0cbade6768249bc135c4",
 "Assets/CookingLife/Scripts/SlotGUI.cs": "e5e40ed9e245b49fc27adcc396a9de1a9218ce7a",
 "Assets/CookingLife/Scripts/Staff.cs": "77bf583ace240f85fd7c06fdb9a8900da4be4a3b",
 "Assets/CookingLife/Scripts/StaffGUI.cs": "dec00f06f93a6d6fc2bdf967f2c220604d23182a",
@@ -2368,6 +2369,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "177b3e878bf5eea54ff598c1c614ee58e9b2c268"
+"Assets/Resources/CookingLife/version.txt": "550aa2d3e1d21bf9097b4ef02bb41635856b622a"
 }
 }

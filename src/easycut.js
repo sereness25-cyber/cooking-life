@@ -40,6 +40,9 @@ function ezStep(p, dir) {
   const B = K().board, kind = p.ezK || ezKind(p), same = !!p.ezG && (p.ezD || 'v') === dir, n = same ? (p.ezN || 0) + 1 : 1;
   const max = dir === 'h' ? 2 : kind === 'veg' ? 2 : 3;
   if (n > max) { toast(dir === 'h' ? 'もう細切りになっています' : kind === 'veg' ? 'もうみじん切りになっています' : 'もう角切りになっています'); return; }
+  // なぞった回数は、縦・横あわせて数える（縦3回のあとに横3回、のようには切れない）
+  const T = p.ezG ? (p.ezT != null ? p.ezT : (p.ezN || 0)) : 0, maxT = kind === 'veg' ? 2 : 3;
+  if (T >= maxT) { toast('もうこれ以上は切れません（縦・横あわせて' + maxT + '回まで）'); return; }
   let g = p.ezG || ('ez' + nid()); let base = p;
   if (p.ezG) {
     const grp = B.pieces.filter(q => q.ezG === g); const o = EZ_ORIG[g]; const W = grp.reduce((a, q) => a + q.w, 0);
@@ -65,11 +68,11 @@ function ezStep(p, dir) {
     afterCutHygiene(B.pieces.filter(q => !before.has(q))); addXP('knife', 1); logStep(`${ING[base.ing].name}を角切り`); sfx('chop');
   }
   const made = B.pieces.filter(q => !before.has(q) || q === base);
-  for (const q of made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; }
+  for (const q of made) { q.ezG = g; q.ezN = n; q.ezK = kind; q.ezD = dir; q.ezT = T + 1; }
   if (dir === 'v' && kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
   const what = dir === 'h' && n === 1 && EZ_FISH.includes((ING[base.ing] || {}).cat) ? '切り付け（にぎり・刺身用）にした' : dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
-  const nxt = n < max ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
+  const nxt = n < max && T + 1 < maxT ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
   S.tools.sharp = Math.max(5, sharp0 - EZ_WEAR * KNIVES[S.tools.knife].wear);
   toast(`${ING[base.ing].name}を${what}${nxt}`);
 }
