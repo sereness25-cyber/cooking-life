@@ -1,6 +1,6 @@
 {
-"version": "0.54.3",
-"note": "食品工場をわかりやすく",
+"version": "0.54.4",
+"note": "カフェをわかりやすく",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -11,7 +11,7 @@
 "Assets/CookingLife/Scripts/BowlGUI.cs": "cd29be89e76a1f82e60fa4e17aa2315f0292fe54",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "eacc89ca3e3e8f0d6c1682073f8f403170cc46d6",
 "Assets/CookingLife/Scripts/Cafe.cs": "fc645058eefb6e1d6bb71e665aa9099adb37b11e",
-"Assets/CookingLife/Scripts/CafeGUI.cs": "ef90aebbf7c37c2fbcd0399740c19013df3569e1",
+"Assets/CookingLife/Scripts/CafeGUI.cs": "0c1f50ae9d252be65c4a463fe5567917506a5a3a",
 "Assets/CookingLife/Scripts/Contest.cs": "43c02371fb87537757bbf0dfb471f6589e01ad94",
 "Assets/CookingLife/Scripts/ContestGUI.cs": "7de4aa81f3290fbf609197d9460229ea4cb05ddb",
 "Assets/CookingLife/Scripts/Cook.cs": "93dc8667616f14ef423ba8129a49678faace0bb6",
@@ -2365,6 +2365,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "2600d66fca01ff9c4a766548ea0cc36a088dae0c"
+"Assets/Resources/CookingLife/version.txt": "a4db3427682df50704a04fe6dfd7b6005ece4ab7"
 }
 }

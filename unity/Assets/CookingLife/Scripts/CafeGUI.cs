@@ -204,6 +204,72 @@ namespace CookingLife
             return down;
         }
 
+        // カフェをわかりやすく（cafe3.js）
+        float Cf3Next(State S, CafeState c, float x, float y, float w, Action<string> act)
+        {
+            double Inv(string id) => S.InvAmt(id);
+            string t, d, b = null, a = null;
+            void Shop(string id, string nm) { var I = Db.I(id); string sp = I != null && I.shops.Count > 0 ? I.shops[0] : "super"; t = $"{nm}を買おう"; d = $"{nm}がありません。{(sp == "cafe" ? "カフェ用品店" : sp == "liquor" ? "酒屋" : "スーパー")}で買えます。"; b = "お店へ"; a = "shop:" + sp; }
+            if (c.mode == "coffee")
+            {
+                var co = c.co;
+                if (co.stage == "roast")
+                {
+                    if (co.roasting) { t = "豆を焙煎中"; d = $"今は「{Cafe.RoastName(co.roast)}」。絵をドラッグして豆を混ぜるとムラが減ります。好きな焙煎度（中煎りがおすすめ）になったら止めます。"; b = "焙煎を止めて冷ます"; a = "c:roast"; }
+                    else if (co.roastG > 0) { t = "焙煎を始めよう"; d = $"生豆 {Math.Round(co.roastG)}g が入っています。火力を決めて焙煎を始めます。"; b = "焙煎スタート"; a = "c:roast"; }
+                    else if (co.beans != null) { t = "豆を挽こう"; d = $"焙煎した豆が {Math.Round(co.beans.g)}g あります。次は粉砕です。"; b = "2. 粉砕へ"; a = "cs:grind"; }
+                    else if (co.ground != null) { t = "コーヒーを淹れよう"; d = "挽いた粉があります。次は抽出です。"; b = "3. 抽出へ"; a = "cs:brew"; }
+                    else if (Inv("coffee_green") < 20) Shop("coffee_green", "コーヒー生豆");
+                    else { t = "生豆を入れよう"; d = "まず生豆を焙煎機に入れます（20gずつ）。1杯なら20gでOK。"; b = "20g入れる"; a = "c:addbean"; }
+                }
+                else if (co.stage == "grind")
+                {
+                    if (co.ground != null) { t = "コーヒーを淹れよう"; d = $"粉 {Math.Round(co.ground.g)}g ができました。次は抽出です。"; b = "3. 抽出へ"; a = "cs:brew"; }
+                    else if (co.beans != null) { t = "豆を挽こう"; d = $"挽き目を選んでから、絵の上を指でぐるぐる回してミルを回します（{Math.Round(co.gprog * 100)}%）。速く回しすぎると微粉が増えます。"; }
+                    else { t = "先に焙煎しよう"; d = "挽く豆がありません。焙煎から始めます。"; b = "1. 焙煎へ"; a = "cs:roast"; }
+                }
+                else if (co.ground == null) { t = "先に豆を挽こう"; d = "淹れる粉がありません。"; b = co.beans != null ? "2. 粉砕へ" : "1. 焙煎へ"; a = co.beans != null ? "cs:grind" : "cs:roast"; }
+                else { int target = (int)Math.Round(co.ground.g * 15.5), poured = (int)Math.Round(co.poured);
+                    if (poured < target * .9) { t = "お湯を注ごう"; d = $"「長押しで注ぐ」を押している間、お湯が出ます。目安 {target}ml（今 {poured}ml）。何回かに分けて注ぐのがコツ。"; }
+                    else { t = "完成させよう"; d = $"{poured}ml 注ぎました。お好みで牛乳・砂糖を入れて、完成ボタンを押します。"; b = "完成"; a = "c:brewdone"; } }
+            }
+            else if (c.mode == "tea")
+            {
+                var te = c.te; string nm = Db.I(te.leaf)?.name ?? te.leaf;
+                if (te.steeping) { int sec = (int)Math.Round(te.t); t = "蒸らし中"; d = $"{sec / 60}分{sec % 60}秒。{nm}は{(te.leaf == "tea_green" ? "1〜2分" : "3〜4分")}が目安。ちょうどよくなったら茶葉を引き上げて完成です。"; b = "茶葉を引き上げる"; a = "c:lift"; }
+                else if (Inv(te.leaf) < te.g) Shop(te.leaf, nm);
+                else { t = "お茶を淹れよう"; d = $"{nm}を選んで、茶葉の量と湯温を決めます（紅茶95〜100℃・緑茶70〜80℃）。決まったらお湯を注ぎます。"; b = "お湯を注いで蒸らす"; a = "c:steep"; }
+            }
+            else if (c.mode == "bar")
+            {
+                var br = c.bar; bool any = new[] { "gin", "rum", "vodka", "whisky" }.Any(id => Inv(id) > 0);
+                if (br.comp.Count == 0 && !any) Shop("gin", "お酒（ジン・ラム・ウォッカなど）");
+                else if (br.comp.Count == 0) { t = "お酒を入れよう"; d = "ベースのお酒を15〜45ml、割り材（トニック・ソーダなど）を入れます。例：ジン45ml＋トニック90ml＋ライム。"; }
+                else if (br.ice == 0) { t = "氷を入れよう"; d = "冷たいカクテルには氷を入れます。シェイクやステアも絵の上でできます。"; b = "氷を入れる"; a = "c:ice"; }
+                else { t = "グラスに注ごう"; d = "味が決まったら、グラスに注いで完成です。"; b = "グラスに注いで完成"; a = "c:pour"; }
+            }
+            else
+            {
+                var bl = c.bl; bool fruit = Db.IngList.Any(I => I.cat == "果物" && Inv(I.id) > 0);
+                if (bl.comp.Count == 0 && !fruit) Shop("strawberry", "果物");
+                else if (bl.comp.Count == 0) { t = "果物を入れよう"; d = "果物を選んでジャーに入れます。牛乳・ヨーグルト・はちみつを足すとスムージーになります。"; }
+                else if (bl.prog < 1) { t = "ブレンドしよう"; d = $"「長押しでブレンド」を押している間、ミキサーが回ります（{Math.Round(bl.prog * 100)}%）。"; }
+                else { t = "グラスに注ごう"; d = "なめらかになりました。グラスに注いで完成です。"; b = "グラスに注いで完成"; a = "c:pourJ"; }
+            }
+            float bw = b != null ? w * .38f : 0, dw = w - bw - (b != null ? 34 : 24); float dh = Ui.TextH(d, dw, 12) + 4; float hgt = Mathf.Max(18 + 24 + dh + 12, b != null ? 70 : 0);
+            var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
+            Ui.Text(new Rect(x + 12, y + 6, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, y + 24, dw, 24), t, FitFont(t, dw, 16), Ui.Ink, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 12, y + 48, dw, dh), d, 12, Ui.Muted);
+            if (b != null && Ui.Button(new Rect(x + w - bw - 10, y + (hgt - 52) / 2, bw, 52), b, FitFont(b, bw, 14), true))
+            {
+                var k = a.Split(':');
+                if (k[0] == "shop") { shopId = k[1]; Go("shop"); }
+                else if (k[0] == "cs") c.co.stage = k[1];
+                else act(k[1]);
+            }
+            return y + hgt + 8;
+        }
         float CafeControls(CafeState c)
         {
             var S = State.S; float x = 10, w = Ui.W - 20, y = 4;
@@ -217,6 +283,7 @@ namespace CookingLife
                 if (Ui.Button(new Rect(x + w - 56, y, 56, 40), "＋", 16, false, enabled && v < max)) v = Math.Min(max, v + step);
                 y += 46;
             }
+            y = Cf3Next(S, c, x, y, w, Act);
             if (c.mode == "coffee")
             {
                 var co = c.co; float b3 = (w - 12) / 3; var stages = new[] { ("roast", "1. 焙煎"), ("grind", "2. 粉砕"), ("brew", "3. 抽出") };
