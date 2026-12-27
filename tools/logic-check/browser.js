@@ -541,6 +541,12 @@ const { chromium } = require('playwright');
         const L = K().board.pieces.filter(x => x.ing === id);
         seq.push(id + ':' + act + '=' + (L.length > 6 || L.some(x => x.pile) ? 'grp' : L.length) + ':' + cutStyle(L.find(x => x.pile) || L[0]) + ':' + Math.round(L.reduce((a, x) => a + x.w, 0)) + ':' + (L[0].peel == null ? '-' : R(L[0].peel))); }
       facil().stove = 2; const P = K().pan, P0 = JSON.stringify({ h: P.heat, T: P.T }); P.heat = 6; P.T = 22; for (let i = 0; i < 10; i++) panStep(1); seq.push('pan:' + R(P.T)); const pp = JSON.parse(P0); P.heat = pp.h; P.T = pp.T;
+      { const k = K(); const sv = JSON.stringify({ pan: k.pan, pot: k.pot, pan2: k.pan2 || null, pot2: k.pot2 || null, s2: k.s2 || null, min: S.min, t: k.t }); facil().stove = 0; S.layoutOwned.stove2 = 1;
+        k.pan = freshKitchen().pan; k.pot = freshKitchen().pot; delete k.pan2; delete k.pot2; delete k.s2;
+        k.pan.heat = 7; s2Swap('pan'); k.pan.heat = 4; k.pot.pool.water = 500; k.pot.pool.w = 500; k.pot.heat = 9; s2Swap('pot'); k.pot.pool.water = 300; k.pot.pool.w = 300; k.pot.heat = 3;
+        for (let i = 0; i < 40; i++) simulate(1);
+        seq.push('s2:' + [k.pan.T, k.pan2.T, k.pot.T, k.pot2.T].map(R).join(',') + ':' + s2Cur('pan') + s2Cur('pot'));
+        const o = JSON.parse(sv); k.pan = o.pan; k.pot = o.pot; if (o.pan2) k.pan2 = o.pan2; else delete k.pan2; if (o.pot2) k.pot2 = o.pot2; else delete k.pot2; if (o.s2) k.s2 = o.s2; else delete k.s2; S.min = o.min; k.t = o.t; delete S.layoutOwned.stove2; }
       facil().stove = st0 || 0; UI.station = ust0; S.tools.pan = pt0; S.tools.sharp = sh0; out.equip2 = seq.join(' | '); K().board.pieces = B0; S.layoutOwned = lo; UI.sel = new Set(); }
     { const L0 = S.layout; const sc = []; const f = s => [s.dist, s.crowd, R(s.eff), s.missing.join('/')].join(',');
       S.layout = null; sc.push(f(layoutScore()));

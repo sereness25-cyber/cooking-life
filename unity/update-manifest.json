@@ -1,6 +1,6 @@
 {
-"version": "0.57.2",
-"note": "料理を速くする機材（コンロの火力・フードプロセッサー・皮むき機・保温ランプ）",
+"version": "0.57.3",
+"note": "コンロ2台目（フライパン・鍋をもう1つずつ）",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -15,12 +15,12 @@
 "Assets/CookingLife/Scripts/Contest.cs": "43c02371fb87537757bbf0dfb471f6589e01ad94",
 "Assets/CookingLife/Scripts/ContestGUI.cs": "b8904837d6b3789030a8e88d65fc17674d0042ef",
 "Assets/CookingLife/Scripts/ContestNextGUI.cs": "df3154b1510d6aa26710a4f45804687839b08fcb",
-"Assets/CookingLife/Scripts/Cook.cs": "c1210af67b028313d0f6e6a419426a9cfa0ed96f",
+"Assets/CookingLife/Scripts/Cook.cs": "ad81a0028aa74209a8d49e0fe5a1e7caac8da572",
 "Assets/CookingLife/Scripts/Corp.cs": "30713b9ce4ae3b534ae8e58529051b5465ef2488",
 "Assets/CookingLife/Scripts/Db.cs": "de825bafe2265fd83d2e136fdc0495c7518949d5",
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
 "Assets/CookingLife/Scripts/Dumpling.cs": "b2e3e187db26085008ead3f57c584ea98a399f89",
-"Assets/CookingLife/Scripts/Equip2.cs": "8e5e7e4cc1506120c514a3b0a9a11824a0bfc744",
+"Assets/CookingLife/Scripts/Equip2.cs": "f6c9274f4532cda5dd326a7bb3db47005c65fa65",
 "Assets/CookingLife/Scripts/Eval.cs": "d318e6e42b774aff1502fc50df8c36a8d17d4eae",
 "Assets/CookingLife/Scripts/FacilArtGUI.cs": "6f5b5ff5ca0b72c56efd07a0659431eacdcaf6dd",
 "Assets/CookingLife/Scripts/Factory.cs": "1cddf7783c7db7667c2fea969db0c2ea762203e1",
@@ -40,7 +40,7 @@
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "4f98bc78c1b93d70e933c173cc465aa99a05c374",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "ac3d903b110bfeaa2685938286c946314f178038",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "b55bf1b48700fcf94f955ad9552289136d970250",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "1a3e9a4fadd6b8bc5fef973f86c994a3daba39c7",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
@@ -73,11 +73,11 @@
 "Assets/CookingLife/Scripts/Staff.cs": "a201791bc91cde87ad496ed0b23ac0042397b58f",
 "Assets/CookingLife/Scripts/StaffGUI.cs": "ab6565d30dedb1f52781d792c5f5c2b4e57b54c0",
 "Assets/CookingLife/Scripts/StaffNextGUI.cs": "c96ac9a71741ac26826e953e735fa7b34a9723e8",
-"Assets/CookingLife/Scripts/State.cs": "b4f679dc9c369c681ed07663419334bda386c58a",
+"Assets/CookingLife/Scripts/State.cs": "b164f9344cc6378b24b416c241e1a487cde16017",
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "15303739489dfe2b48a5b10f16f5e3ca91c09658",
 "Assets/CookingLife/Scripts/Sushi.cs": "0d7a6a20729a9728025e235d2356dbe7162ae8d0",
 "Assets/CookingLife/Scripts/SushiGUI.cs": "f42154a9a42b4a0364e4d49ff365657e50e492d8",
-"Assets/CookingLife/Scripts/ToolsGUI.cs": "16c982ebec38fa846b20369d01581753c4d8bc4d",
+"Assets/CookingLife/Scripts/ToolsGUI.cs": "f96bdf88939393f699c6489a4a35c23d2f76aecd",
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
 "Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
 "Assets/Resources/CookingLife/data/game.json": "299d531bd87484f0058f99c91afdd08e1ac80a64",
@@ -2392,6 +2392,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "d05e70d93f777ee149c4ea28cd582150d69342c3"
+"Assets/Resources/CookingLife/version.txt": "8e069d7954b2d881bd86fbe7766f6844255622dc"
 }
 }

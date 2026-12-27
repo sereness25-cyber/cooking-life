@@ -41,7 +41,7 @@ namespace CookingLife
                 var r = new Rect(tx0 + i * (tw + 4), y + 6, tw, 34);
                 if (Stations[i].id == kt3st && station != kt3st) { float a = .55f + .45f * Mathf.Sin(Time.realtimeSinceStartup * 4.5f); Ui.Box(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(0, 0, 0, 0), new Color(.95f, .71f, .32f, a), 2.5f); }
                 string id = Stations[i].id; TutMark("st:" + id, r);
-                string label = Stations[i].name + ((id == "pan" && S.pan.heat > 0) || (id == "pot" && S.pot.heat > 0) || (id == "oven" && S.oven.on) ? "*" : "");
+                string label = Stations[i].name + ((id == "pan" && S.pan.heat > 0) || (id == "pot" && S.pot.heat > 0) || (id == "oven" && S.oven.on) ? "*" : "") + ((id == "pan" || id == "pot") && Equip2.Stove2On() && Equip2.OtherCount(id) > 0 ? "+" + (Equip2.Cur(id) == 1 ? "2" : "1") : "");   // もう一方のコンロで作っていると「+2」
                 if (Tab(r, label, id == station, FitFont(label, tw, 13)))
                 {
                     if (station != id) { station = id; sel.Clear(); ptrOn = false; }
@@ -52,9 +52,9 @@ namespace CookingLife
             if (S.rest.open) y += Tickets(x, y, w);
             y += GuideBar(x, y, w);
             if (station != "bowl") y += StationStatusGUI(station, x, y, w);   // 今の様子・○○でできること
-            if (station == "pan") { PanGUI(x, y, w); return; }
+            if (station == "pan") { PanGUI(x, y, w); S2Bar("pan", panR); return; }
             if (station == "bowl") { BowlGUI(x, y, w); return; }
-            if (station == "pot") { PotGUI(x, y, w); return; }
+            if (station == "pot") { PotGUI(x, y, w); S2Bar("pot", potR); return; }
             if (station == "plate") { PlateGUI(x, y, w); return; }
             if (station == "oven") { OvenGUI(x, y, w); return; }
             if (station == "sushi") { SushiGUI(x, y, w); return; }
@@ -175,7 +175,21 @@ namespace CookingLife
         void KmPanel(Rect r, List<Piece> ss) => KmDraw(boardR, ss.Count, SelInfo(ss), SelActs(ss));
         int kmFrame = -9;
         /// <summary>「移す・する」の欄の上を押したときは、下の調理台の操作にしない（前の描画で出ていた欄）</summary>
-        bool KmBlock() { var e = Event.current; return e.type == EventType.MouseDown && kmFrame >= Time.frameCount - 2 && kmR.width > 0 && kmR.Contains(e.mousePosition); }
+        bool KmBlock() { var e = Event.current; return e.type == EventType.MouseDown && ((kmFrame >= Time.frameCount - 2 && kmR.width > 0 && kmR.Contains(e.mousePosition)) || (s2Frame >= Time.frameCount - 2 && s2R.width > 0 && s2R.Contains(e.mousePosition))); }
+        Rect s2R; int s2Frame = -9;
+        /// <summary>コンロ2台目：フライパン・鍋の絵の右上に「コンロ1｜コンロ2」と、もう一方の様子（ブラウザ版 stove2.js）</summary>
+        void S2Bar(string kind, Rect host)
+        {
+            if (!Equip2.Stove2On()) { s2R = default; return; }
+            float bw = 70, bh = 30, x0 = host.xMax - 8 - bw * 2, y0 = host.y + 8;
+            s2R = new Rect(x0, y0, bw * 2, bh + 22); s2Frame = Time.frameCount;
+            int cur = Equip2.Cur(kind);
+            for (int n = 1; n <= 2; n++)
+                if (Tab(new Rect(x0 + (n - 1) * bw, y0, bw, bh), "コンロ" + n, n == cur, 12) && n != cur) { Equip2.Swap(kind); sel.Clear(); Toast($"{(kind == "pan" ? "フライパン" : "鍋")}：コンロ{Equip2.Cur(kind)}にした"); }
+            var tr = new Rect(x0 - 40, y0 + bh + 2, bw * 2 + 40, 18);
+            Ui.Box(tr, new Color(.12f, .07f, .03f, .8f), new Color(0, 0, 0, 0), 0);
+            Ui.Text(tr, $"コンロ{(cur == 1 ? 2 : 1)}：{Equip2.OtherText(kind)}", 11, Ui.Hex("#e3d1b0"), TextAnchor.MiddleCenter, false);
+        }
         static List<(string label, Action act, bool hot)> KmL(List<(string label, Action act)> a) => a.Select(t => (t.label, t.act, false)).ToList();
         /// <summary>選んだ食材の「移す・する」の欄を、調理台（host）の下のほうに重ねて出す。どの機材でも同じ形</summary>
         void KmDraw(Rect host, int n, string info, List<(string label, Action act, bool hot)> A)

@@ -69,6 +69,7 @@ namespace CookingLife
         public HashSet<string> layoutOwned = new HashSet<string>();   // 買った厨房設備（ブラウザ版 S.layoutOwned：発酵器・燻製器・食洗機）
         public List<Debris> debris = new List<Debris>();
         public PanState pan = new PanState();
+        public PanState pan2; public PotState pot2; public int s2Pan = 1, s2Pot = 1;   // コンロ2台目：しまってある方のフライパン・鍋と、今見ているコンロの番号（Equip2.cs）
         public BowlState bowl = new BowlState();
         public PotState pot = new PotState();
         public PlateState plate = new PlateState();
@@ -260,6 +261,9 @@ namespace CookingLife
             sb.Append("\"board\":[").Append(string.Join(",", S.board.Select(Kitchen.ToJson))).Append("],");
             sb.Append($"\"bowl\":{Cook.BowlJson(S.bowl)},");
             sb.Append($"\"pot\":{Cook.PotJson(S.pot)},");
+            if (S.pan2 != null) sb.Append($"\"pan2\":{Cook.PanJson(S.pan2)},");
+            if (S.pot2 != null) sb.Append($"\"pot2\":{Cook.PotJson(S.pot2)},");
+            sb.Append($"\"s2\":{{\"pan\":{S.s2Pan},\"pot\":{S.s2Pot}}},");
             sb.Append($"\"plate\":{Cook.PlateJson(S.plate)},");
             sb.Append($"\"oven\":{Cook.OvenJson(S.oven)},");
             sb.Append($"\"sushi\":{SushiCook.StateJson(S.sushi)},");
@@ -317,7 +321,7 @@ namespace CookingLife
             S.schoolDay = J.I(o, "schoolDay"); S.staffIdc = Math.Max(J.I(o, "staffIdc"), S.staff.Concat(S.applicants).Select(x => x.id).DefaultIfEmpty(0).Max()); S.autoShiftMain = J.B(o, "autoShiftMain");
             S.boardDirty = J.B(o, "boardDirty"); foreach (var x in J.L(J.G(o, "layoutOwned"))) S.layoutOwned.Add(J.Str(x));
             { var fc = J.G(o, "facil"); if (fc != null) { S.facStorage = J.I(fc, "storage"); S.facCounter = J.I(fc, "counter"); S.facFlow = J.I(fc, "flow"); S.facStove = J.I(fc, "stove"); } }
-            S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
+            S.pan = Cook.PanFrom(J.G(o, "pan")); S.bowl = Cook.BowlFrom(J.G(o, "bowl")); S.pot = Cook.PotFrom(J.G(o, "pot")); { var a2 = J.G(o, "pan2"); if (a2 != null) S.pan2 = Cook.PanFrom(a2); var b2 = J.G(o, "pot2"); if (b2 != null) S.pot2 = Cook.PotFrom(b2); var s2 = J.G(o, "s2"); if (s2 != null) { S.s2Pan = Math.Max(1, J.I(s2, "pan")); S.s2Pot = Math.Max(1, J.I(s2, "pot")); } } S.plate = Cook.PlateFrom(J.G(o, "plate")); S.oven = Cook.OvenFrom(J.G(o, "oven")); S.sushi = SushiCook.StateFrom(J.G(o, "sushi")); S.kt = J.D(o, "kt"); S.minF = S.min;
             S.panTool = J.S(o, "panTool", env0.pan ?? "nonstick");
             foreach (var x in J.L(J.G(o, "log"))) if (x is string ls) S.log.Add(ls);
             foreach (var x in J.L(J.G(o, "recipes"))) S.recipes.Add(MyRecipe.FromJson(x));

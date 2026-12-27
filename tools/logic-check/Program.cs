@@ -740,6 +740,14 @@ class Program
                     seq.Add($"{id}:{act}={(L.Count > 6 || L.Any(x => x.pile) ? "grp" : L.Count.ToString())}:{Kitchen.CutStyle(L.FirstOrDefault(x => x.pile) ?? L[0])}:{Math.Round(L.Sum(x => x.w), MidpointRounding.AwayFromZero)}:{(L[0].peel == null ? "-" : R(L[0].peel.Value).ToString())}");
                 }
                 string pt0 = S.panTool; S.panTool = "nonstick"; S.facStove = 2; var P = Cook.Pan; int h0 = P.heat; double T0 = P.T; P.heat = 6; P.T = 22; for (int i = 0; i < 10; i++) Cook.PanStep(1); seq.Add("pan:" + R(P.T)); P.heat = h0; P.T = T0;
+                {
+                    var pa0 = S.pan; var po0 = S.pot; var pa20 = S.pan2; var po20 = S.pot2; int sp0 = S.s2Pan, so0 = S.s2Pot; var min0 = S.min; S.facStove = 0; S.layoutOwned.Add("stove2");
+                    S.pan = new PanState(); S.pot = new PotState(); S.pan2 = null; S.pot2 = null; S.s2Pan = 1; S.s2Pot = 1;
+                    S.pan.heat = 7; Equip2.Swap("pan"); S.pan.heat = 4; S.pot.pool.water = 500; S.pot.pool.w = 500; S.pot.heat = 9; Equip2.Swap("pot"); S.pot.pool.water = 300; S.pot.pool.w = 300; S.pot.heat = 3;
+                    for (int i = 0; i < 40; i++) Cook.Simulate(1);
+                    seq.Add("s2:" + string.Join(",", new[] { S.pan.T, S.pan2.T, S.pot.T, S.pot2.T }.Select(R)) + ":" + Equip2.Cur("pan") + Equip2.Cur("pot"));
+                    S.pan = pa0; S.pot = po0; S.pan2 = pa20; S.pot2 = po20; S.s2Pan = sp0; S.s2Pot = so0; S.min = min0; S.layoutOwned.Remove("stove2");
+                }
                 S.panTool = pt0; S.facStove = st0; S.sharp = sh0; S.board.Clear(); S.board.AddRange(B0); S.layoutOwned.Clear(); foreach (var x in lo) S.layoutOwned.Add(x);
                 Eq("料理を速くする機材", string.Join(" | ", seq), J.Str(J.G(exp, "equip2")));
                 Console.WriteLine("フードプロセッサー・皮むき機・コンロの火力をくらべました");
