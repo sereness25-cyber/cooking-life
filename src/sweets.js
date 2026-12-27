@@ -133,3 +133,11 @@ specialAction = function (a) {
 // クレープとパンケーキ：生地のうすさで分ける（牛乳が小麦粉の1.3倍以上ならクレープのうすい生地）
 RECIPE.crepe.chk = f => (f.ingG.milk || 0) >= (f.ingG.flour || 0) * 1.3 ? 1 : .8;
 RECIPE.pancake.chk = f => (f.ingG.milk || 0) < (f.ingG.flour || 0) * 1.3 ? 1 : .8;
+
+// ユーザーの絵（sprites_extra.js の us_ 料理・ui_ 食材、facil_assets.js の dessert）
+const SW_KEYS = [...['macaron', 'choux', 'rollcake', 'muffin', 'fruittart', 'montblanc', 'mitarashi', 'dorayaki', 'ichigodaifuku', 'warabimochi', 'ohagi', 'matchayokan'].map(k => 'us_' + k), ...['almondpow', 'marron', 'shiratama', 'warabiko', 'anko', 'tsubuan', 'azuki', 'kinako', 'kuromitsu', 'kanten'].map(k => 'ui_' + k)];
+for (const k of SW_KEYS) if (!SPRITE_MAP[k]) SPRITE_MAP[k] = [0, 0, 1, 1];
+const _sprCanvasSW = sprCanvas;
+sprCanvas = function (key) { if (SW_KEYS.includes(key) && !SPR.extra[key]) return null; return _sprCanvasSW.apply(this, arguments); };
+for (const k of SW_KEYS) { const id = k.slice(3); if (k.startsWith('us_')) RECIPE_SPR[id] = k; else ING_SPR[id] = k; }
+Object.assign(FA_IC, { dessert: 'dessert' });
