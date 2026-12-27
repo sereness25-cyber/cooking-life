@@ -1,6 +1,6 @@
 {
-"version": "0.54.4",
-"note": "カフェをわかりやすく",
+"version": "0.55.0",
+"note": "レストランをシミュレーションゲームのように",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -53,8 +53,9 @@
 "Assets/CookingLife/Scripts/RanchGUI.cs": "8ef96d18755690eff3e5a653b1e4060140dc02f7",
 "Assets/CookingLife/Scripts/RecipeGUI.cs": "7e7bc8f8639e06a13832280275b67dc98a13e03a",
 "Assets/CookingLife/Scripts/ResearchGUI.cs": "e2fc669659347a2beb1732c7fb2c0649e0aa40f7",
-"Assets/CookingLife/Scripts/Rest.cs": "279ce081e88f5c7b5d624b9cbb2fe58a86090424",
-"Assets/CookingLife/Scripts/RestGUI.cs": "d15f53269834adc3f8518b09e63a5c2a4da9936e",
+"Assets/CookingLife/Scripts/Rest.cs": "25ff0dc2e96febaad2b2fe83da20ac9c9e7a5bfb",
+"Assets/CookingLife/Scripts/RestGUI.cs": "9fe645ebcdd36ee363f4074ef3a1b725d978a514",
+"Assets/CookingLife/Scripts/RestSimGUI.cs": "b3a1993d1b2ccb2ff7103c35626df7eb22c10683",
 "Assets/CookingLife/Scripts/SaveMove.cs": "a2e829897eb70fa9823c477e6bc25a68185dd572",
 "Assets/CookingLife/Scripts/SaveMoveGUI.cs": "9651d76a80412c0b26cade8114320bf916170d99",
 "Assets/CookingLife/Scripts/SeasonEvent.cs": "87d8686eda8e832bd8b3f3777852b6b4bb6bfce4",
@@ -2365,6 +2366,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "a4db3427682df50704a04fe6dfd7b6005ece4ab7"
+"Assets/Resources/CookingLife/version.txt": "098547e949e272fc01db5a654cbbc8ff5ce942ce"
 }
 }

@@ -9,7 +9,7 @@ namespace CookingLife
 {
     public class RestMenu { public int rid, price; public string name, match; public double cost; public List<string> sig = new List<string>(); }
     public class Order { public string type, text, id, match, name; public int q, price, rid; public List<string> sig = new List<string>(); }
-    public class Customer { public string name, cid; public bool vip; public Dictionary<string, double> pref = new Dictionary<string, double>(); public double arrive, patience; public Order order; public string staffCooking; }
+    public class Customer { public string name, cid; public bool vip; public Dictionary<string, double> pref = new Dictionary<string, double>(); public double arrive, patience; public Order order; public string staffCooking; public int seat = -1; }
     public class Regular { public double aff; public int visits; public bool referred; public List<(int day, string dish, int sat)> hist = new List<(int, string, int)>(); }
     public class Char { public string id, name, role, hint; public int age; public int[] days; public bool vip; public Dictionary<string, double> pref; }
 
@@ -25,8 +25,21 @@ namespace CookingLife
     /// <summary>お客さんに出した結果</summary>
     public class ServeResult { public string name, words, why; public double fit, pf, tf, sat, temp; public int total, pay, price; public string referral; }
 
+    /// <summary>今日の記録（rest3.js の d3）と、出したあと・帰ったあとの演出</summary>
+    public class RestDay { public int day = -1; public double rep0, sat, cost; public int n, left; public Dictionary<string, int> dish = new Dictionary<string, int>(); }
+    public class RestFx { public int seat; public string name, face, txt; public double t; public bool bad; }
+
     public static class Rest
     {
+        public static RestDay D3 = new RestDay(); public static readonly List<RestFx> Fx = new List<RestFx>();
+        public static RestDay Day(State S) { if (D3.day != S.day) D3 = new RestDay { day = S.day, rep0 = S.rep }; return D3; }
+        public static int Seat(RestState R, Customer c)
+        {
+            if (c.seat >= 0 && c.seat < R.seats) return c.seat;
+            var used = new HashSet<int>(R.cust.Where(x => x != c && x.seat >= 0).Select(x => x.seat).Concat(Fx.Select(f => f.seat)));
+            for (int i = 0; i < Math.Min(12, R.seats); i++) if (!used.Contains(i)) return c.seat = i;
+            return c.seat = 0;
+        }
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
         static double G(Dictionary<string, double> d, string k) => d != null && d.TryGetValue(k, out var v) ? v : 0;
         static readonly Random rng = new Random();
@@ -75,7 +88,7 @@ namespace CookingLife
         public static List<string> Tick(State S, double now)
         {
             var msgs = new List<string>(); var R = S.rest; if (!R.open) return msgs;
-            foreach (var c in R.cust.ToList()) if (now - c.arrive > c.patience * 1000) { R.cust.Remove(c); S.rep = Clamp(S.rep - .08, 0, 5); msgs.Add($"{c.name}は待ちきれずに帰ってしまった…"); }
+            foreach (var c in R.cust.ToList()) if (now - c.arrive > c.patience * 1000) { Day(S).left++; Fx.Add(new RestFx { seat = Seat(R, c), name = c.name, face = "×", txt = "帰った…", t = now, bad = true }); R.cust.Remove(c); S.rep = Clamp(S.rep - .08, 0, 5); msgs.Add($"{c.name}は待ちきれずに帰ってしまった…"); }
             if (now >= R.nextSpawn && R.cust.Count < R.seats)
             {
                 msgs.Add(Spawn(S, now));
@@ -146,6 +159,8 @@ namespace CookingLife
             sat = Clamp(sat, 0, 1);
             int pay = (int)(Math.Round(o.price * (.7 + .6 * sat) / 10, MidpointRounding.AwayFromZero) * 10);
             S.money += pay; R.daySales += pay; R.total += pay; R.dayCount++;
+            { var d = Day(S); d.sat += sat; d.n++; var mm = o.type == "menu" ? R.menu.FirstOrDefault(x => x.rid == o.rid) : null; d.cost += mm != null ? mm.cost : 0; string dn = ev.name ?? o.text; d.dish[dn] = (d.dish.TryGetValue(dn, out var dc) ? dc : 0) + 1;
+              Fx.Add(new RestFx { seat = Seat(R, c), name = c.name, face = sat > .7 ? "◎" : sat > .45 ? "○" : "△", txt = "+" + State.Yen(pay), t = now }); }
             S.rep = Clamp(S.rep + (sat - .62) * (c.vip ? 1.4 : .3), 0, 5);
             R.cust.Remove(c);
             string referral = null;

@@ -92,6 +92,7 @@ namespace CookingLife
                     return y + 60;
                 }
                 {   // 客席・評判（★）と「営業を開始してキッチンへ」、お店の中の絵（rest2.js）
+                    y = Rs3Bar(S, x, y, w);
                     float lw = (w - 10) * .45f; var sr = new Rect(x, y, lw, 64); Ui.Box(sr, new Color(0, 0, 0, .18f), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .55f), 2);
                     Ui.Text(new Rect(sr.x + 12, sr.y + 6, lw - 16, 26), $"客席　<b>{R.seats}席</b>", 14, Ui.Ink, TextAnchor.MiddleLeft, false);
                     double rp = Math.Round(Math.Max(0, Math.Min(5, S.rep)) * 2) / 2; string stars = ""; for (int i = 1; i <= 5; i++) stars += rp >= i ? "<color=#f2c063>★</color>" : rp >= i - .5 ? "<color=#c9a15a>★</color>" : "<color=#ffffff40>★</color>";
@@ -101,11 +102,12 @@ namespace CookingLife
                     if (Ui.Button(gb, R.open ? "営業を終了する" : "営業を開始して\nキッチンへ  ›", 15, !R.open))
                     {
                         if (!R.open) { if (R.menu.Count == 0) Toast("メニューが空なので、リクエスト注文だけ来ます"); R.open = true; R.nextSpawn = RestNow + 5000; State.Save(); Go("kitchen"); }
-                        else { R.open = false; R.cust.Clear(); State.Save(); Toast("営業を終了した"); }
+                        else { R.open = false; R.cust.Clear(); State.Save(); Toast("営業を終了した"); Rs3Report(S); }
                     }
                     y += 74;
                     var hall = Img.Spr("rest_hall");
-                    if (hall != null) { float hh = Ui.W * hall.height / hall.width; GUI.DrawTexture(new Rect(0, y, Ui.W, hh), hall); if (R.open) { var bd = new Rect(12, y + 10, 190, 24); Ui.Box(bd, new Color(.08f, .05f, .02f, .75f), Ui.Gold, 1); Ui.Text(bd, $"営業中・お客さん {R.cust.Count}人", 13, Ui.Gold2, TextAnchor.MiddleCenter, false); } y += hh + 8; }
+                    if (hall != null) { float hh = Ui.W * hall.height / hall.width; var hr = new Rect(0, y, Ui.W, hh); GUI.DrawTexture(hr, hall); Rs3Hall(S, hr); y += hh + 8; }
+                    y = Rs3Next(S, x, y, w);
                 }
                 {   // 自動営業（ブラウザ版 bizui.js）
                     var A = S.restAuto; var crew = S.staff.Where(s => s.store == "main").ToList(); int nowN = crew.Count(s => StaffSys.OnShiftNow(S, s, S.min));
