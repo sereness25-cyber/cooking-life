@@ -104,7 +104,9 @@ namespace CookingLife
                         if (!R.open) { if (R.menu.Count == 0) Toast("メニューが空なので、リクエスト注文だけ来ます"); R.open = true; R.nextSpawn = RestNow + 5000; State.Save(); Go("kitchen"); }
                         else { R.open = false; R.cust.Clear(); State.Save(); Toast("営業を終了した"); Rs3Report(S); }
                     }
-                    y += 74;
+                    y += 70;
+                    if (Ui.Button(new Rect(x + lw + 10, y, w - lw - 10, 40), "カフェ・バーへ", 14)) Go("cafe");   // カフェ・バーへすぐ行ける（nav3.js）
+                    y += 48;
                     var hall = Img.Spr("rest_hall");
                     if (hall != null) { float hh = Ui.W * hall.height / hall.width; var hr = new Rect(0, y, Ui.W, hh); GUI.DrawTexture(hr, hall); Rs3Hall(S, hr); y += hh + 8; }
                     y = Rs3Next(S, x, y, w);

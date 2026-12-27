@@ -468,7 +468,7 @@ function contestJudge(ev) {
     return { j, s: Math.round(clamp(s, 0, 100)) };
   });
   const avg = Math.round(scores.reduce((a, x) => a + x.s, 0) / scores.length);
-  const base = { home: 58, creative: 60, egg: 60, luxury: 70 }[c.id];
+  const base = { home: 58, creative: 60, egg: 60, luxury: 70 }[c.id] ?? 62;   // ほかの大会は 62（値がないと必ず1位になっていた）
   const rivals = Array.from({ length: 7 }, () => Math.round(clamp(base + (Math.random() - .5) * 26, 20, 96)));
   const rank = 1 + rivals.filter(x => x > avg).length;
   const prize = c.prize[rank - 1] || 0;

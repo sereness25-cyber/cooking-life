@@ -28,33 +28,18 @@ namespace CookingLife
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
-                string intro = "参加は任意です。エントリーするとキッチンで調理し、完成した料理を「出品する」で審査を受けます。大会ごとに配点が変わります。";
-                float ih = Ui.TextH(intro, w, 13) + 4; Ui.Text(new Rect(x, y, w, ih), intro, 13, Ui.Muted); y += ih + 8;
-                var cur = S.contest != null ? Contest.Of(S.contest) : null;
-                if (cur != null)
-                {
-                    var r = new Rect(x, y, w, 104); Ui.Box(r, Ui.Hex("#2b2416"), Ui.Hex("#6f5222"), 1.5f);
-                    Ui.Text(new Rect(r.x + 10, r.y + 6, w - 20, 24), "出場中：" + cur.name, 16, Ui.Ink, TextAnchor.MiddleLeft, false);
-                    Ui.Text(new Rect(r.x + 10, r.y + 30, w - 20, 20), cur.drink ? "カフェ・バーでドリンクを完成させて出品してください" : "キッチンで料理を完成させて出品してください", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
-                    float bw = (w - 30) / 2;
-                    if (Ui.Button(new Rect(r.x + 10, r.y + 56, bw, 40), cur.drink ? "カフェ・バーへ" : "キッチンへ", 15, true)) Go(cur.drink ? "cafe" : "kitchen");
-                    if (Ui.Button(new Rect(r.x + 20 + bw, r.y + 56, bw, 40), "棄権", 15)) Ask($"{cur.name}を棄権しますか？参加費は戻りません。", "棄権する", () => { S.contest = null; State.Save(); });
-                    y += 112;
-                }
+                y += Ct3Card(S, x, y, w);
                 foreach (var c in Db.Contests)
                 {
                     bool ok = c.need <= 0 || S.dishes >= c.need;
-                    var lines = new List<string> { c.desc + (c.reqText != null ? "・条件：" + c.reqText : "") + (c.qual ? "・食材の品質も審査" : ""), $"参加費 {State.Yen(c.fee)}・優勝 {State.Yen(c.prize.Count > 0 ? c.prize[0] : 0)}", "配点：" + string.Join(" ", c.w.Select(kv => $"{(SubName.TryGetValue(kv.Key, out var n) ? n : kv.Key)}×{kv.Value}")) };
+                    var lines = new List<string> { c.desc + (c.reqText != null ? "・条件：" + c.reqText : "") + (c.qual ? "・食材の品質も審査" : ""), $"参加費 {State.Yen(c.fee)}・優勝 {State.Yen(c.prize.Count > 0 ? c.prize[0] : 0)}" + Ct3Medal(c.id), "<color=#f2b552>重視：" + string.Join("・", Ct3Top(c)) + "</color>" + (c.reqText != null ? "　条件：" + c.reqText : ""), Ct3Prizes(c), "配点：" + string.Join(" ", c.w.Select(kv => $"{(SubName.TryGetValue(kv.Key, out var n) ? n : kv.Key)}×{kv.Value}")) };
                     string sub = string.Join("\n", lines); float sh = Ui.TextH(sub, w - 20, 12) + 4;
                     var r = new Rect(x, y, w, 36 + sh + 50); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
                     Ui.Text(new Rect(r.x + 10, r.y + 6, w - 20, 26), c.name, 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 34, w - 20, sh), sub, 12, Ui.Muted);
                     var cc = c;
-                    if (Ui.Button(new Rect(r.x + 10, r.yMax - 46, w - 20, 40), ok ? "エントリー" : $"料理{c.need}品で解放", 15, ok, ok && S.contest == null))
-                    {
-                        if (S.money < cc.fee) Toast("参加費が足りません");
-                        else { S.money -= cc.fee; S.contest = cc.id; State.Save(); Toast($"{cc.name}にエントリー！"); Go(cc.drink ? "cafe" : "kitchen"); }
-                    }
+                    if (S.contest == cc.id) Ui.Box(r, new Color(0, 0, 0, 0), Ui.Accent, 2);
+                    if (Ui.Button(new Rect(r.x + 10, r.yMax - 46, w - 20, 40), S.contest == cc.id ? "出場中" : ok ? "エントリー" : $"料理{c.need}品で解放", 15, ok, ok && S.contest == null)) Ct3Entry(cc);
                     y += r.height + 8;
                 }
                 y += 6; Ui.Text(new Rect(x, y, w, 30), "審査員", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
@@ -73,6 +58,7 @@ namespace CookingLife
         void SubmitContest(DishEval ev)
         {
             var S = State.S; var res = Contest.Judge(S, ev); State.Save(); if (res == null) return;
+            ct3Hist.Add((res.c.id, res.c.name, res.rank));
             Sheet(res.c.name, a =>
             {
                 float x = a.x, w = a.width, y = 0;
@@ -88,6 +74,7 @@ namespace CookingLife
                     Ui.Text(new Rect(r.xMax - 80, r.y, 70, 58), s.ToString(), 28, Ui.Gold2, TextAnchor.MiddleRight, false);
                     y += 64;
                 }
+                y += Ct3Result(res, ev, x, y, w);
                 string sm = $"平均 {res.avg}点・出場者8名" + (res.prize > 0 ? $"・賞金 {State.Yen(res.prize)}" : "");
                 Ui.Text(new Rect(x, y, w, 24), sm, 15, Ui.Ink, TextAnchor.MiddleLeft, false); y += 32;
                 if (Ui.Button(new Rect(x, y, w, 48), "OK", 16, true)) CloseSheet();
