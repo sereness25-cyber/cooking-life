@@ -580,6 +580,14 @@ namespace CookingLife
             notes.AddRange(SpecialNotes(pieces));
             if (salt < .45 && !dessert) notes.Add("味が薄い"); else if (salt > 1.45) notes.Add("塩辛い");
             if (c[3] > .35) notes.Add("焦げの苦味");
+            // 素材の質（★）と鮮度（sim.js と同じ）：★2がふつう
+            double qW = pieces.Sum(p => p.w);
+            double qAvg = qW != 0 ? pieces.Sum(p => (p.q == 0 ? 2 : p.q) * p.w) / qW : 2, fAvg = qW != 0 ? pieces.Sum(p => p.fresh * p.w) / qW : 100;
+            double qBon = Clamp((qAvg - 2) * 2.5, -2.5, 7.5), fPen = fAvg < 40 ? -5 : fAvg < 70 ? -2 : 0;
+            tS += qBon + fPen;
+            string q1 = (Math.Round(qAvg * 10, MidpointRounding.AwayFromZero) / 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (qBon >= 2.5) notes.Add($"素材が良い（★{q1}）"); else if (qBon < 0) notes.Add($"素材の質が低い（★{q1}）");
+            if (fPen < 0) notes.Add("鮮度が落ちている");
             ev.taste = Clamp(tS, 0, 30);
             // 食感（20）
             double tw = 0, ts = 0;
@@ -590,6 +598,7 @@ namespace CookingLife
             double burntW = pieces.Sum(p => Math.Max(p.brB, p.brT) > 1.2 ? p.w : 0); double burntShare = W != 0 ? burntW / W : 0;
             double aroma = 15 * Clamp(c[7] / .5, 0, 1) - burntShare * 10 - (c[3] > .4 ? 3 : 0);
             if (f.soup && pool.T > 60) aroma += 1;
+            aroma += qW != 0 ? Clamp((qAvg - 2) * .8, -1, 2.4) + (fAvg < 40 ? -2 : fAvg < 70 ? -.8 : 0) : 0;   // 良い素材は香りも立つ
             ev.aroma = Clamp(aroma, 0, 15);
             // 見た目（15）
             double look = 0; double R = Cook.PlateInner(plate != null ? plate.type : "flat");

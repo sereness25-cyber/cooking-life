@@ -1,6 +1,6 @@
 {
-"version": "0.52.0",
-"note": "レストランの見た目・設備の拡張",
+"version": "0.52.1",
+"note": "食材の品質と鮮度が採点に効くように",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -19,7 +19,7 @@
 "Assets/CookingLife/Scripts/Db.cs": "4aec6a9af8157549e6e5adaac701b02446e98fa6",
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
 "Assets/CookingLife/Scripts/Dumpling.cs": "b2e3e187db26085008ead3f57c584ea98a399f89",
-"Assets/CookingLife/Scripts/Eval.cs": "1a3c62dc8727a3d27f016edceeb6841ced02a0c1",
+"Assets/CookingLife/Scripts/Eval.cs": "d959bd20f4da2c57af03c3ec8962dd77cbeb4802",
 "Assets/CookingLife/Scripts/Factory.cs": "1cddf7783c7db7667c2fea969db0c2ea762203e1",
 "Assets/CookingLife/Scripts/FactoryGUI.cs": "7c7a146231b260a0fe4555bc11f2b2ba2ff9177c",
 "Assets/CookingLife/Scripts/Farm.cs": "94a0c262bf2eb99d9f66d27a238539a81ee58f3c",
@@ -2335,6 +2335,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "10da9a8415812285cb23d0e1c785571e10f9ead0"
+"Assets/Resources/CookingLife/version.txt": "fd4e42b165814959edb666c2c8674b732fc40615"
 }
 }

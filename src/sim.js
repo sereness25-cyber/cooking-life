@@ -592,6 +592,13 @@ function evaluateDish(pieces, pool, plate) {
   notes.push(...specialNotes(pieces));
   if (salt < .45 && !dessert) notes.push('味が薄い'); else if (salt > 1.45) notes.push('塩辛い');
   if (c[3] > .35) notes.push('焦げの苦味');
+  // 素材の質（★）と鮮度：★2がふつう。★が高いほど味の点が上がり、鮮度が落ちると下がる（数値は仮）
+  const qW = pieces.reduce((a, p) => a + p.w, 0);
+  const qAvg = qW ? pieces.reduce((a, p) => a + (Math.round(p.q) || 2) * p.w, 0) / qW : 2, fAvg = qW ? pieces.reduce((a, p) => a + (p.fresh == null ? 100 : p.fresh) * p.w, 0) / qW : 100;
+  const qBon = clamp((qAvg - 2) * 2.5, -2.5, 7.5), fPen = fAvg < 40 ? -5 : fAvg < 70 ? -2 : 0;
+  tS += qBon + fPen;
+  if (qBon >= 2.5) notes.push(`素材が良い（★${r1(qAvg)}）`); else if (qBon < 0) notes.push(`素材の質が低い（★${r1(qAvg)}）`);
+  if (fPen < 0) notes.push('鮮度が落ちている');
   const taste = clamp(tS, 0, 30);
   // ---- texture (20)
   let tw = 0, ts = 0;
@@ -603,6 +610,7 @@ function evaluateDish(pieces, pool, plate) {
   const burntShare = W ? burntW / W : 0;
   let aroma = 15 * clamp(c[7] / .5, 0, 1) - burntShare * 10 - (c[3] > .4 ? 3 : 0);
   if (f.soup && pool.T > 60) aroma += 1;
+  aroma += qW ? clamp((qAvg - 2) * .8, -1, 2.4) + (fAvg < 40 ? -2 : fAvg < 70 ? -.8 : 0) : 0;   // 良い素材は香りも立つ
   aroma = clamp(aroma, 0, 15);
   // ---- look (15)
   let look = 0;
