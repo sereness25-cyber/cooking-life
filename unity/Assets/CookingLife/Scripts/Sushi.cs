@@ -86,6 +86,17 @@ namespace CookingLife
             return made;
         }
 
+        static double[] KiriSliceDims(double th) => new[] { Math.Max(th * 4.5, 30), Math.Max(th * 3, 22), th };
+        /// <summary>切り付けのひと山から1切れ取り出す（ブラウザ版 kiriTakeOne）</summary>
+        static Piece KiriTakeOne(Piece t)
+        {
+            if (t == null || !t.kiri || !t.pile || t.n < 2) return t;
+            int n = t.n; double th = t.kiriTh > 0 ? t.kiriTh : 7; var one = t.Clone(); one.Scale(1.0 / n);
+            one.n = 1; one.pile = false; one.dims = KiriSliceDims(th); one.fw = one.dims[0]; one.fh = one.dims[1];
+            t.Scale((n - 1.0) / n); t.n = n - 1;
+            if (t.n == 1) { t.pile = false; t.dims = KiriSliceDims(th); t.fw = t.dims[0]; t.fh = t.dims[1]; } else { double f = Math.Sqrt((n - 1.0) / n); t.fw *= f; t.fh *= f; }
+            return one;
+        }
         /// <summary>握り・軍艦・手巻き・いなり（ブラウザ版 makeSushi）。知らせる文を返す</summary>
         public static string MakeSushi(string type, List<Piece> sel)
         {
@@ -94,6 +105,7 @@ namespace CookingLife
             var nori = sel.FirstOrDefault(p => p.ing == "nori"); var age = sel.FirstOrDefault(p => p.ing == "aburaage");
             if (type == "nigiri" && tops.Count == 0) return "ネタを選んでください";
             if (type == "gunkan" && nori == null) return "海苔を選んでください";
+            tops = tops.Select(KiriTakeOne).ToList();   // 切り付けのひと山からは、1切れだけ使う
             var s = ball.sushi; s.stage = type; s.shariT = ball.core;
             foreach (var t in tops) { s.tops.Add(t.ing); s.topInfo.Add(TopInfoOf(t)); s.topG += t.w; if (type == "nigiri") { s.topTh = Math.Min(t.dims[0], Math.Min(t.dims[1], t.dims[2])); s.hasTopTh = true; } AbsorbInto(ball, t); }
             if (nori != null && type != "inari")

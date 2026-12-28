@@ -332,6 +332,16 @@ function takeShari() {
   };
 }
 function topInfoOf(p) { return { ing: p.ing, raw: p.maxCore < 45, fresh: p.fresh, q: p.q }; }
+// 切り付けのひと山から1切れ取り出す（残りはひと山のまま。最後の1切れはふつうの1切れに）
+function kiriSliceDims(th) { return [Math.max(th * 4.5, 30), Math.max(th * 3, 22), th]; }
+function kiriTakeOne(t) {
+  if (!t || !t.kiri || !t.pile || (t.n || 1) < 2) return t;
+  const n = t.n, th = t.kiriTh || 7; const one = clonePiece(t); scalePiece(one, 1 / n);
+  one.n = 1; one.pile = false; one.dims = kiriSliceDims(th); one.fw = one.dims[0]; one.fh = one.dims[1];
+  scalePiece(t, (n - 1) / n); t.n = n - 1;
+  if (t.n === 1) { t.pile = false; t.dims = kiriSliceDims(th); t.fw = t.dims[0]; t.fh = t.dims[1]; } else { const f = Math.sqrt((n - 1) / n); t.fw *= f; t.fh *= f; }
+  return one;
+}
 function makeSushi(type) {
   const X = K().sushi; const sel = selected();
   const ball = sel.find(p => p.sushi && p.sushi.stage === 'ball'); if (!ball) return;
@@ -340,6 +350,7 @@ function makeSushi(type) {
   if (type === 'nigiri' && !tops.length) return toast('ネタを選んでください');
   if (type === 'gunkan' && !nori) return toast('海苔を選んでください');
   if (type === 'inari') tops = tops.filter(() => true);
+  tops = tops.map(t => kiriTakeOne(t));   // 切り付けのひと山からは、1切れだけ使う
   const s = ball.sushi; s.stage = type; s.shariT = ball.core;
   for (const t of tops) { s.tops.push(t.ing); s.topInfo.push(topInfoOf(t)); s.topG = (s.topG || 0) + t.w; if (type === 'nigiri') s.topTh = Math.min(t.dims[0], t.dims[1], t.dims[2]); absorbInto(ball, t); }
   if (nori && type !== 'inari') { const g = Math.min(nori.w, 1.5); const q = clonePiece(nori); scalePiece(q, g / nori.w); absorbInto(ball, q); if (nori.w - g < .3) removePieces('sushi', [nori]); else scalePiece(nori, (nori.w - g) / nori.w); s.nori = true; }

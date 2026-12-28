@@ -110,7 +110,7 @@ hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return 
 
 // 切り付けた魚は「切り付け」と呼ぶ
 const _cutStyleEZ = cutStyle;
-cutStyle = function (p) { if (p && p.kiri && !p.pile) return '切り付け'; return _cutStyleEZ.apply(this, arguments); };
+cutStyle = function (p) { if (p && p.kiri) return '切り付け'; return _cutStyleEZ.apply(this, arguments); };
 
 // ---------- 切り方を先に選ぶ ----------
 // 中のしくみ（向き・回数）へつなぐ。kinds：veg＝野菜、meat＝肉・魚・きのこ・果物・豆腐など
@@ -149,9 +149,9 @@ function ezCutTo(p, st) {
   } finally { EZ_PICK = false; }
   let made = B.pieces.filter(q => !before.has(q) && q.ezG); if (base.ezG && B.pieces.includes(base)) made.push(base);
   // その切り方の絵があるときは、切れ端をひと山にまとめて、その絵で見せる（選んだ切り方の見た目になる）
-  if (made.length > 1 && !made.some(q => q.pile || q.kiri)) {   // 切り付け（にぎり・刺身用）は1切れずつのまま
+  if (made.length > 1 && !made.some(q => q.pile)) {   // 切り付けもひと山の絵に（にぎりにするときは、寿司台で1切れずつ取る）
     const cs = cutStyle(made[0]), m = CUT_SPR[made[0].ing] || {};
-    if (m[cs] && SPRITE_MAP[m[cs]]) { const z = made[0]; const pg = gatherPieces('board', made); if (pg) { for (const k of ['ezG', 'ezN', 'ezK', 'ezD', 'ezT']) pg[k] = z[k]; made = [pg]; } }
+    if (m[cs] && SPRITE_MAP[m[cs]]) { const z = made[0]; const zk = !!z.kiri, zth = Math.min(...z.dims); const pg = gatherPieces('board', made); if (pg) { for (const k of ['ezG', 'ezN', 'ezK', 'ezD', 'ezT']) pg[k] = z[k]; if (zk) { pg.kiri = true; pg.kiriTh = zth; } made = [pg]; } }
   }
   const g = made.length ? made[0].ezG : null; if (g) EZ_FIRST[g] = { json: first, w: fw };
 }

@@ -13,7 +13,7 @@ namespace CookingLife
     public class Piece
     {
         public int id, seed, n = 1, q = 2, cuts, ax, ay = 1;
-        public string ezG, ezK, ezD; public int ezN, ezT = -1; public bool kiri;   // かんたんに切る：組と、なぞった回数（保存しない）
+        public string ezG, ezK, ezD; public int ezN, ezT = -1; public bool kiri; public double kiriTh;   // かんたんに切る：組と、なぞった回数（保存しない）
         public string ing, form = "solid", look, name;
         public double w, fresh = 100, fw, fh, x, y, rot, var, core = 5, maxCore = 5;
         public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
@@ -157,7 +157,7 @@ namespace CookingLife
 
         public static string CutStyle(Piece p)
         {
-            if (p.kiri && !p.pile) return "切り付け";
+            if (p.kiri) return "切り付け";
             var I = p.I;
             if (p.form == "liquid" || p.form == "grain" || p.look == "mix") return "";
             if (!p.cut) return p.form == "paste" ? "" : (p.ing == "pork" ? "薄切り" : "丸ごと");
@@ -368,10 +368,10 @@ namespace CookingLife
             finally { ezPick = false; }
             var made = Board.Where(q => !before.Contains(q) && q.ezG != null).ToList(); if (bas.ezG != null && Board.Contains(bas)) made.Add(bas);
             // その切り方の絵があるときは、切れ端をひと山にまとめて、その絵で見せる（ブラウザ版と同じ）
-            if (made.Count > 1 && !made.Any(q => q.pile || q.kiri) && Db.CutSpr.TryGetValue(made[0].ing, out var cm0) && cm0.TryGetValue(CutStyle(made[0]), out var ck0) && Db.HasSpr(ck0))
+            if (made.Count > 1 && !made.Any(q => q.pile) && Db.CutSpr.TryGetValue(made[0].ing, out var cm0) && cm0.TryGetValue(CutStyle(made[0]), out var ck0) && Db.HasSpr(ck0))
             {
-                var z = made[0]; var pg = Gather(made);
-                if (pg != null) { pg.ezG = z.ezG; pg.ezN = z.ezN; pg.ezK = z.ezK; pg.ezD = z.ezD; pg.ezT = z.ezT; made = new List<Piece> { pg }; }
+                var z = made[0]; bool zk = z.kiri; double zth = z.dims.Min(); var pg = Gather(made);
+                if (pg != null) { pg.ezG = z.ezG; pg.ezN = z.ezN; pg.ezK = z.ezK; pg.ezD = z.ezD; pg.ezT = z.ezT; if (zk) { pg.kiri = true; pg.kiriTh = zth; } made = new List<Piece> { pg }; }
             }
             if (made.Count > 0) EzFirst[made[0].ezG] = new EzFirstRec { p = first, w = fw };
             return res;
@@ -638,6 +638,7 @@ namespace CookingLife
             sb.Append($"\"w\":{N(p.w)},\"fresh\":{N(p.fresh)},\"fw\":{N(p.fw)},\"fh\":{N(p.fh)},\"x\":{N(p.x)},\"y\":{N(p.y)},\"rot\":{N(p.rot)},\"var\":{N(p.var)},\"core\":{N(p.core)},\"maxCore\":{N(p.maxCore)},");
             sb.Append($"\"peel\":{(p.peel == null ? "null" : N(p.peel.Value))},\"dims\":{A(p.dims)},\"src\":{A(p.src)},");
             sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
+            if (p.kiri) sb.Append($"\"kiri\":true,\"kiriTh\":{N(p.kiriTh)},");
             sb.Append($"\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"ex\":{N(p.ex)},\"dry\":{N(p.dry)},\"absorb\":{N(p.absorb)},\"cookR\":{N(p.cookR)},\"rinsed\":{N(p.rinsed)},\"murashi\":{N(p.murashi)},\"riceQ\":{(p.riceQ == null ? "null" : N(p.riceQ.Value))},\"cooked\":{B(p.cooked)},\"murashiDone\":{B(p.murashiDone)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},\"mixCol\":{A(p.mixCol)},\"crumble\":{B(p.crumble)},\"againstGrain\":{B(p.againstGrain)},\"crumbleProg\":{N(p.crumbleProg)},\"proof\":{N(p.proof)},\"spring\":{N(p.spring)},\"baked\":{B(p.baked)},\"melted\":{B(p.melted)},\"ramekin\":{B(p.ramekin)},\"scorch\":{B(p.scorch)},\"tState\":{p.tState},");
             sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append($"\"mixN\":{N(p.mixN)},\"mash\":{N(p.mash)},\"gloss\":{N(p.gloss)},");
@@ -662,7 +663,7 @@ namespace CookingLife
                 core = J.D(o, "core", 5), maxCore = J.D(o, "maxCore", 5), peel = J.G(o, "peel") is double pv ? pv : (double?)null,
                 dims = Arr("dims") ?? new double[] { 50, 50, 50 }, src = Arr("src"),
                 pile = J.B(o, "pile"), washed = J.B(o, "washed"), cut = J.B(o, "cut"), ringish = J.B(o, "ringish"), peeledAtCut = J.B(o, "peeledAtCut"), contam = J.B(o, "contam"),
-                section = J.B(o, "section"), gutted = J.B(o, "gutted"), filleted = J.B(o, "filleted"), shaped = J.B(o, "shaped"), wrap = J.B(o, "wrap"), frozen = J.B(o, "frozen"),
+                section = J.B(o, "section"), gutted = J.B(o, "gutted"), filleted = J.B(o, "filleted"), shaped = J.B(o, "shaped"), wrap = J.B(o, "wrap"), frozen = J.B(o, "frozen"), kiri = J.B(o, "kiri"), kiriTh = J.D(o, "kiriTh"),
             };
             if (J.O(J.G(o, "comp")) != null) foreach (var kv in J.O(J.G(o, "comp"))) p.comp[kv.Key] = kv.Value is double d ? d : 0;
             if (J.O(J.G(o, "hist")) != null) foreach (var kv in J.O(J.G(o, "hist"))) p.hist[kv.Key] = kv.Value is double d ? d : 0;
