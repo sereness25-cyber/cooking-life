@@ -26,3 +26,5 @@ const BAKERY = [];
     ['強力粉・砂糖・塩・イースト・水でパン生地を作り、よくこねる', 'チョコレートを入れて包むようにまとめる', '発酵させる（約2倍に膨らむまで）', '190℃前後のオーブンで焼く']);
 }
 { const i = RECIPES.findIndex(r => r.id === 'roll'); RECIPES.splice(i < 0 ? RECIPES.length : i, 0, ...BAKERY); for (const r of BAKERY) RECIPE[r.id] = r; }
+// 絵（ユーザーの絵、sprites_extra.js の us_○○）。読み込み前は描かない（sweets.js と同じしくみ）
+for (const r of BAKERY) { const k = 'us_' + r.id; SW_KEYS.push(k); if (!SPRITE_MAP[k]) SPRITE_MAP[k] = [0, 0, 1, 1]; RECIPE_SPR[r.id] = k; }
