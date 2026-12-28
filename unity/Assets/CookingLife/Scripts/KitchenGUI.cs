@@ -51,7 +51,7 @@ namespace CookingLife
             y += ContestBanner(x, y, w);
             if (S.rest.open) y += Tickets(x, y, w);
             y += GuideBar(x, y, w);
-            if (station != "bowl") y += StationStatusGUI(station, x, y, w);   // 今の様子・○○でできること
+            if (station != "bowl" && station != "board") y += StationStatusGUI(station, x, y, w);   // まな板は「今：…」を出さない（tidy.js。「できること」は道具の列に）   // 今の様子・○○でできること
             if (station == "pan") { PanGUI(x, y, w); S2Bar("pan", panR); return; }
             if (station == "bowl") { BowlGUI(x, y, w); return; }
             if (station == "pot") { PotGUI(x, y, w); S2Bar("pot", potR); return; }
@@ -73,19 +73,17 @@ namespace CookingLife
             var kn = Db.KnifeOf(S.knife);
             if (S.sharp < 60 || S.boardDirty) { Ui.Text(new Rect(x, y, w, 20), (S.sharp < 60 ? $"{kn.name}・切れ味 {Math.Round(S.sharp)}%（研ぎどき）" : "") + (S.boardDirty ? "　<color=#e45a3d>まな板が汚れています</color>" : ""), 12, Ui.Muted, TextAnchor.MiddleCenter, false); y += 24; }
             // 道具のボタン
-            float b3 = (w - 12) / 3;
+            float b3 = (w - 18) / 4;
             if (Tab(new Rect(x, y, b3, 42), "包丁", boardMode == "knife", 16)) { boardMode = "knife"; sel.Clear(); }
             if (Tab(new Rect(x + b3 + 6, y, b3, 42), "皮むき", boardMode == "peel", 16)) { boardMode = "peel"; sel.Clear(); }
             if (Tab(new Rect(x + (b3 + 6) * 2, y, b3, 42), "移動", boardMode == "move", 16)) { boardMode = "move"; sel.Clear(); }
+            if (StGuide.ContainsKey("board") && Ui.Button(new Rect(x + (b3 + 6) * 3, y, b3, 42), "できること", 14, true)) StGuideSheet("board");
             y += 50;
             // 選んでいるもの
             var ss = Selected();
             if (ss.Count == 0)
             {
-                var sr = new Rect(x, y, w, 44);
-                Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
-                Ui.Text(sr, "食材をタップすると、ここに「移す」「する」が出ます", 13, Ui.Muted, TextAnchor.MiddleCenter);
-                y += 52;
+                if (S.board.Count > 0) { Ui.Text(new Rect(x, y - 4, w, 18), "食材をタップすると「移す」「する」が出ます", 11, Ui.Muted, TextAnchor.MiddleCenter, false); y += 16; }   // 枠は出さず1行だけ（tidy.js）
             }
             else { kmAt = new Rect(x, y, w, 0); KmPanel(kmR, ss); y += kmUsedH + 8; }
             // 下のボタン
