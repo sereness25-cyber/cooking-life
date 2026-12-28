@@ -1,6 +1,6 @@
 {
-"version": "0.60.4",
-"note": "鶏肉と魚の身の絵",
+"version": "0.60.5",
+"note": "魚のミンチの絵",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -47,7 +47,7 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "b6781336a97763d1283a2cef6a8f27295e5eaa14",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "ac3d903b110bfeaa2685938286c946314f178038",
+"Assets/CookingLife/Scripts/Kitchen.cs": "c0c90ffa544f8d5a92d4883fd09f23866130d9fc",
 "Assets/CookingLife/Scripts/KitchenGUI.cs": "64d3256751d72cfaafea85008c0629c9d9323730",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
@@ -94,7 +94,7 @@
 "Assets/CookingLife/Scripts/Ui.cs": "151365bca26eb22dd551ab81db9acc969bc740e7",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
 "Assets/Resources/CookingLife/data/game.json": "59b2805ccfc698330c7867ff7a443b1ae96417ff",
-"Assets/Resources/CookingLife/data/sprmeta.json": "f6d67e9f1261edb99032ea87cf43c1e35c9e74a4",
+"Assets/Resources/CookingLife/data/sprmeta.json": "c02f833594aca4cfed93724f24ff544033cd6970",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -546,6 +546,7 @@
 "Assets/Resources/CookingLife/img/spr/fi_edamame.png": "4a5bd90be12381291b5ab2fe6438255f109e09f0",
 "Assets/Resources/CookingLife/img/spr/fi_satsumaimo.png": "374ca0777ae2082519e89757fcfdf4a4e1c6ba9f",
 "Assets/Resources/CookingLife/img/spr/fi_toumorokoshi.png": "ddadf6837cb81bc0996cf76177d6ced33f60af3a",
+"Assets/Resources/CookingLife/img/spr/fish_mince.png": "2718bac970a6646c9dbaf7935caf94e9537f4c8f",
 "Assets/Resources/CookingLife/img/spr/fish_river.png": "b2f32c8fa97176f7657403914b566a0c6c0f0321",
 "Assets/Resources/CookingLife/img/spr/fish_rocks.png": "d2ecd580469ecab37ed0bcdd3e7b221407aaf762",
 "Assets/Resources/CookingLife/img/spr/flour.png": "31b83c5dae200bb97129960fc703f6fbdcfab5c8",
@@ -1391,6 +1392,7 @@
 "Assets/Resources/CookingLife/img/spr_sil/fi_edamame.png": "bdf2a353acb667b783c7bb8c2d3fd223b9f8d06f",
 "Assets/Resources/CookingLife/img/spr_sil/fi_satsumaimo.png": "16b091509a24728e31db7c10f947d78eb2245435",
 "Assets/Resources/CookingLife/img/spr_sil/fi_toumorokoshi.png": "9a3d2f0157e8fa1412d021bb887abdc302c00e65",
+"Assets/Resources/CookingLife/img/spr_sil/fish_mince.png": "4297d57197cde31545ce4fd0379d49dccdc9a2eb",
 "Assets/Resources/CookingLife/img/spr_sil/fish_river.png": "eae0a800d1e7edf15bf5c171ed5b93288dad7191",
 "Assets/Resources/CookingLife/img/spr_sil/fish_rocks.png": "eae0a800d1e7edf15bf5c171ed5b93288dad7191",
 "Assets/Resources/CookingLife/img/spr_sil/flour.png": "c19ccd91e1be45a30f5c0ad0729ed68156cb9fd8",
@@ -2473,6 +2475,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "5d1877261e23d4a15890fddc8e45900b827ca3ac"
+"Assets/Resources/CookingLife/version.txt": "b1a34152f5fef3d06c6cbeef10e083b8a0292638"
 }
 }

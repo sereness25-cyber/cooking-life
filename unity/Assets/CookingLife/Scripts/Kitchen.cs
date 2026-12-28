@@ -525,12 +525,15 @@ namespace CookingLife
                 if (p.maxCore < 40 && (C("salt") + C("pepper")) > .3) return new Spr { key = "n_beef_seasoned" };
             }
             if (p.ing == "salmon" && !p.cut && brw > .3) return new Spr { key = "n_salmon_grilled", done = true };
+            if (p.ing == "surimi" && p.form != "liquid" && !p.shaped && p.maxCore < 50) return new Spr { key = "fish_mince" };   // まな板の上のすり身（魚のミンチ）
             if (p.ing == "chicken" && H("fry") > 20 && brw > .2) return new Spr { key = "n_fried", done = true };
             if (p.look == "mix" && p.form == "paste" && C("mince") > 0 && !p.pile) return new Spr { key = "mince", clip = true };
+            if (p.look == "mix" && p.form == "paste" && C("surimi") > 0 && !p.pile) return new Spr { key = "fish_mince", clip = true };
             if (p.ing == "carrot" && !p.cut && (p.peel ?? 0) >= .85) return new Spr { key = "n_carrot_peeled" };
             if (p.form == "liquid") return null;
             if (p.pile && p.n > 1)
             {
+                if ((I.wholeFish || p.look == "fillet") && CutStyle(p) == "みじん切り") return new Spr { key = "fish_mince", pile = true };
                 if (I.wholeFish || p.look == "fillet") return new Spr { key = "f_flake" };
                 if (Db.CutSpr.TryGetValue(p.ing, out var m)) { var st = CutStyle(p); if (m.TryGetValue(st, out var k2) || m.TryGetValue("*", out k2)) return new Spr { key = k2, pile = true }; }
                 return null;

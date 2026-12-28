@@ -127,6 +127,7 @@ function pieceSprite(p) {
   if (p.look === 'mix' && p.ramekin && p.maxCore > 72) return { key: 'n_pudding', egg: 1 };
   // finished cooking states
   if (p.look === 'mix' && p.form === 'paste' && p.comp.mince && p.shaped && p.maxCore > 55 && brw > .25) return { key: 'n_hamburg', done: 1 };
+  if (p.ing === 'surimi' && p.form !== 'liquid' && !p.shaped && p.maxCore < 50) return { key: 'fish_mince' };   // まな板の上のすり身（魚のミンチ）
   if (p.ing === 'asari') return { key: p.maxCore > 68 ? 'n_asari_open' : 'n_asari', pile: 1, done: 1 };
   if (p.ing === 'beef' && !p.cut && !p.section) {
     if (brw > .3 && ((p.hist.pan || 0) + (p.hist.oven || 0)) > 20) return { key: p.maxCore < 55 ? 'n_beef_rare' : p.maxCore < 65 ? 'n_beef_medium' : 'n_beef_well', done: 1 };
@@ -139,6 +140,7 @@ function pieceSprite(p) {
   if (p.look === 'mix') {
     if (p.form === 'liquid' && !p.ramekin && (p.mxB < 70 || p.stir < .9) && p.maxCore < 60) { const k = mixTexKey(p.comp, p.w); return k ? { tex: k } : null; }
     if (p.form === 'paste' && p.comp.mince && !p.pile) return { key: 'mince', clip: 1 };
+    if (p.form === 'paste' && p.comp.surimi && !p.pile) return { key: 'fish_mince', clip: 1 };
     if (p.form === 'paste' && isDough(p) && p.maxCore < 60 && !p.mold) return { key: p.comp.yeast ? 'breaddough' : 'pizzadough', clip: 1 };
     if (isDough(p) && p.comp.yeast && p.baked && p.shaped) return { key: 'roll' };
     return null;
@@ -146,6 +148,7 @@ function pieceSprite(p) {
   if (p.form === 'liquid' || (isChoco(p) && (p.tState || p.core > 30))) return null;
   // piles
   if (p.pile && p.n > 1) {
+    if ((I.wholeFish || p.look === 'fillet') && cutStyle(p) === 'みじん切り') return { key: 'fish_mince', pile: 1 };
     if (I.wholeFish || p.look === 'fillet') return { key: 'f_flake' };
     const m = CUT_SPR[p.ing]; const st = cutStyle(p); const k2 = m && (m[st] || m['*']); return k2 ? { key: k2, pile: 1 } : null;
   }
