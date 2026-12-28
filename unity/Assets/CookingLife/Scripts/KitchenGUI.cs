@@ -420,7 +420,7 @@ namespace CookingLife
             if (sp != null && Db.HasSpr(sp.key))
             {
                 // ブラウザ版 spriteDraw → drawSpriteTinted と同じ大きさの決め方
-                double fm = sp.pile ? 1.15 : sp.clip ? 1 : 1.08;
+                double fm = sp.pile ? (sp.key != null && sp.key.StartsWith("u") ? 1.4 : 1.15) : sp.clip ? 1 : 1.08;
                 if (p.cut && sp.src == null && !sp.pile && !sp.clip && I != null && Db.IngSpr.TryGetValue(p.ing, out var wk) && Db.SprStraight.TryGetValue(wk, out var st0))
                     fm *= Math.Max(1, Math.Min(1.5, (I.dims[0] * 1.08 / ((double)st0[0] / st0[1])) / I.dims[1]));
                 bool longOpt = !p.cut && !p.pile && !sp.pile && !sp.clip && sp.src == null;

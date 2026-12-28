@@ -18,6 +18,9 @@ Object.assign(RECIPE_SPR, {"nikujaga": "ud_nikujaga", "thaicurry": "ud_thaicurry
 // 豆腐は寿司・点心のために絵を使わないようにしてあるが、細かく切ったときだけは切った形の絵を使う
 const _spriteDrawA2 = spriteDraw;
 spriteDraw = function (g, p, s, w, h, view, br) {
-  if (p.ing === 'tofu' && p.pile && p.n > 1 && !p.sushi && !p.dump && !p.wrap && !p.sheet) { const sp = pieceSprite(p); if (sp && sp.key && sp.key.startsWith('uc_')) return _spriteDraw(g, p, s, w, h, view, br); }
+  if (p.ing === 'tofu' && !p.sushi && !p.dump && !p.wrap && !p.sheet) {   // 煮くずれ・麻婆の色・焼き色がないうちは、豆腐の絵を使う
+    const sp = pieceSprite(p); const plain = !((p.broken || 0) > .05) && !((p.comp || {}).doubanjiang) && (p.brB || 0) + (p.brT || 0) < .15;
+    if (sp && sp.key && ((p.pile && p.n > 1 && sp.key.startsWith('uc_')) || (plain && /^(um1_|ua_tofu)/.test(sp.key)))) return _spriteDraw(g, p, s, w, h, view, br);
+  }
   return _spriteDrawA2.apply(this, arguments);
 };

@@ -314,7 +314,7 @@ namespace CookingLife
             }
             if (sp != null && Db.HasSpr(sp.key))
             {
-                float fm = sp.pile ? 1.15f : sp.clip ? 1 : 1.08f;
+                float fm = sp.pile ? (sp.key != null && sp.key.StartsWith("u") ? 1.4f : 1.15f) : sp.clip ? 1 : 1.08f;
                 bool straight = !p.pile && !sp.pile && !sp.clip && Math.Max(p.fw, p.fh) / Math.Max(1, Math.Min(p.fw, p.fh)) > 1.8 && (!p.cut || sp.src != null);
                 bool longOpt = !p.cut && !p.pile && !sp.pile && !sp.clip && sp.src == null;
                 if (DrawSpr(sp, p, pc, w, h, straight, longOpt, fm, tints)) return;

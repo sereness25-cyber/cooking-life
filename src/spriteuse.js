@@ -234,7 +234,7 @@ function spriteDraw(g, p, s, w, h, view, br) {
     if (br > .05) { const bc = brownCol([200, 160, 110], br, p); tints.push([bc, clamp(br * .85, 0, .93)]); }
   } else if (Math.max(p.brB, p.brT) > 1.2) tints.push([[30, 22, 18], clamp((Math.max(p.brB, p.brT) - 1.2), 0, .8)]);
   if (p.glaze > .2) tints.push([[255, 240, 210], p.glaze * .18, 'lighter']);
-  let fm = sp.pile ? 1.15 : sp.clip ? 1 : 1.08;
+  let fm = sp.pile ? (/^u/.test(sp.key) ? 1.4 : 1.15) : sp.clip ? 1 : 1.08;   // 切ったひと山の絵（すき間がある写真）は、丸ごとと同じくらいの大きさに見えるよう大きめに
   if (p.cut && !sp.src && !sp.pile && !sp.clip && I.dims && ING_SPR[p.ing]) { const st = sprStraight(ING_SPR[p.ing]); if (st) fm *= clamp((I.dims[0] * 1.08 / (st.width / st.height)) / I.dims[1], 1, 1.5); }
   return drawSpriteTinted(g, sp.key, w, h, tints, fm, { src: sp.src, flip: sp.flip, half: sp.half, over: sp.over, overA: sp.overA, stretch: sp.clip, long: !p.cut && !p.pile && !sp.pile && !sp.clip && !sp.src && !sp.tex, straight: !p.pile && !sp.pile && !sp.clip && !sp.tex && Math.max(p.fw, p.fh) / Math.max(1, Math.min(p.fw, p.fh)) > 1.8 && (!p.cut || !!sp.src) });
 }
