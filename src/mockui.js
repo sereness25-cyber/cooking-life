@@ -72,7 +72,15 @@ drawBowl = function (g) {
   g.drawImage(KI.o_bowl, -w / 2, -w * ih / iw / 2, w, w * ih / iw); g.shadowColor = 'transparent';
   if (B.pool.w > .5) { const c = compCol(B.pool.comp); const r = clamp(Math.sqrt(B.pool.w) * 6, 10, 90); if (!drawLiquidTex(g, poolTexKey(B.pool.comp), 0, 0, r * s, r * s * .9, c, .4)) { g.fillStyle = rgb(c, .65); g.beginPath(); g.ellipse(0, 0, r * s, r * s * .9, 0, 0, 7); g.fill(); } }
   for (const p of B.pieces) if (p.form === 'liquid' && p.look === 'mix') { const r = clamp(30 + Math.sqrt(p.w) * 6, 30, 104); p.fw = p.fh = r * 2; p.x = 0; p.y = 0; }
-  drawPiecesTop(g, B.pieces, s, 1, 'best');
+  // ご飯はボウルいっぱいの絵で（量で大きさが変わる）
+  let rest = B.pieces; const rice = B.pieces.filter(p => p.ing === 'rice' && p.form !== 'liquid'); const rcv = rice.length && sprCanvas('ub_rice');
+  if (rcv) {
+    const W = rice.reduce((t, p) => t + p.w, 0); const r = clamp(45 + Math.sqrt(W) * 3.4, 55, 108);
+    for (const p of rice) { p.x = 0; p.y = 0; p.fw = p.fh = r * 2; }
+    const h = r * 2 * rcv.height / rcv.width; g.drawImage(rcv, -r * s, -h / 2 * s, r * 2 * s, h * s);
+    rest = B.pieces.filter(p => !rice.includes(p));
+  }
+  drawPiecesTop(g, rest, s, 1, 'best');
   if (UI.stirFx > 0) { g.strokeStyle = `rgba(255,255,255,${UI.stirFx * .4})`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 60 * s, UI.stirAng, UI.stirAng + 2.2); g.stroke(); }
   g.restore();
 };

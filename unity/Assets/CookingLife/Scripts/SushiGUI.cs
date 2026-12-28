@@ -173,6 +173,15 @@ namespace CookingLife
         void DrawSushi(Piece p, Vector2 c, float scale)
         {
             var s = p.sushi; float w = Mathf.Max(4, (float)p.fw * scale), h = Mathf.Max(4, (float)p.fh * scale);
+            // 握ったシャリ・にぎり寿司の絵（ブラウザ版 parts.js の sushiSprKey と同じ）
+            string sk = s.stage == "ball" ? "ub_shari" : s.stage == "nigiri" && s.tops.Count == 1 && !(s.aburi > .1) && !s.nori ? (s.tops[0] == "otoro" ? "ub_nigiri_otoro" : s.tops[0] == "tuna" ? "ub_nigiri_tuna" : s.tops[0] == "squid" || s.tops[0] == "i_dou" ? "ub_nigiri_squid" : s.tops[0] == "salmon" ? "ub_nigiri_salmon" : s.tops[0] == "saba" ? "ub_nigiri_saba" : null) : null;
+            var stex = sk != null ? Img.Spr(sk) : null;
+            if (stex != null)
+            {
+                float kk = Mathf.Min(w / stex.width, h / stex.height) * 1.12f; float dw = stex.width * kk, dh = stex.height * kk;
+                GUI.DrawTexture(new Rect(c.x - dw / 2, c.y - dh / 2, dw, dh), stex, ScaleMode.StretchToFill, true);
+                return;
+            }
             var rice = new Color(.98f, .976f, .957f); var noriC = Ui.Hex("#1d2a1a"); var spk = new Color(.86f, .84f, .78f, .7f);
             var R = new System.Random(p.seed);
             void Speck(float ww, float hh, int n, Color col, float r) { for (int i = 0; i < n; i++) { float a = (float)R.NextDouble() * 6.283f, rr = Mathf.Sqrt((float)R.NextDouble()) * .45f; Ellipse(c + new Vector2(Mathf.Cos(a) * rr * ww, Mathf.Sin(a) * rr * hh), r, r, col); } }

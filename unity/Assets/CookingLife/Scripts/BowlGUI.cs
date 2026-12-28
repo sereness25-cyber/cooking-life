@@ -187,10 +187,20 @@ namespace CookingLife
                 Ellipse(bowlC, r, r * .9f, c);
             }
             foreach (var p in B.pieces) if (p.form == "liquid" && p.look == "mix") { double r = Cl(30 + Math.Sqrt(p.w) * 6, 30, 104); p.fw = p.fh = r * 2; p.x = 0; p.y = 0; }
+            // ご飯はボウルいっぱいの絵で（量で大きさが変わる。ブラウザ版 mockui.js と同じ）
+            var riceTex = Img.Spr("ub_rice"); var rice = riceTex != null ? B.pieces.Where(p => p.ing == "rice" && p.form != "liquid").ToList() : new List<Piece>();
+            if (rice.Count > 0)
+            {
+                double W = rice.Sum(p => p.w); float r = (float)Cl(45 + Math.Sqrt(W) * 3.4, 55, 108);
+                foreach (var p in rice) { p.x = 0; p.y = 0; p.fw = p.fh = r * 2; }
+                float rw = r * 2 * bws, rh = rw * riceTex.height / riceTex.width;
+                GUI.DrawTexture(new Rect(bowlC.x - rw / 2, bowlC.y - rh / 2, rw, rh), riceTex, ScaleMode.StretchToFill, true);
+            }
             foreach (var p in B.pieces)
             {
                 var pc = BowlPx(p.x, p.y);
-                if (p.form == "liquid" && p.look == "mix")
+                if (rice.Contains(p)) { }
+                else if (p.form == "liquid" && p.look == "mix")
                 {
                     // 混ぜた液体：色のだ円（混ざり切っていないと、まだらに見える）
                     var col = CompCol(p.comp); float rr = (float)p.fw / 2 * bws;

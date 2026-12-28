@@ -933,3 +933,18 @@ Object.assign(ING_SPR, { kabu: 'uk_kabu_whole', paprika: 'uk_r_whole', paprika_y
   V('nira', { '*': 'uk_nira_zaku', 'ぶつ切り': 'uk_nira_zaku', '角切り': 'uk_nira_zaku', '大きめの角切り': 'uk_nira_half', '輪切り': 'uk_nira_koguchi', 'みじん切り': 'uk_nira_koguchi', '細切り': 'uk_nira_hoso', '千切り': 'uk_nira_hoso', '薄切り': 'uk_nira_naname' });
   V('shiso', { '*': 'uk_shiso_chigiru', '千切り': 'uk_shiso_sen', '細切り': 'uk_shiso_sen', 'みじん切り': 'uk_shiso_mijin' });
   V('paprika', { '*': 'uk_r_ran', '千切り': 'uk_r_hoso', '細切り': 'uk_r_stick', '角切り': 'uk_r_kaku', '輪切り': 'uk_r_wa', '薄切り': 'uk_r_wa', 'ぶつ切り': 'uk_r_ran', '大きめの角切り': 'uk_r_ran', 'みじん切り': 'uk_r_kaku' }); V('paprika_y', { '*': 'uk_y_ran', '千切り': 'uk_y_hoso', '細切り': 'uk_y_stick', '角切り': 'uk_y_kaku', '輪切り': 'uk_y_wa', '薄切り': 'uk_y_wa', 'ぶつ切り': 'uk_y_ran', '大きめの角切り': 'uk_y_ran', 'みじん切り': 'uk_y_kaku' }); V('piman', { '*': 'uk_g_ran', '千切り': 'uk_g_hoso', '細切り': 'uk_g_stick', '角切り': 'uk_g_kaku', '輪切り': 'uk_g_wa', '薄切り': 'uk_g_wa', 'ぶつ切り': 'uk_g_ran', '大きめの角切り': 'uk_g_ran', 'みじん切り': 'uk_g_kaku' }); }
+// 握ったシャリ・にぎり寿司の絵（ユーザーの絵）
+const NIGIRI_SPR = { otoro: 'ub_nigiri_otoro', tuna: 'ub_nigiri_tuna', squid: 'ub_nigiri_squid', i_dou: 'ub_nigiri_squid', salmon: 'ub_nigiri_salmon', saba: 'ub_nigiri_saba' };
+function sushiSprKey(S2) {
+  if (S2.stage === 'ball') return 'ub_shari';
+  const t = S2.tops || [];
+  if (S2.stage === 'nigiri' && t.length === 1 && !((S2.aburi || 0) > .1) && !S2.nori) return NIGIRI_SPR[t[0]] || null;
+  return null;
+}
+const _drawSushiU = drawSushi;
+drawSushi = function (g, p, s, w, h, R, br) {
+  const key = sushiSprKey(p.sushi); const c = key && sprCanvas(key);
+  if (!c) return _drawSushiU(g, p, s, w, h, R, br);
+  const k = Math.min(w / c.width, h / c.height) * 1.12; const dw = c.width * k, dh = c.height * k;
+  g.drawImage(c, -dw / 2, -dh / 2, dw, dh);
+};
