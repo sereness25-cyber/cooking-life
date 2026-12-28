@@ -1,6 +1,6 @@
 {
-"version": "0.59.3",
-"note": "ポップアップでまとめる",
+"version": "0.59.4",
+"note": "UI を立体的に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -91,7 +91,7 @@
 "Assets/CookingLife/Scripts/SushiGUI.cs": "dab41a65f9bcf3405dc4c196d10997ae72cde129",
 "Assets/CookingLife/Scripts/ToolsGUI.cs": "6ae8cd4dff5619bef32579c6b8a7b297a6be8148",
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
-"Assets/CookingLife/Scripts/Ui.cs": "77053ce65f9f2d29a6603e9278fb0ac881f0f37e",
+"Assets/CookingLife/Scripts/Ui.cs": "151365bca26eb22dd551ab81db9acc969bc740e7",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
 "Assets/Resources/CookingLife/data/game.json": "1d2d1fce9a3e3f18bdde8daf2454185e1a6b0580",
 "Assets/Resources/CookingLife/data/sprmeta.json": "3431034e1bbcdfc64e3cd90a4f0b5994ffc64f0a",
@@ -2473,6 +2473,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "0b974cb3eb9a373f3f9a0eb02d8399c790d1cb0f"
+"Assets/Resources/CookingLife/version.txt": "a791036ca8a323bbd5164df91afab6cd9a9bb896"
 }
 }

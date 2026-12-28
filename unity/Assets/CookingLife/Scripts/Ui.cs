@@ -101,9 +101,26 @@ namespace CookingLife
         /// <summary>枠つきのパネル</summary>
         public static void Box(Rect r, Color bg, Color line, float w = 1.5f)
         {
+            // 立体的に：中身のある板には、下に厚み（木の側面）と影、上の縁に光（depth.js と同じ考え方）
+            bool slab = Depth && bg.a > 0.8f && r.height >= 40 && r.width >= 60;
+            if (slab)
+            {
+                Fill(new Rect(r.x + 3, r.yMax + 2, r.width - 6, 8), new Color(0, 0, 0, 0.35f));
+                Fill(new Rect(r.x + 1, r.yMax, r.width - 2, 5), SlabSide);
+                Fill(new Rect(r.x + 2, r.yMax + 5, r.width - 4, 1), new Color(0.05f, 0.02f, 0.01f, 1));
+            }
             Fill(r, line);
             Fill(new Rect(r.x + w, r.y + w, r.width - w * 2, r.height - w * 2), bg);
+            if (slab)
+            {
+                Fill(new Rect(r.x + w, r.y + w, r.width - w * 2, 1), new Color(1f, 0.88f, 0.66f, 0.22f));
+                Fill(new Rect(r.x + w, r.y + w + 1, r.width - w * 2, Mathf.Min(18, r.height * 0.3f)), new Color(1f, 0.86f, 0.62f, 0.05f));
+                Fill(new Rect(r.x + w, r.yMax - w - 3, r.width - w * 2, 3), new Color(0, 0, 0, 0.25f));
+            }
         }
+        /// <summary>false にすると、板やボタンの厚みを描かない（平らな部品の中など）</summary>
+        public static bool Depth = true;
+        static readonly Color SlabSide = new Color(0.31f, 0.2f, 0.09f, 1);
 
         /// <summary>上から下へのグラデーションのパネル（ブラウザ版のボタンの見た目）</summary>
         public static void Grad(Rect r, Color top, Color bottom, int steps = 8)
@@ -124,13 +141,28 @@ namespace CookingLife
         public static bool Button(Rect r, string s, int size = 15, bool primary = false, bool enabled = true)
         {
             var on = enabled && !Block && r.Contains(Event.current.mousePosition);
-            Fill(r, primary ? Hex("#ffe2a3") : Gold);
-            var inner = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3);
+            // 立体的なボタン：下に厚みがあり、押しているあいだは沈む（depth.js）
+            float d = !Depth || r.height < 24 ? 0 : primary ? 5 : 4;
+            bool down = on && d > 0 && Input.GetMouseButton(0);
+            var face = new Rect(r.x, r.y + (down ? d : 0), r.width, r.height - d);
+            if (d > 0)
+            {
+                if (!down) Fill(new Rect(r.x + 2, r.yMax, r.width - 4, 4), new Color(0, 0, 0, 0.35f));
+                Fill(new Rect(r.x, r.yMax - d, r.width, d), primary ? Hex("#a8621a") : Hex("#5a3818"));
+                Fill(new Rect(r.x + 1, r.yMax - 1, r.width - 2, 1), Hex("#0c0603"));
+            }
+            Fill(face, primary ? Hex("#ffe2a3") : Gold);
+            var inner = new Rect(face.x + 1.5f, face.y + 1.5f, face.width - 3, face.height - 3);
             if (primary) Grad(inner, Hex("#ffe2a0"), Hex("#de9330"));
             else Grad(inner, Hex("#4a321fe6"), Hex("#261910eb"));
+            if (d > 0)
+            {
+                Fill(new Rect(inner.x, inner.y, inner.width, 1.5f), primary ? new Color(1, 1, 1, 0.6f) : new Color(1f, 0.9f, 0.74f, 0.3f));
+                Fill(new Rect(inner.x, inner.yMax - 2, inner.width, 2), primary ? new Color(0.6f, 0.3f, 0.04f, 0.4f) : new Color(0, 0, 0, 0.3f));
+            }
             if (on) Fill(inner, new Color(1, 1, 1, 0.08f));
-            if (!enabled) Fill(r, new Color(0, 0, 0, 0.5f));
-            Text(r, s, size, primary ? Hex("#3a1d05") : Ink, TextAnchor.MiddleCenter, false, !primary);
+            if (!enabled) Fill(face, new Color(0, 0, 0, 0.5f));
+            Text(face, s, size, primary ? Hex("#3a1d05") : Ink, TextAnchor.MiddleCenter, false, !primary);
             return enabled && Hit(r);
         }
 
