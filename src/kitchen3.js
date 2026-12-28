@@ -24,7 +24,7 @@ function kt3Step() {
   if (k.sushi && has('sushi')) return { n: 2, t: '寿司を握ろう', d: '寿司台で、酢飯とネタを合わせて握ります。', b: '寿司台を見る', act: 'st:sushi', st: 'sushi' };
   if (has('board')) {
     const ps = k.board.pieces; const whole = ps.filter(p => !p.cut && p.form === 'solid' && !p.pile);
-    if (whole.length) return { n: 2, t: `${pieceName(whole[0])}を切ろう`, d: '「切る」を選んで、食材の上を指でなぞると切れます（なぞる向きで切り方が変わります）。', b: 'まな板を見る', act: 'st:board', st: 'board' };
+    if (whole.length) return { n: 2, t: `${pieceName(whole[0])}を切ろう`, d: '「切る」を選んで、食材の上を指でなぞると切れます（下の「切り方」で選んだ切り方になります）。', b: 'まな板を見る', act: 'st:board', st: 'board' };
     return { n: 2, t: '加熱する機材へ移そう', d: '切った食材をタップして選ぶと、まな板の下に「移す」が出ます。フライパン・鍋などの絵を押して移します。生のまま出すなら「皿」へ。', b: 'まな板を見る', act: 'st:board', st: 'board' };
   }
   // 5. なにもない
@@ -83,7 +83,7 @@ hudChips = function (st) {
   const h = _hudChipsKT3.apply(this, arguments); const t = document.createElement('template'); t.innerHTML = h;
   for (const c of [...t.content.children]) {
     const tx = c.textContent;
-    if (/^(縦：|スワイプで切る|食材の上をこすって|ドラッグで移動)/.test(tx)) { c.remove(); continue; }
+    if (/^(縦：|切り方を選んで|スワイプで切る|食材の上をこすって|ドラッグで移動)/.test(tx)) { c.remove(); continue; }
     if (/切れ味/.test(tx) && S.tools.sharp >= 60) { c.remove(); continue; }
     if (c.classList.contains('big') && c.querySelector('br')) {
       const title = c.firstChild ? c.firstChild.textContent : '';

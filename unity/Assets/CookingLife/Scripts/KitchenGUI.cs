@@ -60,7 +60,7 @@ namespace CookingLife
             if (station == "oven") { OvenGUI(x, y, w); return; }
             if (station == "sushi") { SushiGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
-            string help = boardMode == "knife" ? "縦：野菜は千切り→みじん切り、ほかは半分→3等分→角切り／横：輪切り・薄切り→細切り" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
+            string help = boardMode == "knife" ? "切り方を選んで、食材をなぞると切れる" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             // 切り方の説明は下の「包丁／皮むき／移動」で分かるので出さない（文字を少なく）
             // まな板（ブラウザ版と同じ 470×292 の絵に、440×290mm の場所）
             bs = Mathf.Min((Ui.W - 4) / 470f, (Ui.H * .40f) / 292f);
@@ -80,6 +80,20 @@ namespace CookingLife
             if (Tab(new Rect(x + (b3 + 6) * 2, y, b3, 42), "移動", boardMode == "move", 16)) { boardMode = "move"; sel.Clear(); }
             if (StGuide.ContainsKey("board") && Ui.Button(new Rect(x + (b3 + 6) * 3, y, b3, 42), "できること", 14, true)) StGuideSheet("board");
             y += 50;
+            if (boardMode == "knife")
+            {   // 切り方を先に選ぶ（ブラウザ版 ezStyRow）
+                var kinds = new HashSet<string>(S.board.Select(q => q.ezK ?? Kitchen.EzKind(q)).Where(k => k != null));
+                var list = Kitchen.EzSty.Where(st => kinds.Count == 0 || st.kinds.Any(kinds.Contains)).ToList();
+                if (Kitchen.EzSel != null && kinds.Count > 0 && !list.Any(st => st.k == Kitchen.EzSel)) Kitchen.EzSel = null;
+                Ui.Text(new Rect(x, y, 56, 36), "切り方", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                float ex = x + 58, ew = w - 58; int per = list.Count > 4 ? 4 : Math.Max(1, list.Count); float bw2 = (ew - (per - 1) * 4) / per;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var st = list[i]; var r = new Rect(ex + (i % per) * (bw2 + 4), y + (i / per) * 40, bw2, 36);
+                    if (Tab(r, st.name, Kitchen.EzSel == st.k, FitFont(st.name, bw2, 14))) { Kitchen.EzSel = st.k; Toast($"「{st.name}」にしました。食材をなぞると切れます"); }
+                }
+                y += ((list.Count + per - 1) / per) * 40 + 6;
+            }
             // 選んでいるもの
             var ss = Selected();
             if (ss.Count == 0)

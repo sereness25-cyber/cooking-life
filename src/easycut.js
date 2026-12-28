@@ -1,6 +1,7 @@
 /* =========================================================
    COOKING LIFE — かんたんに切る
-   包丁でなぞった向きと回数で切り方が決まる（自由に切ることはできない）
+   先に「切り方」を選んで、食材をなぞると、その切り方になる（なぞる向き・回数は関係ない）
+   （下の「縦・横・回数」は、中で使う切り方のしくみ。選んだ切り方をそこへつなぐ）
    縦になぞる：野菜（野菜・香味野菜・ハーブ）は1回で千切り・2回でみじん切り
              ほかの食材（肉・魚・きのこ・果物・豆腐など）は1回で半分・2回で3等分・3回で角切り
    横になぞる：1回で輪切り（玉ねぎ・にんじんなど丸い野菜）か薄切り、2回で細切り
@@ -82,7 +83,7 @@ function ezStep(p, dir) {
   if (dir === 'v' && kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
   const what = dir === 'h' && n === 1 && EZ_FISH.includes((ING[base.ing] || {}).cat) ? '切り付け（にぎり・刺身用）にした' : dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
-  const nxt = n < max && T + 1 < maxT ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
+  const nxt = EZ_PICK ? '' : n < max && T + 1 < maxT ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
   S.tools.sharp = Math.max(5, sharp0 - EZ_WEAR * KNIVES[S.tools.knife].wear);
   toast(`${ING[base.ing].name}を${what}${nxt}`);
 }
@@ -99,13 +100,65 @@ boardCut = function (pt) {
   B.pieces.length = 0; B.pieces.push(...fish);
   let r; try { r = _boardCutEZ.apply(this, arguments); } finally { const now = B.pieces.slice(); B.pieces.length = 0; B.pieces.push(...rest, ...now); }
   const done = new Set();
-  for (const p of hits) { if (!B.pieces.includes(p)) continue; if (p.ezG) { if (done.has(p.ezG)) continue; done.add(p.ezG); } ezStep(p, vertical ? 'v' : 'h'); }
+  if (hits.length && !ezStyle()) { toast('先に下の「切り方」で、切り方を選んでね'); return r; }
+  for (const p of hits) { if (!B.pieces.includes(p)) continue; if (p.ezG) { if (done.has(p.ezG)) continue; done.add(p.ezG); } ezCutTo(p, ezStyle()); }
   return r;
 };
 // まな板の説明の1行も、切り方のきまりに合わせる
 const _hudChipsEZ = hudChips;
-hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('スワイプで切る（端から端まで）・タップで選択', '縦：野菜は千切り→みじん切り、ほかは半分→3等分→角切り／横：輪切り・薄切り→細切り') : h; };
+hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('スワイプで切る（端から端まで）・タップで選択', '切り方を選んで、食材をなぞると切れる') : h; };
 
 // 切り付けた魚は「切り付け」と呼ぶ
 const _cutStyleEZ = cutStyle;
 cutStyle = function (p) { if (p && p.kiri && !p.pile) return '切り付け'; return _cutStyleEZ.apply(this, arguments); };
+
+// ---------- 切り方を先に選ぶ ----------
+// 中のしくみ（向き・回数）へつなぐ。kinds：veg＝野菜、meat＝肉・魚・きのこ・果物・豆腐など
+const EZ_STY = [
+  { k: 'jul', name: '千切り', dir: 'v', n: 1, kinds: ['veg'] },
+  { k: 'mince', name: 'みじん切り', dir: 'v', n: 2, kinds: ['veg'] },
+  { k: 'half', name: '半分', dir: 'v', n: 1, kinds: ['meat'] },
+  { k: 'third', name: '3等分', dir: 'v', n: 2, kinds: ['meat'] },
+  { k: 'cube', name: '角切り', dir: 'v', n: 3, kinds: ['meat'] },
+  { k: 'slice', name: '薄切り・輪切り', dir: 'h', n: 1, kinds: ['veg', 'meat'] },
+  { k: 'fine', name: '細切り', dir: 'h', n: 2, kinds: ['veg', 'meat'] }
+];
+let EZ_PICK = false;
+const EZ_FIRST = {};   // 組 → いちばん最初（切る前）の食材（JSON）と重さ。切り方を変えたら、ここから切りなおす
+function ezStyle() { return EZ_STY.find(s => s.k === UI.ezSty) || null; }
+function ezStyName(st, p) { return st.k === 'slice' && p && EZ_FISH.includes((ING[p.ing] || {}).cat) ? '切り付け' : st.name; }
+function ezClean(q) { for (const k of ['ezG', 'ezN', 'ezK', 'ezD', 'ezT']) delete q[k]; return q; }
+function ezCutTo(p, st) {
+  const B = K().board; const kind = p.ezK || ezKind(p); if (!kind) return;
+  if (!st.kinds.includes(kind)) { const ok = EZ_STY.filter(s => s.kinds.includes(kind)).map(s => ezStyName(s, p)).join('・'); toast(`${ING[p.ing].name}は「${st.name}」にできません（${ok}）`); return; }
+  let base = p, first = null;
+  if (p.ezG) {
+    const grp = B.pieces.filter(q => q.ezG === p.ezG); const F = EZ_FIRST[p.ezG]; const W = grp.reduce((a, q) => a + q.w, 0);
+    if (F && grp.length && Math.abs(W - F.w) < F.w * .03) {   // 全部まな板にある：切る前の形から切りなおす
+      const wa = grp.every(q => q.washed), pe = grp[0].peel != null ? Math.min(...grp.map(q => q.peel)) : null;
+      for (const q of grp) { const i = B.pieces.indexOf(q); if (i >= 0) B.pieces.splice(i, 1); UI.sel.delete(q.id); }
+      base = JSON.parse(F.json); base.id = nid(); base.washed = wa; if (pe != null) base.peel = pe; B.pieces.push(base); first = F.json;
+    } else if (p.pile) { toast('一部をほかへ移したので、もう切りなおせません'); return; }
+  }
+  ezClean(base); if (!first) first = JSON.stringify(base);
+  const fw = base.w; const before = new Set(B.pieces);
+  EZ_PICK = true;
+  try {
+    if (st.n > 1) { const g = 'ez' + nid(); EZ_ORIG[g] = { run: [JSON.stringify(base)], w: base.w }; Object.assign(base, { ezG: g, ezN: st.n - 1, ezK: kind, ezD: st.dir, ezT: st.n - 1 }); }
+    ezStep(base, st.dir);
+  } finally { EZ_PICK = false; }
+  const made = B.pieces.filter(q => !before.has(q) && q.ezG); if (base.ezG && B.pieces.includes(base)) made.push(base);
+  const g = made.length ? made[0].ezG : null; if (g) EZ_FIRST[g] = { json: first, w: fw };
+}
+// まな板の「切る」のとき、ボタンの下に「切り方」の列を出す
+function ezStyRow() {
+  const el = $('#kAct'); if (!el || UI.station !== 'board' || UI.boardMode !== 'knife') return;
+  const ps = K().board.pieces; const kinds = new Set(ps.map(p => p.ezK || ezKind(p)).filter(Boolean));
+  const list = EZ_STY.filter(s => !kinds.size || s.kinds.some(k => kinds.has(k)));
+  if (UI.ezSty && !list.some(s => s.k === UI.ezSty) && kinds.size) UI.ezSty = null;
+  const bs = list.map(s => { const b = document.createElement('button'); b.className = 'btn sm' + (UI.ezSty === s.k ? ' on pri' : ''); b.textContent = s.name; b.onclick = e => { e.stopPropagation(); UI.ezSty = s.k; updateActions(); toast(`「${s.name}」にしました。食材をなぞると切れます`); }; return b; });
+  const row = kbRow('切り方', bs); row.classList.add('ez-sty');
+  const first = el.querySelector('.kb-row'); if (first && first.nextSibling) el.insertBefore(row, first.nextSibling); else el.appendChild(row);
+}
+const _updateActionsEZ = updateActions;
+updateActions = function () { const r = _updateActionsEZ.apply(this, arguments); try { ezStyRow(); } catch (e) { console.error(e); } return r; };

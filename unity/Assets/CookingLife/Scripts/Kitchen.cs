@@ -319,9 +319,56 @@ namespace CookingLife
             if (dir == "v" && kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
             string what = dir == "h" && n == 1 && EzFish.Contains(bas.I?.cat) ? "切り付け（にぎり・刺身用）にした" : dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
-            string nxt = n < max && T + 1 < maxT ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
+            string nxt = ezPick ? "" : n < max && T + 1 < maxT ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
             S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear);
             return (made, bas.I.name + "を" + what + nxt);
+        }
+        // ---------- 切り方を先に選ぶ（ブラウザ版 easycut.js の EZ_STY・ezCutTo） ----------
+        public class EzStyDef { public string k, name, dir; public int n; public string[] kinds; }
+        public static readonly EzStyDef[] EzSty = {
+            new EzStyDef { k = "jul", name = "千切り", dir = "v", n = 1, kinds = new[] { "veg" } },
+            new EzStyDef { k = "mince", name = "みじん切り", dir = "v", n = 2, kinds = new[] { "veg" } },
+            new EzStyDef { k = "half", name = "半分", dir = "v", n = 1, kinds = new[] { "meat" } },
+            new EzStyDef { k = "third", name = "3等分", dir = "v", n = 2, kinds = new[] { "meat" } },
+            new EzStyDef { k = "cube", name = "角切り", dir = "v", n = 3, kinds = new[] { "meat" } },
+            new EzStyDef { k = "slice", name = "薄切り・輪切り", dir = "h", n = 1, kinds = new[] { "veg", "meat" } },
+            new EzStyDef { k = "fine", name = "細切り", dir = "h", n = 2, kinds = new[] { "veg", "meat" } },
+        };
+        public static string EzSel;   // 選んでいる切り方（保存しない）
+        static bool ezPick;
+        class EzFirstRec { public Piece p; public double w; }
+        static readonly Dictionary<string, EzFirstRec> EzFirst = new Dictionary<string, EzFirstRec>();   // 組 → いちばん最初（切る前）の食材
+        public static EzStyDef EzStyle => EzSty.FirstOrDefault(s => s.k == EzSel);
+        static string EzStyName(EzStyDef st, Piece p) => st.k == "slice" && p != null && EzFish.Contains(p.I?.cat) ? "切り付け" : st.name;
+        static void EzClean(Piece q) { q.ezG = null; q.ezN = 0; q.ezK = null; q.ezD = null; q.ezT = -1; }
+        internal static (List<Piece>, string) EzCutTo(Piece p, EzStyDef st)
+        {
+            string kind = p.ezK ?? EzKind(p); if (kind == null) return (null, null);
+            if (!st.kinds.Contains(kind)) return (null, $"{p.I?.name}は「{st.name}」にできません（{string.Join("・", EzSty.Where(s => s.kinds.Contains(kind)).Select(s => EzStyName(s, p)))}）");
+            Piece bas = p, first = null;
+            if (p.ezG != null)
+            {
+                var grp = Board.Where(q => q.ezG == p.ezG).ToList(); double W = grp.Sum(q => q.w);
+                if (EzFirst.TryGetValue(p.ezG, out var F) && grp.Count > 0 && Math.Abs(W - F.w) < F.w * .03)
+                {   // 全部まな板にある：切る前の形から切りなおす
+                    bool wa = grp.All(q => q.washed); double? pe = grp[0].peel != null ? grp.Min(q => q.peel ?? 0) : (double?)null;
+                    foreach (var q in grp) Board.Remove(q);
+                    bas = F.p.Clone(); bas.washed = wa; if (pe != null) bas.peel = pe; Board.Add(bas); first = F.p;
+                }
+                else if (p.pile) return (null, "一部をほかへ移したので、もう切りなおせません");
+            }
+            EzClean(bas); if (first == null) first = bas.Clone();
+            double fw = bas.w; var before = new HashSet<Piece>(Board);
+            (List<Piece>, string) res; ezPick = true;
+            try
+            {
+                if (st.n > 1) { string g0 = "ez" + NewId(); EzOrig[g0] = new EzRun { run = new List<Piece> { bas.Clone() }, w = bas.w }; bas.ezG = g0; bas.ezN = st.n - 1; bas.ezK = kind; bas.ezD = st.dir; bas.ezT = st.n - 1; }
+                res = EzStep(bas, st.dir);
+            }
+            finally { ezPick = false; }
+            var made = Board.Where(q => !before.Contains(q) && q.ezG != null).ToList(); if (bas.ezG != null && Board.Contains(bas)) made.Add(bas);
+            if (made.Count > 0) EzFirst[made[0].ezG] = new EzFirstRec { p = first, w = fw };
+            return res;
         }
         /// <summary>自動で切る（ブラウザ版 autoCut）：slice 薄切り・cube 角切り・jul 千切り・mince みじん切り</summary>
         public static List<Piece> AutoCut(Piece p, string style)
@@ -412,7 +459,8 @@ namespace CookingLife
             {
                 if (!Board.Contains(p)) continue;
                 if (p.ezG != null) { if (ezDone.Contains(p.ezG)) continue; ezDone.Add(p.ezG); }
-                var (made, m) = EzStep(p, vertical ? "v" : "h"); if (m != null) msg = m; if (made != null) { nEz++; ezParts.AddRange(made); }
+                if (EzStyle == null) { msg = "先に下の「切り方」で、切り方を選んでね"; break; }
+                var (made, m) = EzCutTo(p, EzStyle); if (m != null) msg = m; if (made != null) { nEz++; ezParts.AddRange(made); }
             }
             if (n == 0 && nEz == 0) return 0;
             Snd.P("chop");
