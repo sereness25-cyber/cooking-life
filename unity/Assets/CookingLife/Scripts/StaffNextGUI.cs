@@ -52,7 +52,7 @@ namespace CookingLife
             else if (noTeach != null) { t = $"{noTeach.name}にレシピを指導しよう"; d = "マイレシピを指導すると、そのスタッフがレストランで同じ料理を作れるようになります（上手になるほど早く、おいしく）。"; b = "指導する"; act = () => StaffSheet(noTeach); }
             else if (S.money < pay * 3) { t = "給料の支払いに注意"; d = $"今日の給料は約 {State.Yen((int)pay)}。所持金が少なくなっています。レストランで稼ぐか、シフトを減らしましょう。"; b = "レストランへ"; act = () => Go("rest"); }
             else { t = "スタッフは順調です"; d = "給料は一日の終わりに払います。研修やレシピ指導をすると、もっと上手になります。"; b = "レストランへ"; act = () => Go("rest"); }
-            float bw = b != null ? w * .34f : 0, dw = w - bw - (b != null ? 34 : 24), dh = Ui.TextH(d, dw, 12) + 4;
+            float bw = b != null ? w * .34f : 0, dw = w - bw - (b != null ? 34 : 24), dh = Ui.TextH(d = NextD(d), dw, 12) + 4;
             float hgt = 54 + 18 + 22 + dh + 10;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             int work = L.Count(s => Sf3Working(S, s)); int fat = L.Count > 0 ? (int)Math.Round(L.Average(s => s.fatigue)) : 0;
@@ -60,7 +60,7 @@ namespace CookingLife
             float kw = (w - 24 - 12) / 4;
             for (int i = 0; i < 4; i++) { var kr = new Rect(x + 12 + i * (kw + 4), y + 8, kw, 40); Ui.Box(kr, new Color(0, 0, 0, .22f), new Color(0, 0, 0, 0), 0); Ui.Text(new Rect(kr.x, kr.y + 2, kw, 16), kp[i].Item1, 10, Ui.Hex("#bba27a"), TextAnchor.MiddleCenter, false); Ui.Text(new Rect(kr.x, kr.y + 18, kw, 20), kp[i].Item2, FitFont(kp[i].Item2, kw - 4, 14), kp[i].Item3, TextAnchor.MiddleCenter, false); }
             float ty = y + 54;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 22), t, FitFont(t, dw, 15), Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 40, dw, dh), d, 12, Ui.Muted);
             if (b != null && Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 50), b, FitFont(b, bw, 13), true)) act();

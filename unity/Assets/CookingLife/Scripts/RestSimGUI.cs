@@ -111,7 +111,7 @@ namespace CookingLife
             else if (S.min >= 1260) { n = 6; t = "そろそろ閉店しよう"; d = "夜も遅くなりました。閉店すると、今日の成績が見られます。"; b = "閉店する"; act = "close"; }
             else { var dd = Rest.Day(S); n = 3; t = "お客さんを待っています"; d = $"お客さんが来ると、席に座って注文の吹き出しが出ます。{(dd.n > 0 ? $"今日はここまで {dd.n}人に料理を出しました。" : "")}その間に、料理の下ごしらえをしておくのも手です。"; b = "キッチンへ"; act = "kitchen"; }
 
-            float bw = w * .38f, dw = w - bw - 34; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 50 + 44 + dh + 10;
+            float bw = w * .38f, dw = w - bw - 34; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 50 + 44 + dh + 10;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             string[] names = { "メニュー", "開店", "接客", "調理", "提供", "閉店" }; float sw = (w - 20) / 6;
             for (int i = 0; i < 6; i++)
@@ -123,7 +123,7 @@ namespace CookingLife
                 Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
             }
             float ty = y + 50;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, FitFont(t, dw, 16), Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, warn ? Ui.Hex("#ffb4a6") : Ui.Muted);
             if (Ui.Button(new Rect(x + w - bw - 10, ty + 6, bw, 56), b, FitFont(b, bw, 14), true))

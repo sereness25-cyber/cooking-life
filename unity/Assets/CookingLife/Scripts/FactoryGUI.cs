@@ -89,7 +89,7 @@ namespace CookingLife
             else if (acc > 0 && stock > 0) { n = 6; t = "注文の品を出荷しよう"; d = $"受けた注文が {acc}件。倉庫の在庫から出荷できます（配送車が必要）。"; b = "受注管理を開く"; tab = "orders"; }
             else if (stock > 0 && !F.customers.Any(c => c.status == "active") && F.contracts.Count == 0) { n = 6; t = "売り先を見つけよう"; d = $"倉庫に製品が {stock}個 あります。「営業」で取引先をまわると、注文が来るようになります。"; b = "営業を開く"; tab = "sales"; }
             else { n = 6; t = anyRun ? "製造中です" : "順調です"; d = anyRun ? "時間がたつと製造が進みます。できた製品は倉庫に入り、注文に合わせて出荷します。1日を終えると、注文や配送も進みます。" : "新しい商品の開発や、営業で売り先を広げましょう。"; b = "1日を終える"; tab = "endday"; }
-            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             string[] names = { "開発", "確定", "設備", "原材料", "製造", "販売" }; float sw = (w - 20) / 6;
             for (int i = 0; i < 6; i++)
@@ -101,7 +101,7 @@ namespace CookingLife
                 Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
             }
             float ty = y + 50;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, FitFont(t, dw, 17), Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
             string tb = tab;

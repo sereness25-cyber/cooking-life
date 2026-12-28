@@ -148,7 +148,7 @@ namespace CookingLife
             else if (dry.Count > 0) { n = 2; t = "水をやろう"; d = $"{dry.Count}区画が水をほしがっています。水をやらないと、ほとんど育ちません。"; b = "全部に水やり"; act = () => FarmDo("waterall", -1); }
             else if (empty.Count > 0) { n = 1; t = "種をまこう"; d = $"空いている区画が {empty.Count} あります。今が旬なのは {string.Join("・", Farm.Crops.Where(c => c.seasons.Contains(S.Season)).Take(3).Select(c => Db.I(c.id)?.name))} など。旬の作物はよく育ちます。"; b = "種をえらぶ"; int e0 = empty[0]; act = () => fmSeeds.Add(e0); }
             else { var g = P.Where(i => F.plots[i].crop != null).OrderBy(i => Fm3Left(S, F.plots[i])).Select(i => F.plots[i]).FirstOrDefault(); n = 3; t = "今日の作業は完了！"; d = g != null ? $"1日を終えると育ちます。いちばん早いのは{Db.I(g.crop)?.name}で、あと約{Fm3Left(S, g)}日。毎日水をやりましょう。" : "1日を終えると育ちます。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
-            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 50 + 46 + dh + 10;
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 50 + 46 + dh + 10;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             string[] names = { "種まき", "水やり", "育てる", "収穫" }; float sw = (w - 20) / 4;
             for (int i = 0; i < 4; i++)
@@ -159,7 +159,7 @@ namespace CookingLife
                 Ui.Text(new Rect(cx - sw / 2, y + 36, sw, 14), names[i], 11, now ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
             }
             float ty = y + 54;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
             if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();

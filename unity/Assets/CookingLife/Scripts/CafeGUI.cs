@@ -256,9 +256,9 @@ namespace CookingLife
                 else if (bl.prog < 1) { t = "ブレンドしよう"; d = $"「長押しでブレンド」を押している間、ミキサーが回ります（{Math.Round(bl.prog * 100)}%）。"; }
                 else { t = "グラスに注ごう"; d = "なめらかになりました。グラスに注いで完成です。"; b = "グラスに注いで完成"; a = "c:pourJ"; }
             }
-            float bw = b != null ? w * .38f : 0, dw = w - bw - (b != null ? 34 : 24); float dh = Ui.TextH(d, dw, 12) + 4; float hgt = Mathf.Max(18 + 24 + dh + 12, b != null ? 70 : 0);
+            float bw = b != null ? w * .38f : 0, dw = w - bw - (b != null ? 34 : 24); float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = Mathf.Max(18 + 24 + dh + 12, b != null ? 70 : 0);
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
-            Ui.Text(new Rect(x + 12, y + 6, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, y + 6, dw, 18));
             Ui.Text(new Rect(x + 12, y + 24, dw, 24), t, FitFont(t, dw, 16), Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, y + 48, dw, dh), d, 12, Ui.Muted);
             if (b != null && Ui.Button(new Rect(x + w - bw - 10, y + (hgt - 52) / 2, bw, 52), b, FitFont(b, bw, 14), true))

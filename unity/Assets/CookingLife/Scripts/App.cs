@@ -399,7 +399,11 @@ namespace CookingLife
             float bw = (w - 8) / 2;
             TutMark("endday", new Rect(x, y, bw, 40));
             if (Ui.Button(new Rect(x, y, bw, 40), "一日を終える", 15)) Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow());
-            if (Ui.Button(new Rect(x + bw + 8, y, bw, 40), "設定", 15)) SettingsSheet();
+            {   // 実績・設定（称号・実績の行はここにまとめる：compact.js）
+                var A = Ach.Get(S); int an = Ach.All.Count(a => A.got.ContainsKey(a.id)); float hw = (bw - 8) / 2;
+                if (Ui.Button(new Rect(x + bw + 8, y, hw, 40), $"実績 {an}/{Ach.All.Length}", 13)) AchSheet();
+                if (Ui.Button(new Rect(x + bw + 16 + hw, y, hw, 40), "設定", 15)) SettingsSheet();
+            }
             y += 52;
             if (TutOn)
             {   // 案内中は、最初に使うものだけ
@@ -412,13 +416,14 @@ namespace CookingLife
             }
             y = GoalGUI(x, y, w);
             y = EventGUI(x, y, w);
-            y = AchRowGUI(x, y, w);
             y = QuestGUI(x, y, w);
+            y = HubNotesGUI(x, y, w);   // 今日のメモはメインの上へ
 
             y = Section(x, y, w, "i_secMain", "メイン");
             float mw = (w - 8) / 2;
             for (int i = 0; i < HubMain.Length; i++) BigCard(new Rect(x + (i % 2) * (mw + 8), y + (i / 2) * 118, mw, 110), HubMain[i]);
             y += 3 * 118 + 6;
+            y = DiaryHubButtons(x, y, w);   // 献立・日記・お弁当はメインのすぐ下
             y = Section(x, y, w, "i_secProd", "生産・調達");
             // 生産・調達：3列＋2列（せまくして文字が折れないように）
             float sw3p = (w - 2 * 8) / 3, sw2 = (w - 8) / 2;
@@ -436,10 +441,8 @@ namespace CookingLife
                 SmallCard(new Rect(x + (last ? 0 : (i % 2) * (sw2 + 8)), y + (i / 2) * 106, last ? w : sw2, 98), HubMng[i], true);
             }
             y += (HubMng.Length + 1) / 2 * 106 + 6;
-            y = DiaryHubButtons(x, y, w);
             y = BizCards(x, y, w);
             y = FactoryCard(x, y, w);
-            y = HubNotesGUI(x, y, w);
             var orn = Img.Get("hub2", "orn");
             if (orn != null) { Ui.Fit(new Rect(x + w * 0.2f, y, w * 0.6f, 40), orn); y += 46; }
             return y + 20;

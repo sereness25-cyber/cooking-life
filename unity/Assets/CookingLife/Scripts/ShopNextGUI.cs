@@ -84,10 +84,10 @@ namespace CookingLife
             else if (over.Count > 0) { t = $"{string.Join("・", over)}に入りきりません"; d = "買うと容量オーバーになります。冷蔵庫を片づけるか、「設備の拡張」で広げましょう。"; warn = true; }
             else if (items.Count > 0) { t = $"カートに {items.Count}品・{State.Yen(sum)}"; d = $"買ったあとの残り {State.Yen(S.money - sum)}。下の「購入する」で買えます。" + (sh3Last != null && Db.RecipeOf.TryGetValue(sh3Last, out var lr) ? $"（{lr.name}の材料）" : ""); }
             else { t = "何を買うか決めよう"; d = "「料理から買う」で作りたい料理を選ぶと、足りない食材をまとめてカートに入れます。"; }
-            float bw = w * .36f, dw = w - bw - 34, dh = Ui.TextH(d, dw, 12) + 2;
+            float bw = w * .36f, dw = w - bw - 34, dh = Ui.TextH(d = NextD(d), dw, 12) + 2;
             float top = Math.Max(18 + 22 + dh, 100), hgt = 10 + top + 44 + 8;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
-            Ui.Text(new Rect(x + 12, y + 8, dw, 18), "買い物のようす", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, y + 8, dw, 18), "買い物のようす");
             Ui.Text(new Rect(x + 12, y + 26, dw, 22), t, FitFont(t, dw, 15), warn ? Ui.Hex("#ffb09e") : Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, y + 48, dw, dh), d, 12, Ui.Muted);
             if (Ui.Button(new Rect(x + w - bw - 10, y + 10, bw, 44), "料理から買う", 14, true)) Sh3RecSheet();

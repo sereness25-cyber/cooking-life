@@ -145,7 +145,7 @@ namespace CookingLife
             else if (milk > 0) { n = 5; t = "乳を搾ろう"; d = $"搾れる乳が {Ranch.Num(Ranch.R1(milk / 1000))}L あります。"; b = "搾乳する"; act = () => RDo(Ranch.CollectMilk(S, false)); }
             else if (egg > 0) { n = 5; t = "卵を集めよう"; d = $"卵が {egg}個 あります。"; b = "卵を集める"; act = () => RDo(Ranch.CollectEggs(S, false)); }
             else { n = 6; t = "今日の世話は完了！"; d = "1日を終えると、動物が育ち、卵や乳がたまります。明日また世話をしましょう。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
-            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             string[] names = { "小屋", "飼料", "動物", "世話", "とる", "1日" }; float sw = (w - 20) / 6;
             for (int i = 0; i < 6; i++)
@@ -157,7 +157,7 @@ namespace CookingLife
                 Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
             }
             float ty = y + 50;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
             if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();
@@ -603,7 +603,7 @@ namespace CookingLife
             else if (hv.Count > 0) { n = 5; var f0 = A.facs[hv[0]]; var S0 = Ranch.Aq[f0.lot.sp]; t = "収穫しよう"; d = $"{S0.name}が {Ranch.Harvestable(f0.lot)}{Ranch.UnitN(S0)} 出荷できる大きさです" + (hv.Count > 1 ? $"（ほか{hv.Count - 1}設備）" : "") + "。"; b = "収穫する"; act = () => HarvestSheet(f0); }
             else if (empty.Count > 0) { n = 2; t = "空いている設備がある"; d = $"{FName(empty[0])}が空いています。種苗を入れると、そのぶん多く育てられます。"; b = "種苗を入れる"; var f0 = A.facs[empty[0]]; act = () => StockSheet(f0); }
             else { n = 6; t = "今日の世話は完了！"; d = "1日を終えると育ちます。出荷できる大きさになったら収穫しましょう。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
-            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
+            float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             string[] names = { "設備", "種苗", "餌", "世話", "収穫", "1日" }; float sw = (w - 20) / 6;
             for (int i = 0; i < 6; i++)
@@ -615,7 +615,7 @@ namespace CookingLife
                 Ui.Text(new Rect(cx - sw / 2, y + 32, sw, 14), names[i], 10, i + 1 < n ? Ui.Hex("#9fd07a") : i + 1 == n ? Ui.Hex("#ffd88a") : Ui.Muted, TextAnchor.MiddleCenter, false);
             }
             float ty = y + 50;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
             if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();

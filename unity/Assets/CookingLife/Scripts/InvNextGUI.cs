@@ -28,13 +28,13 @@ namespace CookingLife
             else if (full.Count > 0) { t = $"{string.Join("・", full.Select(State.LocName))}がいっぱいに近いです"; d = "入りきらない食材は買えません。「設備の拡張」で保管庫を大きくできます。"; b = "設備の拡張へ"; act = "layout"; }
             else if (L.Count(l => l.dish == null && Db.I(l.id)?.kind != "season") < 3) { t = "食材を買いに行こう"; d = "料理に使う食材が少なくなっています。食材ショップや市場で買えます。"; b = "食材ショップへ"; act = "shop"; }
             else { t = "冷蔵庫は順調です"; d = "傷みそうな食材はありません。食材をタップすると、移動・加工・廃棄ができます。"; b = "キッチンへ"; act = "kitchen"; }
-            float bw = w * .34f, dw = w - bw - 34; float dh = Ui.TextH(d, dw, 12) + 4; float hgt = 54 + 18 + 22 + dh + 10;
+            float bw = w * .34f, dw = w - bw - 34; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 54 + 18 + 22 + dh + 10;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
             var kp = new[] { ("食材", $"{L.Count}品", Ui.Ink), ("早めに使う", $"{soon.Count}品", soon.Count > 0 ? Ui.Hex("#f2b552") : Ui.Ink), ("傷んだ", $"{bad.Count}品", bad.Count > 0 ? Ui.Hex("#ff7a66") : Ui.Ink), ("加工中", $"{S.processing.Count}件", Ui.Ink) };
             float kw = (w - 24 - 12) / 4;
             for (int i = 0; i < 4; i++) { var kr = new Rect(x + 12 + i * (kw + 4), y + 8, kw, 40); Ui.Box(kr, new Color(0, 0, 0, .22f), new Color(0, 0, 0, 0), 0); Ui.Text(new Rect(kr.x, kr.y + 2, kw, 16), kp[i].Item1, 10, Ui.Hex("#bba27a"), TextAnchor.MiddleCenter, false); Ui.Text(new Rect(kr.x, kr.y + 18, kw, 20), kp[i].Item2, 14, kp[i].Item3, TextAnchor.MiddleCenter, false); }
             float ty = y + 54;
-            Ui.Text(new Rect(x + 12, ty, dw, 18), "次にやること", 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 22), t, FitFont(t, dw, 15), warn ? Ui.Hex("#ffb09e") : Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 40, dw, dh), d, 12, Ui.Muted);
             if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 50), b, FitFont(b, bw, 13), true))
