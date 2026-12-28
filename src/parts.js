@@ -948,3 +948,6 @@ drawSushi = function (g, p, s, w, h, R, br) {
   const k = Math.min(w / c.width, h / c.height) * 1.12; const dw = c.width * k, dh = c.height * k;
   g.drawImage(c, -dw / 2, -dh / 2, dw, dh);
 };
+// 鶏もも肉・豚バラ薄切りも、ユーザーの絵に（鶏ももは部位の絵、豚バラ薄切りは豚の薄切りの絵）
+ING_SPR.chicken = 'uc_momo'; ING_SPR.pork = 'up_usugiri';
+CUT_SPR.chicken = { '*': 'ucc_momo', 'みじん切り': 'chicken_mince' };

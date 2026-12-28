@@ -612,7 +612,7 @@ namespace CookingLife
             }
             if (I.wholeFish && (p.ing == "tai" || p.ing == "ayu")) return new Spr { key = Db.HasSpr(IngSpr(p.ing)) ? IngSpr(p.ing) : "mackerel" };
             if (p.ing == "rice") return null;
-            if (p.ing == "pork") return new Spr { key = "porkbelly" };
+            if (p.ing == "pork") return new Spr { key = Db.HasSpr(IngSpr("pork")) ? IngSpr("pork") : "porkbelly" };
             if (p.ing == "shrimp" && (p.peel ?? 0) > .5) return null;
             if (p.peel != null && p.peel > .05 && (p.ing == "onion" || p.ing == "potato")) return new Spr { key = IngSpr(p.ing), over = p.ing == "onion" ? "p_onion" : "p_potato", overA = Clamp(p.peel.Value, 0, 1) };
             var k = IngSpr(p.ing); return Db.HasSpr(k) ? new Spr { key = k } : null;

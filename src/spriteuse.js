@@ -185,7 +185,7 @@ function pieceSprite(p) {
   }
   if (I.wholeFish && (p.ing === 'tai' || p.ing === 'ayu')) return { key: ING_SPR[p.ing] || 'mackerel', fish: 1 };
   if (p.ing === 'rice' || (p.ing === 'cheese' && p.melted)) return null;
-  if (p.ing === 'pork') return { key: 'porkbelly' };
+  if (p.ing === 'pork') return { key: ING_SPR.pork && SPRITE_MAP[ING_SPR.pork] ? ING_SPR.pork : 'porkbelly' };
   if (p.ing === 'shrimp' && (p.peel || 0) > .5) return null;
   if (p.peel != null && p.peel > .05 && (p.ing === 'onion' || p.ing === 'potato')) return { key: ING_SPR[p.ing], over: p.ing === 'onion' ? 'p_onion' : 'p_potato', overA: clamp(p.peel, 0, 1) };
   const k = ING_SPR[p.ing]; return k && SPRITE_MAP[k] ? { key: k } : null;
