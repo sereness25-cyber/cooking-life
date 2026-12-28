@@ -923,3 +923,6 @@ AN('tako_whole', 'マダコ 一杯（生）', 'squid', { w: 1500, price: 2600, s
 AN('tara_whole', '真ダラ 一尾', 'fish', { w: 3500, price: 3800, shops: ['fishmonger'], icon: 'pt_f_tara',
   map: [' HHHHKKSSSSSSSSSSSSSSSSSTTT ', 'HHHHHKKSSSSSSSSSSSSSSSSSTTTT', 'HHHHHKKBBBBBBBBBBBBBBBBBTTTT', 'HHHHHKKSSSSQQQQWWWSSSSSSTTT ', ' HHHHKKSSSSSSSSSSSSSSSTT    '], key: { H: 'ara', K: 'ara', S: 'n_tara', B: 'ara', T: 'ara', Q: 'tara_shirako', W: 'WASTE' }, th: { T: .5, W: .7, B: .8 } });
 /* ranch & aquaculture artwork from the user-provided mockups */
+// 野菜（切る前・シート）
+Object.assign(ING_SPR, { onion: 'uw_onion', carrot: 'uw_carrot', potato: 'uw_potato', satsumaimo: 'uw_satsumaimo', daikon: 'uw_daikon', kabu: 'uw_kabu', cabbage: 'uw_cabbage', hakusai: 'uw_hakusai', lettuce: 'uw_lettuce', kyuri: 'uw_kyuri', tomato: 'uw_tomato', nasu: 'uw_nasu', zucchini: 'uw_zucchini', broccoli: 'uw_broccoli', cauliflower: 'uw_cauliflower', spinach: 'uw_spinach', komatsuna: 'uw_komatsuna', negi: 'uw_negi', nira: 'uw_nira', garlic: 'uw_garlic', ginger: 'uw_ginger', parsley: 'uw_parsley', shiso: 'uw_shiso' });
+RECIPE.rebaitame.opt.push('nira'); RECIPE.sashimimori.opt.push('shiso'); RECIPE.ramen.opt.push('nira');

@@ -202,6 +202,10 @@ VEG('maitake', 'まいたけ', { cat: 'キノコ', unit: 'g', buyQty: 100, price
 VEG('nameko', 'なめこ', { cat: 'キノコ', unit: 'g', buyQty: 100, price: 100, taste: [.05, 0, 0, .05, 1.3, 0, .2, .4], col: '#c9772a', dims: [70, 70, 30], water: .93 });
 VEG('mushroom', 'マッシュルーム', { cat: 'キノコ', unit: 'g', buyQty: 100, price: 200, taste: [.05, 0, 0, .05, 1.5, 0, .3, .7], col: '#efe6da', ckCol: '#c9a77c', dims: [45, 45, 40], water: .9, caramel: .4 });
 RECIPE.misosoup.opt.push('nameko', 'maitake');
+VEG('kabu', 'かぶ', { unitW: 100, buyQty: 3, price: 160, taste: [.25, 0, 0, .05, .3, 0, .05, .5], col: '#f4f1e8', dims: [65, 65, 60], prof: 'root', water: .94, seasonBest: '冬', peel: .06, cookShift: 1 });
+VEG('nira', 'ニラ', { cat: '香味野菜', unit: 'g', buyQty: 100, price: 120, taste: [.05, 0, 0, .1, .4, .1, 0, 1.4], col: '#3f8a34', dims: [250, 30, 10], water: .92 });
+VEG('shiso', '大葉（しそ）', { cat: 'ハーブ', unit: '枚', unitW: 1, buyQty: 10, price: 100, taste: [0, 0, 0, .1, .1, 0, 0, 1.8], col: '#4a8f3a', dims: [80, 70, 1], water: .88 });
+RECIPE.misosoup.opt.push('kabu', 'nira');
 RECIPE.tomatopasta.opt.push('nasu', 'zucchini', 'eringi');
 RECIPES.push(
   { id: 'ratatouille', name: 'ラタトゥイユ', genre: '洋食', spec: 'world', need: [{ i: 'nasu|zucchini', m: 'boil', g: 50 }, { i: 'tomato', m: 'boil', g: 60 }, { i: 'paprika|paprika_y|piman|onion', g: 30 }], opt: ['oliveoil', 'garlic', 'salt', 'basil', 'consomme', 'onion'],
