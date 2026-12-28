@@ -24,6 +24,25 @@ namespace CookingLife
             return h + 6;
         }
 
+        float ItemRowPop(float x, float y, float w, string title, string sub, Func<Rect, bool> button, bool gold = false)
+        {
+            // 一覧は名前と値段のボタンだけの1行。名前を押すと説明がポップアップで出る（compact.js）
+            float h = 50; var r = new Rect(x, y, w, h);
+            if (gold) Ui.Box(r, Ui.Hex("#33200f"), Ui.Hex("#c99a4a"), 2); else Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
+            string tl = title + (string.IsNullOrEmpty(sub) ? "" : "  ›");
+            Ui.Text(new Rect(r.x + 12, r.y, w - 150, h), tl, FitFont(tl, w - 150, 15), Ui.Ink, TextAnchor.MiddleLeft, false);
+            bool pressed = button(new Rect(r.xMax - 132, r.y + 6, 122, 38));
+            if (!pressed && !string.IsNullOrEmpty(sub) && Ui.Hit(new Rect(r.x, r.y, w - 140, h)))
+                Sheet(title, rr =>
+                {
+                    float sh = Ui.TextH(sub, rr.width, 14) + 4;
+                    Ui.Text(new Rect(rr.x, rr.y, rr.width, sh), sub, 14, Ui.Ink);
+                    if (button(new Rect(rr.xMax - 170, rr.y + sh + 10, 170, 44))) CloseSheet();
+                    return sh + 64;
+                });
+            return h + 6;
+        }
+
         /// <summary>「調理器具」「設備の拡張」を切りかえるタブ（ブラウザ版 tools2.js）</summary>
         float ToolTabs(float x, float y, float w, string cur)
         {
@@ -55,7 +74,7 @@ namespace CookingLife
                 {
                     string sub = $"{p.note}・熱応答{(p.resp > .05 ? "速い" : p.resp > .03 ? "普通" : "遅い")}・蓄熱{(p.cap > 2 ? "高" : p.cap > 1.2 ? "中" : "低")}";
                     var pid = p.id;
-                    y += ItemRow(x, y, w, p.name, sub, br => S.pans.Contains(pid)
+                    y += ItemRowPop(x, y, w, p.name, sub, br => S.pans.Contains(pid)
                         ? (S.panTool == pid ? FaDone(br, "使用中") : Tab(br, "使う", false, 14)) && Do(() => { S.panTool = pid; State.Save(); Toast($"{p.name}を使う"); })
                         : FaBuyBtn(br, p.price) && Do(() => Buy(p.name, p.price, () => S.pans.Add(pid))), true);
                 }
@@ -64,7 +83,7 @@ namespace CookingLife
                 foreach (var k in Db.Knives)
                 {
                     var kid = k.id;
-                    y += ItemRow(x, y, w, k.name, k.note ?? "", br => S.knives.Contains(kid)
+                    y += ItemRowPop(x, y, w, k.name, k.note ?? "", br => S.knives.Contains(kid)
                         ? (S.knife == kid ? FaDone(br, "使用中") : Tab(br, "使う", false, 14)) && Do(() => { S.knife = kid; State.Save(); })
                         : FaBuyBtn(br, k.price) && Do(() => Buy(k.name, k.price, () => { S.knives.Add(kid); S.knife = kid; S.sharp = 100; })), true);
                 }
@@ -84,7 +103,7 @@ namespace CookingLife
                 foreach (var g in Db.Gears)
                 {
                     var gid = g.id;
-                    y += ItemRow(x, y, w, g.name, g.note ?? "", br => S.tools.Contains(gid)
+                    y += ItemRowPop(x, y, w, g.name, g.note ?? "", br => S.tools.Contains(gid)
                         ? FaDone(br, "所有")
                         : FaBuyBtn(br, g.price) && Do(() => { if (gid == "license_fugu" && S.SpecLv("washoku") < 2) { Toast("受験資格：和食・魚の下処理 Lv2 以上"); return; } Buy(g.name, g.price, () => S.tools.Add(gid)); if (gid == "license_fugu" && S.tools.Contains(gid)) Toast("ふぐ処理師免許を取得した！ふぐの仕入れ・解体・提供が可能に"); }), true);
                 }

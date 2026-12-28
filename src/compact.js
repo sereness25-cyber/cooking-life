@@ -37,7 +37,7 @@ renderTop = function () {
 /** 画面の中の、上のバーと同じ見出しは出さない（「？」などのボタンは上のバーへ移す） */
 function cpDedupTitle() {
   const name = SCREEN_NAME[UI.screen]; const M = $('#main'); if (!name || !M) return;
-  const h = [...M.querySelectorAll('h2')].slice(0, 2).find(e => e.textContent.replace(/[？?ⓘ]/g, '').trim() === name);
+  const h = [...M.querySelectorAll('h2')].slice(0, 2).find(e => e.textContent.replace(/[^\p{L}\p{N}・]/gu, '') === name.replace(/[^\p{L}\p{N}・]/gu, ''));
   if (!h || h.dataset.cp) return; h.dataset.cp = 1;
   const tt = document.querySelector('#top .t-title'); h.querySelectorAll('button').forEach(b => { b.classList.add('cp-tbtn'); if (tt) tt.appendChild(b); });
   h.classList.add('cp-hide');
@@ -169,4 +169,82 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* 冷蔵庫・図鑑 */
 .cp-2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.cp-2 .btn{margin:0!important;font-size:12.5px!important;padding:8px 6px!important;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;white-space:normal}.cp-2 .cp-ic{width:18px;height:18px}
 .btn.pri .cp-ic{stroke:#3a2410}.sh3 .cp-ic,.btn .cp-ic{width:16px;height:16px;margin-right:2px}
+</style>`);
+
+/* =========================================================
+   ポップアップを使ってまとめる
+   ・一覧は「名前＋いちばん使うボタン」だけの1行にして、くわしい中身は行を押すと下から出る
+     （コンテストの大会・調理器具・設備）
+   ・ホームの「次の目標」「今日の依頼」「今日のメモ」は、小さな3つのボタンにして押すと開く
+   ========================================================= */
+function cpPop(el, title, sub) {
+  const sc = document.querySelector('#main .scroll'); UI._cpScroll = sc ? sc.scrollTop : 0; UI._cpRestore = true;
+  openSheet('cppop', title, body => {
+    el.classList.remove('cp-row'); el.classList.add('cp-inpop'); body.appendChild(el);
+    if (el.tagName === 'DETAILS') el.open = true;
+    // 中のボタンを押したら（別の画面・確認が出なければ）閉じて一覧を新しくする
+    el.addEventListener('click', e => { if (!e.target.closest('button')) return; setTimeout(() => { const m = $('#modal'); if (!m.hidden && m.contains(el)) closeModal(); }, 80); }, true);
+  }, { sub: sub || '' });
+}
+const _closeModalCP = closeModal;
+closeModal = function () {
+  const r = _closeModalCP.apply(this, arguments);
+  if (UI._cpRestore) { UI._cpRestore = false; setTimeout(() => { if (!$('#modal').hidden || !S) return; render(); const sc = document.querySelector('#main .scroll'); if (sc) sc.scrollTop = UI._cpScroll || 0; }, 0); }
+  return r;
+};
+/** 一覧の行：押すと中身をポップアップで */
+function cpRowify(sel, titleOf, subOf) {
+  document.querySelectorAll('#main ' + sel).forEach(c => {
+    if (c.dataset.cpr || c.closest('#modal')) return; c.dataset.cpr = 1; c.classList.add('cp-row');
+    c.addEventListener('click', e => { if (!c.classList.contains('cp-row') || e.target.closest('button,input,select,a')) return; cpPop(c, titleOf(c), subOf ? subOf(c) : ''); });
+  });
+}
+function cpLists() {
+  if (UI.screen === 'contest') cpRowify('.card:has([data-ct])', c => (c.querySelector('h3') || {}).textContent || '大会', c => (c.querySelector('.k') || {}).textContent || '');
+  if (UI.screen === 'tools') cpRowify('.fa5-item', c => (c.querySelector('.t') || {}).textContent || '', () => '調理器具・設備');
+  if (UI.screen === 'farm') document.querySelectorAll('#main .fm2-card').forEach(c => { const pb = c.querySelector('.ux-plant'); if (pb) { c.classList.add('cp-fmrow'); if (!pb.dataset.cp) { pb.dataset.cp = 1; pb.textContent = '種をまく'; } } });
+}
+/* ---------- ホーム：今日の3つ ---------- */
+function cpToday() {
+  const H = document.querySelector('#hub'); if (!H || H.querySelector('.cp-today')) return;
+  const goal = H.querySelector('.hb-goal'), quest = H.querySelector('.hb-quest'), notes = H.querySelector('.hb-notes');
+  if (!goal && !quest && !notes) return;
+  const row = document.createElement('div'); row.className = 'cp-today';
+  const first = goal || quest || notes; first.before(row);
+  const chip = (el, ic, label, val, hot, title) => { if (!el) return; el.classList.add('cp-hide'); const b = document.createElement('button'); b.className = 'cp-tc' + (hot ? ' hot' : ''); b.innerHTML = `${cpIcon(ic)}<span><small>${label}</small><b>${val}</b></span>`; b.onclick = () => { el.classList.remove('cp-hide', 'cp-fold'); el.classList.add('cp-open'); cpPop(el, title); }; row.appendChild(b); };
+  if (goal) { const t = (goal.querySelector('b') || {}).textContent || ''; const n = (goal.querySelector('div > div') || {}).textContent || '次の目標'; chip(goal, 'goal', n.replace('次の目標', '目標'), esc(t), true, '次の目標'); }
+  if (quest) { const sm = quest.querySelector('summary'); const t = sm ? sm.textContent : ''; const m = t.match(/(\d+)\s*\/\s*(\d+)/); const ready = /受け取れる/.test(t); chip(quest, 'quest', '今日の依頼', m ? `${m[1]}/${m[2]}${ready ? ' 受取可' : ''}` : '見る', ready, '今日の依頼'); }
+  if (notes) { const t = (notes.querySelector('summary') || {}).textContent || ''; const m = t.match(/（(\d+)）/); const soon = /もうすぐ傷む|傷みかけ/.test(notes.textContent); chip(notes, 'memo', '今日のメモ', `${m ? m[1] : ''}件${soon ? '・傷みそう' : ''}`, soon, '今日のメモ'); }
+}
+CP_SVG.goal = '<circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="2.5"/>';
+CP_SVG.quest = '<path d="M10 6h20v28l-10-6-10 6z"/><path d="M15 14h10M15 19h7"/>';
+const _renderCP2 = render;
+render = function () { const r = _renderCP2.apply(this, arguments); try { cpLists(); if (UI.screen === 'hub') cpToday(); } catch (e) { console.warn(e); } return r; };
+new MutationObserver(() => { if (!S || UI.screen === 'title') return; try { cpLists(); } catch (e) { } }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+/* 一覧の行 */
+.cp-row{cursor:pointer;position:relative}
+.card.cp-row{display:grid!important;grid-template-columns:1fr auto;align-items:center;column-gap:8px;row-gap:0;padding:10px 12px!important}
+.card.cp-row>*{display:none!important}.card.cp-row>h3{display:block!important;margin:0!important;font-size:15px!important;grid-column:1}
+.card.cp-row>.ux-keep:not(.ct3-sum):not(.ct3-pz){display:block!important;grid-column:1;font-size:11.5px!important;margin:0!important}
+.card.cp-row>[data-ct]{display:block!important;grid-column:2;grid-row:1/3;width:auto!important;min-width:96px;margin:0!important}
+.card.cp-row::after,.fa5-item.cp-row .t::after{content:'›';position:absolute;right:4px;top:50%;transform:translateY(-50%);color:#8a6a3c;font-size:16px}
+.card.cp-row::after{right:6px;display:none}
+.fa5-item.cp-row{padding:8px 12px!important}.fa5-item.cp-row .s{display:none!important}.fa5-item.cp-row .t{font-size:14px}.fa5-item.cp-row .t::after{content:' ›';position:static;transform:none}
+.cp-inpop{border:none!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
+.cp-inpop.card>*{display:block}.cp-inpop .ux-more{display:none!important}.cp-inpop .k{display:block!important;margin:4px 0}.cp-inpop h3{display:none}
+.cp-inpop.fa5-item{display:flex;flex-direction:column;align-items:stretch;gap:10px}.cp-inpop.fa5-item .t{display:none}.cp-inpop.fa5-item .s{font-size:14px;line-height:1.6}.cp-inpop.fa5-item .btn{align-self:flex-end;min-width:140px}
+/* 農場：空いた区画は1行 */
+.cp-inpop .cp-ft::after{content:''!important}.cp-inpop.card>.k:first-of-type{display:none!important}
+.fm2-card.cp-fmrow{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;text-align:left!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;min-height:0!important}
+.fm2-card.cp-fmrow>h3{margin:0!important;font-size:14px}.fm2-card.cp-fmrow .fm3-rec,.fm2-card.cp-fmrow .fm2-pick{display:none!important}.fm2-card.cp-fmrow .ux-plant{width:auto!important;margin:0!important;padding:6px 14px!important;font-size:13px}
+/* ホーム：今日の3つ */
+.cp-today{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin:8px 0}
+.cp-tc{display:flex;align-items:center;gap:6px;text-align:left;min-width:0;border:1.5px solid #8a6a3c;border-radius:12px;padding:7px 8px;background:linear-gradient(180deg,#3a2a18,#22170c);color:#fff1d6;cursor:pointer}
+.cp-tc.hot{border-color:#f2b552;box-shadow:0 0 0 1px rgba(242,181,82,.25) inset}
+.cp-tc span{display:flex;flex-direction:column;min-width:0;line-height:1.2}.cp-tc small{font-size:10px;color:#c9b08a;white-space:nowrap}.cp-tc b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-tc .cp-ic{width:22px;height:22px}
+.cp-inpop.hb-goal,.cp-inpop.hb-quest,.cp-inpop.hb-notes{display:block!important}
+.cp-inpop.hb-quest>summary,.cp-inpop.hb-notes>summary{display:none}
 </style>`);

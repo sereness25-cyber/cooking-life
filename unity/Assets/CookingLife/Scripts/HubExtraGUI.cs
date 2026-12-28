@@ -26,10 +26,10 @@ namespace CookingLife
             return n;
         }
         /// <summary>ホームの下に「今日のメモ（n）」。押すと開く・閉じる</summary>
-        float HubNotesGUI(float x, float y, float w)
+        float HubNotesGUI(float x, float y, float w, bool pop = false)
         {
             var notes = HubNotes(State.S); if (notes.Count == 0) return y;
-            if (Ui.Button(new Rect(x, y, w, 40), $"今日のメモ（{notes.Count}）　{(hubNotesOpen ? "閉じる" : "開く")}", 14)) hubNotesOpen = !hubNotesOpen;
+            if (pop) y -= 46; else if (Ui.Button(new Rect(x, y, w, 40), $"今日のメモ（{notes.Count}）　{(hubNotesOpen ? "閉じる" : "開く")}", 14)) hubNotesOpen = !hubNotesOpen;
             y += 46; if (!hubNotesOpen) return y;
             float h0 = y; foreach (var t in notes) h0 += Ui.TextH(t, w - 24, 13) + 8;
             bool soonL = State.S.inv.Any(Iv3Soon), soonD = State.S.inv.Any(l => l.dish != null && Iv3Soon(l));

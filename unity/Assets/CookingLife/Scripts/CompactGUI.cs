@@ -47,5 +47,27 @@ namespace CookingLife
                 return y - rr.y + 10;
             });
         }
+
+        /// <summary>ホームの「次の目標」「今日の依頼」「今日のメモ」を小さな3つのボタンに。押すとポップアップで開く</summary>
+        float TodayChips(float x, float y, float w)
+        {
+            var S = State.S; var chips = new List<(string label, string val, bool hot, Action open)>();
+            int gi = Goal.Index(S);
+            if (gi < Goal.All.Length) chips.Add(($"目標 {gi + 1}/{Goal.All.Length}", Goal.All[gi].t, true, () => Sheet("次の目標", rr => { nextOpen["hub"] = true; return GoalGUI(rr.x, rr.y, rr.width) - rr.y; })));
+            var Q = Quest.Get(S); int done = Q.list.Count(it => it.got); bool claim = Q.list.Any(it => !it.got && Quest.Prog(S, it) >= Quest.DefOf(it.id).n);
+            chips.Add(("今日の依頼", $"{done}/{Q.list.Count}" + (claim ? " 受取可" : ""), claim, () => Sheet("今日の依頼", rr => { hubQuestOpen = true; return QuestGUI(rr.x, rr.y, rr.width) - rr.y; })));
+            var notes = HubNotes(S); bool soon = S.inv.Any(Iv3Soon);
+            if (notes.Count > 0) chips.Add(("今日のメモ", $"{notes.Count}件" + (soon ? "・傷みそう" : ""), soon, () => Sheet("今日のメモ", rr => { hubNotesOpen = true; return HubNotesGUI(rr.x, rr.y, rr.width, true) - rr.y; })));
+            float gap = 6, cw = (w - gap * (chips.Count - 1)) / chips.Count;
+            for (int i = 0; i < chips.Count; i++)
+            {
+                var c = chips[i]; var r = new Rect(x + i * (cw + gap), y, cw, 50);
+                if (Ui.Button(r, "", 13)) c.open();
+                if (c.hot) Ui.Box(r, new Color(0, 0, 0, 0), Ui.Hex("#f2b552"), 1.5f);
+                Ui.Text(new Rect(r.x + 10, r.y + 5, r.width - 16, 16), c.label, 10, Ui.Muted, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(r.x + 10, r.y + 22, r.width - 16, 22), c.val, FitFont(c.val, r.width - 16, 13), Ui.Ink, TextAnchor.MiddleLeft, false);
+            }
+            return y + 58;
+        }
     }
 }

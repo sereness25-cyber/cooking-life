@@ -33,13 +33,24 @@ namespace CookingLife
                 {
                     bool ok = c.need <= 0 || S.dishes >= c.need;
                     var lines = new List<string> { c.desc + (c.reqText != null ? "・条件：" + c.reqText : "") + (c.qual ? "・食材の品質も審査" : ""), $"参加費 {State.Yen(c.fee)}・優勝 {State.Yen(c.prize.Count > 0 ? c.prize[0] : 0)}" + Ct3Medal(c.id), "<color=#f2b552>重視：" + string.Join("・", Ct3Top(c)) + "</color>" + (c.reqText != null ? "　条件：" + c.reqText : ""), Ct3Prizes(c), "配点：" + string.Join(" ", c.w.Select(kv => $"{(SubName.TryGetValue(kv.Key, out var n) ? n : kv.Key)}×{kv.Value}")) };
-                    string sub = string.Join("\n", lines); float sh = Ui.TextH(sub, w - 20, 12) + 4;
-                    var r = new Rect(x, y, w, 36 + sh + 50); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
-                    Ui.Text(new Rect(r.x + 10, r.y + 6, w - 20, 26), c.name, 16, Ui.Ink, TextAnchor.MiddleLeft, false);
-                    Ui.Text(new Rect(r.x + 10, r.y + 34, w - 20, sh), sub, 12, Ui.Muted);
-                    var cc = c;
+                    string sub = string.Join("\n", lines);
+                    // 一覧は名前・参加費・エントリーの1行。行を押すと、くわしい中身がポップアップで出る（compact.js）
+                    var r = new Rect(x, y, w, 58); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
+                    Ui.Text(new Rect(r.x + 12, r.y + 6, w - 150, 26), c.name + "  ›", FitFont(c.name + "  ›", w - 150, 15), Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(r.x + 12, r.y + 32, w - 150, 20), $"参加費 {State.Yen(c.fee)}・優勝 {State.Yen(c.prize.Count > 0 ? c.prize[0] : 0)}", 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+                    var cc = c; bool okc = ok; string subc = sub;
                     if (S.contest == cc.id) Ui.Box(r, new Color(0, 0, 0, 0), Ui.Accent, 2);
-                    if (Ui.Button(new Rect(r.x + 10, r.yMax - 46, w - 20, 40), S.contest == cc.id ? "出場中" : ok ? "エントリー" : $"料理{c.need}品で解放", 15, ok, ok && S.contest == null)) Ct3Entry(cc);
+                    string lab = S.contest == cc.id ? "出場中" : ok ? "エントリー" : $"料理{c.need}品で";
+                    if (Ui.Button(new Rect(r.xMax - 128, r.y + 10, 118, 38), lab, 13, ok, ok && S.contest == null)) Ct3Entry(cc);
+                    else if (Ui.Hit(new Rect(r.x, r.y, w - 136, r.height)))
+                        Sheet(cc.name, rr =>
+                        {
+                            float hh = Ui.TextH(subc, rr.width, 13) + 4;
+                            Ui.Text(new Rect(rr.x, rr.y, rr.width, hh), subc, 13, Ui.Ink);
+                            bool can = okc && State.S.contest == null;
+                            if (Ui.Button(new Rect(rr.x, rr.y + hh + 10, rr.width, 44), State.S.contest == cc.id ? "出場中" : okc ? "エントリー" : $"料理{cc.need}品で解放", 15, okc, can)) { CloseSheet(); Ct3Entry(cc); }
+                            return hh + 64;
+                        });
                     y += r.height + 8;
                 }
                 y += 6; Ui.Text(new Rect(x, y, w, 30), "審査員", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;

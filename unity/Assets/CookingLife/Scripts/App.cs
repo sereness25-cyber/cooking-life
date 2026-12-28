@@ -414,10 +414,8 @@ namespace CookingLife
                 Ui.Text(new Rect(x, y, w, 40), "案内が終わると、ほかの場所（カフェ・農場・スタッフなど）も表示されます", 12, Ui.Muted, TextAnchor.MiddleCenter, true);
                 return y + 60;
             }
-            y = GoalGUI(x, y, w);
+            y = TodayChips(x, y, w);   // 目標・依頼・メモは3つのボタン（押すとポップアップ：compact.js）
             y = EventGUI(x, y, w);
-            y = QuestGUI(x, y, w);
-            y = HubNotesGUI(x, y, w);   // 今日のメモはメインの上へ
 
             y = Section(x, y, w, "i_secMain", "メイン");
             float mw = (w - 8) / 2;
