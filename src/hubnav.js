@@ -69,6 +69,7 @@ function hnAllSheet() {
 function hnNav() {
   const app = document.getElementById('app'); if (!app) return;
   let nav = document.getElementById('hnNav');
+  document.body.dataset.scr = UI.screen || '';
   const show = !!S && UI.screen !== 'title' && UI.screen !== 'kitchen';
   document.body.classList.toggle('hn-hasnav', show);
   if (!show) { if (nav) nav.hidden = true; return; }
@@ -144,6 +145,32 @@ body.hn-hasnav #app{padding-bottom:0!important}
 #title .t-env .t-txt small br{display:none}
 #title .t-env .t-txt em{font-size:14px!important;padding:2px 12px!important;margin-top:3px}
 #title .t-foot{font-size:10.5px!important;margin:10px 0 0!important;line-height:1.5}#title .t-foot .t-laurel{display:none}
+/* キッチン：上の段・機材・操作・食材を詰めて、まな板やフライパンの絵を大きく */
+body[data-scr=kitchen] #kTop{min-height:0!important;margin:2px 0 3px!important}
+body[data-scr=kitchen] .kt3{padding:3px 8px 4px!important}
+body[data-scr=kitchen] .kt3-body{gap:6px!important}
+body[data-scr=kitchen] .kt3 .btn.sm{min-height:32px!important;padding:2px 12px!important;font-size:13px!important}
+body[data-scr=kitchen] .kt3 .cp-more{height:32px!important;width:44px!important;margin-top:0!important}
+body[data-scr=kitchen] .nv3-row{margin:0 0 3px!important;min-height:0!important}
+body[data-scr=kitchen] .cp-ktabs .tab{min-height:40px!important;padding:2px 1px!important}
+body[data-scr=kitchen] .cp-ktabs .tab-ic{width:26px!important;height:18px!important}
+body[data-scr=kitchen] .cp-ktabs .tab b{font-size:9.5px!important}
+body[data-scr=kitchen] .cp-ktabs .tab span{font-size:8.5px!important}
+body[data-scr=kitchen] #kAct{padding:3px 0!important;gap:3px!important;min-height:0!important}
+body[data-scr=kitchen] .kb-row{gap:3px!important}
+body[data-scr=kitchen] .kb-row .btn.sm,body[data-scr=kitchen] .kb-seg .btn.sm{min-height:28px!important;padding:2px 9px!important;font-size:12px!important}
+body[data-scr=kitchen] .kb-row>small,body[data-scr=kitchen] .kb-row>.kb-lab,body[data-scr=kitchen] .kb-row>span:first-child:not(.kb-seg){font-size:10px!important;min-width:0!important;margin-right:1px!important}
+body[data-scr=kitchen] .drawer{flex:0 0 27%!important;min-height:170px!important}
+body[data-scr=kitchen] #dTabs button{min-height:0!important;height:30px!important;font-size:13px!important}
+body[data-scr=kitchen] .ihint{font-size:10.5px!important;margin:0 0 2px!important}
+body[data-scr=kitchen] #dl{gap:6px!important;padding:5px 8px!important}
+body[data-scr=kitchen] .ingt{min-height:84px!important;padding:5px 3px 4px!important;gap:1px!important;border-radius:12px!important}
+body[data-scr=kitchen] .ingt .sw{width:40px!important;height:40px!important}
+body[data-scr=kitchen] .ingt b{font-size:12px!important;margin-top:1px!important}
+body[data-scr=kitchen] .ingt small{font-size:10px!important}
+/* キッチンのお知らせは、上の案内や機材のボタンにかぶせず、絵の下のほうに */
+body[data-scr=kitchen] #toast{top:auto!important;bottom:calc(27% + 92px)!important}
+body[data-scr=kitchen] #toast>div{font-size:12px!important;padding:6px 12px!important;max-width:86%}
 /* C：下のメニュー */
 #hnNav{flex:none;margin:0 -10px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,#2e1e11,#1a1008);border-top:1.5px solid #8a6435;box-shadow:0 -6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,160,.2);z-index:40}

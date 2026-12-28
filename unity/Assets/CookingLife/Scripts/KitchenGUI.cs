@@ -31,15 +31,15 @@ namespace CookingLife
             if (S.staff.Count > 0 && Ui.Button(new Rect(106, 9, 80, 40), "手伝い", 14)) StaffHelpSheet();
             float x = 8, w = Ui.W - 16;
             // 場所の切りかえ
-            y += Kt3Next(S, x, y + 4, w) + 4; string kt3st = Kt3Step(S).st;
+            y += Kt3Next(S, x, y + 2, w) + 2; string kt3st = Kt3Step(S).st;
             // 機材のタブの左に「カフェ」（カフェ・バーへすぐ行ける：nav3.js）
             // カフェ・お弁当・献立・日記は「その他」に1つにまとめる（compact.js）
-            if (Ui.Button(new Rect(x, y + 6, 52, 34), "その他", 12)) MoreSheet();
+            if (Ui.Button(new Rect(x, y + 3, 52, 34), "その他", 12)) MoreSheet();   // すき間を詰めて絵を大きく（hubnav.js）
             float tx0 = x + 56, tww = w - 56;
             int ns = Stations.Length; float tw = (tww - (ns - 1) * 4) / ns;
             for (int i = 0; i < Stations.Length; i++)
             {
-                var r = new Rect(tx0 + i * (tw + 4), y + 6, tw, 34);
+                var r = new Rect(tx0 + i * (tw + 4), y + 3, tw, 34);
                 if (Stations[i].id == kt3st && station != kt3st) { float a = .55f + .45f * Mathf.Sin(Time.realtimeSinceStartup * 4.5f); Ui.Box(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(0, 0, 0, 0), new Color(.95f, .71f, .32f, a), 2.5f); }
                 string id = Stations[i].id; TutMark("st:" + id, r);
                 string label = Stations[i].name + ((id == "pan" && S.pan.heat > 0) || (id == "pot" && S.pot.heat > 0) || (id == "oven" && S.oven.on) ? "*" : "") + ((id == "pan" || id == "pot") && Equip2.Stove2On() && Equip2.OtherCount(id) > 0 ? "+" + (Equip2.Cur(id) == 1 ? "2" : "1") : "");   // もう一方のコンロで作っていると「+2」
@@ -48,7 +48,7 @@ namespace CookingLife
                     if (station != id) { station = id; sel.Clear(); ptrOn = false; }
                 }
             }
-            y += 46;
+            y += 41;
             y += ContestBanner(x, y, w);
             if (S.rest.open) y += Tickets(x, y, w);
             y += GuideBar(x, y, w);
