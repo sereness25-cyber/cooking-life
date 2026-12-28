@@ -18,6 +18,45 @@ function confirmBox(text, okLabel, onOk) {
   b.querySelector('[data-x=no]').onclick = closeModal;
   b.querySelector('[data-x=ok]').onclick = () => { closeModal(); onOk(); };
 }
+/** 完成画面の「気になった点」：短いメモを、プレイヤーに向けた文にする（good＝よかった点） */
+const NOTE_SAY = {
+  "味が薄い": ["味が薄く感じます。塩やしょうゆを少し足してみましょう。", 0],
+  "塩辛い": ["しょっぱすぎます。塩を減らすか、具や水を足して薄めましょう。", 0],
+  "焦げの苦味": ["焦げて苦みが出ています。火を弱めるか、早めに裏返しましょう。", 0],
+  "汁物を平皿に盛っている": ["汁物が平らなお皿に盛られています。深皿やお椀に盛りましょう。", 0],
+  "卵の殻が混入": ["卵の殻が入っています。割るときに気をつけましょう。", 0],
+  "魚の内臓が残っている": ["魚の内臓が残っています。まな板で内臓を取ってから使いましょう。", 0],
+  "エビの背わたが残っている": ["エビの背わたが残っています。下ごしらえで取りましょう。", 0],
+  "過発酵": ["生地を発酵させすぎて、風味と食感が落ちています。発酵の時間を短くしましょう。", 0],
+  "発酵不足で生地が詰まっている": ["発酵が足りず、生地が詰まって固くなっています。もう少し長く発酵させましょう。", 0],
+  "チョコにブルーム（テンパリング失敗）": ["チョコの表面が白くなっています（テンパリングの失敗）。温度を上げ下げして整えましょう。", 0],
+  "握りがゆるく、おにぎりが崩れる": ["握りがゆるく、おにぎりが崩れてしまいます。もう少ししっかり握りましょう。", 0],
+  "握りすぎて固いおにぎり": ["強く握りすぎて固くなっています。ふんわり握りましょう。", 0],
+  "形が整っていない": ["形が整っていません。何回か握って形をととのえましょう。", 0],
+  "シャリを握りすぎて潰れている": ["シャリを強く握りすぎて、つぶれています。やさしく握りましょう。", 0],
+  "握りが弱くシャリが崩れる": ["握りが弱く、シャリが崩れてしまいます。もう少ししっかり握りましょう。", 0],
+  "米に芯が残っている": ["お米に芯が残っています。炊く時間や水の量を見直しましょう。", 0],
+  "点心が破れている": ["皮が破れています。包むときはやさしく扱いましょう。", 0],
+  "豆腐が崩れている": ["豆腐が崩れています。混ぜすぎないようにしましょう。", 0],
+  "花椒のしびれ": ["花椒のしびれがよく効いています。", 1],
+  "製氷機の透明な氷": ["製氷機の透明な氷で、見た目と口当たりが良くなっています。", 1]
+};
+function noteSay(notes) {
+  const good = [], bad = [];
+  for (const n of notes || []) {
+    let m;
+    if (NOTE_SAY[n]) { (NOTE_SAY[n][1] ? good : bad).push(NOTE_SAY[n][0]); continue; }
+    if ((m = n.match(/^素材が良い（★(.+)）$/))) { good.push(`良い素材（★${m[1]}）を使ったので、味が引き立っています。`); continue; }
+    if (/^[・\s]|[。！]$/.test(n) || n.startsWith('まだ') || n.startsWith('食材の')) { bad.push(n); continue; }
+    bad.push(n + '。');
+  }
+  return { good, bad };
+}
+/** よかった点・気になった点を HTML に（箇条書き） */
+function noteSayHTML(notes) {
+  const { good, bad } = noteSay(notes); const li = a => a.map(t => `<li>${esc(t)}</li>`).join('');
+  return (good.length ? `<div class="ev-note good"><b>よかった点</b><ul>${li(good)}</ul></div>` : '') + (bad.length ? `<div class="ev-note"><b>気になった点</b><ul>${li(bad)}</ul></div>` : '');
+}
 function addXP(sk, n) {
   const before = lvl(S.skills[sk]); S.skills[sk] += n; const after = lvl(S.skills[sk]);
   if (after > before) { const u = SKILLS[sk].unlocks[after]; toast(`${SKILLS[sk].name}が Lv${after} に上がった！${u ? '　解放：' + u : ''}`, 4200); }
@@ -1019,7 +1058,7 @@ function finishDish() {
     <label class="muted" for="dname" style="font-size:12px">料理名（自由に命名できます）</label><input type="text" id="dname" maxlength="24" value="${esc(ev.name)}">
     <div class="score">${sub.map(([n, v, m]) => `<span>${n}</span><div class="tr"><i style="width:${v / m * 100}%"></i></div><span class="num">${r1(v)}/${m}</span>`).join('')}</div>
     <p style="margin:0;line-height:1.7">「${cm.map(esc).join('。')}」　<span class="muted">${Math.round(ev.W)}g・提供温度 ${Math.round(ev.temp)}℃・原価 ${yen(ev.cost)}</span></p>
-    ${ev.notes.length ? `<p class="muted" style="margin:0">気になった点：${ev.notes.map(esc).join('、')}</p>` : ''}
+    ${noteSayHTML(ev.notes)}
     ${ev.unsafe.length ? `<p style="margin:0;color:var(--hot)">⚠ 安全基準：${ev.unsafe.map(esc).join('／')}（提供・出品できません）</p>` : '<p class="muted" style="margin:0">安全性：問題なし</p>'}
     <div class="row">
       <button class="btn" data-x="save">レシピとして保存</button>

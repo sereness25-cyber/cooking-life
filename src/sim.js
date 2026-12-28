@@ -597,8 +597,7 @@ function evaluateDish(pieces, pool, plate) {
   const qAvg = qW ? pieces.reduce((a, p) => a + (Math.round(p.q) || 2) * p.w, 0) / qW : 2, fAvg = qW ? pieces.reduce((a, p) => a + (p.fresh == null ? 100 : p.fresh) * p.w, 0) / qW : 100;
   const qBon = clamp((qAvg - 2) * 2.5, -2.5, 7.5), fPen = fAvg < 40 ? -5 : fAvg < 70 ? -2 : 0;
   tS += qBon + fPen;
-  if (qBon >= 2.5) notes.push(`素材が良い（★${r1(qAvg)}）`); else if (qBon < 0) notes.push(`素材の質が低い（★${r1(qAvg)}）`);
-  if (fPen < 0) notes.push('鮮度が落ちている');
+  if (qBon >= 2.5) notes.push(`素材が良い（★${r1(qAvg)}）`);   // 質が低い・鮮度が落ちた は severeAdj で文にする
   const taste = clamp(tS, 0, 30);
   // ---- texture (20)
   let tw = 0, ts = 0;
@@ -703,10 +702,8 @@ function severeAdj(s, qAvg, fAvg, notes) {
     taste: Math.min(30, cv(s.taste, 30) * caps.taste * ff * qf), aroma: Math.min(15, cv(s.aroma, 15) * caps.taste * ff * qf),
     texture: Math.min(20, cv(s.texture, 20) * caps.heat * ff * qf), look: cv(s.look, 15) * caps.plate * (.4 + .6 * ff), tech: cv(s.tech, 15) * caps.knife, caps
   };
-  const low = [['味覚', 'taste', '味・香り'], ['火加減', 'heat', '食感'], ['盛り付け', 'plate', '見た目']].filter(([, k]) => caps[k] < 1);
-  if (low.length) notes.push('腕前で上限：' + low.map(([n, k, w]) => `${n}Lv${L(k)}→${w}${Math.round(caps[k] * 100)}%まで`).join('・'));
-  if (ff < 1) notes.push(`鮮度で点が下がった（平均鮮度${Math.round(fAvg)}）`);
-  if (qf < .88) notes.push(`品質が低く点が下がった（★${r1(qAvg)}）`);
+  if (ff < 1) notes.push(`食材の鮮度が落ちていて（平均${Math.round(fAvg)}）、味・香り・食感・見た目の点が下がりました。買った食材は早めに使うか、冷蔵庫にしまいましょう。`);
+  if (qf < .88) notes.push(`食材の品質が低め（★${r1(qAvg)}）なので、味・香り・食感の点が下がりました。★の多い食材を使うと点が上がります。`);
   return o;
 }
 function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : 118; }

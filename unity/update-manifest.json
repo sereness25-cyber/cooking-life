@@ -1,6 +1,6 @@
 {
-"version": "0.61.0",
-"note": "点数をシビアに（腕前で上限が上がる・品質と鮮度で下がる）",
+"version": "0.61.1",
+"note": "完成画面の「気になった点」をわかりやすい文に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -29,13 +29,13 @@
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
 "Assets/CookingLife/Scripts/Dumpling.cs": "b2e3e187db26085008ead3f57c584ea98a399f89",
 "Assets/CookingLife/Scripts/Equip2.cs": "f6c9274f4532cda5dd326a7bb3db47005c65fa65",
-"Assets/CookingLife/Scripts/Eval.cs": "0121d271dbd974cfa845c38985d2e0ebca80c068",
+"Assets/CookingLife/Scripts/Eval.cs": "01f9906c8130a2cb557dd53419b69f931aee307d",
 "Assets/CookingLife/Scripts/FacilArtGUI.cs": "6f5b5ff5ca0b72c56efd07a0659431eacdcaf6dd",
 "Assets/CookingLife/Scripts/Factory.cs": "a69180c7b9646bf1e1c769a5f00b4e7282e75175",
 "Assets/CookingLife/Scripts/FactoryGUI.cs": "ef363778b0c91a8c3395905a7200214fefa8b1db",
 "Assets/CookingLife/Scripts/Farm.cs": "94a0c262bf2eb99d9f66d27a238539a81ee58f3c",
 "Assets/CookingLife/Scripts/FarmGUI.cs": "482ae70aa5c32ed95bd01a922dea30151dd8e1bb",
-"Assets/CookingLife/Scripts/FinishGUI.cs": "ffb04eadc31a55795a32c7068e9ba22626fadf43",
+"Assets/CookingLife/Scripts/FinishGUI.cs": "b77403aeb5732e21a925a1a08391dfe42c6fcf57",
 "Assets/CookingLife/Scripts/Fish.cs": "a628c5653e04ce03899ebfafd3668c7ab7368369",
 "Assets/CookingLife/Scripts/FishGUI.cs": "d958cf3032f44b57c6af1f119970568d6d5d5c8b",
 "Assets/CookingLife/Scripts/Goal.cs": "2191489eb23e3e20e5d78d062a9df1ef6e8350e5",
@@ -2539,6 +2539,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "35b5b226c8cd04a511db5e612c4348b43b5017dd"
+"Assets/Resources/CookingLife/version.txt": "541d12756d30adb4523626aba5684bcae8f8215e"
 }
 }

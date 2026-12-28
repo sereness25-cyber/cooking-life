@@ -568,6 +568,42 @@ namespace CookingLife
         public static double UnitCost(string id) { var I = Db.I(id); if (I == null || !I.hasBuy) return 0; double per = (double)I.price / I.buyQty; return I.unit == "g" || I.unit == "ml" ? per : per / (I.unitW != 0 ? I.unitW : 1); }
 
         // ---------- 評価 ----------
+        // 完成画面の「気になった点」：短いメモを、プレイヤーに向けた文にする（ui.js NOTE_SAY と同じ）
+        static readonly Dictionary<string, (string t, bool good)> NoteSayT = new Dictionary<string, (string, bool)> {
+            { "味が薄い", ("味が薄く感じます。塩やしょうゆを少し足してみましょう。", false) },
+            { "塩辛い", ("しょっぱすぎます。塩を減らすか、具や水を足して薄めましょう。", false) },
+            { "焦げの苦味", ("焦げて苦みが出ています。火を弱めるか、早めに裏返しましょう。", false) },
+            { "汁物を平皿に盛っている", ("汁物が平らなお皿に盛られています。深皿やお椀に盛りましょう。", false) },
+            { "卵の殻が混入", ("卵の殻が入っています。割るときに気をつけましょう。", false) },
+            { "魚の内臓が残っている", ("魚の内臓が残っています。まな板で内臓を取ってから使いましょう。", false) },
+            { "エビの背わたが残っている", ("エビの背わたが残っています。下ごしらえで取りましょう。", false) },
+            { "過発酵", ("生地を発酵させすぎて、風味と食感が落ちています。発酵の時間を短くしましょう。", false) },
+            { "発酵不足で生地が詰まっている", ("発酵が足りず、生地が詰まって固くなっています。もう少し長く発酵させましょう。", false) },
+            { "チョコにブルーム（テンパリング失敗）", ("チョコの表面が白くなっています（テンパリングの失敗）。温度を上げ下げして整えましょう。", false) },
+            { "握りがゆるく、おにぎりが崩れる", ("握りがゆるく、おにぎりが崩れてしまいます。もう少ししっかり握りましょう。", false) },
+            { "握りすぎて固いおにぎり", ("強く握りすぎて固くなっています。ふんわり握りましょう。", false) },
+            { "形が整っていない", ("形が整っていません。何回か握って形をととのえましょう。", false) },
+            { "シャリを握りすぎて潰れている", ("シャリを強く握りすぎて、つぶれています。やさしく握りましょう。", false) },
+            { "握りが弱くシャリが崩れる", ("握りが弱く、シャリが崩れてしまいます。もう少ししっかり握りましょう。", false) },
+            { "米に芯が残っている", ("お米に芯が残っています。炊く時間や水の量を見直しましょう。", false) },
+            { "点心が破れている", ("皮が破れています。包むときはやさしく扱いましょう。", false) },
+            { "豆腐が崩れている", ("豆腐が崩れています。混ぜすぎないようにしましょう。", false) },
+            { "花椒のしびれ", ("花椒のしびれがよく効いています。", true) },
+            { "製氷機の透明な氷", ("製氷機の透明な氷で、見た目と口当たりが良くなっています。", true) }
+        };
+        public static (List<string> good, List<string> bad) NoteSay(List<string> notes)
+        {
+            var good = new List<string>(); var bad = new List<string>();
+            foreach (var n in notes)
+            {
+                if (NoteSayT.TryGetValue(n, out var v)) { (v.good ? good : bad).Add(v.t); continue; }
+                var m = System.Text.RegularExpressions.Regex.Match(n, "^素材が良い（★(.+)）$");
+                if (m.Success) { good.Add($"良い素材（★{m.Groups[1].Value}）を使ったので、味が引き立っています。"); continue; }
+                if (n.EndsWith("。") || n.EndsWith("！") || n.StartsWith("まだ") || n.StartsWith("食材の") || n.StartsWith("・")) { bad.Add(n); continue; }
+                bad.Add(n + "。");
+            }
+            return (good, bad);
+        }
         // ---- シビアな点（sim.js の SEV / severeAdj と同じ。数値は仮）----
         public const double SevPow = 1.35, SevCap0 = .55, SevCapStep = .05;
         public static double SevCap(double l) => Math.Min(1, SevCap0 + SevCapStep * (l - 1));
@@ -581,13 +617,8 @@ namespace CookingLife
             double ff = SevFresh(fAvg), qf = SevQual(qAvg);
             ev.taste = Math.Min(30, Cv(ev.taste, 30) * cT * ff * qf); ev.aroma = Math.Min(15, Cv(ev.aroma, 15) * cT * ff * qf);
             ev.texture = Math.Min(20, Cv(ev.texture, 20) * cH * ff * qf); ev.look = Cv(ev.look, 15) * cP * (.4 + .6 * ff); ev.tech = Cv(ev.tech, 15) * cK;
-            var low = new List<string>();
-            if (cT < 1) low.Add($"味覚Lv{L("taste")}→味・香り{JsRound(cT * 100)}%まで");
-            if (cH < 1) low.Add($"火加減Lv{L("heat")}→食感{JsRound(cH * 100)}%まで");
-            if (cP < 1) low.Add($"盛り付けLv{L("plate")}→見た目{JsRound(cP * 100)}%まで");
-            if (low.Count > 0) notes.Add("腕前で上限：" + string.Join("・", low));
-            if (ff < 1) notes.Add($"鮮度で点が下がった（平均鮮度{JsRound(fAvg)}）");
-            if (qf < .88) notes.Add($"品質が低く点が下がった（★{Math.Round(qAvg, 1, MidpointRounding.AwayFromZero)}）");
+            if (ff < 1) notes.Add($"食材の鮮度が落ちていて（平均{JsRound(fAvg)}）、味・香り・食感・見た目の点が下がりました。買った食材は早めに使うか、冷蔵庫にしまいましょう。");
+            if (qf < .88) notes.Add($"食材の品質が低め（★{(Math.Round(qAvg * 10, MidpointRounding.AwayFromZero) / 10).ToString(System.Globalization.CultureInfo.InvariantCulture)}）なので、味・香り・食感の点が下がりました。★の多い食材を使うと点が上がります。");
         }
         public static DishEval Evaluate(List<Piece> pieces0, Pool pool, PlateState plate)
         {
@@ -622,8 +653,7 @@ namespace CookingLife
             double qBon = Clamp((qAvg - 2) * 2.5, -2.5, 7.5), fPen = fAvg < 40 ? -5 : fAvg < 70 ? -2 : 0;
             tS += qBon + fPen;
             string q1 = (Math.Round(qAvg * 10, MidpointRounding.AwayFromZero) / 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (qBon >= 2.5) notes.Add($"素材が良い（★{q1}）"); else if (qBon < 0) notes.Add($"素材の質が低い（★{q1}）");
-            if (fPen < 0) notes.Add("鮮度が落ちている");
+            if (qBon >= 2.5) notes.Add($"素材が良い（★{q1}）");   // 質が低い・鮮度が落ちた は SevereAdj で文にする
             ev.taste = Clamp(tS, 0, 30);
             // 食感（20）
             double tw = 0, ts = 0;

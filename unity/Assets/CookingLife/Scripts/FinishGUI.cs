@@ -89,7 +89,16 @@ namespace CookingLife
             string cm = "「" + string.Join("。", Eval.TasteComments(ev.c).Take(4)) + "」";
             string t1 = $"{cm}　<color=#9aa49e>{Math.Round(ev.W)}g・提供温度 {Math.Round(ev.temp)}℃・原価 {State.Yen(ev.cost)}</color>";
             float h1 = Ui.TextH(t1, w, 14) + 4; Ui.Text(new Rect(x, y, w, h1), t1, 14, Ui.Ink); y += h1 + 6;
-            if (ev.notes.Count > 0) { string t2 = "気になった点：" + string.Join("、", ev.notes); float h2 = Ui.TextH(t2, w, 13) + 4; Ui.Text(new Rect(x, y, w, h2), t2, 13, Ui.Muted); y += h2 + 6; }
+            {   // よかった点・気になった点（プレイヤーに向けた文・箇条書き）
+                var ns = Eval.NoteSay(ev.notes);
+                void Block(string head, List<string> L, string col)
+                {
+                    if (L.Count == 0) return;
+                    string t2 = $"<color={col}><b>{head}</b></color>\n" + string.Join("\n", L.Select(s0 => "・" + s0));
+                    float h2 = Ui.TextH(t2, w, 13) + 4; Ui.Text(new Rect(x, y, w, h2), t2, 13, Ui.Muted); y += h2 + 6;
+                }
+                Block("よかった点", ns.good, "#7fc79a"); Block("気になった点", ns.bad, "#efe6d6");
+            }
             string t3 = ev.unsafeL.Count > 0 ? "安全基準：" + string.Join("／", ev.unsafeL) + "（提供・出品できません）" : "安全性：問題なし";
             float h3 = Ui.TextH(t3, w, 13) + 4; Ui.Text(new Rect(x, y, w, h3), t3, 13, ev.unsafeL.Count > 0 ? Ui.Hex("#e45a3d") : Ui.Muted); y += h3 + 12;
             // 多めにできたら、人数分に分ける（batch.js）
