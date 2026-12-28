@@ -15756,7 +15756,7 @@ function hnHub() {
   firstSec.before(tabs);
   const pane = document.createElement('div'); pane.className = 'hn-pane'; tabs.after(pane);
   Object.entries(groups).forEach(([k, els]) => els.forEach(el => { el.dataset.hnt = k; pane.appendChild(el); }));
-  const set = k => { UI.hnTab = k; tabs.querySelectorAll('[data-hn]').forEach(b => { const on = b.dataset.hn === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); pane.querySelectorAll(':scope > [data-hnt]').forEach(el => el.classList.toggle('hn-off', el.dataset.hnt !== k)); };
+  const set = k => { requestAnimationFrame(hnFit); UI.hnTab = k; tabs.querySelectorAll('[data-hn]').forEach(b => { const on = b.dataset.hn === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); pane.querySelectorAll(':scope > [data-hnt]').forEach(el => el.classList.toggle('hn-off', el.dataset.hnt !== k)); };
   tabs.querySelectorAll('[data-hn]').forEach(b => b.onclick = () => set(b.dataset.hn));
   // 左右になぞってもタブが変わる
   let sx = null, sy = 0;
@@ -15803,6 +15803,14 @@ function hnNav() {
   const inMain = HN_NAV.some(x => x[0] === UI.screen);
   nav.querySelectorAll('[data-hnn]').forEach(b => b.classList.toggle('on', b.dataset.hnn === UI.screen || (!inMain && b.dataset.hnn === 'more')));
 }
+/** ホームが画面に収まらないときは、ロゴを消し、カードを少し低くして収める */
+function hnFit() {
+  const H = document.querySelector('#hub .hn-on'); const sc = document.querySelector('#main > *'); if (!H || !sc) return;
+  H.classList.remove('hn-t1', 'hn-t2');
+  if (sc.scrollHeight > sc.clientHeight + 2) H.classList.add('hn-t1');
+  if (sc.scrollHeight > sc.clientHeight + 2) H.classList.add('hn-t2');
+}
+window.addEventListener('resize', () => { if (S && UI.screen === 'hub') hnFit(); });
 const _renderHN = render;
 render = function () { const r = _renderHN.apply(this, arguments); try { if (UI.screen === 'hub') hnHub(); hnNav(); } catch (e) { console.warn(e); } return r; };
 const _goHN = go;
@@ -15827,6 +15835,36 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .hn-mg .hn-tile *{max-width:100%}
 .hn-mg .hn-tile b,.hn-mg .hn-tile strong,.hn-mg .hn-tile .t{font-size:13px!important;line-height:1.2!important;white-space:normal}
 .hn-mg .hn-tile small,.hn-mg .hn-tile span:not(:first-child){font-size:10px!important;line-height:1.25!important}
+/* 画面いっぱいに：ホーム画面に追加したアプリ（iPhone）で高さが短くなり、下にすき間ができるのを防ぐ */
+#app{position:fixed!important;top:0;left:0;right:0;bottom:0;height:auto!important}
+body.hn-hasnav #app{padding-bottom:0!important}
+/* 収まらないとき */
+#hub .hn-t1 .hb-head{display:none}
+#hub .hn-t1 .hn-tabs{margin:6px 0 6px}
+#hub .hn-t2 .hb-main{gap:6px!important}#hub .hn-t2 .hb-m{min-height:0!important;height:74px!important}
+#hub .hn-t2 .dy-hub button{min-height:0!important;height:66px!important;padding:4px!important}
+#hub .hn-t2 .cp-today{margin:4px 0}
+/* タイトル：1画面に収める（絵・文はそのまま、大きさと並びだけ） */
+#title .t-col{gap:0!important;padding-bottom:10px}
+#title .t-hero{margin:0!important;height:clamp(140px,24dvh,200px);overflow:hidden;border-radius:0 0 18px 18px}
+#title .t-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 0%}
+#title .t-lead{font-size:12px!important;line-height:1.6!important;margin:8px 4px 10px!important;letter-spacing:.02em}
+#title .t-lead span{display:inline!important}
+#title .t-controw{margin:0 0 4px!important;min-height:0!important}
+#title .t-cont{min-height:0!important;height:56px!important;font-size:24px!important;padding:0 26px!important}
+#title .t-cont svg{width:34px!important;height:28px!important}
+#title .t-laurel:not(.sm){height:30px!important}#title .t-spark{display:none}
+#title .t-div{margin:8px 0 8px!important;font-size:12px!important}
+#title .t-envs{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important}
+#title .t-env{min-height:0!important;height:clamp(118px,19dvh,150px);padding:10px!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-end!important;gap:4px!important;position:relative;
+  background-size:cover!important;background-position:center!important}
+#title .t-env .t-badge{position:absolute;top:10px;left:12px;width:28px!important;height:28px!important;font-size:14px!important;border-radius:8px!important;border-width:1.5px!important}
+#title .t-env .t-txt{max-width:100%!important;gap:2px!important;width:100%}
+#title .t-env .t-txt b{font-size:17px!important;letter-spacing:.02em}
+#title .t-env .t-txt small{font-size:10.5px!important;line-height:1.35!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#title .t-env .t-txt small br{display:none}
+#title .t-env .t-txt em{font-size:14px!important;padding:2px 12px!important;margin-top:3px}
+#title .t-foot{font-size:10.5px!important;margin:10px 0 0!important;line-height:1.5}#title .t-foot .t-laurel{display:none}
 /* C：下のメニュー */
 #hnNav{flex:none;margin:0 -10px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,#2e1e11,#1a1008);border-top:1.5px solid #8a6435;box-shadow:0 -6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,160,.2);z-index:40}
