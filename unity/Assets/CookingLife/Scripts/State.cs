@@ -20,7 +20,7 @@ namespace CookingLife
     public class TplSauce { public double w; public List<double[]> pts = new List<double[]>(); }
     /// <summary>はじめての案内の進み具合（ブラウザ版 S.tut）</summary>
     public class TutState { public bool on, done, bought; public int step, d0, day0; }
-    public class GuideRef { public string type, bid; public int id; }
+    public class GuideRef { public string type, bid; public int id, n; }   // n：何人分（0 は1人分。batch.js）
 
     public class Lot
     {

@@ -67,7 +67,7 @@ namespace CookingLife
                 y += 6;
                 Ui.Text(new Rect(x, y, w, 26), $"お会計 {State.Yen(r.pay)}{(r.pay > r.price ? "（チップ込み）" : "")}", 16, Ui.Ink, TextAnchor.MiddleLeft, false); y += 30;
                 if (r.referral != null) { Ui.Text(new Rect(x, y, w, 40), r.referral, 13, Ui.Gold2); y += 42; }
-                if (Ui.Button(new Rect(x, y, w, 46), "OK", 15, true)) CloseSheet();
+                if (Ui.Button(new Rect(x, y, w, 46), "OK", 15, true)) { CloseSheet(); var aft = serveAfter; serveAfter = null; aft?.Invoke(); }   // まとめて作った料理：残りの皿の欄にもどる（batch.js）
                 return y + 52;
             });
         }

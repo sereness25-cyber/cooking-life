@@ -9,6 +9,7 @@ namespace CookingLife
     public partial class App
     {
         DishEval lastEval; string dishName; bool recipeSaved;
+        Action serveAfter;   // 提供の結果の OK のあとにすること
 
         /// <summary>皿の料理を評価して、完成画面を出す</summary>
         void FinishDish()
@@ -37,7 +38,7 @@ namespace CookingLife
                 State.Save();
             }
             if (msgs.Count > 0) Toast(string.Join("　", msgs));
-            lastEval = ev; dishName = ev.name;
+            lastEval = ev; dishName = ev.name; batchN = 0;
             Sheet("料理完成", FinishSheet);
         }
 
@@ -89,6 +90,9 @@ namespace CookingLife
             if (ev.notes.Count > 0) { string t2 = "気になった点：" + string.Join("、", ev.notes); float h2 = Ui.TextH(t2, w, 13) + 4; Ui.Text(new Rect(x, y, w, h2), t2, 13, Ui.Muted); y += h2 + 6; }
             string t3 = ev.unsafeL.Count > 0 ? "安全基準：" + string.Join("／", ev.unsafeL) + "（提供・出品できません）" : "安全性：問題なし";
             float h3 = Ui.TextH(t3, w, 13) + 4; Ui.Text(new Rect(x, y, w, h3), t3, 13, ev.unsafeL.Count > 0 ? Ui.Hex("#e45a3d") : Ui.Muted); y += h3 + 12;
+            // 多めにできたら、人数分に分ける（batch.js）
+            if (batchN == 0) y += BatchOffer(ev, x, y, w);
+            else { y += BatchPanel(ev, x, y, w); return y; }
             // ボタン
             float bw = (w - 8) / 2;
             if (Ui.Button(new Rect(x, y, w, 46), recipeSaved ? "レシピを保存しました" : "レシピとして保存", 15, false, !recipeSaved))

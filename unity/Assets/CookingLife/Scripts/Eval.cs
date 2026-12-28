@@ -25,6 +25,8 @@ namespace CookingLife
 
     public class DishEval
     {
+        /// <summary>同じ評価で、量と名前だけちがう1皿（まとめて作った料理を分けたとき）</summary>
+        public DishEval CloneFor(double w, string nm) { var e = (DishEval)MemberwiseClone(); e.W = w; e.name = nm; return e; }
         public int total; public double taste, texture, aroma, look, tech, creat;
         public string cls, match, name; public double matchScore, W, temp, meatG, vegG, cost, avgQ, burntShare;
         public bool drink; public string kind; public string info; public int deco;   // ドリンク（ブラウザ版 evaluateDrink の drink・kind）
