@@ -2630,6 +2630,7 @@ const specLv = k => lvl((S.spec || {})[k] || 0);
 /* ---------- piece creation hook ---------- */
 function pieceHook(p, I, g) {
   if (I.look === 'clam') { p.pile = true; p.n = Math.max(1, Math.round(g / 9)); p.dims = [34, 28, 16]; const a = Math.sqrt(p.n * 34 * 28 * 1.3); p.fw = a * 1.1; p.fh = a * .9; p.washed = false; }
+  if (I.preCut) { const [l, w, t, gp] = I.preCut; p.n = Math.max(1, Math.round(g / gp)); p.pile = p.n > 1; p.cut = true; p.cuts = p.n; p.dims = [l, w, t]; const a = Math.sqrt(p.n * l * w * .45 + l * w * .55); p.fw = Math.max(l, a * 1.15); p.fh = Math.max(w, a * .87); }   // 切ってある肉
   if (I.wholeFish) { p.gutted = false; p.filleted = false; p.washed = false; }
   if (I.id === 'shrimp') { p.devein = false; }
   if (I.id === 'ara') { p.look = 'ara'; }
@@ -5626,6 +5627,13 @@ PT('p_liver', '豚レバー', 'レバー', 'porkO', { fat: .04, tender: .7, coll
 PT('p_heart', '豚ハツ', 'ハツ', 'porkO', { fat: .05, tender: .55, coll: .1, umami: 1, grain: .3, price: 160 });
 PT('p_gatsu', '豚ガツ', 'ガツ', 'porkO', { fat: .05, tender: .3, coll: .4, umami: .8, grain: 0, price: 150, crunchy: 1 });
 PT('p_kobukuro', '豚コブクロ', 'コブクロ', 'porkO', { fat: .02, tender: .35, coll: .4, umami: .7, grain: 0, price: 160, crunchy: 1 });
+// 切ってある豚肉（preCut：[長さ, 幅, 厚さ, 1枚のg]。買ったときから切れた肉が重なって出る）・豚足・シロ
+PT('p_koma', '豚こま切れ', 'こま切れ', 'pork', { fat: .2, tender: .5, coll: .25, umami: .95, grain: .4, price: 320, buy: 200, tier: 0 });
+PT('p_shoga', '豚ロース しょうが焼き用', 'しょうが焼き用', 'pork', { fat: .2, tender: .65, coll: .15, umami: 1, grain: .4, price: 600, buy: 200 });
+PT('p_tonkatsu', '豚ロース とんかつ用', 'とんかつ用', 'pork', { fat: .2, tender: .65, coll: .15, umami: 1, grain: .4, price: 720, buy: 240 });
+PT('p_tonsoku', '豚足', '豚足', 'porkO', { fat: .15, tender: .15, coll: .9, umami: 1, grain: 0, price: 300, buy: 300, dims: [140, 70, 60] });
+PT('p_shiro', '豚シロ（ホルモン）', 'シロ', 'porkO', { fat: .2, tender: .3, coll: .45, umami: .8, grain: 0, price: 260, buy: 200 });
+ING.p_koma.preCut = [70, 45, 3, 12]; ING.p_shoga.preCut = [140, 75, 4, 25]; ING.p_tonkatsu.preCut = [130, 85, 15, 120];
 // 鶏
 PT('c_mune', '鶏むね', 'むね', 'chicken', { fat: .05, tender: .7, coll: .05, umami: .9, grain: .6, price: 120, tier: 0 });
 PT('c_momo', '鶏もも（部位）', 'もも', 'chicken', { fat: .14, tender: .7, coll: .15, umami: 1, grain: .5, price: 160, tier: 0 });
@@ -5723,6 +5731,10 @@ Object.assign(ING_SPR, {
 });
 // 鶏むね・鶏ももを切ったら、鶏肉の切った絵（角切り＝一口大・そぎ切り・みじん切り）
 CUT_SPR.c_mune = CUT_SPR.chicken; CUT_SPR.c_momo = CUT_SPR.chicken;
+Object.assign(ING_SPR, { p_koma: 'up_koma', p_shoga: 'up_shogayaki', p_tonkatsu: 'up_tonkatsu', p_tonsoku: 'up_tonsoku', p_shiro: 'up_horumon' });
+CUT_SPR.p_koma = { '*': 'up_koma', '角切り': 'up_kakugiri', 'みじん切り': 'up_hikiniku' };
+CUT_SPR.p_shoga = { '*': 'up_shogayaki', '角切り': 'up_kakugiri', 'みじん切り': 'up_hikiniku' };
+CUT_SPR.p_tonkatsu = { '*': 'up_tonkatsu', '角切り': 'up_kakugiri', '薄切り': 'up_usugiri', 'みじん切り': 'up_hikiniku' };
 // 豚肉（ユーザーの絵）：部位の絵と、豚肉を切ったときの絵（角切り・薄切り・みじん切り）
 Object.assign(ING_SPR, { p_loin: 'up_loin', p_fillet: 'up_fillet', p_bara: 'up_bara', p_chuckloin: 'up_chuckloin', p_ude: 'up_ude', p_momo: 'up_momo', p_spare: 'up_spare', p_liver: 'up_liver' });
 { const PK = { '角切り': 'up_kakugiri', '大きめの角切り': 'up_kakugiri', 'ぶつ切り': 'up_kakugiri', '薄切り': 'up_usugiri', 'みじん切り': 'up_hikiniku' };
@@ -6336,7 +6348,7 @@ const _potActsPT = typeof potExtraActions === 'function' ? potExtraActions : nul
 const PR = (id, name, genre, need, opt, steps, o = {}) => RECIPES.push(Object.assign({ id, name, genre, need, opt, steps, partLevel: true }, o));
 PR('gyutan', '牛タン焼き', '焼肉・ホルモン', [N('b_tongue', 60, 'pan'), N('salt', .4)], ['pepper', 'lemon', 'negi', 'sesame'], ['牛タンの皮をむき、薄く切る', '塩こしょうをふる', '強火で両面をさっと焼く', 'レモン・ねぎ塩を添える'], { spec: 'kaitai', chk: f => (f.ingG.b_tongue ? 1 : .5) });
 PR('yakiniku', '焼肉盛り合わせ', '焼肉・ホルモン', [N('b_harami|b_kainomi|b_zabuton|b_misuji|b_ichibo|b_tomosankaku|b_bara|b_sirloin|b_ribloin|b_chuckloin|b_rump', 80, 'pan'), N('soy|salt', 3)], ['sugar', 'garlic', 'sesame', 'negi', 'mirin', 'pepper', 'b_tongue', 'b_liver', 'b_mino', 'b_heart'], ['部位ごとに焼き方を変えて切る（繊維を断つ）', 'タレ（醤油・砂糖・にんにく・ごま）を用意', '熱した鉄板で部位ごとに焼く', 'タレまたは塩で'], { spec: 'kaitai', chk: f => clamp(Object.keys(f.parts || {}).filter(k => /^b_/.test(k)).length / 3, .4, 1) });
-PR('motsuni', 'もつ煮込み', '焼肉・ホルモン', [N('b_mino|b_giara|b_senmai|p_gatsu|p_kobukuro|b_heart|p_heart', 80, 'boil'), N('miso|soy', 6)], ['negi', 'daikon', 'carrot', 'ginger', 'sugar', 'mirin', 'chili'], ['もつを下茹でして臭みを抜く', '大根・にんじんと一緒に煮る', '味噌・砂糖で味付けしてじっくり煮込む', 'ねぎ・七味を添える'], { spec: 'kaitai', chk: f => clamp(f.braise / 2400, .3, 1) });
+PR('motsuni', 'もつ煮込み', '焼肉・ホルモン', [N('b_mino|b_giara|b_senmai|p_shiro|p_gatsu|p_kobukuro|b_heart|p_heart', 80, 'boil'), N('miso|soy', 6)], ['negi', 'daikon', 'carrot', 'ginger', 'sugar', 'mirin', 'chili'], ['もつを下茹でして臭みを抜く', '大根・にんじんと一緒に煮る', '味噌・砂糖で味付けしてじっくり煮込む', 'ねぎ・七味を添える'], { spec: 'kaitai', chk: f => clamp(f.braise / 2400, .3, 1) });
 PR('tailsoup', 'テールスープ', '焼肉・ホルモン', [N('b_tail|b_shank|b_neck', 100, 'boil'), N('salt', .6)], ['negi', 'ginger', 'garlic', 'pepper', 'sesame', 'gara_beef'], ['テールを下茹でしてアクを抜く', '香味野菜と弱火で長時間煮込む', '塩で味を調える', 'ねぎを散らす'], { chk: f => clamp(f.braise / 5400, .2, 1) });
 PR('gyusujini', '牛すじ・スネ肉の煮込み', '和食', [N('b_shank|b_neck|b_ude|b_tail', 100, 'boil'), N('soy|miso', 6), N('sugar|mirin', 4)], ['daikon', 'ginger', 'negi'], ['スネ肉を下茹でする', '大根と煮汁で1時間以上煮込む', '柔らかくなったら味を含ませる'], { chk: f => clamp(f.braise / 5400, .2, 1) });
 PR('yakitori', '焼き鳥', '和食', [N('c_momo|c_mune|c_seseri|c_bonjiri|c_sunagimo|c_heart|c_liver|c_tebanaka|c_sasami', 80, 'pan|oven'), N('soy|salt', 3)], ['negi', 'mirin', 'sugar', 'pepper', 'chili'], ['部位ごとに一口大に切る', 'ねぎと交互に串を打つ', '焼きながらタレ（または塩）', '中心まで火を通す'], { chk: f => clamp(Object.keys(f.parts || {}).filter(k => /^c_/.test(k)).length / 2, .5, 1) });
@@ -10532,7 +10544,12 @@ function boardCut(pt) {
 function bowlMix(drev, speed, kn, dist) {
   const B = K().bowl;
   let mix = B.pieces.find(p => p.look === 'mix' && !p.shaped);
-  const mergeable = p => p !== mix && !p.shaped && p.form !== 'egg' && !isChoco(p) && !p.ramekin && (p.form === 'liquid' || p.form === 'paste' || (p.pile && Math.max(...p.dims) < 8));
+  // 細かく切った具（みじん切りなど）は、液やペーストが十分あるときだけ溶けこむ。少ないときは具のまま混ざる（変な液にしない）。ごはん（粒）は混ぜても粒のまま
+  const binds = p => p !== mix && !p.shaped && p.form !== 'egg' && !isChoco(p) && !p.ramekin && (p.form === 'liquid' || p.form === 'paste');
+  const fine = p => p !== mix && !p.shaped && p.form !== 'egg' && p.form !== 'grain' && !isChoco(p) && !p.ramekin && p.pile && Math.max(...p.dims) < 8 && p.form !== 'liquid' && p.form !== 'paste';
+  const bindW = B.pieces.filter(binds).reduce((a, p) => a + p.w, 0) + B.pool.w + (mix ? mix.w : 0), fineW = B.pieces.filter(fine).reduce((a, p) => a + p.w, 0);
+  const fineOk = fineW > 0 && bindW >= (bindW + fineW) * .45;
+  const mergeable = p => binds(p) || (fineOk && fine(p));
   const merg = B.pieces.filter(mergeable);
   const chunksExist = B.pieces.some(p => p !== mix && !mergeable(p) && p.form !== 'egg');
   if (merg.length || (B.pool.w > 0 && (mix || !chunksExist))) {
@@ -10543,7 +10560,9 @@ function bowlMix(drev, speed, kn, dist) {
       const m = mergeInto(parts);
       if (m.maxCore === 999) m.maxCore = 20;
       m.maxCore = Math.min(...parts.filter(p => p.maxCore < 900).map(p => p.maxCore), 100);
-      m.form = mixtureForm(m.comp, m.w); m.uni = prevU / m.w; m.elastic = mix ? mix.elastic * (mix.w / m.w) : 0; m.air = mix ? mix.air : 0;
+      m.form = mixtureForm(m.comp, m.w);
+      { const liqW = parts.filter(p => p.form === 'liquid').reduce((a, p) => a + p.w, 0); if (m.form === 'liquid' && liqW < m.w * .45) m.form = 'paste'; }   // 液が少ないのに液にしない
+      m.uni = prevU / m.w; m.elastic = mix ? mix.elastic * (mix.w / m.w) : 0; m.air = mix ? mix.air : 0;
       m.name = mixtureName(m); m.hist.mix = 1;
       for (const p of parts) { const i = B.pieces.indexOf(p); if (i >= 0) B.pieces.splice(i, 1); }
       if (m.form === 'paste') { const d = Math.sqrt(m.w * 1000 / 30) ; m.fw = d * 1.1; m.fh = d * .9; m.dims = [m.fw, m.fh, 30]; } else { m.dims = [150, 150, 10]; }
@@ -10574,6 +10593,9 @@ function bowlMix(drev, speed, kn, dist) {
       pl.w *= 1 - fr; pl.water *= 1 - fr; if (pl.w < .3) B.pool = newPool();
     }
     for (const p of chunks) p.hist.mix = (p.hist.mix || 0) + drev;
+  }
+  else if (chunks.length > 1) {   // 液がないときは、具どうしを形のまま混ぜ合わせる（少し動かす）
+    for (const p of chunks) { p.hist.mix = (p.hist.mix || 0) + drev; p.x = clamp((p.x || 0) + (Math.random() - .5) * drev * 40, -50, 50); p.y = clamp((p.y || 0) + (Math.random() - .5) * drev * 40, -40, 40); }
   }
   if (Math.random() < drev * 2) addXP('knife', .3);
 }
@@ -11806,6 +11828,7 @@ function bowlStatus() {
   const egg = B.pieces.some(p => p.ing === 'egg' && p.form === 'egg');
   const mix = B.pieces.find(p => p.look === 'mix' && !p.shaped);
   if (B.pieces.some(p => p.ing === 'kome') && B.pool && B.pool.w > 1) return ['米をといでいます', 'ぐるぐるなぞってとごう。とげたら鍋に移して炊こう'];
+  if (!mix && B.pieces.some(p => (p.hist.mix || 0) > .5)) return ['具を混ぜ合わせました', '具は形のまま混ざります。液やペースト（卵・マヨネーズなど）が多いときだけ、なじんで1つになるよ']
   if (!mix) return ['まだ混ぜていません', egg ? '卵は下になぞると割れるよ。割ったら、ぐるぐるなぞって混ぜよう' : 'ぐるぐるなぞると混ざるよ'];
   const bar = v => { const n = Math.min(5, Math.floor(clamp(v, 0, 1) * 5 + 1e-9)); return '■'.repeat(n) + '□'.repeat(5 - n); };
   const nm = pieceName(mix), c = mix.comp, W = mix.w, uni = mix.uni || 0;

@@ -9,7 +9,7 @@ namespace CookingLife
     public class Ing
     {
         public string id, name, cat, unit, kind, store, col, liq, spr, form, spoonName, prof, license, look, skin, ckCol, green;
-        public double[] dims = { 50, 50, 50 }; public bool raw, wholeFish, cookShift, aromaHeat, sol; public double peel, slice, hard = 1, brown = 1, caramel, fat;   // peel = 皮の割合（0 なら皮むき不要）
+        public double[] dims = { 50, 50, 50 }; public double[] preCut; public bool raw, wholeFish, cookShift, aromaHeat, sol; public double peel, slice, hard = 1, brown = 1, caramel, fat;   // peel = 皮の割合（0 なら皮むき不要）
         public int shelf, price, buyQty, tier; public double unitW, tsp, water, abv; public bool free;
         public List<string> shops = new List<string>();
         public double milkFat;   // 自家製の乳（ranch.js）
@@ -141,6 +141,7 @@ namespace CookingLife
                 I.main = J.B(x, "main"); I.sashimi = J.B(x, "sashimi"); I.hasPeel = J.G(x, "peel") != null; I.hasBuy = J.D(x, "buyQty") > 0; I.alias = J.S(x, "alias", null);
                 var pt = J.G(x, "part"); if (pt != null) I.part = new Part { fat = J.D(pt, "fat"), tender = J.D(pt, "tender"), coll = J.D(pt, "coll"), grain = J.D(pt, "grain"), crunchy = J.D(pt, "crunchy"), umami = J.D(pt, "umami"), byp = J.B(pt, "byp"), toxic = J.B(pt, "toxic"), sp = J.S(pt, "sp", null), lb = J.S(pt, "lb", null) };
                 var dm = J.L(J.G(x, "dims")); if (dm.Count >= 3) I.dims = new[] { (double)dm[0], (double)dm[1], (double)dm[2] };
+                var pc = J.L(J.G(x, "preCut")); if (pc.Count >= 4) I.preCut = new[] { (double)pc[0], (double)pc[1], (double)pc[2], (double)pc[3] };
                 var t = J.L(J.G(x, "taste")); for (int i = 0; i < 8 && i < t.Count; i++) I.taste[i] = t[i] is double d ? d : 0;
                 Ing[I.id] = I; IngList.Add(I);
             }

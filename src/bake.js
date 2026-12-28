@@ -14,6 +14,7 @@ const specLv = k => lvl((S.spec || {})[k] || 0);
 /* ---------- piece creation hook ---------- */
 function pieceHook(p, I, g) {
   if (I.look === 'clam') { p.pile = true; p.n = Math.max(1, Math.round(g / 9)); p.dims = [34, 28, 16]; const a = Math.sqrt(p.n * 34 * 28 * 1.3); p.fw = a * 1.1; p.fh = a * .9; p.washed = false; }
+  if (I.preCut) { const [l, w, t, gp] = I.preCut; p.n = Math.max(1, Math.round(g / gp)); p.pile = p.n > 1; p.cut = true; p.cuts = p.n; p.dims = [l, w, t]; const a = Math.sqrt(p.n * l * w * .45 + l * w * .55); p.fw = Math.max(l, a * 1.15); p.fh = Math.max(w, a * .87); }   // 切ってある肉
   if (I.wholeFish) { p.gutted = false; p.filleted = false; p.washed = false; }
   if (I.id === 'shrimp') { p.devein = false; }
   if (I.id === 'ara') { p.look = 'ara'; }

@@ -1,6 +1,6 @@
 {
-"version": "0.60.6",
-"note": "豚肉の絵",
+"version": "0.60.7",
+"note": "豚肉5品とボウルの混ぜ方",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -12,7 +12,7 @@
 "Assets/CookingLife/Scripts/BentoGUI.cs": "69a620aa95ae6e5ddfceaae8b73d89fc1a467678",
 "Assets/CookingLife/Scripts/BizGUI.cs": "2451988c2acc68e013a9f1085f132f30770d690a",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "9f1e61492f5148775001d6b7d24f9e5702c16a95",
-"Assets/CookingLife/Scripts/BowlGuideGUI.cs": "2a39715e39745baacb44a7f78859a1f7042f7448",
+"Assets/CookingLife/Scripts/BowlGuideGUI.cs": "48d7867cbcd42ee9fc34735e876ea5a8b0da794c",
 "Assets/CookingLife/Scripts/Cafe.cs": "c30c23b94185f950dee4f5687b8aaad2d24820d4",
 "Assets/CookingLife/Scripts/CafeGUI.cs": "5f484d78252ffe463699c710c9ad1d32b496d589",
 "Assets/CookingLife/Scripts/CanCook.cs": "7c32c55a01da57dca9143cc30fb31f5dec22f46e",
@@ -21,9 +21,9 @@
 "Assets/CookingLife/Scripts/Contest.cs": "31b10e077ce7e994ed89f7fb75281d74b5521b55",
 "Assets/CookingLife/Scripts/ContestGUI.cs": "9ac6a39e2d9ac52249ac2d8883c562aee19bff72",
 "Assets/CookingLife/Scripts/ContestNextGUI.cs": "df3154b1510d6aa26710a4f45804687839b08fcb",
-"Assets/CookingLife/Scripts/Cook.cs": "e092eb3ee95e50cef156968812fa95228414362a",
+"Assets/CookingLife/Scripts/Cook.cs": "e7315a0f508e20b230d421fe8ab0b0724fd9db89",
 "Assets/CookingLife/Scripts/Corp.cs": "30713b9ce4ae3b534ae8e58529051b5465ef2488",
-"Assets/CookingLife/Scripts/Db.cs": "de825bafe2265fd83d2e136fdc0495c7518949d5",
+"Assets/CookingLife/Scripts/Db.cs": "a44f803a1c344da53fbda14deedfe5b483ab4063",
 "Assets/CookingLife/Scripts/Dessert.cs": "8f745e47085aa92a7bcd6b5afef0c27e42288058",
 "Assets/CookingLife/Scripts/Diary.cs": "114961835595e4c19cad2f22e09032dbb8c24c84",
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
@@ -47,7 +47,7 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "b6781336a97763d1283a2cef6a8f27295e5eaa14",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "460db386028ad35ed350f9cabd4e352abbd21b0b",
+"Assets/CookingLife/Scripts/Kitchen.cs": "0df84e7f7f2f2a8108f6be6c2c583f6fcd930307",
 "Assets/CookingLife/Scripts/KitchenGUI.cs": "64d3256751d72cfaafea85008c0629c9d9323730",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
@@ -93,7 +93,7 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
 "Assets/CookingLife/Scripts/Ui.cs": "151365bca26eb22dd551ab81db9acc969bc740e7",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
-"Assets/Resources/CookingLife/data/game.json": "2a08c954c7a3583f4073aefb17c14bb918435c7a",
+"Assets/Resources/CookingLife/data/game.json": "53da208eac064f47bee44efd86a010381e52ab88",
 "Assets/Resources/CookingLife/data/sprmeta.json": "244c186d055ec14a663f1cc81e875da76b129d37",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
@@ -2539,6 +2539,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "d75a28e37e811111958fd824cdca73222e16c643"
+"Assets/Resources/CookingLife/version.txt": "20fb1a449bb25dcf82c4f6a8c0992d8d551d040d"
 }
 }

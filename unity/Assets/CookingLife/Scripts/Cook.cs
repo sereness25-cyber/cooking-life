@@ -698,7 +698,12 @@ namespace CookingLife
             var kome = B.pieces.Where(p => p.ing == "kome").ToList();
             if (kome.Count > 0 && B.pool.w > 1 && B.pool.comp.Keys.All(k => k == "water")) { foreach (var p in kome) p.rinsed += drev * 1.2; var lu0 = State.S.AddSpec("shari", drev * .5); return lu0; }
             Piece mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
-            bool Mergeable(Piece p) => p != mix && !p.shaped && p.form != "egg" && !IsChoco(p) && (p.form == "liquid" || p.form == "paste" || (p.pile && p.dims.Max() < 8));
+            // 細かく切った具は、液やペーストが十分あるときだけ溶けこむ（ui.js bowlMix と同じ）。ごはん（粒）は粒のまま
+            bool Binds(Piece p) => p != mix && !p.shaped && p.form != "egg" && !IsChoco(p) && (p.form == "liquid" || p.form == "paste");
+            bool Fine(Piece p) => p != mix && !p.shaped && p.form != "egg" && p.form != "grain" && !IsChoco(p) && p.pile && p.dims.Max() < 8 && p.form != "liquid" && p.form != "paste";
+            double bindW = B.pieces.Where(Binds).Sum(p => p.w) + B.pool.w + (mix != null ? mix.w : 0), fineW = B.pieces.Where(Fine).Sum(p => p.w);
+            bool fineOk = fineW > 0 && bindW >= (bindW + fineW) * .45;
+            bool Mergeable(Piece p) => Binds(p) || (fineOk && Fine(p));
             var merg = B.pieces.Where(Mergeable).ToList();
             bool chunksExist = B.pieces.Any(p => p != mix && !Mergeable(p) && p.form != "egg");
             if (merg.Count > 0 || (B.pool.w > 0 && (mix != null || !chunksExist)))
@@ -716,7 +721,9 @@ namespace CookingLife
                     double prevU = mix != null ? mix.uni * mix.w : 0;
                     var m = Kitchen.MergeInto(parts, false);
                     m.maxCore = Math.Min(parts.Where(p => p.maxCore < 900).Select(p => p.maxCore).DefaultIfEmpty(100).Min(), 100);
-                    m.form = MixtureForm(m.comp, m.w); m.uni = prevU / m.w; m.elastic = mix != null ? mix.elastic * (mix.w / m.w) : 0; m.air = mix != null ? mix.air : 0;
+                    m.form = MixtureForm(m.comp, m.w);
+                    { double liqW = parts.Where(p => p.form == "liquid").Sum(p => p.w); if (m.form == "liquid" && liqW < m.w * .45) m.form = "paste"; }   // 液が少ないのに液にしない
+                    m.uni = prevU / m.w; m.elastic = mix != null ? mix.elastic * (mix.w / m.w) : 0; m.air = mix != null ? mix.air : 0;
                     m.name = MixtureName(m); m.hist["mix"] = 1;
                     foreach (var p in parts) B.pieces.Remove(p);
                     if (m.form == "paste") { double d = Math.Sqrt(m.w * 1000 / 30); m.fw = d * 1.1; m.fh = d * .9; m.dims = new[] { m.fw, m.fh, 30 }; } else m.dims = new double[] { 150, 150, 10 };
@@ -763,6 +770,8 @@ namespace CookingLife
                 }
                 foreach (var p in chunks) p.hist["mix"] = G(p.hist, "mix") + drev;
             }
+            else if (chunks.Count > 1)   // 液がないときは、具どうしを形のまま混ぜ合わせる（少し動かす）
+                foreach (var p in chunks) { p.hist["mix"] = G(p.hist, "mix") + drev; p.x = Math.Max(-50, Math.Min(50, p.x + (Rand() - .5) * drev * 40)); p.y = Math.Max(-40, Math.Min(40, p.y + (Rand() - .5) * drev * 40)); }
             if (Rand() < drev * 2) { var up = State.S.AddXP("knife", .3); if (up != null) msg = up; }
             return msg;
         }

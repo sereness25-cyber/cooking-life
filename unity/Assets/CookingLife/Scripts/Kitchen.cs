@@ -96,6 +96,7 @@ namespace CookingLife
             else { double k = Math.Pow(g / defW, 1 / 3.0); p.dims = I.dims.Select(d => d * k).ToArray(); p.fw = p.dims[0]; p.fh = p.dims[1]; }
             if (I.IsSeason) p.washed = true;
             // ブラウザ版の pieceHook
+            if (I.preCut != null) { double l = I.preCut[0], w2 = I.preCut[1], t = I.preCut[2], gp = I.preCut[3]; p.n = Math.Max(1, (int)Math.Round(g / gp, MidpointRounding.AwayFromZero)); p.pile = p.n > 1; p.cut = true; p.cuts = p.n; p.dims = new[] { l, w2, t }; double a0 = Math.Sqrt(p.n * l * w2 * .45 + l * w2 * .55); p.fw = Math.Max(l, a0 * 1.15); p.fh = Math.Max(w2, a0 * .87); }   // 切ってある肉（bake.js pieceHook）
             if (I.look == "clam") { p.pile = true; p.n = Math.Max(1, (int)Math.Round(g / 9)); p.dims = new double[] { 34, 28, 16 }; double a = Math.Sqrt(p.n * 34 * 28 * 1.3); p.fw = a * 1.1; p.fh = a * .9; p.washed = false; }
             if (I.wholeFish) { p.gutted = false; p.filleted = false; p.washed = false; }
             if (id == "gyozakawa" || id == "harumakikawa") { p.wrap = true; p.washed = true; }

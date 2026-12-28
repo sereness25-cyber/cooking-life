@@ -45,6 +45,7 @@ function bowlStatus() {
   const egg = B.pieces.some(p => p.ing === 'egg' && p.form === 'egg');
   const mix = B.pieces.find(p => p.look === 'mix' && !p.shaped);
   if (B.pieces.some(p => p.ing === 'kome') && B.pool && B.pool.w > 1) return ['米をといでいます', 'ぐるぐるなぞってとごう。とげたら鍋に移して炊こう'];
+  if (!mix && B.pieces.some(p => (p.hist.mix || 0) > .5)) return ['具を混ぜ合わせました', '具は形のまま混ざります。液やペースト（卵・マヨネーズなど）が多いときだけ、なじんで1つになるよ']
   if (!mix) return ['まだ混ぜていません', egg ? '卵は下になぞると割れるよ。割ったら、ぐるぐるなぞって混ぜよう' : 'ぐるぐるなぞると混ざるよ'];
   const bar = v => { const n = Math.min(5, Math.floor(clamp(v, 0, 1) * 5 + 1e-9)); return '■'.repeat(n) + '□'.repeat(5 - n); };
   const nm = pieceName(mix), c = mix.comp, W = mix.w, uni = mix.uni || 0;

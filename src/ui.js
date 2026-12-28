@@ -849,7 +849,12 @@ function boardCut(pt) {
 function bowlMix(drev, speed, kn, dist) {
   const B = K().bowl;
   let mix = B.pieces.find(p => p.look === 'mix' && !p.shaped);
-  const mergeable = p => p !== mix && !p.shaped && p.form !== 'egg' && !isChoco(p) && !p.ramekin && (p.form === 'liquid' || p.form === 'paste' || (p.pile && Math.max(...p.dims) < 8));
+  // 細かく切った具（みじん切りなど）は、液やペーストが十分あるときだけ溶けこむ。少ないときは具のまま混ざる（変な液にしない）。ごはん（粒）は混ぜても粒のまま
+  const binds = p => p !== mix && !p.shaped && p.form !== 'egg' && !isChoco(p) && !p.ramekin && (p.form === 'liquid' || p.form === 'paste');
+  const fine = p => p !== mix && !p.shaped && p.form !== 'egg' && p.form !== 'grain' && !isChoco(p) && !p.ramekin && p.pile && Math.max(...p.dims) < 8 && p.form !== 'liquid' && p.form !== 'paste';
+  const bindW = B.pieces.filter(binds).reduce((a, p) => a + p.w, 0) + B.pool.w + (mix ? mix.w : 0), fineW = B.pieces.filter(fine).reduce((a, p) => a + p.w, 0);
+  const fineOk = fineW > 0 && bindW >= (bindW + fineW) * .45;
+  const mergeable = p => binds(p) || (fineOk && fine(p));
   const merg = B.pieces.filter(mergeable);
   const chunksExist = B.pieces.some(p => p !== mix && !mergeable(p) && p.form !== 'egg');
   if (merg.length || (B.pool.w > 0 && (mix || !chunksExist))) {
@@ -860,7 +865,9 @@ function bowlMix(drev, speed, kn, dist) {
       const m = mergeInto(parts);
       if (m.maxCore === 999) m.maxCore = 20;
       m.maxCore = Math.min(...parts.filter(p => p.maxCore < 900).map(p => p.maxCore), 100);
-      m.form = mixtureForm(m.comp, m.w); m.uni = prevU / m.w; m.elastic = mix ? mix.elastic * (mix.w / m.w) : 0; m.air = mix ? mix.air : 0;
+      m.form = mixtureForm(m.comp, m.w);
+      { const liqW = parts.filter(p => p.form === 'liquid').reduce((a, p) => a + p.w, 0); if (m.form === 'liquid' && liqW < m.w * .45) m.form = 'paste'; }   // 液が少ないのに液にしない
+      m.uni = prevU / m.w; m.elastic = mix ? mix.elastic * (mix.w / m.w) : 0; m.air = mix ? mix.air : 0;
       m.name = mixtureName(m); m.hist.mix = 1;
       for (const p of parts) { const i = B.pieces.indexOf(p); if (i >= 0) B.pieces.splice(i, 1); }
       if (m.form === 'paste') { const d = Math.sqrt(m.w * 1000 / 30) ; m.fw = d * 1.1; m.fh = d * .9; m.dims = [m.fw, m.fh, 30]; } else { m.dims = [150, 150, 10]; }
@@ -891,6 +898,9 @@ function bowlMix(drev, speed, kn, dist) {
       pl.w *= 1 - fr; pl.water *= 1 - fr; if (pl.w < .3) B.pool = newPool();
     }
     for (const p of chunks) p.hist.mix = (p.hist.mix || 0) + drev;
+  }
+  else if (chunks.length > 1) {   // 液がないときは、具どうしを形のまま混ぜ合わせる（少し動かす）
+    for (const p of chunks) { p.hist.mix = (p.hist.mix || 0) + drev; p.x = clamp((p.x || 0) + (Math.random() - .5) * drev * 40, -50, 50); p.y = clamp((p.y || 0) + (Math.random() - .5) * drev * 40, -40, 40); }
   }
   if (Math.random() < drev * 2) addXP('knife', .3);
 }

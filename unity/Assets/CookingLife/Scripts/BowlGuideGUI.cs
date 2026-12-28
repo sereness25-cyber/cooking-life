@@ -87,6 +87,7 @@ namespace CookingLife
             bool egg = B.pieces.Any(p => p.ing == "egg" && p.form == "egg");
             if (B.pieces.Any(p => p.ing == "kome") && B.pool.w > 1) return ("米をといでいます", "ぐるぐるなぞってとごう。とげたら鍋に移して炊こう");
             var mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
+            if (mix == null && B.pieces.Any(p => p.hist.TryGetValue("mix", out var hm) && hm > .5)) return ("具を混ぜ合わせました", "具は形のまま混ざります。液やペースト（卵・マヨネーズなど）が多いときだけ、なじんで1つになるよ");
             if (mix == null) return ("まだ混ぜていません", egg ? "卵は下になぞると割れるよ。割ったら、ぐるぐるなぞって混ぜよう" : "ぐるぐるなぞると混ざるよ");
             double G(string k) => mix.comp.TryGetValue(k, out var v) ? v : 0;
             string Bar(double v) { int n = Math.Min(5, (int)Math.Floor(Math.Max(0, Math.Min(1, v)) * 5 + 1e-9)); return new string('■', n) + new string('□', 5 - n); }
