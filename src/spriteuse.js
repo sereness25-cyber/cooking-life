@@ -127,6 +127,7 @@ function pieceSprite(p) {
   if (p.look === 'mix' && p.ramekin && p.maxCore > 72) return { key: 'n_pudding', egg: 1 };
   // finished cooking states
   if (p.look === 'mix' && p.form === 'paste' && p.comp.mince && p.shaped && p.maxCore > 55 && brw > .25) return { key: 'n_hamburg', done: 1 };
+  if (p.ing === 'mince' && p.ground && p.origin && !p.shaped && p.maxCore < 50 && Object.keys(p.origin).every(k => k === 'pork' || k.startsWith('p_'))) return { key: 'up_hikiniku' };   // 豚だけをひいた肉
   if (p.ing === 'surimi' && p.form !== 'liquid' && !p.shaped && p.maxCore < 50) return { key: 'fish_mince' };   // まな板の上のすり身（魚のミンチ）
   if (p.ing === 'asari') return { key: p.maxCore > 68 ? 'n_asari_open' : 'n_asari', pile: 1, done: 1 };
   if (p.ing === 'beef' && !p.cut && !p.section) {

@@ -185,6 +185,10 @@ Object.assign(ING_SPR, {
 });
 // 鶏むね・鶏ももを切ったら、鶏肉の切った絵（角切り＝一口大・そぎ切り・みじん切り）
 CUT_SPR.c_mune = CUT_SPR.chicken; CUT_SPR.c_momo = CUT_SPR.chicken;
+// 豚肉（ユーザーの絵）：部位の絵と、豚肉を切ったときの絵（角切り・薄切り・みじん切り）
+Object.assign(ING_SPR, { p_loin: 'up_loin', p_fillet: 'up_fillet', p_bara: 'up_bara', p_chuckloin: 'up_chuckloin', p_ude: 'up_ude', p_momo: 'up_momo', p_spare: 'up_spare', p_liver: 'up_liver' });
+{ const PK = { '角切り': 'up_kakugiri', '大きめの角切り': 'up_kakugiri', 'ぶつ切り': 'up_kakugiri', '薄切り': 'up_usugiri', 'みじん切り': 'up_hikiniku' };
+  for (const k of ['pork', 'p_loin', 'p_chuckloin', 'p_fillet', 'p_bara', 'p_spare', 'p_momo', 'p_ude', 'p_neck', 'p_tontoro']) CUT_SPR[k] = Object.assign({}, CUT_SPR[k] || {}, PK); }
 for (const k of ['scallop', 'oyster', 'shrimp']) if (!ING_SPR[k]) ING_SPR[k] = { scallop: 'pt_s_hotate', oyster: 'pt_s_kaki', shrimp: 'pt_s_ebi' }[k];
 
 /* ---------- whole / primal items & anatomies ---------- */

@@ -525,6 +525,7 @@ namespace CookingLife
                 if (p.maxCore < 40 && (C("salt") + C("pepper")) > .3) return new Spr { key = "n_beef_seasoned" };
             }
             if (p.ing == "salmon" && !p.cut && brw > .3) return new Spr { key = "n_salmon_grilled", done = true };
+            if (p.ing == "mince" && p.ground && p.origin != null && !p.shaped && p.maxCore < 50 && p.origin.Keys.All(k => k == "pork" || k.StartsWith("p_"))) return new Spr { key = "up_hikiniku" };   // 豚だけをひいた肉
             if (p.ing == "surimi" && p.form != "liquid" && !p.shaped && p.maxCore < 50) return new Spr { key = "fish_mince" };   // まな板の上のすり身（魚のミンチ）
             if (p.ing == "chicken" && H("fry") > 20 && brw > .2) return new Spr { key = "n_fried", done = true };
             if (p.look == "mix" && p.form == "paste" && C("mince") > 0 && !p.pile) return new Spr { key = "mince", clip = true };
