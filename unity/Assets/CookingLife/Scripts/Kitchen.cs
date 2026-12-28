@@ -542,6 +542,12 @@ namespace CookingLife
             }
             if (p.ing == "egg" && p.form == "egg") return new Spr { key = p.cut ? "egg_boiled" : "n_egg_brown" };
             if (p.ing == "pasta") return new Spr { key = "noodle_raw" };
+            if (I.wholeFish && (p.filleted || p.look == "fillet"))   // おろした魚（spriteuse.js と同じ）
+            {
+                double mn = Math.Min(p.dims[0], Math.Min(p.dims[1], p.dims[2]));
+                if (p.cut && p.cuts > 1) return new Spr { key = mn <= 9 ? "f_sashimi" : "f_cuts" };
+                return new Spr { key = (p.peel ?? 0) >= .9 ? "f_fillet" : "f_fillet_skin" };
+            }
             if (I.wholeFish && p.gutted) return new Spr { key = p.cut ? "f_cuts" : "f_gutted" };
             if (p.cut && !p.section && Db.CutSpr.TryGetValue(p.ing, out var cm) && cm.TryGetValue("*", out var star)) return new Spr { key = star };
             if (p.cut && !p.section)
