@@ -367,6 +367,12 @@ namespace CookingLife
             }
             finally { ezPick = false; }
             var made = Board.Where(q => !before.Contains(q) && q.ezG != null).ToList(); if (bas.ezG != null && Board.Contains(bas)) made.Add(bas);
+            // その切り方の絵があるときは、切れ端をひと山にまとめて、その絵で見せる（ブラウザ版と同じ）
+            if (made.Count > 1 && !made.Any(q => q.pile || q.kiri) && Db.CutSpr.TryGetValue(made[0].ing, out var cm0) && cm0.TryGetValue(CutStyle(made[0]), out var ck0) && Db.HasSpr(ck0))
+            {
+                var z = made[0]; var pg = Gather(made);
+                if (pg != null) { pg.ezG = z.ezG; pg.ezN = z.ezN; pg.ezK = z.ezK; pg.ezD = z.ezD; pg.ezT = z.ezT; made = new List<Piece> { pg }; }
+            }
             if (made.Count > 0) EzFirst[made[0].ezG] = new EzFirstRec { p = first, w = fw };
             return res;
         }

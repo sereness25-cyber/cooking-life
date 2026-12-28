@@ -147,7 +147,12 @@ function ezCutTo(p, st) {
     if (st.n > 1) { const g = 'ez' + nid(); EZ_ORIG[g] = { run: [JSON.stringify(base)], w: base.w }; Object.assign(base, { ezG: g, ezN: st.n - 1, ezK: kind, ezD: st.dir, ezT: st.n - 1 }); }
     ezStep(base, st.dir);
   } finally { EZ_PICK = false; }
-  const made = B.pieces.filter(q => !before.has(q) && q.ezG); if (base.ezG && B.pieces.includes(base)) made.push(base);
+  let made = B.pieces.filter(q => !before.has(q) && q.ezG); if (base.ezG && B.pieces.includes(base)) made.push(base);
+  // その切り方の絵があるときは、切れ端をひと山にまとめて、その絵で見せる（選んだ切り方の見た目になる）
+  if (made.length > 1 && !made.some(q => q.pile || q.kiri)) {   // 切り付け（にぎり・刺身用）は1切れずつのまま
+    const cs = cutStyle(made[0]), m = CUT_SPR[made[0].ing] || {};
+    if (m[cs] && SPRITE_MAP[m[cs]]) { const z = made[0]; const pg = gatherPieces('board', made); if (pg) { for (const k of ['ezG', 'ezN', 'ezK', 'ezD', 'ezT']) pg[k] = z[k]; made = [pg]; } }
+  }
   const g = made.length ? made[0].ezG : null; if (g) EZ_FIRST[g] = { json: first, w: fw };
 }
 // まな板の「切る」のとき、ボタンの下に「切り方」の列を出す

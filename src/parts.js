@@ -962,3 +962,48 @@ drawSushi = function (g, p, s, w, h, R, br) {
 // 鶏もも肉・豚バラ薄切りも、ユーザーの絵に（鶏ももは部位の絵、豚バラ薄切りは豚の薄切りの絵）
 ING_SPR.chicken = 'uc_momo'; ING_SPR.pork = 'up_usugiri';
 CUT_SPR.chicken = { '*': 'ucc_momo', 'みじん切り': 'chicken_mince' };
+// 長ねぎの輪切り・小口切り、うに（ユーザーの絵）
+CUT_SPR.negi = Object.assign({}, CUT_SPR.negi, { '輪切り': 'uv_negi_wa', '薄切り': 'uv_negi_wa' });
+ING_SPR.uni = 'ut_uni';
+// 野菜の切ったあと（ユーザーの絵：トマト・玉ねぎ・じゃがいも・キャベツ・きゅうり・レタス・ピーマン）
+const _cutU = (id, m) => { CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); };
+_cutU('tomato', { '千切り': 'uv_tm_sen', 'みじん切り': 'uv_tm_mince', '輪切り': 'uv_tm_wa', '細切り': 'uv_tm_hoso' });
+_cutU('onion', { '輪切り': 'uv_onion_wa' });
+_cutU('potato', { 'みじん切り': 'uv_potato_mince', '薄切り': 'uv_potato_usu', '輪切り': 'uv_potato_usu' });
+_cutU('cabbage', { '薄切り': 'uv_cabbage_usu' });
+_cutU('kyuri', { '千切り': 'uv_cuke_sen', 'みじん切り': 'uv_cuke_mince', '角切り': 'uv_cuke_mince', '細切り': 'uv_cuke_hoso' });
+_cutU('lettuce', { '千切り': 'uv_lettuce_sen', 'みじん切り': 'uv_lettuce_mince', '薄切り': 'uv_lettuce_usu', '細切り': 'uv_lettuce_hoso' });
+_cutU('piman', { '薄切り': 'uv_piman_usu' });
+// 野菜2・魚介の切ったあと（ユーザーの絵）
+{
+  const V3 = k => 'uv3_' + k, SF = k => 'usf_' + k;
+  const sen = '千切り', min = 'みじん切り', usu = '薄切り', wa = '輪切り', hoso = '細切り', bu = 'ぶつ切り', ka = '角切り', ok = '大きめの角切り', ki = '切り付け';
+  const M = {
+    hakusai: { [min]: V3('hakusai_mince'), [usu]: V3('hakusai_usu') },
+    nasu: { [sen]: V3('nasu_sen'), [min]: V3('nasu_mince'), [hoso]: V3('nasu_hoso') },
+    paprika: { [usu]: V3('papr_usu') }, paprika_y: { [usu]: V3('papy_usu') },
+    zucchini: { [usu]: V3('zuc_usu'), [wa]: V3('zuc_usu'), [hoso]: V3('zuc_hoso') },
+    broccoli: { [sen]: V3('bro_sen'), [min]: V3('bro_mince'), [usu]: V3('bro_usu'), [hoso]: V3('bro_hoso') },
+    cauliflower: { [sen]: V3('cau_sen'), [min]: V3('cau_mince'), [usu]: V3('cau_usu'), [hoso]: V3('cau_hoso') },
+    toumorokoshi: { [sen]: V3('corn_sen'), [min]: V3('corn_mince'), [usu]: V3('corn_usu'), [wa]: V3('corn_usu'), [hoso]: V3('corn_hoso') },
+    spinach: { [min]: V3('spin_mince'), [usu]: V3('spin_usu'), [hoso]: V3('spin_hoso') },
+    komatsuna: { [min]: V3('komatsu'), [usu]: V3('komatsu'), [hoso]: V3('komatsu') },
+    kabocha: { [usu]: V3('kabo_usu'), [hoso]: V3('kabo_hoso') },
+    fukinoto: { [usu]: V3('fuki_usu') },
+    satsumaimo: { [sen]: V3('sat_sen'), [min]: V3('sat_mince'), [usu]: V3('sat_usu'), [wa]: V3('sat_usu'), [hoso]: V3('sat_hoso') },
+    kabu: { [usu]: V3('kabu_usu') },
+    avocado: { [usu]: V3('avo_usu'), [hoso]: V3('avo_hoso') },
+    shrimp: { [bu]: SF('ebi_butsu'), [ka]: SF('ebi_kaku'), [ok]: SF('ebi_kaku'), [ki]: SF('ebi_kiri') },
+    squid: { [bu]: SF('ika_butsu'), [ka]: SF('ika_butsu'), [ok]: SF('ika_butsu'), [ki]: SF('ika_kiri'), [usu]: SF('ika_wa'), [wa]: SF('ika_wa'), [hoso]: SF('ika_hoso') },
+    salmon: { [bu]: SF('sake_butsu'), [ka]: SF('sake_kaku'), [ok]: SF('sake_butsu'), [ki]: SF('sake_kiri') },
+    scallop: { [bu]: SF('hota_butsu'), [ka]: SF('hota_kaku'), [ok]: SF('hota_butsu'), [ki]: SF('hota_kiri') },
+    tuna: { [bu]: SF('maguro_butsu'), [ka]: SF('maguro_kaku'), [ok]: SF('maguro_butsu'), [ki]: SF('maguro_kiri'), [hoso]: SF('maguro_hoso') },
+    kani: { [bu]: SF('kani_butsu'), [ka]: SF('kani_kaku'), [ok]: SF('kani_butsu'), [ki]: SF('kani_kiri') },
+    otoro: { [bu]: SF('otoro_butsu'), [ka]: SF('otoro_kaku'), [ok]: SF('otoro_butsu'), [ki]: SF('otoro_kiri') },
+    chutoro: { [bu]: SF('chutoro_kaku'), [ka]: SF('chutoro_kaku'), [ok]: SF('chutoro_kaku'), [ki]: SF('chutoro_kiri') },
+    octopus: { [bu]: SF('tako_butsu'), [ka]: SF('tako_ookaku'), [ok]: SF('tako_ookaku'), [ki]: SF('tako_kiri'), [hoso]: SF('tako_hoso') },
+    mentaiko: { [bu]: SF('mentai_butsu'), [ka]: SF('mentai_kaku'), [ok]: SF('mentai_butsu'), [ki]: SF('mentai_kiri') },
+    anago: { [bu]: SF('anago_butsu'), [ka]: SF('anago_kaku'), [ok]: SF('anago_butsu'), [ki]: SF('anago_kiri'), [hoso]: SF('anago_hoso') }
+  };
+  for (const [id, m] of Object.entries(M)) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
