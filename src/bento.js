@@ -72,7 +72,7 @@ function btPack(box, items, name) {
   if (items.length < 2) return toast('2品以上詰めよう'), false;
   const sc = btScore(items, box);
   for (const x of items) { if (x.kind === 'dish') S.inv = S.inv.filter(l => l.uid !== x.uid); else invTake(x.id, x.amt); }
-  const it = { uid: nid(), name: name || `${BT_BOX[box].name}弁当`, box, score: sc.total, price: btPrice(sc.total, sc.W), W: Math.round(sc.W), day: S.day, items: items.map(x => x.name), hues: items.map(x => btHue(x.comp)) };
+  const it = { uid: nid(), name: name || `${BT_BOX[box].name}弁当`, box, score: sc.total, price: btPrice(sc.total, sc.W), W: Math.round(sc.W), day: S.day, items: items.map(x => x.name), hues: items.map(x => btHue(x.comp)), types: sc.types };
   B.shelf.push(it); B.made++; save();
   toast(`「${it.name}」をお弁当棚に並べた（${sc.total}点・${yen(it.price)}）`);
   if (typeof diaryNote === 'function') diaryNote('bento', `はじめてのお弁当「${it.name}」（${sc.total}点）`);
@@ -84,18 +84,35 @@ function btSellOne(who) {
   toast(`🍱 ${who || '通りがかりの人'}が「${it.name}」を買っていった（+${yen(it.price)}）`); return it.price;
 }
 /** テイクアウトの注文（1日1回まで。決まった日にだけ来る） */
+/** 配達先：会社（いつでも）・学校（平日・量が多め）・お花見（春・彩り）・運動会（秋・主食入り）。好みに合うお弁当はさらに2割増し */
+const BT_KIND = {
+  office: { name: '会社', want: '', who: null },
+  school: { name: '学校', want: '量が多め（目安の重さ以上）', who: '近くの小学校' },
+  hanami: { name: 'お花見', want: '彩りよく（3色以上）', who: '町内会' },
+  undokai: { name: '運動会', want: '主食入り', who: '子ども会' }
+};
+const btFits = (kind, x) => kind === 'school' ? x.W >= BT_BOX[x.box].target : kind === 'hanami' ? new Set(x.hues).size >= 3 : kind === 'undokai' ? (x.types || []).includes('staple') : false;
 function btMakeOrder(day) {
   const h = hashStr('bento' + day); if (h % 100 >= 45) return null;
   const n = 1 + (h >>> 7) % (S.rest && S.rest.rep >= 3.5 ? 3 : 2); const due = [720, 750, 780][(h >>> 11) % 3];
-  const names = (typeof CHARS !== 'undefined' ? CHARS : []).map(c => c.name); const who = names.length ? names[(h >>> 3) % names.length] : 'お客さん';
-  return { day, n, due, who };
+  const wd = (day - 1) % 7, se = SEASONS[Math.floor((day - 1) / 30) % 4];
+  const kinds = ['office']; if (wd < 5) kinds.push('school'); if (se === '春') kinds.push('hanami'); if (se === '秋') kinds.push('undokai');
+  const kind = kinds[(h >>> 15) % kinds.length];
+  const names = (typeof CHARS !== 'undefined' ? CHARS : []).map(c => c.name); const who = BT_KIND[kind].who || (names.length ? names[(h >>> 3) % names.length] : 'お客さん');
+  return { day, n: kind === 'office' ? n : n + 1, due, who, kind };
+}
+/** 渡すお弁当（好みに合うものから）と、もらえるお金 */
+function btDeliverPlan(B, o) {
+  const k = o.kind || 'office'; const idx = B.shelf.map((x, i) => i).sort((a, b) => (btFits(k, B.shelf[b]) - btFits(k, B.shelf[a])) || a - b).slice(0, o.n);
+  const give = idx.map(i => B.shelf[i]); const pay = Math.round(give.reduce((a, x) => a + x.price * (1.2 + (btFits(k, x) ? .2 : 0)), 0) / 10) * 10;
+  return { idx, give, pay, fit: give.filter(x => btFits(k, x)).length };
 }
 function btDeliver() {
   const B = btState(), o = B.order; if (!o) return;
   if (B.shelf.length < o.n) return toast(`お弁当が足りません（あと${o.n - B.shelf.length}個）`);
-  const give = B.shelf.splice(0, o.n); const pay = Math.round(give.reduce((a, x) => a + x.price, 0) * 1.2 / 10) * 10;
-  S.money += pay; if (S.rest) { S.rest.daySales = (S.rest.daySales || 0) + pay; S.rest.rep = Math.min(5, (S.rest.rep || 0) + .03); } B.sold += o.n; B.order = null; B.done = (B.done || 0) + 1;
-  toast(`🍱 ${o.who}にお弁当を${o.n}つ渡した（+${yen(pay)}・評判が少し上がった）`); save();
+  const P = btDeliverPlan(B, o); B.shelf = B.shelf.filter((x, i) => !P.idx.includes(i));
+  S.money += P.pay; if (S.rest) { S.rest.daySales = (S.rest.daySales || 0) + P.pay; S.rest.rep = Math.min(5, (S.rest.rep || 0) + .03 + (P.fit === o.n && o.kind !== 'office' ? .02 : 0)); } B.sold += o.n; B.order = null; B.done = (B.done || 0) + 1;
+  toast(`🍱 ${o.who}にお弁当を${o.n}つ渡した（+${yen(P.pay)}${P.fit ? `・好みに合ったもの${P.fit}つ` : ''}・評判が少し上がった）`); save();
 }
 const btClock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 /** 日が変わったら：売れ残りを片付けて、その日の注文を決める */
@@ -103,7 +120,7 @@ function btNewDay(quiet) {
   const B = btState(); B.orderDay = S.day;
   const old = B.shelf.filter(x => x.day < S.day); if (old.length) { B.shelf = B.shelf.filter(x => x.day >= S.day); if (!quiet) toast(`売れ残ったお弁当 ${old.length}個を片付けた`); }
   B.order = btMakeOrder(S.day);
-  if (B.order && !quiet) setTimeout(() => toast(`📞 テイクアウトの注文：${B.order.who}「お弁当を${B.order.n}つ、${btClock(B.order.due)}までに」`, 5000), 800);
+  if (B.order && !quiet) setTimeout(() => toast(`📞 テイクアウトの注文：${B.order.who}「お弁当を${B.order.n}つ、${btClock(B.order.due)}までに」${B.order.kind && BT_KIND[B.order.kind].want ? `（${BT_KIND[B.order.kind].want}）` : ''}`, 5000), 800);
 }
 /** 時間が進んだら：お昼に売れる／注文の時間切れ */
 function btTime(prevMin) {
@@ -137,14 +154,14 @@ function bentoSheet() {
     const cands = btCands(); U.pick = U.pick.filter(k => cands.some(c => c.k === k)).slice(0, BT_BOX[U.box].slots);
     const items = U.pick.map(k => cands.find(c => c.k === k)); const sc = btScore(items, U.box);
     const o = B.order;
-    body.innerHTML = `${o ? `<div class="bt-ord"><b>📞 ${esc(o.who)}の注文</b><span>お弁当を${o.n}つ・${btClock(o.due)}まで（2割増し）</span><button class="btn sm pri" data-bto ${B.shelf.length < o.n ? 'disabled' : ''}>渡す（棚 ${B.shelf.length}/${o.n}）</button></div>` : ''}
+    body.innerHTML = `${o ? `<div class="bt-ord"><b>📞 ${esc(o.who)}の注文${o.kind && o.kind !== 'office' ? `（${BT_KIND[o.kind].name}）` : ''}</b><span>お弁当を${o.n}つ・${btClock(o.due)}まで（2割増し）${o.kind && BT_KIND[o.kind].want ? `<br>好み：${BT_KIND[o.kind].want}…合うものはさらに2割増し` : ''}</span><button class="btn sm pri" data-bto ${B.shelf.length < o.n ? 'disabled' : ''}>渡す（棚 ${B.shelf.length}/${o.n}）</button></div>` : ''}
       <h4 class="bt-h4">弁当箱</h4><div class="row bt-boxes">${['s', 'm', 'l'].map(k => btBoxes().includes(k) ? `<button class="btn sm ${U.box === k ? 'on' : ''}" data-btb="${k}">${BT_BOX[k].name}（${BT_BOX[k].slots}マス）</button>` : `<button class="btn sm" disabled title="調理器具・設備で買えます">${BT_BOX[k].name}：未所有</button>`).join('')}</div>
       <div class="bt-boxv bt-n${BT_BOX[U.box].slots}">${Array.from({ length: BT_BOX[U.box].slots }, (_, i) => { const x = items[i]; return `<div class="bt-slot ${x ? 'on' : ''}" data-bts="${i}">${x ? `<b>${esc(x.name)}</b><small>${Math.round(x.w)}g・${x.score}点${btTypes(x.comp).length ? '・' + btTypes(x.comp).map(t => BT_TNAME[t]).join('/') : ''}</small><i class="bt-c" style="background:${btHueCol(btHue(x.comp))}"></i>` : '<span>＋ 詰める</span>'}</div>`; }).join('')}</div>
       ${items.length ? `<div class="bt-sc"><b class="num">${sc.total}点</b><span>料理 ${Math.round(sc.avg)}点・組み合わせ ${sc.types.length ? sc.types.map(t => BT_TNAME[t]).join('・') : 'なし'}（+${sc.combo}）・彩り ${sc.hues}色（+${sc.color}）・量 ${Math.round(sc.W)}g／目安${BT_BOX[U.box].target}g（+${sc.amount}）</span><span>売値 ${yen(btPrice(sc.total, sc.W))}</span></div>` : ''}
       <div class="row"><input type="text" id="btName" maxlength="16" placeholder="${BT_BOX[U.box].name}弁当（名前は自由）" value="${esc(U.name || '')}"><button class="btn pri" data-btpack ${items.length < 2 ? 'disabled' : ''}>お弁当棚に並べる</button></div>
       <h4 class="bt-h4">詰められるもの</h4>${cands.length ? `<div class="list bt-cl">${cands.map(c => { const on = U.pick.includes(c.k); return `<button class="item bt-ci ${on ? 'on' : ''}" data-btc="${c.k}"><div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${Math.round(c.w)}g・${c.score}点${btTypes(c.comp).length ? '・' + btTypes(c.comp).map(t => BT_TNAME[t]).join('/') : ''}</div></div><span class="pill ${on ? 'ok' : ''}">${on ? '入れた' : '入れる'}</span></button>`; }).join('')}</div>` : '<p class="muted">冷蔵庫に作り置きの料理がありません。料理を完成させて「冷蔵庫で保存」するか、「○人分に分ける」で冷蔵庫に入れよう。ご飯・梅干しも詰められます。</p>'}
       <h4 class="bt-h4">お弁当棚（${B.shelf.length}/${BT_SHELF}）</h4><p class="muted bt-note">お昼（11〜14時）に通りがかりの人が買っていきます。売れ残りは次の日に片付けます。</p>
-      ${B.shelf.length ? `<div class="bt-shelf">${B.shelf.map(x => `<div class="bt-sh"><div class="bt-mini">${x.hues.map(h => `<i style="background:${btHueCol(h)}"></i>`).join('')}</div><b>${esc(x.name)}</b><small>${x.score}点・${yen(x.price)}</small></div>`).join('')}</div>` : '<p class="muted">まだありません</p>'}`;
+      ${B.shelf.length ? `<div class="bt-shelf">${B.shelf.map(x => `<div class="bt-sh"><div class="bt-mini">${x.hues.map(h => `<i style="background:${btHueCol(h)}"></i>`).join('')}</div><b>${esc(x.name)}</b><small>${x.score}点・${yen(x.price)}</small>${o && o.kind && o.kind !== 'office' && btFits(o.kind, x) ? `<small class="bt-fit">${BT_KIND[o.kind].name}向き</small>` : ''}</div>`).join('')}</div>` : '<p class="muted">まだありません</p>'}`;
     body.querySelectorAll('[data-btb]').forEach(b => b.onclick = () => { U.box = b.dataset.btb; bentoSheet(); });
     body.querySelectorAll('[data-btc]').forEach(b => b.onclick = () => { const k = b.dataset.btc; if (U.pick.includes(k)) U.pick = U.pick.filter(x => x !== k); else if (U.pick.length < BT_BOX[U.box].slots) U.pick.push(k); else return toast('弁当箱がいっぱいです'); bentoSheet(); });
     body.querySelectorAll('[data-bts]').forEach(b => b.onclick = () => { const i = +b.dataset.bts; if (U.pick[i]) { U.pick.splice(i, 1); bentoSheet(); } else { const l = body.querySelector('.bt-cl'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
@@ -165,7 +182,7 @@ updateTabs = function () {
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .bt-h4{margin:12px 0 6px;color:#ffd98a;font-size:14px}.bt-note{margin:0 0 6px;font-size:12px}
-.bt-ord{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:2px solid #f2b552;border-radius:12px;padding:8px 10px;background:#3a2612;margin-bottom:4px}.bt-ord b{color:#ffd98a}.bt-ord span{flex:1;font-size:12.5px;color:#f0dcc0}
+.bt-ord{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:2px solid #f2b552;border-radius:12px;padding:8px 10px;background:#3a2612;margin-bottom:4px}.bt-ord b{color:#ffd98a;flex-basis:100%}.bt-ord span{flex:1 1 100%;font-size:12.5px;color:#f0dcc0}
 .bt-boxes{gap:6px;flex-wrap:wrap}
 .bt-boxv{display:grid;gap:6px;margin:8px 0;padding:8px;border-radius:14px;background:linear-gradient(180deg,#4a2f1a,#2a190d);border:3px solid #7a4b25;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
 .bt-n2{grid-template-columns:1fr 1fr}.bt-n3{grid-template-columns:1.3fr 1fr;grid-template-rows:1fr 1fr}.bt-n3 .bt-slot:first-child{grid-row:1/3}.bt-n4{grid-template-columns:1fr 1fr}
@@ -176,5 +193,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #btName{flex:1;min-width:0}
 .bt-ci{width:100%;text-align:left;cursor:pointer}.bt-ci.on{border-color:#e2b765}
 .bt-shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bt-sh{border:1px solid #6f5222;border-radius:10px;padding:6px;background:#22170c;display:flex;flex-direction:column;gap:2px;font-size:12px}.bt-sh b{color:#fff1d6;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt-sh small{color:#d8bf8f}
-.bt-mini{display:flex;gap:2px;height:16px;border-radius:4px;overflow:hidden;background:#4a2f1a;padding:2px}.bt-mini i{flex:1;border-radius:2px}
+.bt-fit{color:#9fe0a0!important}.bt-mini{display:flex;gap:2px;height:16px;border-radius:4px;overflow:hidden;background:#4a2f1a;padding:2px}.bt-mini i{flex:1;border-radius:2px}
 </style>`);

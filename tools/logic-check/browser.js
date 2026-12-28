@@ -531,8 +531,10 @@ const { chromium } = require('playwright');
         const it = (c, sc) => ({ comp: c, score: sc, w: Object.values(c).reduce((a, b) => a + b, 0) });
         const sets = [[[0, 72], [1, 68], [2, 60]], [[3, 55], [4, 80]], [[5, 90], [6, 61], [7, 60], [1, 40]], [[2, 60], [7, 60]]];
         const rs = sets.map((st, i) => { const r = btScore(st.map(([k, sc]) => it(C[k], sc)), ['m', 's', 'l', 'm'][i]); return [r.total, r.combo, r.color, r.amount, r.types.join('/'), btPrice(r.total, r.W)].join(':'); });
-        const sr = S.rest.rep; S.rest.rep = 3; const os = []; for (let d = 1; d <= 12; d++) { const o = btMakeOrder(d); os.push(o ? o.n + '@' + o.due + o.who : '-'); } S.rest.rep = sr;
-        out.bento = C.map(c => btTypes(c).join('/') + '#' + btHue(c)).join(',') + '|' + rs.join(',') + '|' + os.join(','); }
+        const sr = S.rest.rep; S.rest.rep = 3; const os = []; for (let d = 1; d <= 12; d++) { const o = btMakeOrder(d); os.push(o ? o.n + '@' + o.due + o.who + o.kind : '-'); } for (let d = 60; d <= 75; d++) { const o = btMakeOrder(d); os.push(o ? o.n + o.kind : '-'); } S.rest.rep = sr;
+        const sh = { shelf: [{ box: 'm', price: 1000, W: 520, hues: [0, 2, 6], types: ['main'] }, { box: 's', price: 800, W: 300, hues: [0, 0], types: ['staple'] }, { box: 'l', price: 1500, W: 720, hues: [1, 2, 3], types: [] }] };
+        const dp = ['office', 'school', 'hanami', 'undokai'].map(k => { const P = btDeliverPlan(sh, { n: 2, kind: k }); return P.idx.join('') + ':' + P.pay + ':' + P.fit; }).join(',');
+        out.bento = C.map(c => btTypes(c).join('/') + '#' + btHue(c)).join(',') + '|' + rs.join(',') + '|' + os.join(',') + '|' + dp; }
       out.quest = qs.join('|'); Object.assign(S, { dishes: sv.dishes, money: sv.money, quest: sv.q, day: sv.day }); S.rest.owned = sv.ro; }
     { const sv = { ro: S.rest.owned, dishes: S.dishes, money: S.money, ach: S.ach, day: S.day, wins: S.wins }; const as = [];
       for (const [ds, mo, dy, wi, best, fish, farm, qf, ms] of [[0, 0, 1, 0, 0, 0, 0, 0, 0], [12, 50000, 5, 0, 82, 10, 3, 0, 0], [120, 1200000, 31, 1, 96, 2, 10, 10, 60000]]) {

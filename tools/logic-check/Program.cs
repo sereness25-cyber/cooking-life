@@ -721,8 +721,10 @@ class Program
                     var sets = new[] { new[] { (0, 72), (1, 68), (2, 60) }, new[] { (3, 55), (4, 80) }, new[] { (5, 90), (6, 61), (7, 60), (1, 40) }, new[] { (2, 60), (7, 60) } };
                     var bx = new[] { "m", "s", "l", "m" };
                     var rs = sets.Select((st, i) => { var r = Bento.Calc(st.Select(z => It(z.Item1, z.Item2)).ToList(), bx[i]); return string.Join(":", r.total, r.combo, r.color, r.amount, string.Join("/", r.types), Bento.Price(r.total, r.W)); });
-                    var rp = S.rep; S.rep = 3; var os = new List<string>(); for (int d = 1; d <= 12; d++) { var o = Bento.MakeOrder(S, d); os.Add(o != null ? o.n + "@" + o.due + o.who : "-"); } S.rep = rp;
-                    Eq("お弁当", string.Join(",", C.Select(c => string.Join("/", Bento.Types(c)) + "#" + Bento.Hue(c))) + "|" + string.Join(",", rs) + "|" + string.Join(",", os), J.Str(J.G(exp, "bento")));
+                    var rp = S.rep; S.rep = 3; var os = new List<string>(); for (int d = 1; d <= 12; d++) { var o = Bento.MakeOrder(S, d); os.Add(o != null ? o.n + "@" + o.due + o.who + o.kind : "-"); } for (int d = 60; d <= 75; d++) { var o = Bento.MakeOrder(S, d); os.Add(o != null ? o.n + o.kind : "-"); } S.rep = rp;
+                    var sh = new BentoState { shelf = new List<BentoBox> { new BentoBox { box = "m", price = 1000, W = 520, hues = new List<int> { 0, 2, 6 }, types = new List<string> { "main" } }, new BentoBox { box = "s", price = 800, W = 300, hues = new List<int> { 0, 0 }, types = new List<string> { "staple" } }, new BentoBox { box = "l", price = 1500, W = 720, hues = new List<int> { 1, 2, 3 }, types = new List<string>() } } };
+                    var dp = string.Join(",", new[] { "office", "school", "hanami", "undokai" }.Select(k => { var P = Bento.DeliverPlan(sh, new BentoOrder { n = 2, kind = k }); return string.Join("", P.idx) + ":" + P.pay + ":" + P.fit; }));
+                    Eq("お弁当", string.Join(",", C.Select(c => string.Join("/", Bento.Types(c)) + "#" + Bento.Hue(c))) + "|" + string.Join(",", rs) + "|" + string.Join(",", os) + "|" + dp, J.Str(J.G(exp, "bento")));
                 }
                 S.dishes = d0; S.money = m0; S.day = day0; S.restOwned = ro0; S.quest = q0;
                 Console.WriteLine("今日の依頼（選び方・進み具合・ごほうび）をくらべました");

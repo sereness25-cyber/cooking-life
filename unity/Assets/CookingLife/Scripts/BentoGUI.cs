@@ -35,11 +35,12 @@ namespace CookingLife
                 // 注文
                 if (B.order != null)
                 {
-                    var o = B.order; var orr = new Rect(x, y, w, 56); Ui.Box(orr, Ui.Hex("#3a2612"), Ui.Hex("#f2b552"), 2);
-                    Ui.Text(new Rect(x + 10, y + 4, w - 150, 24), $"{o.who}の注文", 14, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                    var o = B.order; string want = o.kind != null ? Bento.Kinds[o.kind].want : ""; float oh = want != "" ? 76 : 56; var orr = new Rect(x, y, w, oh); Ui.Box(orr, Ui.Hex("#3a2612"), Ui.Hex("#f2b552"), 2);
+                    Ui.Text(new Rect(x + 10, y + 4, w - 150, 24), $"{o.who}の注文" + (o.kind != null && o.kind != "office" ? $"（{Bento.Kinds[o.kind].name}）" : ""), 14, Ui.Gold2, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(x + 10, y + 28, w - 150, 22), $"お弁当を{o.n}つ・{Bento.Clock(o.due)}まで（2割増し）", 12, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    if (want != "") Ui.Text(new Rect(x + 10, y + 50, w - 20, 22), $"好み：{want}…合うものはさらに2割増し", 11, Ui.Hex("#9fe0a0"), TextAnchor.MiddleLeft, false);
                     if (Ui.Button(new Rect(orr.xMax - 136, y + 10, 128, 36), $"渡す（棚{B.shelf.Count}/{o.n}）", 13, true, B.shelf.Count >= o.n)) { var m = Bento.Deliver(S); if (m != null) Toast(m); State.Save(); }
-                    y += 64;
+                    y += oh + 8;
                 }
                 // 弁当箱
                 Ui.Text(new Rect(x, y, w, 22), "弁当箱", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
@@ -117,7 +118,8 @@ namespace CookingLife
                     float hw = (cw - 12) / Math.Max(1, it.hues.Count);
                     for (int k = 0; k < it.hues.Count; k++) Ui.Fill(new Rect(r.x + 6 + k * hw, r.y + 6, hw - 2, 12), BtHueCol(it.hues[k]));
                     Ui.Text(new Rect(r.x + 6, r.y + 20, cw - 12, 20), it.name, FitFont(it.name, cw - 12, 12), Ui.Ink, TextAnchor.MiddleLeft, false);
-                    Ui.Text(new Rect(r.x + 6, r.y + 40, cw - 12, 20), $"{it.score}点・{State.Yen(it.price)}", 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+                    bool fit = B.order != null && B.order.kind != null && B.order.kind != "office" && Bento.Fits(B.order.kind, it);
+                    Ui.Text(new Rect(r.x + 6, r.y + 40, cw - 12, 20), $"{it.score}点・{State.Yen(it.price)}" + (fit ? "<color=#9fe0a0>・向き</color>" : ""), 11, Ui.Muted, TextAnchor.MiddleLeft, false);
                 }
                 y += (B.shelf.Count + 2) / 3 * 70;
                 return y - rr.y + 10;
@@ -178,8 +180,16 @@ namespace CookingLife
                         Ui.Text(new Rect(x + 70, y + 4, w - 140, 24), e.name, FitFont(e.name, w - 140, 13), Ui.Ink, TextAnchor.MiddleLeft, false);
                         string sub = $"{Bento.Clock(e.t % 1440)}・{e.W}g" + (string.IsNullOrEmpty(e.to) ? "" : "・" + e.to);
                         Ui.Text(new Rect(x + 70, y + 27, w - 140, 20), sub, FitFont(sub, w - 140, 11), Ui.Muted, TextAnchor.MiddleLeft, false);
-                        Ui.Text(new Rect(r.xMax - 66, y, 60, 52), $"{e.score}点", 15, e.score >= 80 ? Ui.Gold2 : Ui.Ink, TextAnchor.MiddleRight, false);
-                        y += 58;
+                        int ix = D.list.IndexOf(e); var prev = D.list.Take(Math.Max(0, ix)).LastOrDefault(p => e.match != null ? p.match == e.match : p.name == e.name);
+                        Ui.Text(new Rect(r.xMax - 76, y + 2, 70, 28), $"{e.score}点", 15, e.score >= 80 ? Ui.Gold2 : Ui.Ink, TextAnchor.MiddleRight, false);
+                        if (prev != null) { int df = e.score - prev.score; Ui.Text(new Rect(r.xMax - 106, y + 28, 100, 20), $"前回より{(df > 0 ? "+" : "")}{df}", 10, df > 0 ? Ui.Hex("#9fe0a0") : df < 0 ? Ui.Hex("#ef9a7a") : Ui.Muted, TextAnchor.MiddleRight, false); }
+                        y += 56;
+                        if (R != null)
+                        {   // もう一度作る・献立に入れる
+                            if (Ui.Button(new Rect(x + w - 236, y, 112, 30), "もう一度作る", 12)) { StartGuide(new GuideRef { type = "builtin", bid = R.id }); return y - rr.y; }
+                            if (Ui.Button(new Rect(x + w - 118, y, 118, 30), "献立に入れる", 12)) { var m = Plan.Add(S, R.id); if (m != null) Toast(m); State.Save(); }
+                            y += 36;
+                        }
                     }
                 }
                 return y - rr.y + 10;
@@ -189,9 +199,10 @@ namespace CookingLife
         /// <summary>ホームの「料理日記」「お弁当」</summary>
         float DiaryHubButtons(float x, float y, float w)
         {
-            var S = State.S; float bw = (w - 8) / 2; var D = Diary.St(S); var B = Bento.St(S);
-            if (Ui.Button(new Rect(x, y, bw, 56), $"料理日記\n<size=11>{D.list.Count}品・思い出{D.memo.Count}</size>", 15)) DiarySheet();
-            if (Ui.Button(new Rect(x + bw + 8, y, bw, 56), $"お弁当\n<size=11>棚{B.shelf.Count}/{Bento.Shelf}{(B.order != null ? "・注文あり" : "")}</size>", 15)) BentoSheet();
+            var S = State.S; float bw = (w - 16) / 3; var D = Diary.St(S); var B = Bento.St(S); var P = Plan.St(S);
+            if (Ui.Button(new Rect(x, y, bw, 56), $"今日の献立\n<size=11>{(P.items.Count > 0 ? $"{P.items.Count}品・あと{Plan.Left(S)}品" : "作りたい料理")}</size>", 14)) PlanSheet();
+            if (Ui.Button(new Rect(x + bw + 8, y, bw, 56), $"料理日記\n<size=11>{D.list.Count}品・思い出{D.memo.Count}</size>", 14)) DiarySheet();
+            if (Ui.Button(new Rect(x + 2 * (bw + 8), y, bw, 56), $"お弁当\n<size=11>棚{B.shelf.Count}/{Bento.Shelf}{(B.order != null ? "・注文" : "")}</size>", 14)) BentoSheet();
             return y + 64;
         }
     }

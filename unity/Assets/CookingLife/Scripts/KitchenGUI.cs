@@ -33,9 +33,10 @@ namespace CookingLife
             // 場所の切りかえ
             y += Kt3Next(S, x, y + 4, w) + 4; string kt3st = Kt3Step(S).st;
             // 機材のタブの左に「カフェ」（カフェ・バーへすぐ行ける：nav3.js）
-            if (Ui.Button(new Rect(x, y + 6, 50, 34), "カフェ", 12)) { Go("cafe"); return; }
-            if (Ui.Button(new Rect(x + 52, y + 6, 50, 34), "お弁当", 12)) BentoSheet();   // お弁当・テイクアウト（bento.js）
-            float tx0 = x + 106, tww = w - 106;
+            if (Ui.Button(new Rect(x, y + 6, 44, 34), "カフェ", 11)) { Go("cafe"); return; }
+            if (Ui.Button(new Rect(x + 46, y + 6, 44, 34), "弁当", 11)) BentoSheet();   // お弁当・テイクアウト（bento.js）
+            if (Ui.Button(new Rect(x + 92, y + 6, 44, 34), "献立", 11)) PlanSheet();   // 今日の献立（plan.js）
+            float tx0 = x + 140, tww = w - 140;
             int ns = Stations.Length; float tw = (tww - (ns - 1) * 4) / ns;
             for (int i = 0; i < Stations.Length; i++)
             {

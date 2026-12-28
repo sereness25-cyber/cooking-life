@@ -11,6 +11,9 @@ namespace CookingLife
         static List<string> HubNotes(State S)
         {
             var n = new List<string>();
+            var sl = S.inv.Where(Iv3Soon).Select(l => l.Name).Distinct().ToList();   // もうすぐ傷む（plan.js）
+            if (S.plan != null && S.plan.day == S.day && S.plan.items.Any(z => !z.done)) { var pl = S.plan.items.Where(z => !z.done).ToList(); n.Add($"今日の献立：あと{pl.Count}品（{string.Join("・", pl.Take(3).Select(z => Db.RecipeOf.TryGetValue(z.rid, out var rx) ? rx.name : ""))}）"); }
+            if (sl.Count > 0) n.Add("<color=#f2c063>もうすぐ傷む（あと1〜2日）：</color>" + string.Join("、", sl.Take(6)) + (sl.Count > 6 ? $" ほか{sl.Count - 6}品" : ""));
             var soon = SeasonEvent.Soon(S.day); if (soon.e != null) n.Add($"<color=#f2c063>あと{soon.k}日で「{soon.e.name}」</color>：お題は「{(Db.RecipeOf.TryGetValue(soon.e.dish, out var rr) ? rr.name : soon.e.dish)}」");
             var bad = S.inv.Where(l => l.fresh < 25).ToList(); if (bad.Count > 0) n.Add("<color=#ff7a6b>傷みかけの食材：</color>" + string.Join("、", bad.Select(l => l.Name)));
             if (S.processing.Any(p => p.ready <= S.day)) n.Add("加工品が完成しています（冷蔵庫・在庫）");
@@ -29,8 +32,17 @@ namespace CookingLife
             if (Ui.Button(new Rect(x, y, w, 40), $"今日のメモ（{notes.Count}）　{(hubNotesOpen ? "閉じる" : "開く")}", 14)) hubNotesOpen = !hubNotesOpen;
             y += 46; if (!hubNotesOpen) return y;
             float h0 = y; foreach (var t in notes) h0 += Ui.TextH(t, w - 24, 13) + 8;
+            bool soonL = State.S.inv.Any(Iv3Soon), soonD = State.S.inv.Any(l => l.dish != null && Iv3Soon(l));
+            if (soonL) h0 += 44;
             Ui.Box(new Rect(x, y, w, h0 - y + 12), new Color(0.18f, 0.11f, 0.07f, 0.95f), Ui.Gold, 1.2f); y += 8;
             foreach (var t in notes) { float th = Ui.TextH(t, w - 24, 13) + 4; Ui.Text(new Rect(x + 12, y, w - 24, th), t, 13, Ui.Ink); y += th + 4; }
+            if (soonL)
+            {   // もうすぐ傷む食材から探す・お弁当に詰める（plan.js）
+                float bw = soonD ? (w - 32) / 2 : w - 24;
+                if (Ui.Button(new Rect(x + 12, y + 2, bw, 36), "この食材で作れる料理を探す", 12)) { ccF = "soon"; CanCookSheet(); }
+                if (soonD && Ui.Button(new Rect(x + 20 + bw, y + 2, bw, 36), "お弁当に詰める", 12)) BentoSheet();
+                y += 44;
+            }
             return y + 14;
         }
         void SettingsSheet()

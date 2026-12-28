@@ -36,6 +36,7 @@ namespace CookingLife
                     if (Showcase.IsSweet(ev.match)) Quest.Ev(S, "sweet"); Quest.Ev(S, "dish:" + ev.match);   // スイーツの依頼（sweets2.js）
                 }
                 Diary.Record(S, ev, known);   // 料理日記（diary.js）
+                var pm = Plan.Done(S, ev); if (pm != null) msgs.Add(pm);   // 今日の献立（plan.js）
                 State.Save();
             }
             if (msgs.Count > 0) Toast(string.Join("　", msgs));

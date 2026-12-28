@@ -5,8 +5,8 @@ using System.Linq;
 
 namespace CookingLife
 {
-    public class BentoBox { public int uid; public string name, box; public int score, price, W, day; public List<string> items = new List<string>(); public List<int> hues = new List<int>(); }
-    public class BentoOrder { public int day, n, due; public string who; }
+    public class BentoBox { public int uid; public string name, box; public int score, price, W, day; public List<string> items = new List<string>(); public List<int> hues = new List<int>(); public List<string> types = new List<string>(); }
+    public class BentoOrder { public int day, n, due; public string who, kind; }
     public class BentoState { public List<BentoBox> shelf = new List<BentoBox>(); public int made, sold, done, orderDay; public BentoOrder order; }
 
     /// <summary>お弁当・テイクアウト（ブラウザ版 bento.js）。数値は仮</summary>
@@ -84,7 +84,7 @@ namespace CookingLife
             if (items.Count < 2) return "2品以上詰めよう";
             var sc = Calc(items, box);
             foreach (var x in items) { if (x.kind == "dish") S.inv.RemoveAll(l => l.uid == x.uid); else S.InvTake(x.id, x.amt); }
-            made = new BentoBox { uid = Kitchen.NewId(), name = string.IsNullOrWhiteSpace(name) ? BoxOf(box).name + "弁当" : name.Trim(), box = box, score = sc.total, price = Price(sc.total, sc.W), W = (int)Math.Round(sc.W, MidpointRounding.AwayFromZero), day = S.day, items = items.Select(x => x.name).ToList(), hues = items.Select(x => Hue(x.comp)).ToList() };
+            made = new BentoBox { uid = Kitchen.NewId(), name = string.IsNullOrWhiteSpace(name) ? BoxOf(box).name + "弁当" : name.Trim(), box = box, score = sc.total, price = Price(sc.total, sc.W), W = (int)Math.Round(sc.W, MidpointRounding.AwayFromZero), day = S.day, items = items.Select(x => x.name).ToList(), hues = items.Select(x => Hue(x.comp)).ToList(), types = sc.types.ToList() };
             B.shelf.Add(made); B.made++;
             Diary.Note(S, "bento", $"はじめてのお弁当「{made.name}」（{sc.total}点）");
             return null;
@@ -95,22 +95,40 @@ namespace CookingLife
             S.money += it.price; S.rest.daySales += it.price; S.rest.total += it.price; B.sold++;
             return $"通りがかりの人が「{it.name}」を買っていった（+{State.Yen(it.price)}）";
         }
+        /// <summary>配達先：会社（いつでも）・学校（平日・量が多め）・お花見（春・彩り）・運動会（秋・主食入り）。好みに合うお弁当はさらに2割増し</summary>
+        public static readonly Dictionary<string, (string name, string want, string who)> Kinds = new Dictionary<string, (string, string, string)>
+        {
+            { "office", ("会社", "", null) }, { "school", ("学校", "量が多め（目安の重さ以上）", "近くの小学校") },
+            { "hanami", ("お花見", "彩りよく（3色以上）", "町内会") }, { "undokai", ("運動会", "主食入り", "子ども会") }
+        };
+        public static bool Fits(string kind, BentoBox x) => kind == "school" ? x.W >= BoxOf(x.box).target : kind == "hanami" ? x.hues.Distinct().Count() >= 3 : kind == "undokai" && (x.types?.Contains("staple") ?? false);
+        static readonly string[] Seasons = { "春", "夏", "秋", "冬" };
         /// <summary>テイクアウトの注文（決まった日にだけ来る）</summary>
         public static BentoOrder MakeOrder(State S, int day)
         {
             uint h = State.HashStr("bento" + day.ToString(CultureInfo.InvariantCulture)); if (h % 100 >= 45) return null;
             int n = 1 + (int)((h >> 7) % (uint)(S.rep >= 3.5 ? 3 : 2)); int due = new[] { 720, 750, 780 }[(h >> 11) % 3];
-            var ch = Rest.Chars; string who = ch.Length > 0 ? ch[(h >> 3) % (uint)ch.Length].name : "お客さん";
-            return new BentoOrder { day = day, n = n, due = due, who = who };
+            int wd = (day - 1) % 7; string se = Seasons[((day - 1) / 30) % 4];
+            var kinds = new List<string> { "office" }; if (wd < 5) kinds.Add("school"); if (se == "春") kinds.Add("hanami"); if (se == "秋") kinds.Add("undokai");
+            string kind = kinds[(int)((h >> 15) % (uint)kinds.Count)];
+            var ch = Rest.Chars; string who = Kinds[kind].who ?? (ch.Length > 0 ? ch[(h >> 3) % (uint)ch.Length].name : "お客さん");
+            return new BentoOrder { day = day, n = kind == "office" ? n : n + 1, due = due, who = who, kind = kind };
+        }
+        /// <summary>渡すお弁当（好みに合うものから）と、もらえるお金</summary>
+        public static (List<int> idx, int pay, int fit) DeliverPlan(BentoState B, BentoOrder o)
+        {
+            string k = o.kind ?? "office";
+            var idx = Enumerable.Range(0, B.shelf.Count).OrderBy(i => Fits(k, B.shelf[i]) ? 0 : 1).ThenBy(i => i).Take(o.n).ToList();
+            double sum = idx.Sum(i => B.shelf[i].price * (1.2 + (Fits(k, B.shelf[i]) ? .2 : 0)));
+            return (idx, (int)(Math.Round(sum / 10, MidpointRounding.AwayFromZero) * 10), idx.Count(i => Fits(k, B.shelf[i])));
         }
         public static string Deliver(State S)
         {
             var B = St(S); var o = B.order; if (o == null) return null;
             if (B.shelf.Count < o.n) return $"お弁当が足りません（あと{o.n - B.shelf.Count}個）";
-            var give = B.shelf.Take(o.n).ToList(); B.shelf.RemoveRange(0, o.n);
-            int pay = (int)(Math.Round(give.Sum(x => x.price) * 1.2 / 10, MidpointRounding.AwayFromZero) * 10);
-            S.money += pay; S.rest.daySales += pay; S.rep = Math.Min(5, S.rep + .03); B.sold += o.n; B.order = null; B.done++;
-            return $"{o.who}にお弁当を{o.n}つ渡した（+{State.Yen(pay)}・評判が少し上がった）";
+            var P = DeliverPlan(B, o); B.shelf = B.shelf.Where((x, i) => !P.idx.Contains(i)).ToList();
+            S.money += P.pay; S.rest.daySales += P.pay; S.rep = Math.Min(5, S.rep + .03 + (P.fit == o.n && o.kind != "office" ? .02 : 0)); B.sold += o.n; B.order = null; B.done++;
+            return $"{o.who}にお弁当を{o.n}つ渡した（+{State.Yen(P.pay)}{(P.fit > 0 ? $"・好みに合ったもの{P.fit}つ" : "")}・評判が少し上がった）";
         }
         public static string Clock(int m) => $"{m / 60}:{m % 60:00}";
 
@@ -124,7 +142,7 @@ namespace CookingLife
             {
                 bool quiet = B.orderDay == 0 || lastDay < 0; B.orderDay = S.day;
                 int old = B.shelf.RemoveAll(x => x.day < S.day); if (old > 0 && !quiet) msgs.Add($"売れ残ったお弁当 {old}個を片付けた");
-                B.order = MakeOrder(S, S.day); if (B.order != null && !quiet) msgs.Add($"テイクアウトの注文：{B.order.who}「お弁当を{B.order.n}つ、{Clock(B.order.due)}までに」");
+                B.order = MakeOrder(S, S.day); if (B.order != null && !quiet) msgs.Add($"テイクアウトの注文：{B.order.who}「お弁当を{B.order.n}つ、{Clock(B.order.due)}までに」" + (B.order.kind != null && Kinds[B.order.kind].want != "" ? $"（{Kinds[B.order.kind].want}）" : ""));
                 lastMin = S.min; lastDay = S.day; return msgs;
             }
             if (lastDay != S.day) { lastMin = S.min; lastDay = S.day; return msgs; }
