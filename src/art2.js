@@ -20,7 +20,7 @@ const _spriteDrawA2 = spriteDraw;
 spriteDraw = function (g, p, s, w, h, view, br) {
   if (p.ing === 'tofu' && !p.sushi && !p.dump && !p.wrap && !p.sheet) {   // 煮くずれ・麻婆の色・焼き色がないうちは、豆腐の絵を使う
     const sp = pieceSprite(p); const plain = !((p.broken || 0) > .05) && !((p.comp || {}).doubanjiang) && (p.brB || 0) + (p.brT || 0) < .15;
-    if (sp && sp.key && ((p.pile && p.n > 1 && sp.key.startsWith('uc_')) || (plain && /^(um1_|ua_tofu)/.test(sp.key)))) return _spriteDraw(g, p, s, w, h, view, br);
+    if (sp && sp.key && ((p.pile && p.n > 1 && sp.key.startsWith('uc_')) || (plain && /^(um\d_|ua_tofu)/.test(sp.key)))) return _spriteDraw(g, p, s, w, h, view, br);
   }
   return _spriteDrawA2.apply(this, arguments);
 };
