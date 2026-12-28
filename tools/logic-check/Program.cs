@@ -715,6 +715,15 @@ class Program
                     Eq("今ある食材で作れる料理", string.Join(",", L.now.Select(x => x.r.id)) + "|" + string.Join(",", L.one.Select(x => x.r.id + ":" + x.miss[0])), J.Str(J.G(exp, "cancook")));
                     S.inv = si; S.discovered = sd;
                 }
+                {   // お弁当（bento.js）
+                    var C = new[] { new Dictionary<string, double> { { "chicken", 160 }, { "soy", 10 }, { "oil", 5 } }, new Dictionary<string, double> { { "broccoli", 90 }, { "salt", 1 } }, new Dictionary<string, double> { { "rice", 150 } }, new Dictionary<string, double> { { "egg", 100 }, { "sugar", 5 } }, new Dictionary<string, double> { { "tomato", 80 } }, new Dictionary<string, double> { { "salmon", 70 } }, new Dictionary<string, double> { { "nori", 3 }, { "rice", 120 } }, new Dictionary<string, double> { { "umeboshi", 10 } } };
+                    Bento.Cand It(int k, int sc) => new Bento.Cand { comp = C[k], score = sc, w = C[k].Values.Sum() };
+                    var sets = new[] { new[] { (0, 72), (1, 68), (2, 60) }, new[] { (3, 55), (4, 80) }, new[] { (5, 90), (6, 61), (7, 60), (1, 40) }, new[] { (2, 60), (7, 60) } };
+                    var bx = new[] { "m", "s", "l", "m" };
+                    var rs = sets.Select((st, i) => { var r = Bento.Calc(st.Select(z => It(z.Item1, z.Item2)).ToList(), bx[i]); return string.Join(":", r.total, r.combo, r.color, r.amount, string.Join("/", r.types), Bento.Price(r.total, r.W)); });
+                    var rp = S.rep; S.rep = 3; var os = new List<string>(); for (int d = 1; d <= 12; d++) { var o = Bento.MakeOrder(S, d); os.Add(o != null ? o.n + "@" + o.due + o.who : "-"); } S.rep = rp;
+                    Eq("お弁当", string.Join(",", C.Select(c => string.Join("/", Bento.Types(c)) + "#" + Bento.Hue(c))) + "|" + string.Join(",", rs) + "|" + string.Join(",", os), J.Str(J.G(exp, "bento")));
+                }
                 S.dishes = d0; S.money = m0; S.day = day0; S.restOwned = ro0; S.quest = q0;
                 Console.WriteLine("今日の依頼（選び方・進み具合・ごほうび）をくらべました");
             }

@@ -14991,6 +14991,275 @@ updateSel = function () {
 const _updateDrawerT2 = updateDrawer;
 updateDrawer = function () { if (UI._autoMini && !UI.drawerMini) UI._autoMini = false; return _updateDrawerT2.apply(this, arguments); };
 /* =========================================================
+   COOKING LIFE — お弁当・テイクアウト
+   ・弁当箱（小2マス・中3マス・大4マス）に、冷蔵庫の作り置き料理と、ご飯・梅干しなどを詰める
+     中は最初から。小・大は「調理器具・設備」で買う（値段は仮）
+   ・点数：中の料理の点数（6割）＋組み合わせ（主食・主菜・副菜）＋彩り＋量
+   ・お弁当棚（6個まで）：お昼（11〜14時）に、通りがかりの人が買っていく。その日のうちに売れなかったものは片付ける
+   ・テイクアウトの注文：ときどき「○時までに、お弁当を○つ」。間に合うと2割増しで、評判も少し上がる
+   ========================================================= */
+const BT_BOX = { s: { name: '小', slots: 2, target: 350 }, m: { name: '中', slots: 3, target: 500 }, l: { name: '大', slots: 4, target: 700 } };
+const BT_SHELF = 6;
+const BT_LUNCH = [660, 840];          // 11:00〜14:00
+const BT_SELLP = .03;                 // お昼の1分ごとに売れる確率
+const BT_READY = [['rice', 150, 'ご飯'], ['umeboshi', 1, '梅干し']];   // 料理でなくても詰められるもの（量は在庫の単位）
+const BT_CAT = {
+  staple: ['米', '麺類', 'パン', '生地・皮'],
+  main: ['卵', '牛肉', '豚肉', '鶏肉', 'その他の肉', '魚介類', '肉の加工品', '牛ホルモン', '豚ホルモン', '鶏ホルモン', 'ジビエ・その他の肉', 'マグロ', '鮭', '魚（切り身）', 'ふぐ', 'カニ', 'イカ', 'ホタテ', 'うなぎ', '丸ごと・ブロック', '豆類'],
+  side: ['野菜', '香味野菜', 'キノコ', '海藻', '漬物', '果物', 'ハーブ']
+};
+GEAR.bentoS = { name: '弁当箱（小・2マス）', price: 800, note: 'お弁当：おかず少なめの小さな箱' };
+GEAR.bentoL = { name: '弁当箱（大・4マス）', price: 2500, note: 'お弁当：4品入る大きな箱' };
+
+function btState() {
+  const B = S.bento = S.bento || {};
+  B.shelf = B.shelf || []; B.made = B.made || 0; B.sold = B.sold || 0; if (B.order === undefined) B.order = null;
+  return B;
+}
+const btBoxes = () => ['s', 'm', 'l'].filter(k => k === 'm' || (k === 's' ? S.tools.bentoS : S.tools.bentoL));
+
+/* ---------- 中身の見方 ---------- */
+/** 詰められるもの（冷蔵庫の作り置き料理・ご飯など） */
+function btCands() {
+  const out = [];
+  for (const l of S.inv) if (l.dish && l.fresh >= 25) out.push({ k: 'd' + l.uid, kind: 'dish', uid: l.uid, name: l.dish.name, w: l.dish.w, score: l.dish.score != null ? l.dish.score : 50, comp: btDishComp(l.dish) });
+  for (const [id, amt, nm] of BT_READY) { const I = ING[id]; if (!I) continue; const have = S.inv.filter(l => l.id === id && !l.dish && l.fresh >= 25).reduce((a, l) => a + l.amt, 0); if (have >= amt * .999) out.push({ k: 'i' + id, kind: 'ing', id, amt, name: nm, w: ccUnitG(I, amt), score: 60, comp: { [id]: ccUnitG(I, amt) } }); }
+  return out;
+}
+function btDishComp(d) { const c = {}; const add = o => { for (const k in o || {}) c[k] = (c[k] || 0) + o[k]; }; add(d.piece && d.piece.comp); add(d.pool && d.pool.comp); return c; }
+/** その料理が、主食・主菜・副菜のどれにあたるか（いくつでも） */
+function btTypes(comp) {
+  let tot = 0; const g = { staple: 0, main: 0, side: 0 };
+  for (const k in comp) { const I = ING[k]; if (!I || I.kind === 'season' || k === 'water') continue; tot += comp[k]; for (const t in BT_CAT) if (BT_CAT[t].includes(I.cat)) g[t] += comp[k]; }
+  if (tot <= 0) return [];
+  const r = []; if (g.staple / tot >= .4) r.push('staple'); if (g.main / tot >= .25) r.push('main'); if (g.side / tot >= .3) r.push('side'); return r;
+}
+/** 色のなかま（0〜5：色相、6：白っぽい、7：黒っぽい）。いちばん多い食材の色で決める */
+function btHue(comp) {
+  let best = null, bw = 0; for (const k in comp) { const I = ING[k]; if (!I || I.kind === 'season' || k === 'water') continue; if (comp[k] > bw) { bw = comp[k]; best = I; } }
+  const hex = (best && best.col) || '#cccccc'; const n = parseInt(hex.slice(1), 16); const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (l > .85 || (d < .12 && l > .55)) return 6; if (l < .2 || d < .12) return 7;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360;
+  return Math.floor(h / 60) % 6;
+}
+/** 点数（中身 items：{score, w, comp}） */
+function btScore(items, box) {
+  if (!items.length) return { total: 0, avg: 0, combo: 0, color: 0, amount: 0, types: [], W: 0 };
+  const avg = items.reduce((a, x) => a + x.score, 0) / items.length;
+  const types = [...new Set(items.flatMap(x => btTypes(x.comp)))];
+  const combo = [0, 5, 14, 25][Math.min(3, types.length)];
+  const hues = new Set(items.map(x => btHue(x.comp))).size; const color = Math.min(10, Math.max(0, (hues - 1) * 4));
+  const W = items.reduce((a, x) => a + x.w, 0); const ratio = W / BT_BOX[box].target;
+  const amount = ratio >= .8 && ratio <= 1.25 ? 5 : ratio >= .6 && ratio <= 1.5 ? 2 : 0;
+  const total = clamp(Math.round(avg * .6 + combo + color + amount), 0, 100);
+  return { total, avg, combo, color, amount, types, W, hues };
+}
+const btPrice = (score, W) => Math.max(400, Math.round((200 + score * 8 + W * .6) / 50) * 50);
+const BT_TNAME = { staple: '主食', main: '主菜', side: '副菜' };
+
+/* ---------- 詰める・売る ---------- */
+function btPack(box, items, name) {
+  const B = btState(); if (B.shelf.length >= BT_SHELF) return toast(`お弁当棚がいっぱいです（${BT_SHELF}個まで）`), false;
+  if (items.length < 2) return toast('2品以上詰めよう'), false;
+  const sc = btScore(items, box);
+  for (const x of items) { if (x.kind === 'dish') S.inv = S.inv.filter(l => l.uid !== x.uid); else invTake(x.id, x.amt); }
+  const it = { uid: nid(), name: name || `${BT_BOX[box].name}弁当`, box, score: sc.total, price: btPrice(sc.total, sc.W), W: Math.round(sc.W), day: S.day, items: items.map(x => x.name), hues: items.map(x => btHue(x.comp)) };
+  B.shelf.push(it); B.made++; save();
+  toast(`「${it.name}」をお弁当棚に並べた（${sc.total}点・${yen(it.price)}）`);
+  if (typeof diaryNote === 'function') diaryNote('bento', `はじめてのお弁当「${it.name}」（${sc.total}点）`);
+  return it;
+}
+function btSellOne(who) {
+  const B = btState(); if (!B.shelf.length) return 0; const it = B.shelf.shift();
+  S.money += it.price; if (S.rest) { S.rest.daySales = (S.rest.daySales || 0) + it.price; S.rest.totalSales = (S.rest.totalSales || 0) + it.price; } B.sold++;
+  toast(`🍱 ${who || '通りがかりの人'}が「${it.name}」を買っていった（+${yen(it.price)}）`); return it.price;
+}
+/** テイクアウトの注文（1日1回まで。決まった日にだけ来る） */
+function btMakeOrder(day) {
+  const h = hashStr('bento' + day); if (h % 100 >= 45) return null;
+  const n = 1 + (h >>> 7) % (S.rest && S.rest.rep >= 3.5 ? 3 : 2); const due = [720, 750, 780][(h >>> 11) % 3];
+  const names = (typeof CHARS !== 'undefined' ? CHARS : []).map(c => c.name); const who = names.length ? names[(h >>> 3) % names.length] : 'お客さん';
+  return { day, n, due, who };
+}
+function btDeliver() {
+  const B = btState(), o = B.order; if (!o) return;
+  if (B.shelf.length < o.n) return toast(`お弁当が足りません（あと${o.n - B.shelf.length}個）`);
+  const give = B.shelf.splice(0, o.n); const pay = Math.round(give.reduce((a, x) => a + x.price, 0) * 1.2 / 10) * 10;
+  S.money += pay; if (S.rest) { S.rest.daySales = (S.rest.daySales || 0) + pay; S.rest.rep = Math.min(5, (S.rest.rep || 0) + .03); } B.sold += o.n; B.order = null; B.done = (B.done || 0) + 1;
+  toast(`🍱 ${o.who}にお弁当を${o.n}つ渡した（+${yen(pay)}・評判が少し上がった）`); save();
+}
+const btClock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+/** 日が変わったら：売れ残りを片付けて、その日の注文を決める */
+function btNewDay(quiet) {
+  const B = btState(); B.orderDay = S.day;
+  const old = B.shelf.filter(x => x.day < S.day); if (old.length) { B.shelf = B.shelf.filter(x => x.day >= S.day); if (!quiet) toast(`売れ残ったお弁当 ${old.length}個を片付けた`); }
+  B.order = btMakeOrder(S.day);
+  if (B.order && !quiet) setTimeout(() => toast(`📞 テイクアウトの注文：${B.order.who}「お弁当を${B.order.n}つ、${btClock(B.order.due)}までに」`, 5000), 800);
+}
+/** 時間が進んだら：お昼に売れる／注文の時間切れ */
+function btTime(prevMin) {
+  const B = btState();
+  if (B.order && B.order.day === S.day && S.min > B.order.due) { toast(`${B.order.who}の注文（お弁当${B.order.n}つ）に間に合わなかった`); B.order = null; }
+  const a = Math.max(prevMin, BT_LUNCH[0]), b = Math.min(S.min, BT_LUNCH[1]);
+  for (let m = a; m < b && B.shelf.length; m++) { if (B.order && B.shelf.length <= B.order.n) break; if (Math.random() < BT_SELLP) btSellOne(); }
+}
+let btLast = null;
+setInterval(() => {
+  try {
+    if (!S || UI.screen === 'title') { btLast = null; return; }
+    const B = btState();
+    if (B.orderDay !== S.day) { btNewDay(B.orderDay == null || !btLast); btLast = [S.min, S.day]; return; }
+    if (!btLast || btLast[1] !== S.day) { btLast = [S.min, S.day]; return; }
+    if (btLast[0] !== S.min) { const pm = btLast[0]; btLast = [S.min, S.day]; if (S.min > pm) btTime(pm); }
+  } catch (e) { }
+}, 500);
+
+/* ---------- 作り置きに点数を残す（お弁当の点数に使う） ---------- */
+const _keepDishBT = keepDish;
+keepDish = function (name) { const ev = UI.lastEval; const n0 = S.inv.length; const r = _keepDishBT.apply(this, arguments); btStamp(n0, ev); return r; };
+if (typeof batchKeepOne === 'function') { const _bk = batchKeepOne; batchKeepOne = function () { const ev = UI.lastEval; const n0 = S.inv.length; const r = _bk.apply(this, arguments); btStamp(n0, ev); return r; }; }
+function btStamp(n0, ev) { if (!ev) return; for (const l of S.inv.slice(n0)) if (l.dish) { l.dish.score = ev.total; l.dish.match = ev.match || null; } }
+
+/* ---------- 画面（下から出る欄） ---------- */
+function bentoSheet() {
+  UI.bt = UI.bt || { box: 'm', pick: [] };
+  openSheet('bento', 'お弁当・テイクアウト', body => {
+    const B = btState(), U = UI.bt; if (!btBoxes().includes(U.box)) U.box = 'm';
+    const cands = btCands(); U.pick = U.pick.filter(k => cands.some(c => c.k === k)).slice(0, BT_BOX[U.box].slots);
+    const items = U.pick.map(k => cands.find(c => c.k === k)); const sc = btScore(items, U.box);
+    const o = B.order;
+    body.innerHTML = `${o ? `<div class="bt-ord"><b>📞 ${esc(o.who)}の注文</b><span>お弁当を${o.n}つ・${btClock(o.due)}まで（2割増し）</span><button class="btn sm pri" data-bto ${B.shelf.length < o.n ? 'disabled' : ''}>渡す（棚 ${B.shelf.length}/${o.n}）</button></div>` : ''}
+      <h4 class="bt-h4">弁当箱</h4><div class="row bt-boxes">${['s', 'm', 'l'].map(k => btBoxes().includes(k) ? `<button class="btn sm ${U.box === k ? 'on' : ''}" data-btb="${k}">${BT_BOX[k].name}（${BT_BOX[k].slots}マス）</button>` : `<button class="btn sm" disabled title="調理器具・設備で買えます">${BT_BOX[k].name}：未所有</button>`).join('')}</div>
+      <div class="bt-boxv bt-n${BT_BOX[U.box].slots}">${Array.from({ length: BT_BOX[U.box].slots }, (_, i) => { const x = items[i]; return `<div class="bt-slot ${x ? 'on' : ''}" data-bts="${i}">${x ? `<b>${esc(x.name)}</b><small>${Math.round(x.w)}g・${x.score}点${btTypes(x.comp).length ? '・' + btTypes(x.comp).map(t => BT_TNAME[t]).join('/') : ''}</small><i class="bt-c" style="background:${btHueCol(btHue(x.comp))}"></i>` : '<span>＋ 詰める</span>'}</div>`; }).join('')}</div>
+      ${items.length ? `<div class="bt-sc"><b class="num">${sc.total}点</b><span>料理 ${Math.round(sc.avg)}点・組み合わせ ${sc.types.length ? sc.types.map(t => BT_TNAME[t]).join('・') : 'なし'}（+${sc.combo}）・彩り ${sc.hues}色（+${sc.color}）・量 ${Math.round(sc.W)}g／目安${BT_BOX[U.box].target}g（+${sc.amount}）</span><span>売値 ${yen(btPrice(sc.total, sc.W))}</span></div>` : ''}
+      <div class="row"><input type="text" id="btName" maxlength="16" placeholder="${BT_BOX[U.box].name}弁当（名前は自由）" value="${esc(U.name || '')}"><button class="btn pri" data-btpack ${items.length < 2 ? 'disabled' : ''}>お弁当棚に並べる</button></div>
+      <h4 class="bt-h4">詰められるもの</h4>${cands.length ? `<div class="list bt-cl">${cands.map(c => { const on = U.pick.includes(c.k); return `<button class="item bt-ci ${on ? 'on' : ''}" data-btc="${c.k}"><div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${Math.round(c.w)}g・${c.score}点${btTypes(c.comp).length ? '・' + btTypes(c.comp).map(t => BT_TNAME[t]).join('/') : ''}</div></div><span class="pill ${on ? 'ok' : ''}">${on ? '入れた' : '入れる'}</span></button>`; }).join('')}</div>` : '<p class="muted">冷蔵庫に作り置きの料理がありません。料理を完成させて「冷蔵庫で保存」するか、「○人分に分ける」で冷蔵庫に入れよう。ご飯・梅干しも詰められます。</p>'}
+      <h4 class="bt-h4">お弁当棚（${B.shelf.length}/${BT_SHELF}）</h4><p class="muted bt-note">お昼（11〜14時）に通りがかりの人が買っていきます。売れ残りは次の日に片付けます。</p>
+      ${B.shelf.length ? `<div class="bt-shelf">${B.shelf.map(x => `<div class="bt-sh"><div class="bt-mini">${x.hues.map(h => `<i style="background:${btHueCol(h)}"></i>`).join('')}</div><b>${esc(x.name)}</b><small>${x.score}点・${yen(x.price)}</small></div>`).join('')}</div>` : '<p class="muted">まだありません</p>'}`;
+    body.querySelectorAll('[data-btb]').forEach(b => b.onclick = () => { U.box = b.dataset.btb; bentoSheet(); });
+    body.querySelectorAll('[data-btc]').forEach(b => b.onclick = () => { const k = b.dataset.btc; if (U.pick.includes(k)) U.pick = U.pick.filter(x => x !== k); else if (U.pick.length < BT_BOX[U.box].slots) U.pick.push(k); else return toast('弁当箱がいっぱいです'); bentoSheet(); });
+    body.querySelectorAll('[data-bts]').forEach(b => b.onclick = () => { const i = +b.dataset.bts; if (U.pick[i]) { U.pick.splice(i, 1); bentoSheet(); } else { const l = body.querySelector('.bt-cl'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    const nm = body.querySelector('#btName'); nm.oninput = () => U.name = nm.value;
+    const pk = body.querySelector('[data-btpack]'); if (pk) pk.onclick = () => { if (btPack(U.box, items, (U.name || '').trim())) { U.pick = []; U.name = ''; bentoSheet(); } };
+    const ob = body.querySelector('[data-bto]'); if (ob) ob.onclick = () => { btDeliver(); bentoSheet(); };
+  }, { icon: '🍱', sub: '作り置きの料理を詰めて、お昼に売る' });
+}
+const btHueCol = h => ['#e0533d', '#e8b53a', '#8fc043', '#3fae8c', '#4a7fd0', '#b55bc4', '#f3eee2', '#4a3a2c'][h] || '#999';
+
+// 入口：キッチン（カフェの横）・ホーム
+const _updateTabsBT = updateTabs;
+updateTabs = function () {
+  const r = _updateTabsBT.apply(this, arguments);
+  const row = document.querySelector('.nv3-row'); if (row && !row.querySelector('.bt-go')) { const b = document.createElement('button'); b.className = 'nv3-cafe bt-go'; b.title = 'お弁当'; b.innerHTML = '🍱<small>お弁当</small>'; b.onclick = bentoSheet; row.insertBefore(b, row.children[1] || null); }
+  return r;
+};
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.bt-h4{margin:12px 0 6px;color:#ffd98a;font-size:14px}.bt-note{margin:0 0 6px;font-size:12px}
+.bt-ord{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:2px solid #f2b552;border-radius:12px;padding:8px 10px;background:#3a2612;margin-bottom:4px}.bt-ord b{color:#ffd98a}.bt-ord span{flex:1;font-size:12.5px;color:#f0dcc0}
+.bt-boxes{gap:6px;flex-wrap:wrap}
+.bt-boxv{display:grid;gap:6px;margin:8px 0;padding:8px;border-radius:14px;background:linear-gradient(180deg,#4a2f1a,#2a190d);border:3px solid #7a4b25;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
+.bt-n2{grid-template-columns:1fr 1fr}.bt-n3{grid-template-columns:1.3fr 1fr;grid-template-rows:1fr 1fr}.bt-n3 .bt-slot:first-child{grid-row:1/3}.bt-n4{grid-template-columns:1fr 1fr}
+.bt-slot{position:relative;min-height:64px;border-radius:9px;background:#1d140c;border:1.5px dashed #8a6a3c;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;cursor:pointer}
+.bt-slot.on{border-style:solid;border-color:#e2b765;background:#2c1d10}.bt-slot span{color:#b9a27c;font-size:12.5px}.bt-slot b{font-size:13px;color:#fff1d6}.bt-slot small{font-size:10.5px;color:#d8bf8f}
+.bt-c{position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+.bt-sc{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px}.bt-sc b{font-size:22px;color:#ffd98a}.bt-sc span{font-size:12px;color:#e8d3ad;line-height:1.5}
+#btName{flex:1;min-width:0}
+.bt-ci{width:100%;text-align:left;cursor:pointer}.bt-ci.on{border-color:#e2b765}
+.bt-shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bt-sh{border:1px solid #6f5222;border-radius:10px;padding:6px;background:#22170c;display:flex;flex-direction:column;gap:2px;font-size:12px}.bt-sh b{color:#fff1d6;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt-sh small{color:#d8bf8f}
+.bt-mini{display:flex;gap:2px;height:16px;border-radius:4px;overflow:hidden;background:#4a2f1a;padding:2px}.bt-mini i{flex:1;border-radius:2px}
+</style>`);
+/* =========================================================
+   COOKING LIFE — 料理日記
+   ・料理を完成させるたびに、日付ごとに残る：写真（料理の絵があるときは絵を使い、写真はしまわない）・料理名・点数・行き先
+   ・「はじめて」の日に思い出の印：はじめての料理／はじめて80点・90点／はじめてのお客さん／新しい料理を発見／はじめてのお弁当
+   ・日ごとの最高点のグラフ
+   ・残すのは新しい200品まで（それより古いものは消す）
+   ========================================================= */
+const DIARY_MAX = 200;
+function diaryState() { const D = S.diary = S.diary || {}; D.list = D.list || []; D.memo = D.memo || []; D.flags = D.flags || {}; return D; }
+/** 思い出（同じ種類は1回だけ） */
+function diaryNote(flag, text) {
+  const D = diaryState(); if (flag && D.flags[flag]) return; if (flag) D.flags[flag] = S.day;
+  D.memo.push({ d: S.day, t: Math.round(S.min), text }); if (D.memo.length > 100) D.memo.shift();
+}
+/** 小さい写真（料理の絵があれば null） */
+function diaryPic(ev) {
+  if (ev.match && ev.cls !== '調理失敗' && ev.matchScore >= .7 && typeof dishArtKey === 'function' && dishArtKey(ev.match)) return null;
+  try { const c = snapshotPlate(K().plate, 120, 75); return c.toDataURL('image/jpeg', .6); } catch (e) { return null; }
+}
+const _finishDishDY = finishDish;
+finishDish = function () {
+  const L = K().plate; const first = !L.awarded; const known = {}; for (const k in S.discovered) known[k] = 1;
+  const r = _finishDishDY.apply(this, arguments);
+  const ev = UI.lastEval; if (!ev || !first) return r;
+  const D = diaryState();
+  const e = { uid: nid(), d: S.day, t: Math.round(S.min), name: ev.name, score: ev.total, cls: ev.cls, match: ev.match && ev.matchScore >= .7 ? ev.match : null, W: Math.round(ev.W), to: '' };
+  const pic = diaryPic(ev); if (pic) e.img = pic;
+  D.list.push(e); while (D.list.length > DIARY_MAX) D.list.shift(); UI.diaryCur = e.uid;
+  diaryNote('first', `はじめての料理「${ev.name}」（${ev.total}点）`);
+  if (ev.total >= 80) diaryNote('s80', `はじめて80点を出した！「${ev.name}」${ev.total}点`);
+  if (ev.total >= 90) diaryNote('s90', `はじめて90点を出した！「${ev.name}」${ev.total}点`);
+  if (ev.match && !known[ev.match] && S.discovered[ev.match] != null && RECIPE[ev.match]) diaryNote('rc:' + ev.match, `新しい料理「${RECIPE[ev.match].name}」を見つけた`);
+  save(); return r;
+};
+/** いま完成させた料理の行き先 */
+function diaryTo(text) { const D = diaryState(); const e = D.list.find(x => x.uid === UI.diaryCur); if (!e) return; e.to = e.to ? (e.to.split('・').length < 4 ? e.to + '・' + text : e.to) : text; }
+const _serveToDY = serveTo; serveTo = function (c) { const r = _serveToDY.apply(this, arguments); diaryTo(`${c.name}に提供`); diaryNote('serve', `はじめてのお客さん：${c.name}`); return r; };
+const _keepDishDY = keepDish; keepDish = function () { diaryTo('冷蔵庫へ'); return _keepDishDY.apply(this, arguments); };
+if (typeof caseAdd === 'function') { const _ca = caseAdd; caseAdd = function () { diaryTo('ショーケース'); return _ca.apply(this, arguments); }; }
+if (typeof contestJudge === 'function') { const _cj = contestJudge; contestJudge = function () { diaryTo('コンテストに出品'); return _cj.apply(this, arguments); }; }
+if (typeof batchPanel === 'function') { const _bp = batchPanel; batchPanel = function (box, ev, name, N) { if (UI.batch && UI.batch.left === N) diaryTo(`${N}人分に分けた`); return _bp.apply(this, arguments); }; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#modal [data-x=eat]'); if (b) diaryTo('試食'); }, true);
+
+/* ---------- 画面 ---------- */
+function diaryGraph(D) {
+  const best = {}; for (const e of D.list) best[e.d] = Math.max(best[e.d] || 0, e.score);
+  const days = Object.keys(best).map(Number).sort((a, b) => a - b).slice(-14); if (days.length < 2) return '<p class="muted dy-g0">2日以上料理を作ると、上達のグラフが出ます</p>';
+  const W = 320, H = 110, px = i => 18 + i * (W - 30) / (days.length - 1), py = v => H - 16 - v / 100 * (H - 28);
+  const pts = days.map((d, i) => `${px(i).toFixed(1)},${py(best[d]).toFixed(1)}`).join(' ');
+  return `<svg class="dy-gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="日ごとの最高点">${[0, 50, 100].map(v => `<line x1="14" x2="${W - 6}" y1="${py(v)}" y2="${py(v)}" stroke="rgba(255,220,160,.15)"/><text x="2" y="${py(v) + 3}" font-size="8" fill="#b9a27c">${v}</text>`).join('')}
+    <polyline points="${pts}" fill="none" stroke="#f2b552" stroke-width="2.5" stroke-linejoin="round"/>${days.map((d, i) => `<circle cx="${px(i)}" cy="${py(best[d])}" r="3.2" fill="#ffd98a"/><text x="${px(i)}" y="${H - 3}" font-size="8" fill="#b9a27c" text-anchor="middle">${d}</text>`).join('')}</svg>`;
+}
+function diarySheet() {
+  openSheet('diary', '料理日記', body => {
+    const D = diaryState(); const byDay = {};
+    for (const e of D.list) (byDay[e.d] = byDay[e.d] || { list: [], memo: [] }).list.push(e);
+    for (const m of D.memo) (byDay[m.d] = byDay[m.d] || { list: [], memo: [] }).memo.push(m);
+    const days = Object.keys(byDay).map(Number).sort((a, b) => b - a);
+    const pic = e => { const k = e.match && typeof dishArtKey === 'function' ? dishArtKey(e.match) : null; const u = (k && sprURL(k)) || e.img; return u ? `<img src="${u}" alt="">` : '<span>🍽</span>'; };
+    const best = D.list.reduce((a, e) => Math.max(a, e.score), 0);
+    body.innerHTML = `<div class="dy-top"><span><b>${D.list.length}</b>品</span><span>最高 <b>${best}</b>点</span><span>思い出 <b>${D.memo.length}</b></span></div>
+      <h4 class="bt-h4">上達のグラフ（日ごとの最高点）</h4>${diaryGraph(D)}
+      ${days.length ? days.map(d => `<div class="dy-day"><h4>${d}日目</h4>${byDay[d].memo.map(m => `<p class="dy-memo">⭐ ${esc(m.text)}</p>`).join('')}
+        <div class="dy-list">${byDay[d].list.slice().reverse().map(e => `<div class="dy-e"><div class="dy-im">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><small>${btClock(e.t % 1440)}・${e.W}g${e.to ? '・' + esc(e.to) : ''}</small></div><span class="dy-sc ${e.score >= 80 ? 'hi' : ''}">${e.score}点</span></div>`).join('')}</div></div>`).join('') : '<p class="muted">まだ何も書かれていません。料理を完成させると、ここに残ります。</p>'}`;
+  }, { icon: '📔', sub: '作った料理と思い出が、日付ごとに残ります' });
+}
+// 入口：ホーム（育成・管理の下）
+const _renderHubDY = renderHub;
+renderHub = function () {
+  const r = _renderHubDY.apply(this, arguments);
+  const g = [...document.querySelectorAll('#hub .hb-g2')].pop();
+  if (g && !document.querySelector('#hub .dy-hub')) {
+    g.insertAdjacentHTML('afterend', `<div class="dy-hub"><button data-dyh="diary"><i>📔</i><b>料理日記</b><small>${diaryState().list.length}品・思い出${diaryState().memo.length}</small></button><button data-dyh="bento"><i>🍱</i><b>お弁当</b><small>棚${btState().shelf.length}/${BT_SHELF}${btState().order ? '・注文あり' : ''}</small></button></div>`);
+    document.querySelector('#hub [data-dyh=diary]').onclick = diarySheet; document.querySelector('#hub [data-dyh=bento]').onclick = bentoSheet;
+  }
+  return r;
+};
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.dy-top{display:flex;gap:8px}.dy-top span{flex:1;text-align:center;border:1px solid #6f5222;border-radius:10px;padding:6px;background:#22170c;font-size:12px;color:#d8bf8f}.dy-top b{font-size:18px;color:#ffd98a}
+.dy-gr{width:100%;height:auto;background:#1d140c;border-radius:10px;border:1px solid #4d3720}.dy-g0{font-size:12px}
+.dy-day{margin-top:12px}.dy-day h4{margin:0 0 4px;color:#ffd98a;font-size:14px;border-bottom:1px solid #4d3720;padding-bottom:2px}
+.dy-memo{margin:2px 0 4px;font-size:12.5px;color:#ffe2a0;background:rgba(242,181,82,.12);border-radius:8px;padding:4px 8px}
+.dy-list{display:flex;flex-direction:column;gap:4px}.dy-e{display:flex;align-items:center;gap:8px;border:1px solid #4d3720;border-radius:10px;padding:4px 8px;background:#22170c}
+.dy-im{flex:none;width:56px;height:38px;border-radius:6px;overflow:hidden;background:#1a110a;display:flex;align-items:center;justify-content:center}.dy-im img{width:100%;height:100%;object-fit:contain}
+.dy-e b{display:block;font-size:13px;color:#fff1d6}.dy-e small{font-size:11px;color:#c9b08a}.dy-sc{font-weight:800;color:#e8d3ad}.dy-sc.hi{color:#ffd98a}
+.dy-hub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.dy-hub button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;text-align:left;border:1.5px solid #8a6a3c;border-radius:14px;padding:8px 10px;background:linear-gradient(180deg,#3a2a18,#22170c);color:#fff1d6;cursor:pointer}
+.dy-hub i{grid-row:1/3;font-style:normal;font-size:24px}.dy-hub b{font-size:14px}.dy-hub small{font-size:11px;color:#d8bf8f}
+</style>`);
+/* =========================================================
    COOKING LIFE — 動きを軽くする
    ・コンロの火（flameRing）：毎フレーム28個のグラデーションを作っていたのが重かったので、
      火の形を一度だけ絵にしておき、それを伸び縮みさせて描く（見た目は同じ）

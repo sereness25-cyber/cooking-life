@@ -18,7 +18,7 @@ namespace CookingLife
             var S = State.S; var L = S.plate; sel.Clear();
             var ev = Eval.Evaluate(L.pieces, L.pool, L);
             if (ev == null) { Toast("皿に料理がありません"); return; }
-            var msgs = new List<string>();
+            var msgs = new List<string>(); var known = new HashSet<string>(S.discovered.Keys);
             if (!L.awarded)
             {
                 L.awarded = true; S.dishes++;
@@ -35,6 +35,7 @@ namespace CookingLife
                     S.discovered[ev.match] = Math.Max(S.discovered.TryGetValue(ev.match, out var old) ? old : 0, ev.total);
                     if (Showcase.IsSweet(ev.match)) Quest.Ev(S, "sweet"); Quest.Ev(S, "dish:" + ev.match);   // スイーツの依頼（sweets2.js）
                 }
+                Diary.Record(S, ev, known);   // 料理日記（diary.js）
                 State.Save();
             }
             if (msgs.Count > 0) Toast(string.Join("　", msgs));
@@ -103,14 +104,14 @@ namespace CookingLife
                 foreach (var c in S.rest.cust.ToList())
                 {
                     if (Ui.Button(new Rect(x, y, w, 46), $"{c.name}に提供（{c.order.text}）", 14, true, ev.unsafeL.Count == 0))
-                    { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); ev.name = nm; CloseSheet(); var res = Rest.Serve(S, c, ev, RestNow); ClearPlate(); State.Save(); ShowServe(res); return y; }
+                    { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); ev.name = nm; CloseSheet(); var res = Rest.Serve(S, c, ev, RestNow); Diary.To(S, $"{c.name}に提供"); Diary.Note(S, "serve", $"はじめてのお客さん：{c.name}"); ClearPlate(); State.Save(); ShowServe(res); return y; }
                     y += 52;
                 }
             }
             if (S.contest != null && S.contest != "drink")
             {
                 if (Ui.Button(new Rect(x, y, w, 46), "出品する", 15, true, ev.unsafeL.Count == 0))
-                { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); ev.name = nm; CloseSheet(); ClearPlate(); SubmitContest(ev); return y; }
+                { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); ev.name = nm; Diary.To(S, "コンテストに出品"); CloseSheet(); ClearPlate(); SubmitContest(ev); return y; }
                 y += 52;
             }
             if (Showcase.CanAdd(ev))   // カフェのショーケースに並べる（sweets2.js）
@@ -119,11 +120,14 @@ namespace CookingLife
                 {
                     string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim();
                     if (!Showcase.Add(S, ev, nm)) Toast($"ショーケースがいっぱいです（{Showcase.Max}個まで）");
-                    else { CloseSheet(); ClearPlate(); Toast($"「{nm}」をカフェのショーケースに並べた（{State.Yen(Showcase.Price(ev.total))}）"); return y; }
+                    else { Diary.To(S, "ショーケース"); CloseSheet(); ClearPlate(); Toast($"「{nm}」をカフェのショーケースに並べた（{State.Yen(Showcase.Price(ev.total))}）"); return y; }
                 }
                 y += 52;
             }
-            if (Ui.Button(new Rect(x, y, bw, 50), "試食して片付ける", 15, true)) { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); CloseSheet(); ClearPlate(); Toast($"{nm}を味わった"); }
+            if (Ui.Button(new Rect(x, y, w, 46), "冷蔵庫に保存（お弁当に使える）", 15, true))   // 作り置き（ブラウザ版 keepDish）
+            { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); batchLeft = 1; BatchKeepOne(nm); batchLeft = 0; Diary.To(S, "冷蔵庫へ"); CloseSheet(); ClearPlate(); Toast($"{nm}を冷蔵庫に保存した"); return y; }
+            y += 52;
+            if (Ui.Button(new Rect(x, y, bw, 50), "試食して片付ける", 15, true)) { string nm = string.IsNullOrWhiteSpace(dishName) ? ev.name : dishName.Trim(); Diary.To(S, "試食"); CloseSheet(); ClearPlate(); Toast($"{nm}を味わった"); }
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 50), "盛り付けに戻る", 15)) CloseSheet();
             y += 58;
             return y;

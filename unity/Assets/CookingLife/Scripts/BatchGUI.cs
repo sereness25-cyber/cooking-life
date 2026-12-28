@@ -29,7 +29,7 @@ namespace CookingLife
             {
                 int i = k - 2; var r = new Rect(x + 10 + (i % cols) * (bw + 6), y + 56 + (i / cols) * 52, bw, 46);
                 if (Ui.Button(r, $"{k}人分に分ける\n<size=10>1皿 {Math.Round(ev.W / k)}g</size>", 13, k == n0))
-                { batchN = k; batchLeft = k; batchW = ev.W / k; batchLog.Clear(); batchServed.Clear(); }
+                { batchN = k; batchLeft = k; batchW = ev.W / k; batchLog.Clear(); batchServed.Clear(); Diary.To(State.S, $"{k}人分に分けた"); }
             }
             return h + 10;
         }
@@ -61,7 +61,7 @@ namespace CookingLife
                     if (Ui.Button(new Rect(x, y, w, 44), $"{c.name}に1皿（{c.order.text}）", 14, true))
                     {
                         var e1 = ev.CloneFor(batchW, name); batchServed.Add(c); CloseSheet();
-                        var res = Rest.Serve(S, c, e1, RestNow); BatchTaken(c.name);
+                        var res = Rest.Serve(S, c, e1, RestNow); Diary.Note(S, "serve", $"はじめてのお客さん：{c.name}"); BatchTaken(c.name);
                         if (batchLeft > 0) serveAfter = () => Sheet("料理完成", FinishSheet);
                         ShowServe(res); return y - y0;
                     }
@@ -105,7 +105,7 @@ namespace CookingLife
             double W = (L.pieces.Sum(p => p.w) + L.pool.w) / k;
             big.id = Kitchen.NewId(); big.comp = comp; big.w = W; if (L.pieces.Count > 1 || L.pool.w > 1) { big.pile = true; big.look = "mix"; big.form = "solid"; }
             big.name = name;
-            S.inv.Add(new Lot { uid = Kitchen.NewId(), id = big.ing, amt = 1, q = big.q, fresh = Math.Min(big.fresh, 100), loc = "fridge", day = S.day, dish = big, dishName = name });
+            S.inv.Add(new Lot { uid = Kitchen.NewId(), id = big.ing, amt = 1, q = big.q, fresh = Math.Min(big.fresh, 100), loc = "fridge", day = S.day, dish = big, dishName = name, dishScore = lastEval != null ? lastEval.total : -1 });
         }
     }
 }

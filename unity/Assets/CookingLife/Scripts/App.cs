@@ -231,6 +231,7 @@ namespace CookingLife
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             Ui.Block = askText != null || sheetDraw != null;
             TutTargetUpdate();
+            BentoTick();
             SwipeBackInput();
             if (screen == "cafe" && Event.current.type == EventType.MouseDown) cafeHold = cafeSceneR.Contains(Event.current.mousePosition);
             if (!Ui.Block && screen != "kitchen" && screen != "fish" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
@@ -435,6 +436,7 @@ namespace CookingLife
                 SmallCard(new Rect(x + (last ? 0 : (i % 2) * (sw2 + 8)), y + (i / 2) * 106, last ? w : sw2, 98), HubMng[i], true);
             }
             y += (HubMng.Length + 1) / 2 * 106 + 6;
+            y = DiaryHubButtons(x, y, w);
             y = BizCards(x, y, w);
             y = FactoryCard(x, y, w);
             y = HubNotesGUI(x, y, w);
