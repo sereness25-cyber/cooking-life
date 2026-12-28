@@ -198,6 +198,10 @@ RECIPE.vegsoup.need[2].i += '|broccoli|cauliflower|zucchini|hakusai';
 RECIPE.vegsoup.opt.push('broccoli', 'cauliflower');
 RECIPE.mushsaute.need[0].i = 'shiitake|shimeji|eringi|enoki';
 RECIPE.curry.opt.push('nasu', 'zucchini', 'paprika', 'broccoli');
+VEG('maitake', 'まいたけ', { cat: 'キノコ', unit: 'g', buyQty: 100, price: 120, taste: [.05, 0, 0, .1, 1.7, 0, .3, 1], col: '#9a7b5c', ckCol: '#6e5236', dims: [90, 80, 60], water: .9, caramel: .4 });
+VEG('nameko', 'なめこ', { cat: 'キノコ', unit: 'g', buyQty: 100, price: 100, taste: [.05, 0, 0, .05, 1.3, 0, .2, .4], col: '#c9772a', dims: [70, 70, 30], water: .93 });
+VEG('mushroom', 'マッシュルーム', { cat: 'キノコ', unit: 'g', buyQty: 100, price: 200, taste: [.05, 0, 0, .05, 1.5, 0, .3, .7], col: '#efe6da', ckCol: '#c9a77c', dims: [45, 45, 40], water: .9, caramel: .4 });
+RECIPE.misosoup.opt.push('nameko', 'maitake');
 RECIPE.tomatopasta.opt.push('nasu', 'zucchini', 'eringi');
 RECIPES.push(
   { id: 'ratatouille', name: 'ラタトゥイユ', genre: '洋食', spec: 'world', need: [{ i: 'nasu|zucchini', m: 'boil', g: 50 }, { i: 'tomato', m: 'boil', g: 60 }, { i: 'paprika|paprika_y|piman|onion', g: 30 }], opt: ['oliveoil', 'garlic', 'salt', 'basil', 'consomme', 'onion'],

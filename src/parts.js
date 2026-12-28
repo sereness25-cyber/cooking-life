@@ -208,6 +208,20 @@ Object.assign(ING_SPR, { c_momo: 'uc_momo', c_mune: 'uc_mune', c_sasami: 'uc_sas
 Object.assign(ING_SPR, { b_sirloin: 'ubw_sirloin', b_ribloin: 'ubw_ribloin', b_chuckloin: 'ubw_chuckloin', b_fillet: 'ubw_fillet', b_rump: 'ubw_rump', b_ichibo: 'ubw_ichibo', b_shintama: 'ubw_shintama', b_momo: 'ubw_momo', b_ude: 'ubw_ude', b_bara: 'ubw_bara', b_karubi: 'ubw_karubi', b_nakaochi: 'ubw_nakaochi', b_shank: 'ubw_shank', b_neck: 'ubw_neck', b_suji: 'ubw_suji', b_tongue: 'ubw_tongue', b_harami: 'ubw_harami', b_liver: 'ubw_liver', b_heart: 'ubw_heart', b_mino: 'ubw_mino', b_horumon: 'ubw_horumon', b_chateau: 'ubw_fillet', b_ribcap: 'ubw_ribloin' });   // 牛の部位（シート）
 for (const k of ["sirloin", "ribloin", "chuckloin", "fillet", "rump", "ichibo", "shintama", "momo", "ude", "bara", "karubi", "nakaochi", "shank", "neck", "suji", "tongue", "harami", "liver", "heart", "mino", "horumon"]) CUT_SPR['b_' + k] = { '*': 'ubc_' + k };   // 牛の部位を切ったあと
 CUT_SPR.b_chateau = { '*': 'ubc_fillet' }; CUT_SPR.b_ribcap = { '*': 'ubc_ribloin' };
+// きのこ（シート）
+Object.assign(ING_SPR, { mushroom: 'um_k_mushroom', shiitake: 'um_k_shiitake', shimeji: 'um_k_shimeji', enoki: 'um_k_enoki', eringi: 'um_k_eringi', maitake: 'um_k_maitake', nameko: 'um_k_nameko' });
+CUT_SPR.mushroom = { '*': 'um_c_atsugiri', '薄切り': 'um_c_usugiri', '輪切り': 'um_c_usugiri' };
+CUT_SPR.shiitake = Object.assign({}, CUT_SPR.shiitake || {}, { '*': 'um_c_kushi', '薄切り': 'um_c_atsugiri', '輪切り': 'um_c_atsugiri', '細切り': 'um_c_hosogiri', '千切り': 'um_c_hosogiri', 'ぶつ切り': 'um_c_kushi', '大きめの角切り': 'um_c_kushi' });
+CUT_SPR.eringi = { '*': 'um_c_rangiri', '細切り': 'um_c_hosogiri', '千切り': 'um_c_hosogiri', '薄切り': 'um_c_atsugiri', '輪切り': 'um_c_atsugiri' };
+CUT_SPR.maitake = { '*': 'um_c_hogusu' }; CUT_SPR.shimeji = { '*': 'um_c_kofusa' }; CUT_SPR.enoki = { '*': 'um_c_ishizuki' }; CUT_SPR.nameko = { '*': 'um_k_nameko' };
+// 野菜の切り方（シート）
+{ const V = (id, m) => { CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); };
+  V('carrot', { '輪切り': 'uv_atsugiri', '薄切り': 'uv_ichou', '千切り': 'uv_sengiri', '細切り': 'uv_hyoshigi', '角切り': 'uv_aramijin', '大きめの角切り': 'uv_rangiri', 'ぶつ切り': 'uv_rangiri' });
+  V('daikon', { '千切り': 'uv_hosogiri', '細切り': 'uv_hosogiri', '輪切り': 'uv_hangetsu', '薄切り': 'uv_hangetsu', '角切り': 'uv_tanzaku', '大きめの角切り': 'uv_tanzaku', 'ぶつ切り': 'uv_tanzaku' });
+  V('potato', { '角切り': 'uv_kaku', '大きめの角切り': 'uv_kaku' });
+  V('kyuri', { '輪切り': 'uv_wagiri', '薄切り': 'uv_wagiri', 'ぶつ切り': 'uv_stick' });
+  V('negi', { '輪切り': 'uv_koguchi', '薄切り': 'uv_koguchi', 'ぶつ切り': 'uv_naname', '細切り': 'uv_hosonaname', '千切り': 'uv_hosonaname' });
+  V('cabbage', { '角切り': 'uv_zaku', '大きめの角切り': 'uv_zakuL', 'ぶつ切り': 'uv_zakuL' }); }
 // 玉ねぎの切り方（シート）
 CUT_SPR.onion = Object.assign({}, CUT_SPR.onion || {}, { '薄切り': 'uo_usugiri', '細切り': 'uo_hosogiri', '千切り': 'uo_hosogiri', '輪切り': 'uo_wagiri', 'みじん切り': 'uo_mijin', '角切り': 'uo_kaku', '大きめの角切り': 'uo_ookaku', 'ぶつ切り': 'uo_kushi' });
 Object.assign(ING_SPR, { p_heart: 'up_heart', p_gatsu: 'up_gatsu', p_tan: 'up_tan', p_mimi: 'up_mimi' });
