@@ -20,7 +20,7 @@ namespace CookingLife
             var S = State.S; var L = S.plate;
             var r = new MyRecipe
             {
-                uid = Kitchen.NewId(), name = name, cls = ev.cls, match = ev.match, score = ev.total, day = S.day, plateType = L.type,
+                uid = Kitchen.NewId(), name = name, cls = ev.cls, match = ev.match, ms = ev.matchScore, score = ev.total, day = S.day, plateType = L.type,
                 taste = ev.taste, texture = ev.texture, aroma = ev.aroma, look = ev.look, tech = ev.tech, creat = ev.creat,
                 cost = Math.Round(ev.cost, MidpointRounding.AwayFromZero), W = Math.Round(ev.W, MidpointRounding.AwayFromZero),
             };
@@ -70,7 +70,8 @@ namespace CookingLife
                     {
                         Ui.Box(rr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
                         var R = r.match != null && Db.RecipeOf.TryGetValue(r.match, out var rc) ? rc : null;
-                        var tex = R?.spr != null && r.cls != "調理失敗" ? Img.Spr(R.spr) : null;
+                        var art = r.ArtRid != null && R?.art != null ? Img.Spr(R.art) : null;   // 完成画面でイラストが出た料理はイラスト
+                        var tex = art ?? (R?.spr != null && r.cls != "調理失敗" ? Img.Spr(R.spr) : null);
                         var ib = new Rect(rr.x + 6, rr.y + 6, 92, rr.height - 12); Ui.Fill(ib, new Color(1, 1, 1, .05f));
                         if (tex != null) Ui.Fit(ib, tex); else if (r.ings.Count > 0) IngIcon(new Rect(ib.center.x - 28, ib.center.y - 28, 56, 56), r.ings[0].id);
                         float tx = ib.xMax + 8, tww = rr.xMax - tx - 8;

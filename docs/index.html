@@ -11074,7 +11074,7 @@ function saveRecipe(ev, name) {
   const ings = Object.keys(ev.ingG).filter(k => ev.ingG[k] > .05).map(k => ({ id: k, g: ev.ingG[k] })).sort((a, b) => b.g - a.g);
   const steps = K().log.filter(e => e.text).map(e => e.text + (e.n > 1 ? `（×${e.n}）` : '')).slice(-40);
   const cuts = {}; for (const p of L.pieces) { const c = cutStyle(p); if (c) cuts[ING[p.ing] ? ING[p.ing].name : p.ing] = c; }
-  const r = { uid: nid(), name, cls: ev.cls, match: ev.match, score: ev.total, sub: ev.sub, ings, steps, cuts, panMax: Math.round(K().pan.maxT), potMax: Math.round(K().pot.maxT), time: Math.round(K().t / 60), seasonings: K().seasonEv.map(s => ({ id: s.id, g: r1(s.g), st: s.st, T: Math.round(s.T), when: s.when })), plate: { type: L.type, layout: L.pieces.map(p => ({ ing: p.ing, x: Math.round(p.x), y: Math.round(p.y), rot: r1(p.rot) })) }, img: ev.img, cost: Math.round(ev.cost), W: Math.round(ev.W), day: S.day, sig: Object.keys(ev.ingG).filter(k => !isSeason(k) && k !== 'water').sort() };
+  const r = { uid: nid(), name, cls: ev.cls, match: ev.match, ms: ev.matchScore, score: ev.total, sub: ev.sub, ings, steps, cuts, panMax: Math.round(K().pan.maxT), potMax: Math.round(K().pot.maxT), time: Math.round(K().t / 60), seasonings: K().seasonEv.map(s => ({ id: s.id, g: r1(s.g), st: s.st, T: Math.round(s.T), when: s.when })), plate: { type: L.type, layout: L.pieces.map(p => ({ ing: p.ing, x: Math.round(p.x), y: Math.round(p.y), rot: r1(p.rot) })) }, img: ev.img, cost: Math.round(ev.cost), W: Math.round(ev.W), day: S.day, sig: Object.keys(ev.ingG).filter(k => !isSeason(k) && k !== 'water').sort() };
   S.recipes.unshift(r); if (S.recipes.length > 60) S.recipes.pop();
   toast(`レシピ「${name}」を保存した`); save();
 }
@@ -11392,7 +11392,7 @@ function renderRecipes(el) {
   el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { UI.rtab = b.dataset.rt; renderRecipes(el); });
   const rb = $('#rb');
   if (UI.rtab === 'mine') {
-    rb.innerHTML = S.recipes.length ? `<div class="list rcp-mine">${(rcpMine(S.recipes).length ? '' : '<div class="muted">該当するレシピがありません</div>')}${rcpMine(S.recipes).map(r => `<div class="item">${r.img ? `<img class="thumb" src="${r.img}" alt="">` : '<div class="thumb"></div>'}<div class="grow"><div class="t">${esc(r.name)}</div><div class="s"><span class="pill ${r.cls === '定番料理' ? 'ok' : r.cls === '調理失敗' ? 'bad' : 'warn'}">${r.cls}</span> ${r.score}点・原価${yen(r.cost)}・${r.W}g・${r.day}日目</div></div><div class="row"><button class="btn sm" data-rd="${r.uid}">詳細</button><button class="btn sm" data-rc="${r.uid}">ガイドで作る</button>${S.rest.owned ? `<button class="btn sm" data-rm="${r.uid}">メニューに登録</button>` : ''}</div></div>`).join('')}</div>` : '<p class="muted">まだありません。料理を完成させて「レシピとして保存」すると、食材・分量・切り方・火加減・調味料・盛り付けが記録されます。</p>';
+    rb.innerHTML = S.recipes.length ? `<div class="list rcp-mine">${(rcpMine(S.recipes).length ? '' : '<div class="muted">該当するレシピがありません</div>')}${rcpMine(S.recipes).map(r => `<div class="item">${rcpThumb(r)}<div class="grow"><div class="t">${esc(r.name)}</div><div class="s"><span class="pill ${r.cls === '定番料理' ? 'ok' : r.cls === '調理失敗' ? 'bad' : 'warn'}">${r.cls}</span> ${r.score}点・原価${yen(r.cost)}・${r.W}g・${r.day}日目</div></div><div class="row"><button class="btn sm" data-rd="${r.uid}">詳細</button><button class="btn sm" data-rc="${r.uid}">ガイドで作る</button>${S.rest.owned ? `<button class="btn sm" data-rm="${r.uid}">メニューに登録</button>` : ''}</div></div>`).join('')}</div>` : '<p class="muted">まだありません。料理を完成させて「レシピとして保存」すると、食材・分量・切り方・火加減・調味料・盛り付けが記録されます。</p>';
   } else {
     rb.innerHTML = `<p class="muted" style="margin:0">定番料理を作ると図鑑に登録されます。自由に作った料理は、内部判定で「定番」「アレンジ」「創作」に分類されます。</p><div class="grid">${rcpBook(RECIPES).map(r => { const d = S.discovered[r.id]; return `<div class="card" style="cursor:default"><span class="eyebrow">${r.genre}</span>${dishImgHTML(r.id, 120, d == null)}<h3>${d != null ? esc(r.name) : '？？？'}</h3><span class="k">${d != null ? `最高 ${d}点` : '未発見・ヒント：' + r.need.slice(0, 2).map(n => n.i.split('|').map(i => ING[i].name).join('/')).join('＋')}</span><div class="row"><button class="btn sm" data-bk="${r.id}">作り方</button><button class="btn sm" data-bg="${r.id}">ガイドで作る</button></div></div>`; }).join('')}</div>`;
   }
@@ -11416,8 +11416,19 @@ const yomi = t => { t = String(t || ''); let r = ''; for (const [k, v] of YOMI) 
 const qHit = (q, ...fields) => { q = kana(q.trim()); if (!q) return true; const F = fields.map(f => kana(f + yomi(f))); return q.split(/\s+/).every(w => F.some(f => f.includes(w))); };
 function rcpMine(L) { const q = UI.rq || ''; const o = L.filter(r => qHit(q, r.name, r.cls, (r.ings || []).map(i => (ING[i.id] || {}).name || '').join(' '))); const so = UI.rsMine || 'new'; if (so === 'score') o.sort((a, b) => b.score - a.score); else if (so === 'name') o.sort((a, b) => a.name.localeCompare(b.name, 'ja')); else if (so === 'cost') o.sort((a, b) => a.cost - b.cost); return o; }
 function rcpBook(L) { const q = UI.rq || ''; const D = S.discovered; const o = L.filter(r => qHit(q, D[r.id] != null ? r.name : '', r.genre, r.need.flatMap(n => n.i.split('|').map(i => (ING[i] || {}).name || '')).join(' '))); const so = UI.rsBook || 'def'; const f = r => D[r.id] != null ? 0 : 1; if (so === 'found') o.sort((a, b) => f(a) - f(b)); else if (so === 'name') o.sort((a, b) => f(a) - f(b) || (f(a) ? 0 : a.name.localeCompare(b.name, 'ja'))); else if (so === 'genre') o.sort((a, b) => a.genre.localeCompare(b.genre, 'ja')); else if (so === 'score') o.sort((a, b) => (D[b.id] ?? -1) - (D[a.id] ?? -1)); return o; }
+// マイレシピの絵：完成画面で料理のイラストが出たものはイラスト、ほかは実際の盛り付け
+function rcpArtRid(r) {
+  if (!r || !r.match || r.cls === '調理失敗') return null;
+  if (r.ms != null) return r.ms >= .7 ? r.match : null;
+  return r.cls === '創作料理' ? null : r.match;   // 前に保存したレシピ（一致度を覚えていない）
+}
+function rcpThumb(r) {
+  const k = typeof dishArtKey === 'function' ? dishArtKey(rcpArtRid(r)) : null; const u = k && sprURL(k);
+  if (u) return `<img class="thumb" src="${u}" alt="" style="object-fit:contain;background:transparent">`;
+  return r.img ? `<img class="thumb" src="${r.img}" alt="">` : '<div class="thumb"></div>';
+}
 function recipeDetail(r) {
-  const b = modal(`<div class="row" style="align-items:flex-start;flex-wrap:nowrap">${r.img ? `<img src="${r.img}" alt="" style="width:160px;border-radius:10px;flex:0 0 auto">` : ''}<div><div class="eyebrow">${r.cls}・${r.score}点</div><h2>${esc(r.name)}</h2><p class="muted" style="margin:0">${r.W}g・原価${yen(r.cost)}・調理${r.time}分・フライパン最高${r.panMax}℃・鍋最高${r.potMax}℃</p></div></div>
+  const b = modal(`<div class="row" style="align-items:flex-start;flex-wrap:nowrap">${r.img ? `<figure style="margin:0;flex:0 0 auto;width:160px"><img src="${r.img}" alt="" style="width:160px;border-radius:10px;display:block"><figcaption class="muted" style="font-size:12px;text-align:center;margin-top:4px">実際の盛り付け</figcaption></figure>` : ''}<div><div class="eyebrow">${r.cls}・${r.score}点</div><h2>${esc(r.name)}</h2><p class="muted" style="margin:0">${r.W}g・原価${yen(r.cost)}・調理${r.time}分・フライパン最高${r.panMax}℃・鍋最高${r.potMax}℃</p></div></div>
   <h3>材料</h3><div class="tw"><table class="t"><tbody>${r.ings.map(i => `<tr><td>${esc(ING[i.id] ? ING[i.id].name : i.id)}</td><td class="num">${r1(i.g)}${ING[i.id] && ING[i.id].unit === 'ml' ? 'ml' : 'g'}</td></tr>`).join('')}</tbody></table></div>
   ${Object.keys(r.cuts).length ? `<p style="margin:0">切り方：${Object.entries(r.cuts).map(([k, v]) => `${esc(k)}（${v}）`).join('、')}</p>` : ''}
   ${r.seasonings.length ? `<p style="margin:0">味付け：${r.seasonings.map(s => `${esc(ING[s.id] ? ING[s.id].name : s.id)} ${s.g}g（${ST_NAME[s.st]}${s.st === 'pan' || s.st === 'pot' ? ' ' + s.T + '℃' : ''}）`).join('、')}</p>` : ''}

@@ -1093,7 +1093,7 @@ function saveRecipe(ev, name) {
   const ings = Object.keys(ev.ingG).filter(k => ev.ingG[k] > .05).map(k => ({ id: k, g: ev.ingG[k] })).sort((a, b) => b.g - a.g);
   const steps = K().log.filter(e => e.text).map(e => e.text + (e.n > 1 ? `（×${e.n}）` : '')).slice(-40);
   const cuts = {}; for (const p of L.pieces) { const c = cutStyle(p); if (c) cuts[ING[p.ing] ? ING[p.ing].name : p.ing] = c; }
-  const r = { uid: nid(), name, cls: ev.cls, match: ev.match, score: ev.total, sub: ev.sub, ings, steps, cuts, panMax: Math.round(K().pan.maxT), potMax: Math.round(K().pot.maxT), time: Math.round(K().t / 60), seasonings: K().seasonEv.map(s => ({ id: s.id, g: r1(s.g), st: s.st, T: Math.round(s.T), when: s.when })), plate: { type: L.type, layout: L.pieces.map(p => ({ ing: p.ing, x: Math.round(p.x), y: Math.round(p.y), rot: r1(p.rot) })) }, img: ev.img, cost: Math.round(ev.cost), W: Math.round(ev.W), day: S.day, sig: Object.keys(ev.ingG).filter(k => !isSeason(k) && k !== 'water').sort() };
+  const r = { uid: nid(), name, cls: ev.cls, match: ev.match, ms: ev.matchScore, score: ev.total, sub: ev.sub, ings, steps, cuts, panMax: Math.round(K().pan.maxT), potMax: Math.round(K().pot.maxT), time: Math.round(K().t / 60), seasonings: K().seasonEv.map(s => ({ id: s.id, g: r1(s.g), st: s.st, T: Math.round(s.T), when: s.when })), plate: { type: L.type, layout: L.pieces.map(p => ({ ing: p.ing, x: Math.round(p.x), y: Math.round(p.y), rot: r1(p.rot) })) }, img: ev.img, cost: Math.round(ev.cost), W: Math.round(ev.W), day: S.day, sig: Object.keys(ev.ingG).filter(k => !isSeason(k) && k !== 'water').sort() };
   S.recipes.unshift(r); if (S.recipes.length > 60) S.recipes.pop();
   toast(`レシピ「${name}」を保存した`); save();
 }
