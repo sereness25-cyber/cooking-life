@@ -390,6 +390,7 @@ namespace CookingLife
         }
 
         // ---------- レシピの判定 ----------
+        static double Bread(Features f) => Clamp((f.proofMax > .6 ? .5 : 0) + (f.glutenMax > .6 ? .5 : 0), 0, 1);   // パン生地の発酵・こね（bakery.js の breadChk）
         static readonly Dictionary<string, Func<Features, double>> Chk = BuildChk();
         static Dictionary<string, Func<Features, double>> BuildChk()
         {
@@ -409,6 +410,9 @@ namespace CookingLife
                 ["vegsoup"] = f => f.soup ? 1 : .4,
                 ["cabbagesalad"] = f => { f.cutOf.TryGetValue("cabbage", out var c); return c == "千切り" ? 1 : .5; },
                 ["roll"] = f => Clamp((f.proofMax > .6 ? .5 : 0) + (f.glutenMax > .6 ? .5 : 0), 0, 1),
+                // パン屋の6品（bakery.js）：バターロールと同じ発酵・こね。クロワッサンはバターが強力粉の25%以上
+                ["anpan"] = f => Bread(f), ["melonpan"] = f => Bread(f), ["shokupan"] = f => Bread(f), ["sausagebread"] = f => Bread(f), ["chocobread"] = f => Bread(f),
+                ["croissant"] = f => Bread(f) * (f.G("butter") >= f.G("bflour") * .25 ? 1 : .6),
                 ["sponge"] = f => (f.airMax > .5 ? 1 : .4) * (f.G("cream") >= 20 ? .85 : 1),   // ロールケーキと区別（sweets.js）
                 ["rollcake"] = f => f.airMax > .5 ? 1 : .4,
                 ["crepe"] = f => f.G("milk") >= f.G("flour") * 1.3 ? 1 : .8,     // うすい生地はクレープ（sweets.js）
