@@ -38,3 +38,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .guide.tg .bt-n{margin-top:4px}
 .ihint{font-size:12px}.tg-hid{color:#b9a27c;font-size:11px}
 </style>`);
+// 食材を選んで「移す・する」の欄が出たら、下の食材の欄を自動でたたむ（選ぶのをやめたら元に戻す）
+let tgSelN = 0;
+const _updateSelT = updateSel;
+updateSel = function () {
+  const r = _updateSelT.apply(this, arguments);
+  const n = UI.screen === 'kitchen' ? UI.sel.size : 0;
+  if (n > 0 && tgSelN === 0 && !UI.drawerMini) { UI.drawerMini = true; UI._autoMini = true; updateDrawer(); setTimeout(() => { if (typeof sizeCanvas === 'function') sizeCanvas(); }, 50); }
+  else if (n === 0 && tgSelN > 0 && UI._autoMini) { UI.drawerMini = false; UI._autoMini = false; updateDrawer(); setTimeout(() => { if (typeof sizeCanvas === 'function') sizeCanvas(); }, 50); }
+  tgSelN = n; return r;
+};
+// 選んでいるあいだに自分で開いたら、そのまま（選ぶのをやめても勝手に変えない）
+const _updateDrawerT2 = updateDrawer;
+updateDrawer = function () { if (UI._autoMini && !UI.drawerMini) UI._autoMini = false; return _updateDrawerT2.apply(this, arguments); };

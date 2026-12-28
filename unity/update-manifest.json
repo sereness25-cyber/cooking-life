@@ -1,6 +1,6 @@
 {
-"version": "0.58.8",
-"note": "まな板の画面を整理",
+"version": "0.58.9",
+"note": "選んだら食材の欄をたたむ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -2467,6 +2467,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "571309dd6c56f26d9f080065ebe817d928f54386"
+"Assets/Resources/CookingLife/version.txt": "68ae3e873308eb17266acf8b9306624d2e72b178"
 }
 }
