@@ -926,3 +926,10 @@ AN('tara_whole', '真ダラ 一尾', 'fish', { w: 3500, price: 3800, shops: ['fi
 // 野菜（切る前・シート）
 Object.assign(ING_SPR, { onion: 'uw_onion', carrot: 'uw_carrot', potato: 'uw_potato', satsumaimo: 'uw_satsumaimo', daikon: 'uw_daikon', kabu: 'uw_kabu', cabbage: 'uw_cabbage', hakusai: 'uw_hakusai', lettuce: 'uw_lettuce', kyuri: 'uw_kyuri', tomato: 'uw_tomato', nasu: 'uw_nasu', zucchini: 'uw_zucchini', broccoli: 'uw_broccoli', cauliflower: 'uw_cauliflower', spinach: 'uw_spinach', komatsuna: 'uw_komatsuna', negi: 'uw_negi', nira: 'uw_nira', garlic: 'uw_garlic', ginger: 'uw_ginger', parsley: 'uw_parsley', shiso: 'uw_shiso' });
 RECIPE.rebaitame.opt.push('nira'); RECIPE.sashimimori.opt.push('shiso'); RECIPE.ramen.opt.push('nira');
+// かぶ・ニラ・大葉・パプリカ・ピーマン（シート）
+Object.assign(ING_SPR, { kabu: 'uk_kabu_whole', paprika: 'uk_r_whole', paprika_y: 'uk_y_whole', piman: 'uk_g_whole' });
+{ const V = (id, m) => { CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); };
+  V('kabu', { '*': 'uk_kabu_kushi', 'ぶつ切り': 'uk_kabu_kushi', '大きめの角切り': 'uk_kabu_kushi', '薄切り': 'uk_kabu_usu', '輪切り': 'uk_kabu_hangetsu', '角切り': 'uk_kabu_kaku', '細切り': 'uk_kabu_hoso', '千切り': 'uk_kabu_hoso', 'みじん切り': 'uk_kabu_suri' });
+  V('nira', { '*': 'uk_nira_zaku', 'ぶつ切り': 'uk_nira_zaku', '角切り': 'uk_nira_zaku', '大きめの角切り': 'uk_nira_half', '輪切り': 'uk_nira_koguchi', 'みじん切り': 'uk_nira_koguchi', '細切り': 'uk_nira_hoso', '千切り': 'uk_nira_hoso', '薄切り': 'uk_nira_naname' });
+  V('shiso', { '*': 'uk_shiso_chigiru', '千切り': 'uk_shiso_sen', '細切り': 'uk_shiso_sen', 'みじん切り': 'uk_shiso_mijin' });
+  V('paprika', { '*': 'uk_r_ran', '千切り': 'uk_r_hoso', '細切り': 'uk_r_stick', '角切り': 'uk_r_kaku', '輪切り': 'uk_r_wa', '薄切り': 'uk_r_wa', 'ぶつ切り': 'uk_r_ran', '大きめの角切り': 'uk_r_ran', 'みじん切り': 'uk_r_kaku' }); V('paprika_y', { '*': 'uk_y_ran', '千切り': 'uk_y_hoso', '細切り': 'uk_y_stick', '角切り': 'uk_y_kaku', '輪切り': 'uk_y_wa', '薄切り': 'uk_y_wa', 'ぶつ切り': 'uk_y_ran', '大きめの角切り': 'uk_y_ran', 'みじん切り': 'uk_y_kaku' }); V('piman', { '*': 'uk_g_ran', '千切り': 'uk_g_hoso', '細切り': 'uk_g_stick', '角切り': 'uk_g_kaku', '輪切り': 'uk_g_wa', '薄切り': 'uk_g_wa', 'ぶつ切り': 'uk_g_ran', '大きめの角切り': 'uk_g_ran', 'みじん切り': 'uk_g_kaku' }); }
