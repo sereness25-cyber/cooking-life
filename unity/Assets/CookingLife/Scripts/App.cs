@@ -229,6 +229,7 @@ namespace CookingLife
         {
             Ui.Begin();
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
+            bool nav = NavShown; if (nav) Ui.H -= NavH;   // 下のメニューの分だけ画面をせまく
             Ui.Block = askText != null || sheetDraw != null;
             TutTargetUpdate();
             BentoTick();
@@ -264,6 +265,7 @@ namespace CookingLife
                 default: SoonGUI(); break;
             }
             if (!Ui.Block) TutBarGUI();
+            if (nav) NavGUI();
             Ui.Block = askText != null;
             if (sheetDraw != null) SheetGUI();
             Ui.Block = false;
@@ -383,7 +385,7 @@ namespace CookingLife
             LoginBonusCheck();
             float x = 12, w = Ui.W - 24, y = 10;
             var logo = Img.Get("hub2", "logo");
-            if (logo != null) { Ui.Fit(new Rect(x, y, w, 86), logo); y += 92; }
+            if (logo != null) { Ui.Fit(new Rect(x, y, w, 56), logo); y += 60; }   // ホームを1画面に収めるため小さめ（hubnav.js）
             // 状態の帯
             var chips = new[] { ($"{S.day}日目 {S.WeekDay}", $"{S.Season}・{S.Weather}"), (S.Clock, "時刻"), (State.Yen(S.money), "所持金") };
             int n = chips.Length + (S.restOwned ? 1 : 0); float cw = (w - (n - 1) * 6) / n;
@@ -417,33 +419,112 @@ namespace CookingLife
             y = TodayChips(x, y, w);   // 目標・依頼・メモは3つのボタン（押すとポップアップ：compact.js）
             y = EventGUI(x, y, w);
 
-            y = Section(x, y, w, "i_secMain", "メイン");
-            float mw = (w - 8) / 2;
-            for (int i = 0; i < HubMain.Length; i++) BigCard(new Rect(x + (i % 2) * (mw + 8), y + (i / 2) * 118, mw, 110), HubMain[i]);
-            y += 3 * 118 + 6;
-            y = DiaryHubButtons(x, y, w);   // 献立・日記・お弁当はメインのすぐ下
-            y = Section(x, y, w, "i_secProd", "生産・調達");
-            // 生産・調達：3列＋2列（せまくして文字が折れないように）
-            float sw3p = (w - 2 * 8) / 3, sw2 = (w - 8) / 2;
-            for (int i = 0; i < HubProd.Length; i++)
+            // メイン｜生産・調達｜育成・管理 をタブで切りかえて、1画面に収める（hubnav.js）
+            y = HubTabs(x, y, w);
+            float mw = (w - 8) / 2, sw2 = (w - 8) / 2;
+            if (hubTab == 0)
             {
-                bool top = i < 3; var rr = top ? new Rect(x + i * (sw3p + 8), y, sw3p, 140) : new Rect(x + (i - 3) * (sw2 + 8), y + 148, sw2, 140);
-                SmallCard(rr, HubProd[i], false);
+                for (int i = 0; i < HubMain.Length; i++) BigCard(new Rect(x + (i % 2) * (mw + 8), y + (i / 2) * 118, mw, 110), HubMain[i]);
+                y += 3 * 118 + 6;
+                y = DiaryHubButtons(x, y, w);   // 献立・日記・お弁当はメインのすぐ下
             }
-            y += 296;
-            // 育成・管理：2列（最後があまったら横いっぱい）
-            y = Section(x, y, w, "i_secMng", "育成・管理");
-            for (int i = 0; i < HubMng.Length; i++)
+            else if (hubTab == 1)
             {
-                bool last = i == HubMng.Length - 1 && HubMng.Length % 2 == 1;
-                SmallCard(new Rect(x + (last ? 0 : (i % 2) * (sw2 + 8)), y + (i / 2) * 106, last ? w : sw2, 98), HubMng[i], true);
+                // 生産・調達：3列＋2列
+                float sw3p = (w - 2 * 8) / 3;
+                for (int i = 0; i < HubProd.Length; i++)
+                {
+                    bool top = i < 3; var rr = top ? new Rect(x + i * (sw3p + 8), y, sw3p, 140) : new Rect(x + (i - 3) * (sw2 + 8), y + 148, sw2, 140);
+                    SmallCard(rr, HubProd[i], false);
+                }
+                y += 296;
             }
-            y += (HubMng.Length + 1) / 2 * 106 + 6;
-            y = BizCards(x, y, w);
-            y = FactoryCard(x, y, w);
-            var orn = Img.Get("hub2", "orn");
-            if (orn != null) { Ui.Fit(new Rect(x + w * 0.2f, y, w * 0.6f, 40), orn); y += 46; }
+            else
+            {
+                // 育成・管理：3列のそろったタイル
+                float sw3 = (w - 2 * 8) / 3;
+                for (int i = 0; i < HubMng.Length; i++) SmallCard(new Rect(x + (i % 3) * (sw3 + 8), y + (i / 3) * 106, sw3, 98), HubMng[i], false);
+                y += (HubMng.Length + 2) / 3 * 106 + 6;
+                y = BizCards(x, y, w);
+                y = FactoryCard(x, y, w);
+            }
             return y + 20;
+        }
+
+        int hubTab;
+        static readonly string[] HubTabNames = { "メイン", "生産・調達", "育成・管理" };
+        /// <summary>ホームのタブ（くぼみの中に3つ。選んでいるのは金色）</summary>
+        float HubTabs(float x, float y, float w)
+        {
+            var well = new Rect(x, y, w, 46);
+            Ui.Fill(well, Ui.Hex("#170e07")); Ui.Fill(new Rect(x, y, w, 3), new Color(0, 0, 0, 0.5f)); Ui.Fill(new Rect(x, well.yMax - 1, w, 1), new Color(1f, 0.86f, 0.62f, 0.12f));
+            float tw = (w - 8 - 8) / 3;
+            for (int i = 0; i < 3; i++)
+            {
+                var r = new Rect(x + 4 + i * (tw + 4), y + 4, tw, 38);
+                if (i == hubTab) { if (Ui.Button(r, HubTabNames[i], 14, true)) { } }
+                else
+                {
+                    Ui.Text(r, HubTabNames[i], 14, Ui.Muted, TextAnchor.MiddleCenter, false);
+                    if (Ui.Hit(r)) hubTab = i;
+                }
+            }
+            return y + 56;
+        }
+
+        // ---- 画面の下にいつも出ているメニュー（hubnav.js）。キッチンとタイトルでは出さない ----
+        const float NavH = 64;
+        bool NavShown => State.S != null && screen != "title" && screen != "kitchen";
+        static readonly (string id, string name)[] NavItems = { ("hub", "ホーム"), ("kitchen", "キッチン"), ("shop", "ショップ"), ("inv", "冷蔵庫"), ("more", "ほか") };
+        void NavGUI()
+        {
+            float y = Ui.H, w = Ui.W;
+            Ui.Grad(new Rect(0, y, w, NavH), Ui.Hex("#2e1e11"), Ui.Hex("#1a1008"));
+            Ui.Fill(new Rect(0, y, w, 1.5f), Ui.Hex("#8a6435")); Ui.Fill(new Rect(0, y - 6, w, 6), new Color(0, 0, 0, 0.25f));
+            bool inMain = NavItems.Any(n => n.id == screen);
+            float bw = (w - 12) / NavItems.Length;
+            for (int i = 0; i < NavItems.Length; i++)
+            {
+                var n = NavItems[i]; var r = new Rect(6 + i * bw + 2, y + 8, bw - 4, NavH - 16);
+                bool on = n.id == screen || (!inMain && n.id == "more");
+                if (on) { if (Ui.Button(r, n.name, 13, true)) { if (n.id == "more") NavAllSheet(); } }
+                else
+                {
+                    Ui.Text(r, n.name, 13, Ui.Muted, TextAnchor.MiddleCenter, false);
+                    if (Ui.Hit(r)) { if (n.id == "more") NavAllSheet(); else Go(n.id); }
+                }
+            }
+        }
+        static readonly (string g, (string id, string name)[] L)[] NavAll =
+        {
+            ("メイン", new[] { ("kitchen", "キッチン"), ("cafe", "カフェ・バー"), ("rest", "レストラン"), ("shop", "食材ショップ"), ("inv", "冷蔵庫・在庫"), ("recipes", "レシピ図鑑") }),
+            ("料理のまわり", new[] { ("@plan", "今日の献立"), ("@cancook", "作れる料理"), ("@bento", "お弁当"), ("@diary", "料理日記") }),
+            ("生産・調達", new[] { ("farm", "農場"), ("ranch", "牧場"), ("aqua", "養殖場"), ("fish", "釣り場"), ("forage", "食材採集") }),
+            ("育成・管理", new[] { ("staff", "スタッフ"), ("tools", "調理器具・設備"), ("status", "料理人ステータス"), ("market", "市場"), ("hq", "本社・経営"), ("factory", "食品工場"), ("research", "部位研究・解体"), ("dex", "食材図鑑"), ("contest", "料理コンテスト") })
+        };
+        void NavAllSheet()
+        {
+            Sheet("ほかの場所へ", rr =>
+            {
+                float x = rr.x, y = rr.y, w = rr.width, cw = (w - 12) / 3;
+                foreach (var (g, L) in NavAll)
+                {
+                    Ui.Text(new Rect(x, y, w, 24), g, 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 28;
+                    for (int i = 0; i < L.Length; i++)
+                    {
+                        var (id, name) = L[i]; var r = new Rect(x + (i % 3) * (cw + 6), y + (i / 3) * 52, cw, 44);
+                        if (Ui.Button(r, name, FitFont(name, cw - 10, 13)))
+                        {
+                            CloseSheet();
+                            if (id == "@plan") PlanSheet(); else if (id == "@cancook") CanCookSheet(); else if (id == "@bento") BentoSheet(); else if (id == "@diary") DiarySheet();
+                            else Go(id);
+                            return y - rr.y;
+                        }
+                    }
+                    y += (L.Length + 2) / 3 * 52 + 6;
+                }
+                return y - rr.y + 6;
+            });
         }
 
         float Section(float x, float y, float w, string ic, string title)
