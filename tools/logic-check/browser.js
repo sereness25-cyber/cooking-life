@@ -524,6 +524,9 @@ const { chromium } = require('playwright');
       qs.push(S.quest.list.map(x => x.id + '=' + questProg(x)).join(','), S.quest.list.map((x, i) => questClaim(i) ? 1 : 0).join(''), S.money);
       { const c = cafeState(); const sv2 = c.case, m1 = S.money, d1 = S.rest.daySales; c.case = [{ name: 'a', match: 'mitarashi', score: 64, price: 800 }, { name: 'b', match: 'dorayaki', score: 91, price: 1050 }]; const pays = [caseSell(null), caseSell(null), caseSell(null)];
         out.showcase = [0, 40, 64, 99].map(casePrice).join(',') + '|' + pays.join(',') + '|' + (S.money - m1) + '|' + ['mitarashi', 'dorayaki', 'shortcake', 'crepe', 'karaage'].map(id => (isSweetRecipe(id) ? 1 : 0) + '' + (isWagashi(id) ? 1 : 0)).join(','); c.case = sv2; S.money = m1; S.rest.daySales = d1; }
+      { const si = S.inv, sd = S.discovered, sf = ccSoonIds; S.inv = [['egg', 6, 100], ['rice', 400, 100], ['onion', 2, 100], ['chicken', 300, 100], ['soy', 500, 100], ['sugar', 500, 100], ['salt', 500, 100], ['oil', 500, 100], ['flour', 200, 100], ['milk', 500, 100], ['butter', 100, 20], ['pork', 300, 100]].map(([id, amt, fresh], i) => ({ uid: 9000 + i, id, amt, fresh, loc: 'fridge', q: 2, day: 1 }));
+        S.discovered = { oyakodon: 70, tamagoyaki: 55 }; ccSoonIds = () => new Set(); const L = ccList();
+        out.cancook = L.now.map(x => x.r.id).join(',') + '|' + L.one.map(x => x.r.id + ':' + x.miss[0]).join(','); S.inv = si; S.discovered = sd; ccSoonIds = sf; }
       out.quest = qs.join('|'); Object.assign(S, { dishes: sv.dishes, money: sv.money, quest: sv.q, day: sv.day }); S.rest.owned = sv.ro; }
     { const sv = { ro: S.rest.owned, dishes: S.dishes, money: S.money, ach: S.ach, day: S.day, wins: S.wins }; const as = [];
       for (const [ds, mo, dy, wi, best, fish, farm, qf, ms] of [[0, 0, 1, 0, 0, 0, 0, 0, 0], [12, 50000, 5, 0, 82, 10, 3, 0, 0], [120, 1200000, 31, 1, 96, 2, 10, 10, 60000]]) {

@@ -706,6 +706,15 @@ class Program
                     Eq("ショーケース", sc, J.Str(J.G(exp, "showcase")));
                     S.cafe.showcase = sv2; S.money = m1; S.rest.daySales = d1;
                 }
+                {   // 今ある食材で作れる料理（conv.js）
+                    var si = S.inv; var sd = S.discovered;
+                    S.inv = new List<Lot>(); int u = 9000;
+                    foreach (var (id, amt, fresh) in new[] { ("egg", 6.0, 100.0), ("rice", 400, 100), ("onion", 2, 100), ("chicken", 300, 100), ("soy", 500, 100), ("sugar", 500, 100), ("salt", 500, 100), ("oil", 500, 100), ("flour", 200, 100), ("milk", 500, 100), ("butter", 100, 20), ("pork", 300, 100) }) S.inv.Add(new Lot { uid = u++, id = id, amt = amt, fresh = fresh, loc = "fridge", q = 2, day = 1 });
+                    S.discovered = new Dictionary<string, double> { { "oyakodon", 70 }, { "tamagoyaki", 55 } };
+                    var L = CanCook.List(S, null);
+                    Eq("今ある食材で作れる料理", string.Join(",", L.now.Select(x => x.r.id)) + "|" + string.Join(",", L.one.Select(x => x.r.id + ":" + x.miss[0])), J.Str(J.G(exp, "cancook")));
+                    S.inv = si; S.discovered = sd;
+                }
                 S.dishes = d0; S.money = m0; S.day = day0; S.restOwned = ro0; S.quest = q0;
                 Console.WriteLine("今日の依頼（選び方・進み具合・ごほうび）をくらべました");
             }

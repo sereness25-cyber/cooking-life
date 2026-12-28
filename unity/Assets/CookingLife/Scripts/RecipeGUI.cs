@@ -38,6 +38,7 @@ namespace CookingLife
             var S = State.S; if (S == null) { Go("title"); return; }
             float y = TopBar("レシピ図鑑");
             float x = 10, w = Ui.W - 20, tw = (w - 6) / 2;
+            y += CanCookButton(x, y + 8, w);   // 今ある食材で作れる料理（conv.js）
             if (Tab(new Rect(x, y + 8, tw, 40), $"マイレシピ（{S.recipes.Count}）", rtab == "mine", 14)) { rtab = "mine"; scroll = Vector2.zero; }
             if (Tab(new Rect(x + tw + 6, y + 8, tw, 40), $"料理図鑑（{Db.Recipes.Count(r => S.discovered.ContainsKey(r.id))}/{Db.Recipes.Count}）", rtab == "book", 14)) { rtab = "book"; scroll = Vector2.zero; }
             y += 56;

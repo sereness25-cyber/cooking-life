@@ -335,6 +335,7 @@ namespace CookingLife
         /// <summary>一日の締め（ブラウザ版 endDay とその上書き：給与・疲労・退職・自動営業・維持費）。締めの表の行と、お知らせを返す</summary>
         public static (List<(string n, int v)> lines, List<string> msgs) EndDay(State S)
         {
+            Undo.Clear();
             var lines = new List<(string, int)>(); var msgs = new List<string>();
             // 人事（hr.js）
             if (S.hrTodayDay != S.day) RollAttendance(S);

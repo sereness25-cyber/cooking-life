@@ -49,6 +49,7 @@ namespace CookingLife
 
         public void Go(string s)
         {
+            if (s != "kitchen") Undo.Clear();   // キッチンから出たら戻せない（買い物などが二重にならないように）
             if (!swBackNow && s != screen && screen != "title") { hist.Add(screen); if (hist.Count > 30) hist.RemoveAt(0); }   // 戻る用の履歴
             if (s == "title") hist.Clear();
             if (s != screen && screen != null) scrollMem[screen] = scroll;   // 戻ったときに同じ位置へ（swipeback.js）
@@ -239,7 +240,7 @@ namespace CookingLife
                 case "hub": Scroll(HubGUI); break;
                 case "shop": ShopGUI(); break;
                 case "inv": InvGUI(); break;
-                case "kitchen": KitchenGUI(); break;
+                case "kitchen": KitchenUndoGUI(); break;
                 case "recipes": RecipesGUI(); break;
                 case "tools": ToolsGUI(); break;
                 case "layout": LayoutGUI(); break;

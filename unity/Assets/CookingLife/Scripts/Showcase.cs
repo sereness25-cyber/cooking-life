@@ -21,6 +21,7 @@ namespace CookingLife
         /// <summary>並べる。いっぱいなら false</summary>
         public static bool Add(State S, DishEval ev, string name)
         {
+            Undo.Clear();
             var L = List(S); if (L.Count >= Max) return false;
             L.Add(new CaseItem { uid = Kitchen.NewId(), name = name, match = ev.match, score = ev.total, price = Price(ev.total), day = S.day });
             return true;

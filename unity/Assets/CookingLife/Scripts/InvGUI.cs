@@ -17,6 +17,7 @@ namespace CookingLife
             float y = TopBar("冷蔵庫・在庫");
             float x = 10, w = Ui.W - 20;
             y += Iv3Card(S, x, y + 6, w) + 4;
+            y += CanCookButton(x, y + 4, w);   // 今ある食材で作れる料理（conv.js）
             float tw = (w - 12) / 3;
             for (int i = 0; i < 3; i++)
             {
