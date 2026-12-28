@@ -74,6 +74,10 @@ PT('b_heart', '牛ハツ', 'ハツ', 'beefO', { fat: .05, tender: .55, coll: .1,
 PT('b_senmai', '牛センマイ', 'センマイ', 'beefO', { fat: .02, tender: .3, coll: .4, umami: .6, grain: 0, price: 250, crunchy: 1 });
 PT('b_giara', '牛ギアラ', 'ギアラ', 'beefO', { fat: .2, tender: .3, coll: .5, umami: .9, grain: 0, price: 250 });
 PT('b_mino', '牛ミノ', 'ミノ', 'beefO', { fat: .1, tender: .2, coll: .4, umami: .8, grain: 0, price: 300, crunchy: 1 });
+PT('b_karubi', '牛カルビ（焼き肉用）', 'カルビ', 'beef', { fat: .4, tender: .6, coll: .3, umami: 1.1, grain: .5, price: 700, buy: 200 });
+PT('b_nakaochi', '牛中落ちカルビ', '中落ち', 'beef', { fat: .35, tender: .55, coll: .4, umami: 1.15, grain: .5, price: 560, buy: 200 });
+PT('b_suji', '牛スジ', 'スジ', 'beef', { fat: .1, tender: .05, coll: 1, umami: 1, grain: .2, price: 200, buy: 300 });
+PT('b_horumon', '牛ホルモン（小腸）', 'ホルモン', 'beefO', { fat: .45, tender: .3, coll: .4, umami: .9, grain: 0, price: 320, buy: 200 });
 // 豚
 PT('p_loin', '豚ロース', 'ロース', 'pork', { fat: .2, tender: .65, coll: .15, umami: 1, grain: .4, price: 300 });
 PT('p_chuckloin', '豚肩ロース', '肩ロース', 'pork', { fat: .24, tender: .6, coll: .3, umami: 1.05, grain: .5, price: 260 });
@@ -94,6 +98,10 @@ PT('p_shoga', '豚ロース しょうが焼き用', 'しょうが焼き用', 'po
 PT('p_tonkatsu', '豚ロース とんかつ用', 'とんかつ用', 'pork', { fat: .2, tender: .65, coll: .15, umami: 1, grain: .4, price: 720, buy: 240 });
 PT('p_tonsoku', '豚足', '豚足', 'porkO', { fat: .15, tender: .15, coll: .9, umami: 1, grain: 0, price: 300, buy: 300, dims: [140, 70, 60] });
 PT('p_shiro', '豚シロ（ホルモン）', 'シロ', 'porkO', { fat: .2, tender: .3, coll: .45, umami: .8, grain: 0, price: 260, buy: 200 });
+PT('p_tan', '豚タン', 'タン', 'porkO', { fat: .2, tender: .5, coll: .3, umami: 1.1, grain: .2, price: 280, buy: 200 });
+PT('p_mimi', '豚ミミ', 'ミミ', 'porkO', { fat: .1, tender: .1, coll: .95, umami: .7, grain: 0, price: 180, buy: 200, crunchy: 1 });
+ING.b_karubi.preCut = [90, 50, 6, 30];   // 焼き肉用に切って売っている
+ING.p_tan.preCut = [70, 50, 4, 14]; ING.p_mimi.preCut = [60, 12, 5, 5];   // スライス・細切りで売っている
 ING.p_koma.preCut = [70, 45, 3, 12]; ING.p_shoga.preCut = [140, 75, 4, 25]; ING.p_tonkatsu.preCut = [130, 85, 15, 120];
 // 鶏
 PT('c_mune', '鶏むね', 'むね', 'chicken', { fat: .05, tender: .7, coll: .05, umami: .9, grain: .6, price: 120, tier: 0 });
@@ -109,6 +117,9 @@ PT('c_liver', '鶏レバー', 'レバー', 'chickenO', { fat: .04, tender: .75, 
 PT('c_heart', '鶏ハツ', 'ハツ', 'chickenO', { fat: .1, tender: .55, coll: .1, umami: 1, grain: .2, price: 120 });
 PT('c_sunagimo', '砂肝', '砂肝', 'chickenO', { fat: .02, tender: .25, coll: .3, umami: .9, grain: 0, price: 100, crunchy: 1 });
 PT('c_shiroliver', '白レバー', '白レバー', 'chickenO', { fat: .3, tender: .95, coll: .03, umami: 1.3, grain: 0, price: 300 });
+PT('c_kawa', '鶏皮', '皮', 'chicken', { fat: .45, tender: .3, coll: .5, umami: .9, grain: 0, price: 80 });
+PT('c_senaka', '鶏背肉', '背肉', 'chicken', { fat: .2, tender: .45, coll: .3, umami: 1, grain: .4, price: 90 });
+PT('c_mix', '鶏ミックス（内臓）', 'ミックス', 'chickenO', { fat: .1, tender: .5, coll: .2, umami: 1.1, grain: 0, price: 90 });
 // ジビエ・その他
 PT('g_deer_momo', '鹿モモ', '鹿モモ', 'game', { fat: .03, tender: .5, coll: .2, umami: 1.1, grain: .6, price: 900 });
 PT('g_deer_loin', '鹿ロース', '鹿ロース', 'game', { fat: .04, tender: .8, coll: .1, umami: 1.15, grain: .4, price: 1400 });
@@ -191,8 +202,17 @@ Object.assign(ING_SPR, {
   tuna: 'pt_f_akami', chutoro: 'pt_f_chutoro', otoro: 'pt_f_otoro', squid: 'pt_s_ika', ikura: 'pt_s_ikura', uni: 'pt_s_uni', kani: 'pt_s_kani', awabi: 'pt_s_awabi', octopus: 'pt_s_tako', kinmedai: 'pt_f_kinme', duck: 'pt_g_duck', wagyu: 'pt_b_sirloin', ara: 'pt_fp_ara'
 });
 // 鶏むね・鶏ももを切ったら、鶏肉の切った絵（角切り＝一口大・そぎ切り・みじん切り）
-CUT_SPR.c_mune = CUT_SPR.chicken; CUT_SPR.c_momo = CUT_SPR.chicken;
+// 鶏の部位を切ったあと（シート）：どの切り方でもその部位の絵
+for (const k of ["momo", "mune", "sasami", "tebasaki", "tebanaka", "tebamoto", "kawa", "sunagimo", "liver", "heart", "seseri", "yagen", "bonjiri", "senaka", "mix"]) CUT_SPR['c_' + k] = { '*': 'ucc_' + k };
+Object.assign(ING_SPR, { c_momo: 'uc_momo', c_mune: 'uc_mune', c_sasami: 'uc_sasami', c_tebasaki: 'uc_tebasaki', c_tebanaka: 'uc_tebanaka', c_tebamoto: 'uc_tebamoto', c_kawa: 'uc_kawa', c_sunagimo: 'uc_sunagimo', c_liver: 'uc_liver', c_heart: 'uc_heart', c_seseri: 'uc_seseri', c_yagen: 'uc_yagen', c_bonjiri: 'uc_bonjiri', c_senaka: 'uc_senaka', c_mix: 'uc_mix' });   // 鶏の部位（シート）
+Object.assign(ING_SPR, { b_sirloin: 'ubw_sirloin', b_ribloin: 'ubw_ribloin', b_chuckloin: 'ubw_chuckloin', b_fillet: 'ubw_fillet', b_rump: 'ubw_rump', b_ichibo: 'ubw_ichibo', b_shintama: 'ubw_shintama', b_momo: 'ubw_momo', b_ude: 'ubw_ude', b_bara: 'ubw_bara', b_karubi: 'ubw_karubi', b_nakaochi: 'ubw_nakaochi', b_shank: 'ubw_shank', b_neck: 'ubw_neck', b_suji: 'ubw_suji', b_tongue: 'ubw_tongue', b_harami: 'ubw_harami', b_liver: 'ubw_liver', b_heart: 'ubw_heart', b_mino: 'ubw_mino', b_horumon: 'ubw_horumon', b_chateau: 'ubw_fillet', b_ribcap: 'ubw_ribloin' });   // 牛の部位（シート）
+for (const k of ["sirloin", "ribloin", "chuckloin", "fillet", "rump", "ichibo", "shintama", "momo", "ude", "bara", "karubi", "nakaochi", "shank", "neck", "suji", "tongue", "harami", "liver", "heart", "mino", "horumon"]) CUT_SPR['b_' + k] = { '*': 'ubc_' + k };   // 牛の部位を切ったあと
+CUT_SPR.b_chateau = { '*': 'ubc_fillet' }; CUT_SPR.b_ribcap = { '*': 'ubc_ribloin' };
+// 玉ねぎの切り方（シート）
+CUT_SPR.onion = Object.assign({}, CUT_SPR.onion || {}, { '薄切り': 'uo_usugiri', '細切り': 'uo_hosogiri', '千切り': 'uo_hosogiri', '輪切り': 'uo_wagiri', 'みじん切り': 'uo_mijin', '角切り': 'uo_kaku', '大きめの角切り': 'uo_ookaku', 'ぶつ切り': 'uo_kushi' });
+Object.assign(ING_SPR, { p_heart: 'up_heart', p_gatsu: 'up_gatsu', p_tan: 'up_tan', p_mimi: 'up_mimi' });
 Object.assign(ING_SPR, { p_koma: 'up_koma', p_shoga: 'up_shogayaki', p_tonkatsu: 'up_tonkatsu', p_tonsoku: 'up_tonsoku', p_shiro: 'up_horumon' });
+CUT_SPR.p_tan = { '*': 'up_tan' }; CUT_SPR.p_mimi = { '*': 'up_mimi' }; CUT_SPR.p_heart = { '*': 'up_heart' }; CUT_SPR.p_gatsu = { '*': 'up_gatsu' };
 CUT_SPR.p_koma = { '*': 'up_koma', '角切り': 'up_kakugiri', 'みじん切り': 'up_hikiniku' };
 CUT_SPR.p_shoga = { '*': 'up_shogayaki', '角切り': 'up_kakugiri', 'みじん切り': 'up_hikiniku' };
 CUT_SPR.p_tonkatsu = { '*': 'up_tonkatsu', '角切り': 'up_kakugiri', '薄切り': 'up_usugiri', 'みじん切り': 'up_hikiniku' };
@@ -808,13 +828,13 @@ const _potActsPT = typeof potExtraActions === 'function' ? potExtraActions : nul
 /* ---------- part-centric recipes ---------- */
 const PR = (id, name, genre, need, opt, steps, o = {}) => RECIPES.push(Object.assign({ id, name, genre, need, opt, steps, partLevel: true }, o));
 PR('gyutan', '牛タン焼き', '焼肉・ホルモン', [N('b_tongue', 60, 'pan'), N('salt', .4)], ['pepper', 'lemon', 'negi', 'sesame'], ['牛タンの皮をむき、薄く切る', '塩こしょうをふる', '強火で両面をさっと焼く', 'レモン・ねぎ塩を添える'], { spec: 'kaitai', chk: f => (f.ingG.b_tongue ? 1 : .5) });
-PR('yakiniku', '焼肉盛り合わせ', '焼肉・ホルモン', [N('b_harami|b_kainomi|b_zabuton|b_misuji|b_ichibo|b_tomosankaku|b_bara|b_sirloin|b_ribloin|b_chuckloin|b_rump', 80, 'pan'), N('soy|salt', 3)], ['sugar', 'garlic', 'sesame', 'negi', 'mirin', 'pepper', 'b_tongue', 'b_liver', 'b_mino', 'b_heart'], ['部位ごとに焼き方を変えて切る（繊維を断つ）', 'タレ（醤油・砂糖・にんにく・ごま）を用意', '熱した鉄板で部位ごとに焼く', 'タレまたは塩で'], { spec: 'kaitai', chk: f => clamp(Object.keys(f.parts || {}).filter(k => /^b_/.test(k)).length / 3, .4, 1) });
-PR('motsuni', 'もつ煮込み', '焼肉・ホルモン', [N('b_mino|b_giara|b_senmai|p_shiro|p_gatsu|p_kobukuro|b_heart|p_heart', 80, 'boil'), N('miso|soy', 6)], ['negi', 'daikon', 'carrot', 'ginger', 'sugar', 'mirin', 'chili'], ['もつを下茹でして臭みを抜く', '大根・にんじんと一緒に煮る', '味噌・砂糖で味付けしてじっくり煮込む', 'ねぎ・七味を添える'], { spec: 'kaitai', chk: f => clamp(f.braise / 2400, .3, 1) });
+PR('yakiniku', '焼肉盛り合わせ', '焼肉・ホルモン', [N('b_harami|b_kainomi|b_zabuton|b_misuji|b_ichibo|b_tomosankaku|b_bara|b_sirloin|b_ribloin|b_chuckloin|b_rump|b_karubi|b_nakaochi', 80, 'pan'), N('soy|salt', 3)], ['sugar', 'garlic', 'sesame', 'negi', 'mirin', 'pepper', 'b_tongue', 'b_liver', 'b_mino', 'b_heart'], ['部位ごとに焼き方を変えて切る（繊維を断つ）', 'タレ（醤油・砂糖・にんにく・ごま）を用意', '熱した鉄板で部位ごとに焼く', 'タレまたは塩で'], { spec: 'kaitai', chk: f => clamp(Object.keys(f.parts || {}).filter(k => /^b_/.test(k)).length / 3, .4, 1) });
+PR('motsuni', 'もつ煮込み', '焼肉・ホルモン', [N('b_mino|b_giara|b_senmai|p_shiro|p_gatsu|p_kobukuro|b_heart|p_heart|b_horumon', 80, 'boil'), N('miso|soy', 6)], ['negi', 'daikon', 'carrot', 'ginger', 'sugar', 'mirin', 'chili'], ['もつを下茹でして臭みを抜く', '大根・にんじんと一緒に煮る', '味噌・砂糖で味付けしてじっくり煮込む', 'ねぎ・七味を添える'], { spec: 'kaitai', chk: f => clamp(f.braise / 2400, .3, 1) });
 PR('tailsoup', 'テールスープ', '焼肉・ホルモン', [N('b_tail|b_shank|b_neck', 100, 'boil'), N('salt', .6)], ['negi', 'ginger', 'garlic', 'pepper', 'sesame', 'gara_beef'], ['テールを下茹でしてアクを抜く', '香味野菜と弱火で長時間煮込む', '塩で味を調える', 'ねぎを散らす'], { chk: f => clamp(f.braise / 5400, .2, 1) });
-PR('gyusujini', '牛すじ・スネ肉の煮込み', '和食', [N('b_shank|b_neck|b_ude|b_tail', 100, 'boil'), N('soy|miso', 6), N('sugar|mirin', 4)], ['daikon', 'ginger', 'negi'], ['スネ肉を下茹でする', '大根と煮汁で1時間以上煮込む', '柔らかくなったら味を含ませる'], { chk: f => clamp(f.braise / 5400, .2, 1) });
+PR('gyusujini', '牛すじ・スネ肉の煮込み', '和食', [N('b_shank|b_neck|b_ude|b_tail|b_suji', 100, 'boil'), N('soy|miso', 6), N('sugar|mirin', 4)], ['daikon', 'ginger', 'negi'], ['スネ肉を下茹でする', '大根と煮汁で1時間以上煮込む', '柔らかくなったら味を含ませる'], { chk: f => clamp(f.braise / 5400, .2, 1) });
 PR('tebichi', 'てびち（豚足の煮付け）', '和食', [N('p_tonsoku', 150, 'boil'), N('soy', 6), N('sugar|mirin', 5)], ['konbu', 'daikon', 'ginger', 'negi'], ['豚足を下茹でして臭みとアクを抜く', '昆布・大根と一緒に、ことこと1時間半ほど煮る', '醤油・砂糖で味をつけ、とろとろになるまで煮含める', '生姜・ねぎを添える'], { spec: 'kaitai', chk: f => clamp(f.braise / 5400, .2, 1) });
 PR('ashitebichi', '足てびち汁（豚足の汁）', '和食', [N('p_tonsoku', 120, 'boil'), N('salt|soy', 3)], ['konbu', 'daikon', 'ginger', 'negi', 'katsuobushi'], ['豚足を下茹でしてアクを抜く', '昆布と水で弱火のまま長く煮る', '大根を入れてやわらかくなるまで煮る', '塩・醤油で味を調え、ねぎ・生姜を添える'], { spec: 'kaitai', chk: f => clamp(f.braise / 5400, .2, 1) });
-PR('yakitori', '焼き鳥', '和食', [N('c_momo|c_mune|c_seseri|c_bonjiri|c_sunagimo|c_heart|c_liver|c_tebanaka|c_sasami', 80, 'pan|oven'), N('soy|salt', 3)], ['negi', 'mirin', 'sugar', 'pepper', 'chili'], ['部位ごとに一口大に切る', 'ねぎと交互に串を打つ', '焼きながらタレ（または塩）', '中心まで火を通す'], { chk: f => clamp(Object.keys(f.parts || {}).filter(k => /^c_/.test(k)).length / 2, .5, 1) });
+PR('yakitori', '焼き鳥', '和食', [N('c_momo|c_mune|c_seseri|c_bonjiri|c_sunagimo|c_heart|c_liver|c_tebanaka|c_sasami|c_kawa|c_senaka|c_mix', 80, 'pan|oven'), N('soy|salt', 3)], ['negi', 'mirin', 'sugar', 'pepper', 'chili'], ['部位ごとに一口大に切る', 'ねぎと交互に串を打つ', '焼きながらタレ（または塩）', '中心まで火を通す'], { chk: f => clamp(Object.keys(f.parts || {}).filter(k => /^c_/.test(k)).length / 2, .5, 1) });
 PR('tebasakikara', '手羽先の唐揚げ', '和食', [N('c_tebasaki|c_tebamoto|c_tebanaka', 100, 'fry'), N('soy|salt', 3)], ['pepper', 'sugar', 'mirin', 'katakuri', 'flour', 'sesame', 'garlic'], ['手羽先に下味をつける', '粉をまぶして二度揚げ', '甘辛ダレをからめ、こしょう・ごま'], {});
 PR('sunagimo', '砂肝のにんにく炒め', '和食', [N('c_sunagimo', 60, 'pan'), N('garlic', 3)], ['salt', 'pepper', 'oil', 'negi', 'butter'], ['砂肝の銀皮を取り、切り込みを入れる', 'にんにくを油で香りを出す', '砂肝を強火で炒め、塩こしょう'], {});
 PR('rebaitame', 'レバー炒め', '中華', [N('p_liver|c_liver|b_liver', 60, 'pan'), N('soy|oystersauce', 4)], ['negi', 'moyashi', 'garlic', 'ginger', 'sugar', 'katakuri'], ['レバーを牛乳か水にさらして臭みを抜く', '下味をつけて片栗粉をまぶす', '強火で炒めて野菜を加える', '中心まで火を通す'], {});
@@ -875,7 +895,7 @@ PT('g_duck_momo', '鴨もも', '鴨もも', 'game', { fat: .2, tender: .5, coll:
 PT('tako_ashi', 'タコの足', '足', 'squid', { fat: .01, tender: .35, coll: .5, umami: 1.1, grain: .3, price: 300, alias: 'octopus', col: '#c86a6a' });
 PT('tako_atama', 'タコの頭', '頭', 'squid', { fat: .01, tender: .45, coll: .4, umami: 1, grain: .2, price: 150, alias: 'octopus', col: '#c87a70', sashimi: 0 });
 PT('tara_shirako', '真ダラの白子', '白子', 'fish', { fat: .05, tender: .98, coll: .02, umami: 1.3, grain: 0, price: 800, col: '#f6f0e8', sashimi: 0 });
-Object.assign(ING_SPR, { b_chateau: 'pt_b_fillet', b_ribcap: 'pt_b_ribloin', t_jabara: 'pt_f_otoro', g_lamb_rack: 'pt_g_lamb', g_lamb_leg: 'pt_g_lamb', g_boar_loin: 'pt_g_boar_bara', g_duck_momo: 'pt_g_duck', tako_ashi: 'pt_s_tako', tako_atama: 'pt_s_tako', tara_shirako: 'pt_fp_shirako' });
+Object.assign(ING_SPR, { b_chateau: 'ubw_fillet', b_ribcap: 'ubw_ribloin', t_jabara: 'pt_f_otoro', g_lamb_rack: 'pt_g_lamb', g_lamb_leg: 'pt_g_lamb', g_boar_loin: 'pt_g_boar_bara', g_duck_momo: 'pt_g_duck', tako_ashi: 'pt_s_tako', tako_atama: 'pt_s_tako', tara_shirako: 'pt_fp_shirako' });
 AN('lamb_half', 'ラム 半丸', 'game', { w: 9000, price: 16000, shops: ['butcher', 'luxury'], icon: 'pt_g_lamb',
   map: [' NNSSSSRRRRRRRRRRLLLLLLLL ', 'NNNSSSSRRRRRRRRRRLLLLLLLLL', 'NNNSSSSBBBBBBBBBBLLLLLLLLL', ' NNSSSSFFFFFFFFFFLLLLLLLL ', '   SSS  FFFFFFFF   LLLL   '], key: { N: 'g_lamb', S: 'g_lamb', R: 'g_lamb_rack', L: 'g_lamb_leg', B: 'gara_beef', F: 'w_beeffat' }, th: { B: 1, F: .5 } });
 AN('deer_half', 'エゾ鹿 半丸', 'game', { w: 14000, price: 22000, shops: ['butcher', 'luxury'], icon: 'pt_g_deer_loin',
