@@ -938,9 +938,20 @@ const NIGIRI_SPR = { otoro: 'ub_nigiri_otoro', tuna: 'ub_nigiri_tuna', squid: 'u
 function sushiSprKey(S2) {
   if (S2.stage === 'ball') return 'ub_shari';
   const t = S2.tops || [];
-  if (S2.stage === 'nigiri' && t.length === 1 && !((S2.aburi || 0) > .1) && !S2.nori) return NIGIRI_SPR[t[0]] || null;
-  return null;
+  if (S2.stage === 'gunkan' && t.length >= 1) return { tuna: 'us_tuna_gunkan', chutoro: 'us_tuna_gunkan', salmon: 'us_salmon_gunkan' }[t[0]] || null;
+  if (S2.stage !== 'nigiri' || t.length !== 1 || S2.nori) return null;
+  const f = t[0] === 'i_dou' ? 'squid' : t[0];
+  if ((S2.aburi || 0) > .1) return { otoro: 'us_otoro_aburi', salmon: 'us_salmon_aburi', saba: 'us_saba_aburi' }[f] || null;
+  const th = S2.topTh || 7;   // ネタの厚み（mm）：6mm より薄い・11mm 以上で絵を変える
+  const thin = { tuna: 'us_tuna_usu', otoro: 'us_otoro_usu', squid: 'us_squid_hoso', salmon: 'us_salmon_sogi', saba: 'us_saba_sogi' };
+  const thick = { tuna: 'us_tuna_atsu', otoro: 'us_otoro_atsu', squid: 'us_squid_tanzaku', salmon: 'us_salmon_atsu', saba: 'us_saba_atsu' };
+  if (th < 6 && thin[f]) return thin[f];
+  if (th >= 11 && thick[f]) return thick[f];
+  return NIGIRI_SPR[t[0]] || null;
 }
+// 切る前の刺身用のさく（ユーザーの絵）・マグロの切り付け
+Object.assign(ING_SPR, { tuna: 'us_tuna_blk', otoro: 'us_otoro_blk', i_dou: 'us_squid_blk', salmon: 'us_salmon_blk' });
+CUT_SPR.tuna = Object.assign({}, CUT_SPR.tuna || {}, { '切り付け': 'us_tuna_sashimi' });
 const _drawSushiU = drawSushi;
 drawSushi = function (g, p, s, w, h, R, br) {
   const key = sushiSprKey(p.sushi); const c = key && sprCanvas(key);

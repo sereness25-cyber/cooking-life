@@ -170,11 +170,28 @@ namespace CookingLife
 
         static Color TopCol(string id) => Ui.Hex(Db.I(id)?.col ?? "#e0a080");
         /// <summary>寿司の形を描く（ブラウザ版 drawSushi を簡単にしたもの）</summary>
+        /// <summary>握ったシャリ・にぎり・軍艦の絵（ブラウザ版 parts.js の sushiSprKey と同じ）</summary>
+        static string SushiSprKey(Sushi s)
+        {
+            if (s.stage == "ball") return "ub_shari";
+            var t = s.tops;
+            if (s.stage == "gunkan" && t.Count >= 1) return t[0] == "tuna" || t[0] == "chutoro" ? "us_tuna_gunkan" : t[0] == "salmon" ? "us_salmon_gunkan" : null;
+            if (s.stage != "nigiri" || t.Count != 1 || s.nori) return null;
+            string f = t[0] == "i_dou" ? "squid" : t[0];
+            if (s.aburi > .1) return f == "otoro" ? "us_otoro_aburi" : f == "salmon" ? "us_salmon_aburi" : f == "saba" ? "us_saba_aburi" : null;
+            double th = s.topTh > 0 ? s.topTh : 7;
+            var thin = new Dictionary<string, string> { { "tuna", "us_tuna_usu" }, { "otoro", "us_otoro_usu" }, { "squid", "us_squid_hoso" }, { "salmon", "us_salmon_sogi" }, { "saba", "us_saba_sogi" } };
+            var thick = new Dictionary<string, string> { { "tuna", "us_tuna_atsu" }, { "otoro", "us_otoro_atsu" }, { "squid", "us_squid_tanzaku" }, { "salmon", "us_salmon_atsu" }, { "saba", "us_saba_atsu" } };
+            if (th < 6 && thin.TryGetValue(f, out var a)) return a;
+            if (th >= 11 && thick.TryGetValue(f, out var b)) return b;
+            switch (t[0]) { case "otoro": return "ub_nigiri_otoro"; case "tuna": return "ub_nigiri_tuna"; case "squid": case "i_dou": return "ub_nigiri_squid"; case "salmon": return "ub_nigiri_salmon"; case "saba": return "ub_nigiri_saba"; }
+            return null;
+        }
         void DrawSushi(Piece p, Vector2 c, float scale)
         {
             var s = p.sushi; float w = Mathf.Max(4, (float)p.fw * scale), h = Mathf.Max(4, (float)p.fh * scale);
             // 握ったシャリ・にぎり寿司の絵（ブラウザ版 parts.js の sushiSprKey と同じ）
-            string sk = s.stage == "ball" ? "ub_shari" : s.stage == "nigiri" && s.tops.Count == 1 && !(s.aburi > .1) && !s.nori ? (s.tops[0] == "otoro" ? "ub_nigiri_otoro" : s.tops[0] == "tuna" ? "ub_nigiri_tuna" : s.tops[0] == "squid" || s.tops[0] == "i_dou" ? "ub_nigiri_squid" : s.tops[0] == "salmon" ? "ub_nigiri_salmon" : s.tops[0] == "saba" ? "ub_nigiri_saba" : null) : null;
+            string sk = SushiSprKey(s);
             var stex = sk != null ? Img.Spr(sk) : null;
             if (stex != null)
             {
