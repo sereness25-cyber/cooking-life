@@ -449,6 +449,8 @@ namespace CookingLife
                 ["yakiniku"] = f => Clamp(f.parts.Keys.Count(k => k.StartsWith("b_")) / 3.0, .4, 1),
                 ["motsuni"] = f => Clamp(f.braise / 2400, .3, 1),
                 ["tailsoup"] = f => Clamp(f.braise / 5400, .2, 1),
+                ["tebichi"] = f => Clamp(f.braise / 5400, .2, 1),
+                ["ashitebichi"] = f => Clamp(f.braise / 5400, .2, 1),
                 ["gyusujini"] = f => Clamp(f.braise / 5400, .2, 1),
                 ["yakitori"] = f => Clamp(f.parts.Keys.Count(k => k.StartsWith("c_")) / 2.0, .5, 1),
                 ["tessa"] = f => f.raw != null && f.raw.cutOf.ContainsKey("fg_mi") ? 1 : .7,
