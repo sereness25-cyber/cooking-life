@@ -1,0 +1,154 @@
+// ユーザーの「切ったあと」の絵の割り当て（ほかのファイルで食材や絵がそろったあと、いちばん最後に読む）
+// 長ねぎの輪切り・小口切り、うに（ユーザーの絵）
+CUT_SPR.negi = Object.assign({}, CUT_SPR.negi, { '輪切り': 'uv_negi_wa', '薄切り': 'uv_negi_wa' });
+ING_SPR.uni = 'ut_uni';
+// 野菜の切ったあと（ユーザーの絵：トマト・玉ねぎ・じゃがいも・キャベツ・きゅうり・レタス・ピーマン）
+const _cutU = (id, m) => { CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); };
+_cutU('tomato', { '千切り': 'uv_tm_sen', 'みじん切り': 'uv_tm_mince', '輪切り': 'uv_tm_wa', '細切り': 'uv_tm_hoso' });
+_cutU('onion', { '輪切り': 'uv_onion_wa' });
+_cutU('potato', { 'みじん切り': 'uv_potato_mince', '薄切り': 'uv_potato_usu', '輪切り': 'uv_potato_usu' });
+_cutU('cabbage', { '薄切り': 'uv_cabbage_usu' });
+_cutU('kyuri', { '千切り': 'uv_cuke_sen', 'みじん切り': 'uv_cuke_mince', '角切り': 'uv_cuke_mince', '細切り': 'uv_cuke_hoso' });
+_cutU('lettuce', { '千切り': 'uv_lettuce_sen', 'みじん切り': 'uv_lettuce_mince', '薄切り': 'uv_lettuce_usu', '細切り': 'uv_lettuce_hoso' });
+_cutU('piman', { '薄切り': 'uv_piman_usu' });
+// 野菜2・魚介の切ったあと（ユーザーの絵）
+{
+  const V3 = k => 'uv3_' + k, SF = k => 'usf_' + k;
+  const sen = '千切り', min = 'みじん切り', usu = '薄切り', wa = '輪切り', hoso = '細切り', bu = 'ぶつ切り', ka = '角切り', ok = '大きめの角切り', ki = '切り付け';
+  const M = {
+    hakusai: { [min]: V3('hakusai_mince'), [usu]: V3('hakusai_usu') },
+    nasu: { [sen]: V3('nasu_sen'), [min]: V3('nasu_mince'), [hoso]: V3('nasu_hoso') },
+    paprika: { [usu]: V3('papr_usu') }, paprika_y: { [usu]: V3('papy_usu') },
+    zucchini: { [usu]: V3('zuc_usu'), [wa]: V3('zuc_usu'), [hoso]: V3('zuc_hoso') },
+    broccoli: { [sen]: V3('bro_sen'), [min]: V3('bro_mince'), [usu]: V3('bro_usu'), [hoso]: V3('bro_hoso') },
+    cauliflower: { [sen]: V3('cau_sen'), [min]: V3('cau_mince'), [usu]: V3('cau_usu'), [hoso]: V3('cau_hoso') },
+    toumorokoshi: { [sen]: V3('corn_sen'), [min]: V3('corn_mince'), [usu]: V3('corn_usu'), [wa]: V3('corn_usu'), [hoso]: V3('corn_hoso') },
+    spinach: { [min]: V3('spin_mince'), [usu]: V3('spin_usu'), [hoso]: V3('spin_hoso') },
+    komatsuna: { [min]: V3('komatsu'), [usu]: V3('komatsu'), [hoso]: V3('komatsu') },
+    kabocha: { [usu]: V3('kabo_usu'), [hoso]: V3('kabo_hoso') },
+    fukinoto: { [usu]: V3('fuki_usu') },
+    satsumaimo: { [sen]: V3('sat_sen'), [min]: V3('sat_mince'), [usu]: V3('sat_usu'), [wa]: V3('sat_usu'), [hoso]: V3('sat_hoso') },
+    kabu: { [usu]: V3('kabu_usu') },
+    avocado: { [usu]: V3('avo_usu'), [hoso]: V3('avo_hoso') },
+    shrimp: { [bu]: SF('ebi_butsu'), [ka]: SF('ebi_kaku'), [ok]: SF('ebi_kaku'), [ki]: SF('ebi_kiri') },
+    squid: { [bu]: SF('ika_butsu'), [ka]: SF('ika_butsu'), [ok]: SF('ika_butsu'), [ki]: SF('ika_kiri'), [usu]: SF('ika_wa'), [wa]: SF('ika_wa'), [hoso]: SF('ika_hoso') },
+    salmon: { [bu]: SF('sake_butsu'), [ka]: SF('sake_kaku'), [ok]: SF('sake_butsu'), [ki]: SF('sake_kiri') },
+    scallop: { [bu]: SF('hota_butsu'), [ka]: SF('hota_kaku'), [ok]: SF('hota_butsu'), [ki]: SF('hota_kiri') },
+    tuna: { [bu]: SF('maguro_butsu'), [ka]: SF('maguro_kaku'), [ok]: SF('maguro_butsu'), [ki]: SF('maguro_kiri'), [hoso]: SF('maguro_hoso') },
+    kani: { [bu]: SF('kani_butsu'), [ka]: SF('kani_kaku'), [ok]: SF('kani_butsu'), [ki]: SF('kani_kiri') },
+    otoro: { [bu]: SF('otoro_butsu'), [ka]: SF('otoro_kaku'), [ok]: SF('otoro_butsu'), [ki]: SF('otoro_kiri') },
+    chutoro: { [bu]: SF('chutoro_kaku'), [ka]: SF('chutoro_kaku'), [ok]: SF('chutoro_kaku'), [ki]: SF('chutoro_kiri') },
+    octopus: { [bu]: SF('tako_butsu'), [ka]: SF('tako_ookaku'), [ok]: SF('tako_ookaku'), [ki]: SF('tako_kiri'), [hoso]: SF('tako_hoso') },
+    mentaiko: { [bu]: SF('mentai_butsu'), [ka]: SF('mentai_kaku'), [ok]: SF('mentai_butsu'), [ki]: SF('mentai_kiri') },
+    anago: { [bu]: SF('anago_butsu'), [ka]: SF('anago_kaku'), [ok]: SF('anago_butsu'), [ki]: SF('anago_kiri'), [hoso]: SF('anago_hoso') }
+  };
+  for (const [id, m] of Object.entries(M)) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
+// 肉・加工品・チーズ・パン・豆腐・海藻・キノコ・香味野菜など、切ったあと（ユーザーの絵）
+{
+  const bu = 'ぶつ切り', ka = '角切り', ok = '大きめの角切り', usu = '薄切り', hoso = '細切り', sen = '千切り', wa = '輪切り', min = 'みじん切り', ki = '切り付け';
+  const R4 = k => ({ [bu]: k + '1', [ok]: k + '1', [ka]: k + '2', [usu]: k + '3', [hoso]: k + '4' });
+  const B4 = r => { const k = 'um2_b' + r + '_'; return { [bu]: k + '1', [ok]: k + '1', [ka]: k + '2', [usu]: k + '3', [hoso]: k + '4' }; };
+  const G = {};
+  const set = (ids, m) => { for (const id of ids) G[id] = Object.assign(G[id] || {}, m); };
+  set(['pork', 'p_bara', 'p_tontoro'], R4('um1_pbara'));
+  set(['p_loin', 'p_chuckloin', 'p_fillet', 'p_momo', 'p_ude', 'p_neck', 'p_spare'], R4('um1_ploin'));
+  set(['chicken', 'c_momo', 'c_seseri', 'c_bonjiri', 'c_senaka'], R4('um1_cmomo'));
+  set(['c_mune', 'c_sasami', 'c_yagen'], R4('um1_cmune'));
+  set(['c_tebasaki', 'c_tebanaka', 'c_tebamoto', 'c_kawa'], R4('um1_cteba'));
+  set(['bacon'], { [usu]: 'um1_bacon1', [hoso]: 'um1_bacon2', [sen]: 'um1_bacon2' });
+  set(['ham'], { [usu]: 'um1_bacon3', [sen]: 'um1_bacon4', [hoso]: 'um1_bacon4' });
+  set(['sausage'], { [bu]: 'um1_sausage1', [wa]: 'um1_sausage1', [ka]: 'um1_sausage2', [usu]: 'um1_sausage3' });
+  set(['pepperoni'], { [usu]: 'um1_sausage4', [wa]: 'um1_sausage4' });
+  set(['cheese'], { [bu]: 'um1_cheese1', [ka]: 'um1_cheese1', [ok]: 'um1_cheese1', [usu]: 'um1_cheese2', [hoso]: 'um1_cheese3' });
+  set(['bread'], { [ok]: 'um1_r9_1', [bu]: 'um1_r9_1', [ka]: 'um1_r9_1', [usu]: 'um1_r9_2' });
+  set(['baguette'], { [bu]: 'um1_r9_3', [usu]: 'um1_r9_3', [wa]: 'um1_r9_3' });
+  set(['tofu'], { [ok]: 'um1_r9_4', [bu]: 'um1_r9_4', [ka]: 'um1_r9_4' });
+  set(['aburaage'], { [bu]: 'um1_r9_5', [usu]: 'um1_r10_1' });
+  set(['marron'], { [ka]: 'um1_r10_2', [bu]: 'um1_r10_2', [hoso]: 'um1_r10_3' });
+  set(['nori'], { [usu]: 'um1_r10_4', [hoso]: 'um1_r10_5', [sen]: 'um1_r10_5' });
+  set(['wakame'], { [usu]: 'um1_r10_6', [sen]: 'um1_r10_7' });
+  set(['beef', 'b_sirloin', 'b_ribloin', 'b_ribcap'], B4(1));
+  set(['b_shank', 'b_neck', 'b_momo', 'b_shintama', 'b_ude', 'b_suji', 'b_tail', 'b_rump'], B4(2));
+  set(['wagyu', 'b_chuckloin', 'b_zabuton', 'b_misuji'], B4(3));
+  set(['b_fillet', 'b_chateau'], B4(4));
+  set(['b_tomosankaku', 'b_kainomi', 'b_ichibo'], B4(5));
+  set(['b_tongue'], B4(6)); set(['b_harami', 'b_flank'], B4(7)); set(['b_bara', 'b_nakaochi'], B4(8));
+  set(['b_senmai', 'b_mino', 'b_giara'], B4(9)); set(['b_horumon', 'w_beeffat', 'w_porkfat'], B4(10));
+  const M3 = k => 'um3_' + k;
+  set(['shiitake'], { [usu]: M3('shiitake_usu'), [ka]: M3('shiitake_kaku'), [bu]: M3('shiitake_kaku'), [ok]: M3('shiitake_kaku') });
+  set(['shimeji'], { [bu]: M3('shimeji_butsu'), [ok]: M3('shimeji_butsu'), [usu]: M3('shimeji_2'), [hoso]: M3('shimeji_2') });
+  set(['eringi'], { [usu]: M3('eringi_usu'), [ka]: M3('eringi_kaku'), [bu]: M3('eringi_butsu'), [ok]: M3('eringi_ookaku') });
+  set(['enoki'], { [bu]: M3('enoki_1'), [ok]: M3('enoki_1'), [usu]: M3('enoki_2'), [hoso]: M3('enoki_2') });
+  set(['maitake'], { [bu]: M3('maitake_butsu'), [ok]: M3('maitake_butsu'), [usu]: M3('maitake_hoso'), [hoso]: M3('maitake_hoso') });
+  set(['mushroom'], { [usu]: M3('mush_usu'), [bu]: M3('mush_kaku'), [ka]: M3('mush_kaku'), [ok]: M3('mush_kaku') });
+  set(['nameko'], { [bu]: M3('nameko_butsu'), [usu]: M3('nameko_2'), [hoso]: M3('nameko_2') });
+  set(['garlic'], { [usu]: M3('garlic_usu'), [wa]: M3('garlic_usu'), [min]: M3('garlic_mince') });
+  set(['ginger'], { [usu]: M3('ginger_usu'), [sen]: M3('ginger_sen'), [hoso]: M3('ginger_sen') });
+  set(['unagi_mi'], { [bu]: M3('unagi_butsu'), [ka]: M3('unagi_kaku'), [ki]: M3('unagi_kiri') });
+  set(['awabi'], { [ki]: M3('awabi_kiri'), [ka]: M3('awabi_kaku'), [bu]: M3('awabi_kaku'), [hoso]: M3('awabi_hoso') });
+  set(['oyster'], { [bu]: M3('oyster_butsu'), [ka]: M3('oyster_2') });
+  set(['tara_shirako', 's_shirako', 'fg_shirako'], { [bu]: M3('shirako'), [ka]: M3('shirako') });
+  set(['fukahire'], { [bu]: M3('fukahire1'), [ki]: M3('fukahire1') });
+  for (const [id, m] of Object.entries(G)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
+// 鶏・内臓・加工品・チーズ・果物・ハーブ・豆腐など、切ったあと（ユーザーの絵 4枚目）
+{
+  const bu = 'ぶつ切り', ka = '角切り', ok = '大きめの角切り', usu = '薄切り', hoso = '細切り', sen = '千切り', wa = '輪切り', min = 'みじん切り';
+  const U = k => 'um4_' + k;
+  const M = {
+    c_sasami: { [bu]: U('sasami1'), [ok]: U('sasami1'), [ka]: U('sasami2'), [usu]: U('sasami3'), [hoso]: U('sasami4') },
+    c_tebasaki: { [bu]: U('teba5'), [ok]: U('teba5') }, c_tebamoto: { [bu]: U('teba6'), [ok]: U('teba6') },
+    c_liver: { [bu]: U('lv1'), [ka]: U('lv2') }, c_heart: { [bu]: U('ht1'), [ka]: U('ht2') }, c_sunagimo: { [bu]: U('sn1'), [ka]: U('sn2') },
+    c_shiroliver: { [bu]: U('sl1'), [ka]: U('sl2') },
+    ham: { [usu]: U('ham_usu'), [hoso]: U('ham_hoso'), [sen]: U('ham_hoso') },
+    bacon: { [bu]: U('bacon_blk'), [ka]: U('bacon_kaku') },
+    sausage: { [wa]: U('saus_wa'), [bu]: U('saus_wa'), [ka]: U('saus_kaku') },
+    pepperoni: { [usu]: U('pep_usu'), [wa]: U('pep_usu'), [hoso]: U('pep_hoso'), [sen]: U('pep_hoso') },
+    cheese: { [ka]: U('cheese_kaku'), [bu]: U('cheese_kaku'), [usu]: U('cheese_usu'), [hoso]: U('cheese_shred') },
+    chocolate: { [bu]: U('choco_bu'), [ka]: U('choco_bu'), [hoso]: U('choco_kizami') },
+    marron: { [bu]: U('marron_ball') },
+    strawberry: { [usu]: U('ichigo_usu'), [ka]: U('ichigo_kaku'), [bu]: U('ichigo_kaku') },
+    banana: { [usu]: U('banana_usu'), [wa]: U('banana_usu'), [bu]: U('banana_usu'), [ok]: U('banana_kaku'), [ka]: U('banana_kaku') },
+    orange: { [bu]: U('orange_kushi'), [usu]: U('orange_kushi'), [ok]: U('orange_kaku'), [ka]: U('orange_kaku') },
+    mango: { [usu]: U('mango_usu2'), [bu]: U('mango_usu2'), [ok]: U('mango_kaku'), [ka]: U('mango_kaku') },
+    lemon: { [usu]: U('lemon_usu'), [wa]: U('lemon_usu'), [ok]: U('lemon_kaku'), [bu]: U('lemon_kaku') },
+    lime: { [usu]: U('lime_usu'), [wa]: U('lime_usu'), [ok]: U('lime_kaku'), [bu]: U('lime_kaku') },
+    basil: { [sen]: U('herb1'), [min]: U('herb1') }, parsley: { [min]: U('herb2'), [sen]: U('herb2') },
+    mint: { [hoso]: U('herb3'), [sen]: U('herb3'), [min]: U('herb3') }, pakuchi: { [sen]: U('herb4'), [min]: U('herb4') },
+    shiso: { [sen]: U('herb5') },
+    tofu: { [ka]: U('tofu_kaku'), [usu]: U('tofu_usu'), [hoso]: U('tofu_usu') },
+    aburaage: { [hoso]: U('age_hoso') }, nori: { [hoso]: U('nori_kizami'), [sen]: U('nori_kizami') }, wakame: { [sen]: U('wakame') },
+    umeboshi: { [bu]: U('ume1'), [hoso]: U('ume2'), [usu]: U('ume1') }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
+// 魚介の部位・内臓など、切ったあと（ユーザーの絵 5枚目）
+{
+  const bu = 'ぶつ切り', ka = '角切り', ok = '大きめの角切り', usu = '薄切り', hoso = '細切り', wa = '輪切り', ki = '切り付け';
+  const U = k => 'um5_' + k;
+  const M = {
+    n_sawara: { [bu]: U('r1_1'), [ka]: U('r1_1'), [ki]: U('r1_2') },
+    t_chutoro: { [ka]: U('r1_3'), [bu]: U('r7_4') },
+    tai_se: { [ki]: U('r1_4'), [ka]: U('r1_5'), [bu]: U('r1_5') }, tai_hara: { [ki]: U('r1_4'), [ka]: U('r1_5'), [bu]: U('r1_5') },
+    n_hirame: { [ki]: U('r1_6') }, n_engawa: { [ki]: U('r1_7'), [hoso]: U('r1_7') },
+    i_dou: { [usu]: U('r2_1'), [wa]: U('r2_1'), [ki]: U('r2_2'), [hoso]: U('r2_6'), [bu]: U('r2_3'), [ka]: U('r2_3') },
+    i_engawa: { [usu]: U('r2_7'), [hoso]: U('r2_6'), [ki]: U('r2_7') },
+    tako_ashi: { [usu]: U('r2_4'), [ki]: U('r2_4'), [bu]: U('r2_5') },
+    k_leg: { [bu]: U('r3_1'), [ka]: U('r3_3'), [ki]: U('r3_6'), [hoso]: U('r3_2') }, k_tsume: { [bu]: U('r3_4') },
+    k_kata: { [bu]: U('r3_5'), [ka]: U('r3_5') }, k_miso: { [bu]: U('r3_7') },
+    h_kai: { [bu]: U('r4_1'), [ka]: U('r4_2') }, h_himo: { [bu]: U('r4_3') }, h_gonad: { [bu]: U('r4_4') },
+    awabi: { [ki]: U('r4_5'), [ka]: U('r4_6') }, oyster: { [bu]: U('r4_7'), [ka]: U('r4_8') },
+    unagi_mi: { [bu]: U('r5_1'), [ka]: U('r5_2'), [ki]: U('r5_3') }, unagi_kimo: { [bu]: U('r5_4') }, unagi_hone: { [bu]: U('r5_5') },
+    mentaiko: { [bu]: U('r5_6'), [ka]: U('r5_7'), [hoso]: U('r5_8') },
+    s_shirako: { [bu]: U('r6_3') }, fg_shirako: { [bu]: U('r6_3') }, tara_shirako: { [bu]: U('r6_3') },
+    fukahire: { [bu]: U('r6_4'), [ki]: U('r6_5') }, tai_kabuto: { [bu]: U('r6_6') },
+    t_akami: { [ki]: U('r7_1'), [ka]: U('r7_2'), [hoso]: U('r7_3'), [bu]: U('r7_6') }, t_otoro: { [ki]: U('r7_5') },
+    t_nakaochi: { [bu]: U('r7_7'), [ka]: U('r7_7') },
+    b_liver: { [bu]: U('r8_1'), [ka]: U('r8_2') }, b_heart: { [bu]: U('r8_3'), [ka]: U('r8_4') },
+    b_mino: { [hoso]: U('r8_6') }, b_horumon: { [bu]: U('r8_7') }, w_porkfat: { [ka]: U('r8_8'), [ok]: U('r8_8') },
+    p_liver: { [bu]: U('r9_1'), [ka]: U('r9_5') }, p_heart: { [bu]: U('r9_2'), [ka]: U('r9_4'), [hoso]: U('r9_3') },
+    p_kobukuro: { [bu]: U('r9_6') }, p_gatsu: { [hoso]: U('r9_7') }, p_shiro: { [bu]: U('r9_8') }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
