@@ -249,6 +249,7 @@ namespace CookingLife
             var nn = Field(new Rect(x + 50, y, w * .5f - 50, 36), p.name, "商品名"); if (nn != p.name && nn.Length > 0) { p.name = nn.Length > 24 ? nn.Substring(0, 24) : nn; State.Save(); }
             Chooser(x + w * .5f + 6, y - 18, w * .5f - 6, "ブランド", F.brands.Select(b => (b.id, b.name)).ToList(), p.brand, v => { p.brand = v; State.Save(); });
             y += 44;
+            y = FdTop(S, p, ver, ev, x, y, w);   // 点数のしくみ・上げられるところ（fdev.js）
             y = FHead(x, y, w, "バージョン比較");
             var hd = new[] { "Ver", "状態", "味", "香り", "食感", "見た目", "量", "総合", "原価" }; float cw = w / hd.Length;
             for (int i = 0; i < hd.Length; i++) Ui.Text(new Rect(x + i * cw, y, cw, 20), hd[i], 11, Ui.Gold2, TextAnchor.MiddleCenter, false); y += 22;
@@ -264,20 +265,23 @@ namespace CookingLife
             for (int i = 0; i < T.ings.Count; i++)
             {
                 var s = T.ings[i]; var vi = ver.ings[i]; var opts = s.ids.Where(id => Db.I(id) != null).Select(id => (id, Db.I(id).name)).ToList();
-                var rr = new Rect(x, y, w, 64); Ui.Box(rr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .4f), 1);
+                var rr = new Rect(x, y, w, 78); Ui.Box(rr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .4f), 1);
                 IngIcon(new Rect(x + 6, y + 12, 40, 40), vi.id);
                 Chooser(x + 52, y + 2, w * .55f, "", opts, vi.id, v => { vi.id = v; State.Save(); }, ed);
                 double mx = Math.Round(s.ideal[1] * 2 * ver.content / T.content); float g = GUI.HorizontalSlider(new Rect(x + 56 + w * .55f, y + 30, w * .45f - 130, 20), (float)vi.g, 0, (float)Math.Max(1, mx));
                 if (ed && Math.Abs(g - vi.g) > 1e-4) { vi.g = s.ideal[1] < 10 ? Math.Round(g * 10) / 10 : Math.Round(g); State.Save(); }
                 Ui.Text(new Rect(x + w - 70, y, 64, 64), $"{Factory.R1(vi.g)}{(Db.I(vi.id)?.unit == "ml" ? "ml" : "g")}", 13, Ui.Ink, TextAnchor.MiddleRight, false);
-                y += 70;
+                double kk = ver.content / T.content;
+                FdBand(new Rect(x + 52, y + 50, w - 52 - 74, 26), 0, Math.Max(1, mx), s.ideal[0] * kk, s.ideal[1] * kk, vi.g, s.ax);
+                y += 84;
             }
             foreach (var s in T.steps.Where(s => s.p != null))
             {
                 string lb = $"{s.n}：{s.p.label}" + (s.p.safe.HasValue ? $"（安全基準 {Factory.Num(s.p.safe.Value)}{s.p.unit}{(s.p.key == "freeze" ? "以下" : "以上")}）" : "");
                 double v = ver.@params[s.p.key]; Ui.Text(new Rect(x, y, w - 70, 20), lb, 12, Ui.Muted, TextAnchor.MiddleLeft, false);
                 float nv = GUI.HorizontalSlider(new Rect(x, y + 24, w - 80, 20), (float)v, (float)s.p.min, (float)s.p.max); if (ed && Math.Abs(nv - v) > 1e-4) { ver.@params[s.p.key] = s.p.max - s.p.min <= 10 ? Math.Round(nv * 10) / 10 : Math.Round(nv); State.Save(); }
-                Ui.Text(new Rect(x + w - 76, y + 16, 76, 28), $"{Factory.Num(ver.@params[s.p.key])}{s.p.unit}", 13, Ui.Ink, TextAnchor.MiddleRight, false); y += 48;
+                Ui.Text(new Rect(x + w - 76, y + 16, 76, 28), $"{Factory.Num(ver.@params[s.p.key])}{s.p.unit}", 13, Ui.Ink, TextAnchor.MiddleRight, false);
+                FdBand(new Rect(x, y + 44, w - 80, 26), s.p.min, s.p.max, s.p.ideal[0], s.p.ideal[1], ver.@params[s.p.key], s.p.ax); y += 76;
             }
             Ui.Text(new Rect(x, y, w, 20), "内容量", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             float c2 = GUI.HorizontalSlider(new Rect(x, y + 24, w - 80, 20), (float)ver.content, (float)Math.Round(T.content * .5), T.content * 2f); if (ed && Math.Abs(c2 - ver.content) > .5) { ver.content = Math.Round(c2); State.Save(); }
@@ -294,6 +298,83 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 42), $"v{ver.v}を製品版に確定", 12, true, !ver.final && ev.safe)) { ver.final = true; FDone($"v{ver.v}を製品版として確定。製造ラインで使えます"); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 42), "このバージョンで試食会", 12)) { fTasteP = p.id; fTasteV = ver.v; FTab("taste"); }
             return y + 50;
+        }
+
+        // ---- 商品開発をわかりやすく（fdev.js）----
+        static readonly Dictionary<string, string> FdAx = new Dictionary<string, string> { { "taste", "味" }, { "aroma", "香り" }, { "texture", "食感" }, { "look", "見た目" }, { "volume", "量" } };
+        static readonly (string k, int w)[] FdW = { ("taste", 35), ("texture", 25), ("aroma", 15), ("look", 15), ("volume", 10) };
+        bool fdHowOpen;
+        /// <summary>スライダーの下：ちょうどいい範囲（緑）と今の位置、ちょうどいい／少ない／多い、どの評価に効くか</summary>
+        void FdBand(Rect r, double min, double max, double a, double b, double v, IEnumerable<string> ax)
+        {
+            Func<double, float> P = q => (float)Math.Max(0, Math.Min(1, (q - min) / Math.Max(1e-6, max - min)));
+            var tr = new Rect(r.x, r.y, r.width, 6); Ui.Fill(tr, Ui.Hex("#170e07"));
+            float pa = P(a), pb = P(b); Ui.Fill(new Rect(tr.x + tr.width * pa, tr.y, Math.Max(2, tr.width * (pb - pa)), 6), Ui.Hex("#6fbf45"));
+            Ui.Fill(new Rect(tr.x + tr.width * P(v) - 2, tr.y - 3, 4, 12), Ui.Hex("#ffe2a0"));
+            bool ok = v >= a && v <= b; string st = ok ? "ちょうどいい" : v < a ? "少ない" : "多い";
+            var sr = new Rect(r.x, r.y + 9, 86, 17); Ui.Fill(sr, ok ? Ui.Hex("#2f5a1c") : Ui.Hex("#6a2a14"));
+            Ui.Text(sr, st, 11, ok ? Ui.Hex("#c8f0a8") : Ui.Hex("#ffd0b8"), TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(r.x + 92, r.y + 9, r.width - 92, 17), string.Join("・", ax.Select(q => FdAx.TryGetValue(q, out var n) ? n : q)) + "に効く", 10, Ui.Muted, TextAnchor.MiddleLeft, false);
+        }
+        /// <summary>1つずつ、ちょうどいい範囲のまん中にしたら何点上がるか</summary>
+        List<(string t, string sub, int g)> FdGains(State S, FProduct p, FVer ver)
+        {
+            var T = Factory.Tpl[p.tpl]; double k = ver.content / T.content; int b0 = Factory.EvalVer(S, p, ver).score; var o = new List<(string, string, int)>();
+            for (int i = 0; i < T.ings.Count; i++)
+            {
+                var s = T.ings[i]; var vi = ver.ings[i]; double x0 = vi.g / k; if (x0 >= s.ideal[0] && x0 <= s.ideal[1]) continue;
+                double old = vi.g; vi.g = Math.Round((s.ideal[0] + s.ideal[1]) / 2 * k * 10) / 10; int g = Factory.EvalVer(S, p, ver).score - b0; vi.g = old;
+                string unit = Db.I(vi.id)?.unit == "ml" ? "ml" : "g";
+                if (g > 0) o.Add(($"{Db.I(vi.id)?.name ?? s.k}を{(x0 < s.ideal[0] ? "増やす" : "減らす")}", $"ちょうどいい：{Factory.R1(s.ideal[0] * k)}〜{Factory.R1(s.ideal[1] * k)}{unit}", g));
+            }
+            foreach (var s in T.steps.Where(q => q.p != null))
+            {
+                double v = ver.@params[s.p.key]; if (v >= s.p.ideal[0] && v <= s.p.ideal[1]) continue;
+                ver.@params[s.p.key] = Math.Round((s.p.ideal[0] + s.p.ideal[1]) / 2); int g = Factory.EvalVer(S, p, ver).score - b0; ver.@params[s.p.key] = v;
+                bool temp = s.p.unit == "℃"; string dir = v < s.p.ideal[0] ? (temp ? "上げる" : "長くする") : (temp ? "下げる" : "短くする");
+                if (g > 0) o.Add(($"{s.p.label}を{dir}", $"ちょうどいい：{Factory.Num(s.p.ideal[0])}〜{Factory.Num(s.p.ideal[1])}{s.p.unit}", g));
+            }
+            return o.OrderByDescending(q => q.Item3).ToList();
+        }
+        float FdTop(State S, FProduct p, FVer ver, Factory.Eval ev, float x, float y, float w)
+        {
+            Ui.Text(new Rect(x, y, 70, 40), "予測評価", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + 66, y, 120, 40), $"{ev.score}<size=14>点</size>", 32, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + w - 220, y, 220, 40), ev.safe ? "安全基準OK" : "安全基準NG（直さないと作れない）", 12, ev.safe ? Ui.Ok : Ui.Hex("#e45a3d"), TextAnchor.MiddleRight, false);
+            y += 44;
+            foreach (var (k, wt) in FdW)
+            {
+                double v = ev.ax.TryGetValue(k, out var q) ? q : 0; int n = (int)Math.Round(v * 100);
+                Ui.Text(new Rect(x, y, 80, 16), $"{FdAx[k]} <size=10><color=#9a8466>{wt}%</color></size>", 12, Ui.Ink, TextAnchor.MiddleLeft, false);
+                var bar = new Rect(x + 82, y + 4, w - 82 - 34, 8); Ui.Fill(bar, Ui.Hex("#170e07"));
+                Ui.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Min(1, (float)v), 8), n >= 90 ? Ui.Hex("#6fbf45") : n >= 75 ? Ui.Hex("#e0b040") : Ui.Hex("#d0603a"));
+                Ui.Text(new Rect(x + w - 30, y, 30, 16), n.ToString(), 12, Ui.Ink, TextAnchor.MiddleRight, false);
+                y += 19;
+            }
+            y += 6;
+            var G = FdGains(S, p, ver);
+            float gh = 30 + (G.Count == 0 ? 40 : Math.Min(4, G.Count) * 40);
+            var gr = new Rect(x, y, w, gh); Ui.Box(gr, Ui.Hex("#2a1c10"), Ui.Hex("#e2b765"), 1.5f);
+            Ui.Text(new Rect(x + 10, y + 4, w - 20, 22), G.Count > 0 ? "点を上げるには" : "レシピはちょうどいい範囲に入っています", 14, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            float gy = y + 28;
+            if (G.Count == 0) Ui.Text(new Rect(x + 10, gy, w - 20, 38), "このあとは、作るときに原材料の品質（★）・設備のレベル・工場スタッフの腕で点が上がります。", 12, Ui.Ink);
+            foreach (var g in G.Take(4))
+            {
+                Ui.Text(new Rect(x + 10, gy, w - 90, 20), g.t, 13, Ui.Ink, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(x + 10, gy + 19, w - 90, 17), g.sub, 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(x + w - 80, gy, 70, 36), $"+{g.g}点", 15, Ui.Ok, TextAnchor.MiddleRight, false);
+                gy += 40;
+            }
+            y += gh + 6;
+            if (Ui.Button(new Rect(x, y, w, 34), (fdHowOpen ? "▴ " : "▾ ") + "いい商品を作るコツ", 13)) fdHowOpen = !fdHowOpen;
+            y += 40;
+            if (fdHowOpen)
+            {
+                string how = "1. 材料の量と工程（時間・温度）を、スライダーの下の緑の範囲に入れる。外れるほど、その項目が効く評価（味・食感など）が下がる\n2. 評価の重さは 味35%・食感25%・香り15%・見た目15%・量10%。効きの大きい「味」「食感」から合わせる\n3. 安全基準（加熱温度など）を満たさないと製品にできない\n4. 包装を商品に合ったものにする・ブランドのロゴをつけると見た目が上がる\n5. 決めたら「製品版として確定」→試食会で本当の評判を確かめる。直したいときは「改良版」を作って比べる\n6. 実際に作るときは、原材料の品質（★）・設備のレベル・工場スタッフの腕でさらに上がる（予測は★3・設備Lv1のとき）";
+                float hh = Ui.TextH(how, w - 20, 12) + 12; Ui.Box(new Rect(x, y, w, hh), Ui.Hex("#1d140d"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1);
+                Ui.Text(new Rect(x + 10, y + 6, w - 20, hh - 8), how, 12, Ui.Ink); y += hh + 8;
+            }
+            return y;
         }
         void FNewSheet()
         {

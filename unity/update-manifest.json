@@ -1,6 +1,6 @@
 {
-"version": "0.60.2",
-"note": "キッチンをコンパクトに",
+"version": "0.60.3",
+"note": "商品開発をわかりやすく",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -32,7 +32,7 @@
 "Assets/CookingLife/Scripts/Eval.cs": "ecebaed0d9736fbc3aa301a25a471e46423c41b6",
 "Assets/CookingLife/Scripts/FacilArtGUI.cs": "6f5b5ff5ca0b72c56efd07a0659431eacdcaf6dd",
 "Assets/CookingLife/Scripts/Factory.cs": "1cddf7783c7db7667c2fea969db0c2ea762203e1",
-"Assets/CookingLife/Scripts/FactoryGUI.cs": "490f0f1a8ce8f94328bc2143e245c6025a8a5cf5",
+"Assets/CookingLife/Scripts/FactoryGUI.cs": "ef363778b0c91a8c3395905a7200214fefa8b1db",
 "Assets/CookingLife/Scripts/Farm.cs": "94a0c262bf2eb99d9f66d27a238539a81ee58f3c",
 "Assets/CookingLife/Scripts/FarmGUI.cs": "482ae70aa5c32ed95bd01a922dea30151dd8e1bb",
 "Assets/CookingLife/Scripts/FinishGUI.cs": "ffb04eadc31a55795a32c7068e9ba22626fadf43",
@@ -2473,6 +2473,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "3a4212f9993b553b3c4650416326362abdc9b71a"
+"Assets/Resources/CookingLife/version.txt": "1da27ff0eb2e2822910967ef4b74287d3b0a80d9"
 }
 }
