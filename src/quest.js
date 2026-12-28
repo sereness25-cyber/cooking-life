@@ -1,3 +1,5 @@
+/** 料理の腕4つの平均レベル（点がシビアなので、高い点の依頼は腕が上がってから出す） */
+function skillAvgLv() { const k = ['knife', 'heat', 'taste', 'plate']; return k.reduce((a, x) => a + lvl((S.skills || {})[x] || 0), 0) / 4; }
 /* =========================================================
    COOKING LIFE — 今日の依頼（ゲームの1日ごとに3つ。達成でお金。3つ全部でおまけ）
    数値はすべて仮設定（QUESTS・QUEST_BONUS）
@@ -5,8 +7,8 @@
 const QUEST_BONUS = 5000;
 const QUESTS = [
   { id: 'dish2', t: '料理を2品作る', ev: 'dish', n: 2, r: 2000, c: () => true },
-  { id: 'dish70', t: '70点以上の料理を作る', ev: 'dish70', n: 1, r: 4000, c: () => true },
-  { id: 'dish85', t: '85点以上の料理を作る', ev: 'dish85', n: 1, r: 8000, c: () => (S.dishes || 0) >= 5 },
+  { id: 'dish70', t: '70点以上の料理を作る', ev: 'dish70', n: 1, r: 4000, c: () => skillAvgLv() >= 6 },
+  { id: 'dish85', t: '85点以上の料理を作る', ev: 'dish85', n: 1, r: 8000, c: () => (S.dishes || 0) >= 5 && skillAvgLv() >= 9 },
   { id: 'buy3', t: '食材ショップで3品買う', ev: 'buy', n: 3, r: 2000, c: () => true },
   { id: 'serve5', t: 'レストランで5人に料理を出す', ev: 'serve', n: 5, r: 5000, c: () => !!S.rest.owned },
   { id: 'fish1', t: '釣り場で魚を1匹釣る', ev: 'spec:fishing', n: 1, r: 3000, c: () => true },

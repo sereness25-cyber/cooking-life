@@ -240,6 +240,7 @@ namespace CookingLife
             var ev = new DishEval { drink = true, kind = d.kind, total = (int)Math.Round(Clamp(total, 0, 100), MidpointRounding.AwayFromZero), taste = taste, texture = texture, aroma = aroma, look = look, tech = Math.Min(15, tech), creat = creat,
                 cls = cls, match = match?.id, matchScore = 1, name = name, c = c, W = d.ml, temp = d.T, f = f, cost = cost, avgQ = 3, info = d.info };
             ev.notes.Add(d.info);
+            Eval.SevereAdj(ev, 3, 100, new List<string>()); ev.total = (int)Math.Round(Clamp(ev.taste + ev.texture + ev.aroma + ev.look + ev.tech + ev.creat, 0, 100), MidpointRounding.AwayFromZero);   // シビアな点（drink.js）
             if (S != null && S.layoutOwned.Contains("icemaker") && (d.kind == "cocktail" || d.kind == "juice"))   // 製氷機（facil.js）
             { double l0 = ev.look, t0 = ev.texture; ev.look = Math.Min(15, l0 + 2); ev.texture = Math.Min(20, t0 + 1); ev.total = Math.Min(100, (int)Math.Round(ev.total + (ev.look - l0) + (ev.texture - t0), MidpointRounding.AwayFromZero)); ev.notes.Add("製氷機の透明な氷"); }
             return ev;

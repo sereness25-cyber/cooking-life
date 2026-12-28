@@ -236,10 +236,11 @@ function evaluateDrink(d) {
   const look = 15 * (.6 + .2 * (d.comp.mint || d.comp.lime || d.comp.lemon ? 1 : 0) + .2 * (d.kind === 'juice' ? clamp(d.body, 0, 1) : 1));
   const cls = match ? '定番ドリンク' : 'オリジナルドリンク';
   const creat = match ? 1.5 : 3.5 + Math.min(1.5, Object.keys(d.comp).length * .25);
-  let total = taste + texture + aroma + look + tech + creat;
+  const SVd = severeAdj({ taste, texture, aroma, look, tech: Math.min(15, tech) }, 3, 100, []);   // シビアな点（sim.js）
+  let total = SVd.taste + SVd.texture + SVd.aroma + SVd.look + SVd.tech + creat;
   const name = match ? match.name : ({ coffee: 'オリジナルコーヒー', tea: 'オリジナルティー', cocktail: 'オリジナルカクテル', juice: 'オリジナルジュース' }[d.kind]);
   const cost = Object.keys(d.comp).reduce((a, k) => a + d.comp[k] * unitCost(k), 0);
-  return { drink: 1, kind: d.kind, total: Math.round(clamp(total, 0, 100)), sub: { taste, texture, aroma, look, tech: Math.min(15, tech), creat }, cls, match: match ? match.id : null, matchScore: 1, name, c, W: d.ml, temp: d.T, ingG: d.comp, f: { meth: {}, ingG: d.comp }, notes: [d.info], unsafe: [], meatG: 0, vegG: 0, cost, avgQ: 3, soup: false, d };
+  return { drink: 1, kind: d.kind, total: Math.round(clamp(total, 0, 100)), sub: { taste: SVd.taste, texture: SVd.texture, aroma: SVd.aroma, look: SVd.look, tech: SVd.tech, creat }, cls, match: match ? match.id : null, matchScore: 1, name, c, W: d.ml, temp: d.T, ingG: d.comp, f: { meth: {}, ingG: d.comp }, notes: [d.info], unsafe: [], meatG: 0, vegG: 0, cost, avgQ: 3, soup: false, d };
 }
 function drawGlassSnapshot(d, w = 360, h = 240) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');

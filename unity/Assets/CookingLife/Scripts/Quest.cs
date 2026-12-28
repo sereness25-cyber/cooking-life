@@ -10,13 +10,15 @@ namespace CookingLife
 
     public static class Quest
     {
+        /// <summary>料理の腕4つの平均レベル（quest.js skillAvgLv と同じ）</summary>
+        public static double SkillAvgLv(State S) => new[] { "knife", "heat", "taste", "plate" }.Sum(k => Db.Lvl(S.Skill(k))) / 4.0;
         public const int Bonus = 5000;
         public class Def { public string id, t, ev; public int n, r; public Func<State, bool> c; }
         public static readonly Def[] All =
         {
             new Def { id = "dish2", t = "料理を2品作る", ev = "dish", n = 2, r = 2000, c = S => true },
-            new Def { id = "dish70", t = "70点以上の料理を作る", ev = "dish70", n = 1, r = 4000, c = S => true },
-            new Def { id = "dish85", t = "85点以上の料理を作る", ev = "dish85", n = 1, r = 8000, c = S => S.dishes >= 5 },
+            new Def { id = "dish70", t = "70点以上の料理を作る", ev = "dish70", n = 1, r = 4000, c = S => SkillAvgLv(S) >= 6 },
+            new Def { id = "dish85", t = "85点以上の料理を作る", ev = "dish85", n = 1, r = 8000, c = S => S.dishes >= 5 && SkillAvgLv(S) >= 9 },
             new Def { id = "buy3", t = "食材ショップで3品買う", ev = "buy", n = 3, r = 2000, c = S => true },
             new Def { id = "serve5", t = "レストランで5人に料理を出す", ev = "serve", n = 5, r = 5000, c = S => S.restOwned },
             new Def { id = "fish1", t = "釣り場で魚を1匹釣る", ev = "spec:fishing", n = 1, r = 3000, c = S => true },

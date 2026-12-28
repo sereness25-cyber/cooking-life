@@ -1877,16 +1877,43 @@ function evaluateDish(pieces, pool, plate) {
   // ---- creativity (5)
   let creat = cls === '定番料理' ? 1 + Math.min(1.5, (nonSea.length - (mr.r ? mr.r.need.length : 1)) * .5 + (plate && plate.sauces.length ? .5 : 0)) : cls === 'アレンジ料理' ? 3 + Math.min(1, nonSea.length * .2) : 3.6 + Math.min(1.4, nonSea.length * .35);
   creat = clamp(creat, 0, 5);
-  let total = taste + texture + aroma + look + tech + creat;
-  if (burntShare > .5 || total < 25 || (!nonSea.length && !hasPool)) cls = '調理失敗';
-  if (cls === '調理失敗') creat = 0, total = taste + texture + aroma + look + tech;
+  const rawTotal = taste + texture + aroma + look + tech + creat;
+  // シビアな点：料理の腕（レベル）で上限が上がる・品質と鮮度で下がる（severeAdj）
+  const SV = severeAdj({ taste, texture, aroma, look, tech }, qAvg, fAvg, notes);
+  let total = SV.taste + SV.texture + SV.aroma + SV.look + SV.tech + creat;
+  if (burntShare > .5 || rawTotal < 25 || (!nonSea.length && !hasPool)) cls = '調理失敗';
+  if (cls === '調理失敗') creat = 0, total = SV.taste + SV.texture + SV.aroma + SV.look + SV.tech;
   const name = cls === '定番料理' ? mr.r.name : cls === 'アレンジ料理' ? (() => { const ex = nonSea.filter(k => mr.r && !mr.r.need.some(n => n.i.split('|').includes(k))).sort((a, b) => f.ingG[b] - f.ingG[a])[0]; return ex ? `${ING[ex].name.replace('薄切り', '').replace('切り身', '')}入り${mr.r.name}` : `アレンジ${mr.r.name}`; })() : cls === '調理失敗' ? '失敗作' : creativeName(f, pieces, pool);
   const temp = (() => { let a = 0, w = 0; for (const p of pieces) { a += p.core * p.w; w += p.w; } if (hasPool) { a += pool.T * pool.w; w += pool.w; } return w ? a / w : 22; })();
   const meatG = Object.keys(f.ingG).filter(k => PROF[(ING[k] || {}).prof]?.meat).reduce((a, k) => a + f.ingG[k], 0);
   const vegG = Object.keys(f.ingG).filter(k => ['野菜', '香味野菜', 'ハーブ'].includes((ING[k] || {}).cat)).reduce((a, k) => a + f.ingG[k], 0);
   const cost = Object.keys(f.ingG).reduce((a, k) => a + f.ingG[k] * unitCost(k), 0);
   const avgQ = pieces.length ? pieces.reduce((a, p) => a + p.q * p.w, 0) / pieces.reduce((a, p) => a + p.w, 0) : 2;
-  return { total: Math.round(total), sub: { taste, texture, aroma, look, tech, creat }, cls, match: mr.r ? mr.r.id : null, matchScore: mr.s, name, c, W, f, ingG: f.ingG, notes, unsafe, temp, soup: f.soup, meatG, vegG, cost, avgQ, burntShare };
+  return { total: Math.round(total), sub: { taste: SV.taste, texture: SV.texture, aroma: SV.aroma, look: SV.look, tech: SV.tech, creat }, caps: SV.caps, cls, match: mr.r ? mr.r.id : null, matchScore: mr.s, name, c, W, f, ingG: f.ingG, notes, unsafe, temp, soup: f.soup, meatG, vegG, cost, avgQ, burntShare };
+}
+/** シビアな点（数値は仮）
+ *  ・どの項目も「ちょうどいい」から外れるほど大きく下がる（1.35乗）
+ *  ・料理の腕のレベルで上限：Lv1 は55%、1上がるごとに+5%、Lv10 で100%（味・香り＝味覚、食感＝火加減、見た目＝盛り付け、技術＝包丁と火加減）
+ *  ・鮮度：平均90以上はそのまま、80〜 ×0.92、65〜 ×0.8、45〜 ×0.62、それより下 ×0.4（味・香り・食感。見た目は6割だけ効く）
+ *  ・品質：★1 ×0.72、★2 ×0.88、★3 ×1、★4 ×1.04、★5 ×1.08（味・香り・食感） */
+const SEV = { pow: 1.35, cap0: .55, capStep: .05 };
+const sevCap = l => Math.min(1, SEV.cap0 + SEV.capStep * (l - 1));
+const sevFresh = f => f >= 90 ? 1 : f >= 80 ? .92 : f >= 65 ? .8 : f >= 45 ? .62 : .4;
+const sevQual = q => q <= 2 ? .72 + (Math.max(1, q) - 1) * .16 : q <= 3 ? .88 + (q - 2) * .12 : 1 + (Math.min(5, q) - 3) * .04;
+function severeAdj(s, qAvg, fAvg, notes) {
+  const L = k => lvl((S.skills || {})[k] || 0);
+  const cv = (v, m) => m * Math.pow(clamp(v / m, 0, 1), SEV.pow);
+  const caps = { taste: sevCap(L('taste')), heat: sevCap(L('heat')), plate: sevCap(L('plate')), knife: sevCap((L('knife') + L('heat')) / 2) };
+  const ff = sevFresh(fAvg), qf = sevQual(qAvg);
+  const o = {
+    taste: Math.min(30, cv(s.taste, 30) * caps.taste * ff * qf), aroma: Math.min(15, cv(s.aroma, 15) * caps.taste * ff * qf),
+    texture: Math.min(20, cv(s.texture, 20) * caps.heat * ff * qf), look: cv(s.look, 15) * caps.plate * (.4 + .6 * ff), tech: cv(s.tech, 15) * caps.knife, caps
+  };
+  const low = [['味覚', 'taste', '味・香り'], ['火加減', 'heat', '食感'], ['盛り付け', 'plate', '見た目']].filter(([, k]) => caps[k] < 1);
+  if (low.length) notes.push('腕前で上限：' + low.map(([n, k, w]) => `${n}Lv${L(k)}→${w}${Math.round(caps[k] * 100)}%まで`).join('・'));
+  if (ff < 1) notes.push(`鮮度で点が下がった（平均鮮度${Math.round(fAvg)}）`);
+  if (qf < .88) notes.push(`品質が低く点が下がった（★${r1(qAvg)}）`);
+  return o;
 }
 function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : 118; }
 function rgbHue(c) {
@@ -4055,10 +4082,11 @@ function evaluateDrink(d) {
   const look = 15 * (.6 + .2 * (d.comp.mint || d.comp.lime || d.comp.lemon ? 1 : 0) + .2 * (d.kind === 'juice' ? clamp(d.body, 0, 1) : 1));
   const cls = match ? '定番ドリンク' : 'オリジナルドリンク';
   const creat = match ? 1.5 : 3.5 + Math.min(1.5, Object.keys(d.comp).length * .25);
-  let total = taste + texture + aroma + look + tech + creat;
+  const SVd = severeAdj({ taste, texture, aroma, look, tech: Math.min(15, tech) }, 3, 100, []);   // シビアな点（sim.js）
+  let total = SVd.taste + SVd.texture + SVd.aroma + SVd.look + SVd.tech + creat;
   const name = match ? match.name : ({ coffee: 'オリジナルコーヒー', tea: 'オリジナルティー', cocktail: 'オリジナルカクテル', juice: 'オリジナルジュース' }[d.kind]);
   const cost = Object.keys(d.comp).reduce((a, k) => a + d.comp[k] * unitCost(k), 0);
-  return { drink: 1, kind: d.kind, total: Math.round(clamp(total, 0, 100)), sub: { taste, texture, aroma, look, tech: Math.min(15, tech), creat }, cls, match: match ? match.id : null, matchScore: 1, name, c, W: d.ml, temp: d.T, ingG: d.comp, f: { meth: {}, ingG: d.comp }, notes: [d.info], unsafe: [], meatG: 0, vegG: 0, cost, avgQ: 3, soup: false, d };
+  return { drink: 1, kind: d.kind, total: Math.round(clamp(total, 0, 100)), sub: { taste: SVd.taste, texture: SVd.texture, aroma: SVd.aroma, look: SVd.look, tech: SVd.tech, creat }, cls, match: match ? match.id : null, matchScore: 1, name, c, W: d.ml, temp: d.T, ingG: d.comp, f: { meth: {}, ingG: d.comp }, notes: [d.info], unsafe: [], meatG: 0, vegG: 0, cost, avgQ: 3, soup: false, d };
 }
 function drawGlassSnapshot(d, w = 360, h = 240) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -8117,7 +8145,7 @@ function evalVer(p, ver, ctx = {}) {
   if (T.needSeal && !T.needSeal.includes(ver.pack.seal)) { safe = false; notes.push(`⚠ ${FSEAL[T.needSeal[0]][0]}が必要`); }
   if (!T.packs.includes(ver.pack.type)) notes.push(`${FPACK[ver.pack.type].name}は${T.name}にあまり向かない`);
   const q = ctx.q || 3, eq = ctx.eq != null ? ctx.eq : 1, sk = ctx.skill || 0;
-  const mul = (.78 + q * .055) * (.92 + eq * .04) * (1 + sk * .008);
+  const mul = (.66 + q * .07) * (.86 + eq * .06) * (1 + sk * .02);   // シビア：原材料・設備・スタッフの腕で大きく変わる
   const A = {}; for (const a in ax) A[a] = clamp((ax[a].length ? ax[a].reduce((x, y) => x + y, 0) / ax[a].length : .75) * mul, 0, 1.05);
   A.look = clamp(A.look * (.9 + (T.packs.includes(ver.pack.type) ? .08 : 0) + (p.design.logo ? .03 : 0)), 0, 1.05);
   const score = Math.round((A.taste * .35 + A.aroma * .15 + A.texture * .25 + A.look * .15 + A.volume * .1) * 100);
@@ -11210,7 +11238,8 @@ function serveTo(c, ev) {
   const expectHot = !(ev.f.meth && Object.values(ev.f.meth).every(s => s.has('raw') && s.size === 1));
   const tf = !expectHot ? 1 : ev.temp >= 55 ? 1 : ev.temp >= 42 ? .6 : .25;
   const wf = clamp(1 - (performance.now() - c.arrive) / (c.patience * 1000) * .7, 0, 1);
-  let sat = .45 * ev.total / 100 + .25 * fit + .15 * pf + .1 * tf + .05 * wf;
+  let sat = .55 * ev.total / 100 + .2 * fit + .12 * pf + .08 * tf + .05 * wf;
+  sat -= Math.max(0, 40 + R.rep * 9 - ev.total) / 100 * .6;   // 評判が上がるほど期待も上がる（評判0で40点、5で85点を期待）
   if (c.vip) sat = clamp(ev.total / 100 * 1.05 - .1 + .2 * fit - (1 - tf) * .2, 0, 1);
   sat = clamp(sat, 0, 1);
   const pay = Math.round(o.price * (.7 + .6 * sat) / 10) * 10;
@@ -11248,7 +11277,7 @@ function contestJudge(ev) {
     return { j, s: Math.round(clamp(s, 0, 100)) };
   });
   const avg = Math.round(scores.reduce((a, x) => a + x.s, 0) / scores.length);
-  const base = { home: 58, creative: 60, egg: 60, luxury: 70 }[c.id] ?? 62;   // ほかの大会は 62（値がないと必ず1位になっていた）
+  const base = { home: 63, creative: 65, egg: 65, luxury: 76 }[c.id] ?? 67;   // ほかの大会は 62（値がないと必ず1位になっていた）
   const rivals = Array.from({ length: 7 }, () => Math.round(clamp(base + (Math.random() - .5) * 26, 20, 96)));
   const rank = 1 + rivals.filter(x => x > avg).length;
   const prize = c.prize[rank - 1] || 0;
@@ -11461,6 +11490,8 @@ settingsModal = function () {
   return r;
 };
 setInterval(() => { try { if (S && UI.screen !== 'title') { tutCheck(); tutBar(); } else tutBar(); } catch (e) { } }, 300);
+/** 料理の腕4つの平均レベル（点がシビアなので、高い点の依頼は腕が上がってから出す） */
+function skillAvgLv() { const k = ['knife', 'heat', 'taste', 'plate']; return k.reduce((a, x) => a + lvl((S.skills || {})[x] || 0), 0) / 4; }
 /* =========================================================
    COOKING LIFE — 今日の依頼（ゲームの1日ごとに3つ。達成でお金。3つ全部でおまけ）
    数値はすべて仮設定（QUESTS・QUEST_BONUS）
@@ -11468,8 +11499,8 @@ setInterval(() => { try { if (S && UI.screen !== 'title') { tutCheck(); tutBar()
 const QUEST_BONUS = 5000;
 const QUESTS = [
   { id: 'dish2', t: '料理を2品作る', ev: 'dish', n: 2, r: 2000, c: () => true },
-  { id: 'dish70', t: '70点以上の料理を作る', ev: 'dish70', n: 1, r: 4000, c: () => true },
-  { id: 'dish85', t: '85点以上の料理を作る', ev: 'dish85', n: 1, r: 8000, c: () => (S.dishes || 0) >= 5 },
+  { id: 'dish70', t: '70点以上の料理を作る', ev: 'dish70', n: 1, r: 4000, c: () => skillAvgLv() >= 6 },
+  { id: 'dish85', t: '85点以上の料理を作る', ev: 'dish85', n: 1, r: 8000, c: () => (S.dishes || 0) >= 5 && skillAvgLv() >= 9 },
   { id: 'buy3', t: '食材ショップで3品買う', ev: 'buy', n: 3, r: 2000, c: () => true },
   { id: 'serve5', t: 'レストランで5人に料理を出す', ev: 'serve', n: 5, r: 5000, c: () => !!S.rest.owned },
   { id: 'fish1', t: '釣り場で魚を1匹釣る', ev: 'spec:fishing', n: 1, r: 3000, c: () => true },

@@ -568,6 +568,27 @@ namespace CookingLife
         public static double UnitCost(string id) { var I = Db.I(id); if (I == null || !I.hasBuy) return 0; double per = (double)I.price / I.buyQty; return I.unit == "g" || I.unit == "ml" ? per : per / (I.unitW != 0 ? I.unitW : 1); }
 
         // ---------- 評価 ----------
+        // ---- シビアな点（sim.js の SEV / severeAdj と同じ。数値は仮）----
+        public const double SevPow = 1.35, SevCap0 = .55, SevCapStep = .05;
+        public static double SevCap(double l) => Math.Min(1, SevCap0 + SevCapStep * (l - 1));
+        public static double SevFresh(double f) => f >= 90 ? 1 : f >= 80 ? .92 : f >= 65 ? .8 : f >= 45 ? .62 : .4;
+        public static double SevQual(double q) => q <= 2 ? .72 + (Math.Max(1, q) - 1) * .16 : q <= 3 ? .88 + (q - 2) * .12 : 1 + (Math.Min(5, q) - 3) * .04;
+        public static void SevereAdj(DishEval ev, double qAvg, double fAvg, List<string> notes)
+        {
+            int L(string k) => Db.Lvl(State.S.Skill(k));
+            double Cv(double v, double m) => m * Math.Pow(Clamp(v / m, 0, 1), SevPow);
+            double cT = SevCap(L("taste")), cH = SevCap(L("heat")), cP = SevCap(L("plate")), cK = SevCap((L("knife") + L("heat")) / 2.0);
+            double ff = SevFresh(fAvg), qf = SevQual(qAvg);
+            ev.taste = Math.Min(30, Cv(ev.taste, 30) * cT * ff * qf); ev.aroma = Math.Min(15, Cv(ev.aroma, 15) * cT * ff * qf);
+            ev.texture = Math.Min(20, Cv(ev.texture, 20) * cH * ff * qf); ev.look = Cv(ev.look, 15) * cP * (.4 + .6 * ff); ev.tech = Cv(ev.tech, 15) * cK;
+            var low = new List<string>();
+            if (cT < 1) low.Add($"味覚Lv{L("taste")}→味・香り{JsRound(cT * 100)}%まで");
+            if (cH < 1) low.Add($"火加減Lv{L("heat")}→食感{JsRound(cH * 100)}%まで");
+            if (cP < 1) low.Add($"盛り付けLv{L("plate")}→見た目{JsRound(cP * 100)}%まで");
+            if (low.Count > 0) notes.Add("腕前で上限：" + string.Join("・", low));
+            if (ff < 1) notes.Add($"鮮度で点が下がった（平均鮮度{JsRound(fAvg)}）");
+            if (qf < .88) notes.Add($"品質が低く点が下がった（★{Math.Round(qAvg, 1, MidpointRounding.AwayFromZero)}）");
+        }
         public static DishEval Evaluate(List<Piece> pieces0, Pool pool, PlateState plate)
         {
             var pieces = pieces0.Where(p => p.w > .2).ToList();
@@ -670,8 +691,10 @@ namespace CookingLife
             // 独創性（5）
             double creat = cls == "定番料理" ? 1 + Math.Min(1.5, (nonSea.Count - (mr.r != null ? mr.r.need.Count : 1)) * .5 + (sauced ? .5 : 0)) : cls == "アレンジ料理" ? 3 + Math.Min(1, nonSea.Count * .2) : 3.6 + Math.Min(1.4, nonSea.Count * .35);
             creat = Clamp(creat, 0, 5);
+            double rawTotal = ev.taste + ev.texture + ev.aroma + ev.look + ev.tech + creat;
+            SevereAdj(ev, qAvg, fAvg, notes);   // シビアな点（sim.js severeAdj と同じ）
             double total = ev.taste + ev.texture + ev.aroma + ev.look + ev.tech + creat;
-            if (burntShare > .5 || total < 25 || (nonSea.Count == 0 && !hasPool)) cls = "調理失敗";
+            if (burntShare > .5 || rawTotal < 25 || (nonSea.Count == 0 && !hasPool)) cls = "調理失敗";
             if (cls == "調理失敗") { creat = 0; total = ev.taste + ev.texture + ev.aroma + ev.look + ev.tech; }
             ev.creat = creat; ev.total = (int)JsRound(total); ev.cls = cls; ev.match = mr.r?.id; ev.matchScore = mr.s;
             if (cls == "定番料理") ev.name = mr.r.name;

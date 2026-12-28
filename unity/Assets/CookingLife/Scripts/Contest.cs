@@ -30,7 +30,7 @@ namespace CookingLife
         }
 
         /// <summary>ライバルの強さの目安。ブラウザ版は最初の4大会にしか値がなく、ほかの大会は計算が NaN になって必ず1位になるので、Unity 版は仮に 62 にしている</summary>
-        static double Base(string id) => id == "home" ? 58 : id == "creative" ? 60 : id == "egg" ? 60 : id == "luxury" ? 70 : 62;
+        static double Base(string id) => id == "home" ? 63 : id == "creative" ? 65 : id == "egg" ? 65 : id == "luxury" ? 76 : 67;
 
         /// <summary>審査（ブラウザ版 contestJudge）。乱数は Rest.Random01</summary>
         public static ContestResult Judge(State S, DishEval ev)

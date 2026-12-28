@@ -262,7 +262,7 @@ namespace CookingLife
             }
             if (T.needSeal != null && !T.needSeal.Contains(ver.pack.seal)) { safe = false; notes.Add($"注意：{Seal[T.needSeal[0]].name}が必要"); }
             if (!T.packs.Contains(ver.pack.type)) notes.Add($"{Pack[ver.pack.type].name}は{T.name}にあまり向かない");
-            double qq = q != 0 ? q : 3, ee = eq ?? 1; double mul = (.78 + qq * .055) * (.92 + ee * .04) * (1 + skill * .008);
+            double qq = q != 0 ? q : 3, ee = eq ?? 1; double mul = (.66 + qq * .07) * (.86 + ee * .06) * (1 + skill * .02);   // シビア（factory.js）
             var E = new Eval { safe = safe, notes = notes };
             foreach (var a in Axes) E.ax[a] = Clamp((ax[a].Count > 0 ? ax[a].Sum() / ax[a].Count : .75) * mul, 0, 1.05);
             E.ax["look"] = Clamp(E.ax["look"] * (.9 + (T.packs.Contains(ver.pack.type) ? .08 : 0) + (!string.IsNullOrEmpty(p.design.logo) ? .03 : 0)), 0, 1.05);

@@ -671,16 +671,43 @@ function evaluateDish(pieces, pool, plate) {
   // ---- creativity (5)
   let creat = cls === '定番料理' ? 1 + Math.min(1.5, (nonSea.length - (mr.r ? mr.r.need.length : 1)) * .5 + (plate && plate.sauces.length ? .5 : 0)) : cls === 'アレンジ料理' ? 3 + Math.min(1, nonSea.length * .2) : 3.6 + Math.min(1.4, nonSea.length * .35);
   creat = clamp(creat, 0, 5);
-  let total = taste + texture + aroma + look + tech + creat;
-  if (burntShare > .5 || total < 25 || (!nonSea.length && !hasPool)) cls = '調理失敗';
-  if (cls === '調理失敗') creat = 0, total = taste + texture + aroma + look + tech;
+  const rawTotal = taste + texture + aroma + look + tech + creat;
+  // シビアな点：料理の腕（レベル）で上限が上がる・品質と鮮度で下がる（severeAdj）
+  const SV = severeAdj({ taste, texture, aroma, look, tech }, qAvg, fAvg, notes);
+  let total = SV.taste + SV.texture + SV.aroma + SV.look + SV.tech + creat;
+  if (burntShare > .5 || rawTotal < 25 || (!nonSea.length && !hasPool)) cls = '調理失敗';
+  if (cls === '調理失敗') creat = 0, total = SV.taste + SV.texture + SV.aroma + SV.look + SV.tech;
   const name = cls === '定番料理' ? mr.r.name : cls === 'アレンジ料理' ? (() => { const ex = nonSea.filter(k => mr.r && !mr.r.need.some(n => n.i.split('|').includes(k))).sort((a, b) => f.ingG[b] - f.ingG[a])[0]; return ex ? `${ING[ex].name.replace('薄切り', '').replace('切り身', '')}入り${mr.r.name}` : `アレンジ${mr.r.name}`; })() : cls === '調理失敗' ? '失敗作' : creativeName(f, pieces, pool);
   const temp = (() => { let a = 0, w = 0; for (const p of pieces) { a += p.core * p.w; w += p.w; } if (hasPool) { a += pool.T * pool.w; w += pool.w; } return w ? a / w : 22; })();
   const meatG = Object.keys(f.ingG).filter(k => PROF[(ING[k] || {}).prof]?.meat).reduce((a, k) => a + f.ingG[k], 0);
   const vegG = Object.keys(f.ingG).filter(k => ['野菜', '香味野菜', 'ハーブ'].includes((ING[k] || {}).cat)).reduce((a, k) => a + f.ingG[k], 0);
   const cost = Object.keys(f.ingG).reduce((a, k) => a + f.ingG[k] * unitCost(k), 0);
   const avgQ = pieces.length ? pieces.reduce((a, p) => a + p.q * p.w, 0) / pieces.reduce((a, p) => a + p.w, 0) : 2;
-  return { total: Math.round(total), sub: { taste, texture, aroma, look, tech, creat }, cls, match: mr.r ? mr.r.id : null, matchScore: mr.s, name, c, W, f, ingG: f.ingG, notes, unsafe, temp, soup: f.soup, meatG, vegG, cost, avgQ, burntShare };
+  return { total: Math.round(total), sub: { taste: SV.taste, texture: SV.texture, aroma: SV.aroma, look: SV.look, tech: SV.tech, creat }, caps: SV.caps, cls, match: mr.r ? mr.r.id : null, matchScore: mr.s, name, c, W, f, ingG: f.ingG, notes, unsafe, temp, soup: f.soup, meatG, vegG, cost, avgQ, burntShare };
+}
+/** シビアな点（数値は仮）
+ *  ・どの項目も「ちょうどいい」から外れるほど大きく下がる（1.35乗）
+ *  ・料理の腕のレベルで上限：Lv1 は55%、1上がるごとに+5%、Lv10 で100%（味・香り＝味覚、食感＝火加減、見た目＝盛り付け、技術＝包丁と火加減）
+ *  ・鮮度：平均90以上はそのまま、80〜 ×0.92、65〜 ×0.8、45〜 ×0.62、それより下 ×0.4（味・香り・食感。見た目は6割だけ効く）
+ *  ・品質：★1 ×0.72、★2 ×0.88、★3 ×1、★4 ×1.04、★5 ×1.08（味・香り・食感） */
+const SEV = { pow: 1.35, cap0: .55, capStep: .05 };
+const sevCap = l => Math.min(1, SEV.cap0 + SEV.capStep * (l - 1));
+const sevFresh = f => f >= 90 ? 1 : f >= 80 ? .92 : f >= 65 ? .8 : f >= 45 ? .62 : .4;
+const sevQual = q => q <= 2 ? .72 + (Math.max(1, q) - 1) * .16 : q <= 3 ? .88 + (q - 2) * .12 : 1 + (Math.min(5, q) - 3) * .04;
+function severeAdj(s, qAvg, fAvg, notes) {
+  const L = k => lvl((S.skills || {})[k] || 0);
+  const cv = (v, m) => m * Math.pow(clamp(v / m, 0, 1), SEV.pow);
+  const caps = { taste: sevCap(L('taste')), heat: sevCap(L('heat')), plate: sevCap(L('plate')), knife: sevCap((L('knife') + L('heat')) / 2) };
+  const ff = sevFresh(fAvg), qf = sevQual(qAvg);
+  const o = {
+    taste: Math.min(30, cv(s.taste, 30) * caps.taste * ff * qf), aroma: Math.min(15, cv(s.aroma, 15) * caps.taste * ff * qf),
+    texture: Math.min(20, cv(s.texture, 20) * caps.heat * ff * qf), look: cv(s.look, 15) * caps.plate * (.4 + .6 * ff), tech: cv(s.tech, 15) * caps.knife, caps
+  };
+  const low = [['味覚', 'taste', '味・香り'], ['火加減', 'heat', '食感'], ['盛り付け', 'plate', '見た目']].filter(([, k]) => caps[k] < 1);
+  if (low.length) notes.push('腕前で上限：' + low.map(([n, k, w]) => `${n}Lv${L(k)}→${w}${Math.round(caps[k] * 100)}%まで`).join('・'));
+  if (ff < 1) notes.push(`鮮度で点が下がった（平均鮮度${Math.round(fAvg)}）`);
+  if (qf < .88) notes.push(`品質が低く点が下がった（★${r1(qAvg)}）`);
+  return o;
 }
 function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : 118; }
 function rgbHue(c) {

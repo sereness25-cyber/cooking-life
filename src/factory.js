@@ -123,7 +123,7 @@ function evalVer(p, ver, ctx = {}) {
   if (T.needSeal && !T.needSeal.includes(ver.pack.seal)) { safe = false; notes.push(`⚠ ${FSEAL[T.needSeal[0]][0]}が必要`); }
   if (!T.packs.includes(ver.pack.type)) notes.push(`${FPACK[ver.pack.type].name}は${T.name}にあまり向かない`);
   const q = ctx.q || 3, eq = ctx.eq != null ? ctx.eq : 1, sk = ctx.skill || 0;
-  const mul = (.78 + q * .055) * (.92 + eq * .04) * (1 + sk * .008);
+  const mul = (.66 + q * .07) * (.86 + eq * .06) * (1 + sk * .02);   // シビア：原材料・設備・スタッフの腕で大きく変わる
   const A = {}; for (const a in ax) A[a] = clamp((ax[a].length ? ax[a].reduce((x, y) => x + y, 0) / ax[a].length : .75) * mul, 0, 1.05);
   A.look = clamp(A.look * (.9 + (T.packs.includes(ver.pack.type) ? .08 : 0) + (p.design.logo ? .03 : 0)), 0, 1.05);
   const score = Math.round((A.taste * .35 + A.aroma * .15 + A.texture * .25 + A.look * .15 + A.volume * .1) * 100);

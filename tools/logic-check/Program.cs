@@ -240,6 +240,7 @@ class Program
             void Pans(int n) { for (int i = 0; i < n; i++) Cook.PanStep(.25); }
             void Sea(string id, double g, string st) { S.InvAdd(id, 2000, 2, 100); Cook.AddSeasoning(id, g, st, null); }
             void CE(string n) => Eq("評価 " + n, Ev(), J.Str(J.G(wantE, n)));
+            foreach (var k in S.skills.Keys.ToList()) S.skills[k] = 0;   // 評価は腕前Lv1でそろえる（browser.js と同じ）
             Ev0(); { var P = S.pan; P.heat = 7; Pans(240); P.fats["oil"] = 8; foreach (var p in Kitchen.MakePieces("beef", 200, 3, 90)) Cook.AddToPan(p); Sea("salt", 1.5, "pan"); Pans(400); foreach (var p in P.pieces) Cook.Flip(p); Pans(300); Sea("soy", 6, "pan"); Pans(40); } Cook.PanToPlate(null); CE("steak");
             Ev0(); { var P = S.pan; P.heat = 5; Pans(240); P.fats["butter"] = 10; Pans(40); var ps = Kitchen.MakePieces("egg", 60, 3, 90); Cook.CrackEgg(ps[0], .3); foreach (var p in ps) Cook.AddToPan(p); Pans(300); } Cook.PanToPlate(null); Sea("salt", .5, "plate"); CE("egg");
             Ev0(); { var Q = S.pot; Q.heat = 10; Sea("water", 600, "pot"); Sea("consomme", 5, "pot"); for (int i = 0; i < 1200; i++) Cook.PotStep(.25); foreach (var p in Kitchen.MakePieces("potato", 150, 3, 90)) Cook.AddToPot(p); for (int i = 0; i < 1600; i++) Cook.PotStep(.25); Sea("salt", 2, "pot"); for (int i = 0; i < 40; i++) Cook.PotStep(.25);

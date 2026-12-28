@@ -130,7 +130,7 @@ const { chromium } = require('playwright');
     const ev0 = () => { S.kitchen = freshKitchen(); K().t = 0; S.tools.pan = 'nonstick'; };
     const pans = n => { for (let i = 0; i < n; i++) panStep(.25); };
     const sea = (id, g, st) => { invAdd(id, 2000, 2, 100); addSeasoning(id, g, st, false); };
-    out.eval = {};
+    out.eval = {}; for (const k in S.skills) S.skills[k] = 0;   // 評価は腕前Lv1でそろえる（シビアな点は腕前で上限が変わる）
     ev0(); { const P = K().pan; P.heat = 7; pans(240); P.fats.oil = 8; for (const p of makePieces('beef', 200, 3, 90)) addPieceTo('pan', p); sea('salt', 1.5, 'pan'); pans(400); for (const p of P.pieces) flipPiece(p); pans(300); sea('soy', 6, 'pan'); pans(40); } panToPlate(); out.eval.steak = evsnap();
     ev0(); { const P = K().pan; P.heat = 5; pans(240); P.fats.butter = 10; pans(40); const ps = makePieces('egg', 60, 3, 90); crackEgg(ps[0], .3); for (const p of ps) addPieceTo('pan', p); pans(300); } panToPlate(); sea('salt', .5, 'plate'); out.eval.egg = evsnap();
     ev0(); { const Q = K().pot; Q.heat = 10; sea('water', 600, 'pot'); sea('consomme', 5, 'pot'); for (let i = 0; i < 1200; i++) potStep(.25); for (const p of makePieces('potato', 150, 3, 90)) addPieceTo('pot', p); for (let i = 0; i < 1600; i++) potStep(.25); sea('salt', 2, 'pot'); for (let i = 0; i < 40; i++) potStep(.25);

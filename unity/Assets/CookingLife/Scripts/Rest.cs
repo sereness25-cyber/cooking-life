@@ -155,7 +155,8 @@ namespace CookingLife
             bool expectHot = !(ev.f.meth.Values.All(s => s.Contains("raw") && s.Count == 1));
             double tf = !expectHot ? 1 : ev.temp >= 55 ? 1 : ev.temp >= 42 ? .6 : .25;
             double wf = Clamp(1 - (now - c.arrive) / (c.patience * 1000) * .7, 0, 1);
-            double sat = .45 * ev.total / 100.0 + .25 * fit + .15 * pf + .1 * tf + .05 * wf;
+            double sat = .55 * ev.total / 100.0 + .2 * fit + .12 * pf + .08 * tf + .05 * wf;
+            sat -= Math.Max(0, 40 + S.rep * 9 - ev.total) / 100.0 * .6;   // 評判が上がるほど期待も上がる（screens.js serveTo）
             if (c.vip) sat = Clamp(ev.total / 100.0 * 1.05 - .1 + .2 * fit - (1 - tf) * .2, 0, 1);
             sat = Clamp(sat, 0, 1);
             int pay = (int)(Math.Round(o.price * (.7 + .6 * sat) / 10, MidpointRounding.AwayFromZero) * 10);

@@ -430,7 +430,8 @@ function serveTo(c, ev) {
   const expectHot = !(ev.f.meth && Object.values(ev.f.meth).every(s => s.has('raw') && s.size === 1));
   const tf = !expectHot ? 1 : ev.temp >= 55 ? 1 : ev.temp >= 42 ? .6 : .25;
   const wf = clamp(1 - (performance.now() - c.arrive) / (c.patience * 1000) * .7, 0, 1);
-  let sat = .45 * ev.total / 100 + .25 * fit + .15 * pf + .1 * tf + .05 * wf;
+  let sat = .55 * ev.total / 100 + .2 * fit + .12 * pf + .08 * tf + .05 * wf;
+  sat -= Math.max(0, 40 + R.rep * 9 - ev.total) / 100 * .6;   // 評判が上がるほど期待も上がる（評判0で40点、5で85点を期待）
   if (c.vip) sat = clamp(ev.total / 100 * 1.05 - .1 + .2 * fit - (1 - tf) * .2, 0, 1);
   sat = clamp(sat, 0, 1);
   const pay = Math.round(o.price * (.7 + .6 * sat) / 10) * 10;
@@ -468,7 +469,7 @@ function contestJudge(ev) {
     return { j, s: Math.round(clamp(s, 0, 100)) };
   });
   const avg = Math.round(scores.reduce((a, x) => a + x.s, 0) / scores.length);
-  const base = { home: 58, creative: 60, egg: 60, luxury: 70 }[c.id] ?? 62;   // ほかの大会は 62（値がないと必ず1位になっていた）
+  const base = { home: 63, creative: 65, egg: 65, luxury: 76 }[c.id] ?? 67;   // ほかの大会は 62（値がないと必ず1位になっていた）
   const rivals = Array.from({ length: 7 }, () => Math.round(clamp(base + (Math.random() - .5) * 26, 20, 96)));
   const rank = 1 + rivals.filter(x => x > avg).length;
   const prize = c.prize[rank - 1] || 0;
