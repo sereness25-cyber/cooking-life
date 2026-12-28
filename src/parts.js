@@ -183,6 +183,8 @@ Object.assign(ING_SPR, {
   gara_beef: 'pt_fp_bone', gara_pork: 'pt_fp_bone', gara_chicken: 'pt_fp_bone', w_beeffat: 'pt_c_yagen', w_porkfat: 'pt_c_yagen', surimi: 'pt_fp_shirako',
   tuna: 'pt_f_akami', chutoro: 'pt_f_chutoro', otoro: 'pt_f_otoro', squid: 'pt_s_ika', ikura: 'pt_s_ikura', uni: 'pt_s_uni', kani: 'pt_s_kani', awabi: 'pt_s_awabi', octopus: 'pt_s_tako', kinmedai: 'pt_f_kinme', duck: 'pt_g_duck', wagyu: 'pt_b_sirloin', ara: 'pt_fp_ara'
 });
+// 鶏むね・鶏ももを切ったら、鶏肉の切った絵（角切り＝一口大・そぎ切り・みじん切り）
+CUT_SPR.c_mune = CUT_SPR.chicken; CUT_SPR.c_momo = CUT_SPR.chicken;
 for (const k of ['scallop', 'oyster', 'shrimp']) if (!ING_SPR[k]) ING_SPR[k] = { scallop: 'pt_s_hotate', oyster: 'pt_s_kaki', shrimp: 'pt_s_ebi' }[k];
 
 /* ---------- whole / primal items & anatomies ---------- */
