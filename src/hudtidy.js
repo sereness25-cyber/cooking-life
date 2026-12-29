@@ -19,3 +19,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #hud .ht-tip{transition:opacity .5s}
 #hud .ht-tip.ht-off{opacity:0;pointer-events:none;display:none}
 </style>`);
+// 養殖場「種苗を入れる」：説明が細く縦に並ばないよう、説明の下にボタンを並べる
+document.head.insertAdjacentHTML('beforeend', `<style>
+.aq-seed .item{flex-direction:column;align-items:stretch;gap:8px}
+.aq-seed .item>.grow{min-width:0;width:100%}
+.aq-seed .item .t{font-size:15px;line-height:1.4}.aq-seed .item .t .muted{display:block;font-size:12px;margin-top:2px}
+.aq-seed .item .s{font-size:12.5px;line-height:1.5}
+.aq-seed .item>.row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.aq-seed .item>.row .btn{width:100%;padding:6px 4px;font-size:12.5px;white-space:normal;line-height:1.3}
+</style>`);
