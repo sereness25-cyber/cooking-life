@@ -24,7 +24,7 @@ function kt3Step() {
   if (k.sushi && has('sushi')) return { n: 2, t: '寿司を握ろう', d: '寿司台で、酢飯とネタを合わせて握ります。', b: '寿司台を見る', act: 'st:sushi', st: 'sushi' };
   if (has('board')) {
     const ps = k.board.pieces; const whole = ps.filter(p => !p.cut && p.form === 'solid' && !p.pile);
-    if (whole.length) return { n: 2, t: `${pieceName(whole[0])}を切ろう`, d: '「切る」を選んで、食材の上を指でなぞると切れます（下の「切り方」で選んだ切り方になります）。', b: 'まな板を見る', act: 'st:board', st: 'board' };
+    if (whole.length) return { n: 2, t: `${pieceName(whole[0])}を切ろう`, d: '「切る」を選んで、まな板の食材をタップ。下に出る「切り方」を押すと、その切り方に切れます。', b: 'まな板を見る', act: 'st:board', st: 'board' };
     return { n: 2, t: '加熱する機材へ移そう', d: '切った食材をタップして選ぶと、まな板の下に「移す」が出ます。フライパン・鍋などの絵を押して移します。生のまま出すなら「皿」へ。', b: 'まな板を見る', act: 'st:board', st: 'board' };
   }
   // 5. なにもない

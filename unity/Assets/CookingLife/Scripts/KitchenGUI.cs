@@ -81,18 +81,32 @@ namespace CookingLife
             if (StGuide.ContainsKey("board") && Ui.Button(new Rect(x + (b3 + 6) * 3, y, b3, 42), "できること", 14, true)) StGuideSheet("board");
             y += 50;
             if (boardMode == "knife")
-            {   // 切り方を先に選ぶ（ブラウザ版 ezStyRow）
-                var kinds = new HashSet<string>(S.board.Select(q => q.ezK ?? Kitchen.EzKind(q)).Where(k => k != null));
-                var list = Kitchen.EzSty.Where(st => kinds.Count == 0 || st.kinds.Any(kinds.Contains)).ToList();
-                if (Kitchen.EzSel != null && kinds.Count > 0 && !list.Any(st => st.k == Kitchen.EzSel)) Kitchen.EzSel = null;
+            {   // 食材を選んでから、切り方を選ぶ（ブラウザ版 selcut.js）
+                var sl = Selected(); var cutP = sl.Where(q => (q.ezK ?? Kitchen.EzKind(q)) != null).ToList();
                 Ui.Text(new Rect(x, y, 56, 36), "切り方", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
-                float ex = x + 58, ew = w - 58; int per = list.Count > 4 ? 4 : Math.Max(1, list.Count); float bw2 = (ew - (per - 1) * 4) / per;
-                for (int i = 0; i < list.Count; i++)
+                float ex = x + 58, ew = w - 58; string note = null; var list = new List<Kitchen.EzStyDef>();
+                if (sl.Count == 0) note = S.board.Count > 0 ? "食材をタップして選ぶと、その食材の切り方が出ます" : "まな板に食材を出すと、ここに切り方が出ます";
+                else if (cutP.Count == 0) note = sl.Any(q => (q.I?.wholeFish ?? false) && !q.filleted) ? "丸ごとの魚は、横になぞると三枚におろせます" : "選んだ食材は、これ以上切れません";
+                else
                 {
-                    var st = list[i]; var r = new Rect(ex + (i % per) * (bw2 + 4), y + (i / per) * 40, bw2, 36);
-                    if (Tab(r, st.name, Kitchen.EzSel == st.k, FitFont(st.name, bw2, 14))) { Kitchen.EzSel = st.k; Toast($"「{st.name}」にしました。食材をなぞると切れます"); }
+                    var kinds = new HashSet<string>(cutP.Select(q => q.ezK ?? Kitchen.EzKind(q)));
+                    list = Kitchen.EzSty.Where(st => kinds.All(k => st.kinds.Contains(k))).ToList();
+                    if (list.Count == 0) note = "野菜と、肉・魚などを一緒に選んでいます。1つずつ選んでね";
                 }
-                y += ((list.Count + per - 1) / per) * 40 + 6;
+                if (note != null) { Ui.Text(new Rect(ex, y, ew, 36), note, 12, Ui.Muted, TextAnchor.MiddleLeft, true); y += 42; }
+                else
+                {
+                    var names = cutP.Select(q => q.I?.name).Where(nm => nm != null).Distinct().ToList();
+                    string who = names.Count > 2 ? $"{names[0]}など{names.Count}種" : string.Join("・", names);
+                    Ui.Text(new Rect(ex, y, ew, 20), who + " の切り方", 12, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 22;
+                    int per = list.Count > 4 ? 3 : Math.Max(1, list.Count); float bw2 = (ew - (per - 1) * 4) / per;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        var st = list[i]; string nm = Kitchen.ScName(st, cutP); var r = new Rect(ex + (i % per) * (bw2 + 4), y + (i / per) * 40, bw2, 36);
+                        if (Tab(r, nm, Kitchen.EzSel == st.k, FitFont(nm, bw2, 14))) { Kitchen.EzSel = st.k; var m = Kitchen.EzCutSelected(cutP, st); sel.Clear(); State.Save(); if (m != null) Toast(m); }
+                    }
+                    y += ((list.Count + per - 1) / per) * 40 + 6;
+                }
             }
             // 選んでいるもの
             var ss = Selected();

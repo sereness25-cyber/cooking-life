@@ -339,6 +339,30 @@ namespace CookingLife
         class EzFirstRec { public Piece p; public double w; }
         static readonly Dictionary<string, EzFirstRec> EzFirst = new Dictionary<string, EzFirstRec>();   // 組 → いちばん最初（切る前）の食材
         public static EzStyDef EzStyle => EzSty.FirstOrDefault(s => s.k == EzSel);
+        static readonly string[] ScRound = { "onion", "carrot", "tomato", "negi" };
+        /// <summary>選んだ食材に合わせた切り方の名前（selcut.js scName）。魚は切り付け、丸い野菜は輪切り</summary>
+        public static string ScName(EzStyDef st, List<Piece> ps)
+        {
+            if (st.k != "slice") return st.name;
+            bool fish = ps.All(p => EzFish.Contains(p.I?.cat)), round = ps.All(p => ScRound.Contains(p.I?.look));
+            return fish ? "切り付け" : round ? "輪切り" : ps.Any(p => ScRound.Contains(p.I?.look)) ? "薄切り・輪切り" : "薄切り";
+        }
+        /// <summary>選んだ食材をまとめて、その切り方に切る（selcut.js）。戻り値は出す一言</summary>
+        public static string EzCutSelected(List<Piece> ps, EzStyDef st)
+        {
+            var S = State.S; var done = new HashSet<string>(); string msg = null; var parts = new List<Piece>(); int n = 0;
+            foreach (var p in ps)
+            {
+                if (!Board.Contains(p)) continue;
+                if (p.ezG != null) { if (done.Contains(p.ezG)) continue; done.Add(p.ezG); }
+                var (made, m) = EzCutTo(p, st); if (m != null) msg = m; if (made != null) { n++; parts.AddRange(made); }
+            }
+            if (n == 0) return msg;
+            Snd.P("chop");
+            foreach (var q in parts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
+            foreach (var q in parts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
+            return msg;
+        }
         static string EzStyName(EzStyDef st, Piece p) => st.k == "slice" && p != null && EzFish.Contains(p.I?.cat) ? "切り付け" : st.name;
         static void EzClean(Piece q) { q.ezG = null; q.ezN = 0; q.ezK = null; q.ezD = null; q.ezT = -1; }
         internal static (List<Piece>, string) EzCutTo(Piece p, EzStyDef st)
@@ -465,7 +489,7 @@ namespace CookingLife
             {
                 if (!Board.Contains(p)) continue;
                 if (p.ezG != null) { if (ezDone.Contains(p.ezG)) continue; ezDone.Add(p.ezG); }
-                if (EzStyle == null) { msg = "先に下の「切り方」で、切り方を選んでね"; break; }
+                if (EzStyle == null) { msg = "食材をタップして選んでから、下の「切り方」を押してね"; break; }
                 var (made, m) = EzCutTo(p, EzStyle); if (m != null) msg = m; if (made != null) { nEz++; ezParts.AddRange(made); }
             }
             if (n == 0 && nEz == 0) return 0;
