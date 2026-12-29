@@ -65,7 +65,7 @@ namespace CookingLife
             float bw = 64;
             int okN = gd.ings.Count - miss;
             Ui.Text(new Rect(x + 8, y, w - bw * 3 - 20, 40), $"{gd.name}" + (GuideN(S) > 1 ? $"  <size=11>{GuideN(S)}人分</size>" : "") + $"  <size=11><color={(miss > 0 ? "#ffb08a" : "#9fe0a6")}>材料 {okN}/{gd.ings.Count}</color></size>", 13, Ui.Gold2, TextAnchor.MiddleLeft);
-            if (Ui.Button(new Rect(x + w - bw * 3 - 8, y + 4, bw, 32), "買う", 12)) GuideBuyMissing();
+            if (!C1.On && Ui.Button(new Rect(x + w - bw * 3 - 8, y + 4, bw, 32), "買う", 12)) GuideBuyMissing();   // C-1グランプリは食材が用意してある
             if (Ui.Button(new Rect(x + w - bw * 2 - 4, y + 4, bw, 32), "材料・手順", 11)) GuideSheet();
             if (Ui.Button(new Rect(x + w - bw, y + 4, bw - 4, 32), "×", 13)) S.guide = null;
             return 46;

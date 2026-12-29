@@ -1,6 +1,6 @@
 {
-"version": "0.72.4",
-"note": "C-1グランプリのボタンを下へ",
+"version": "0.72.5",
+"note": "C-1グランプリのキッチンを見やすく",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -44,7 +44,7 @@
 "Assets/CookingLife/Scripts/FishGUI.cs": "19d43619ce132265da53f6afda500d7d1230abf2",
 "Assets/CookingLife/Scripts/Goal.cs": "2191489eb23e3e20e5d78d062a9df1ef6e8350e5",
 "Assets/CookingLife/Scripts/GoalGUI.cs": "a7aaec753ef869cfa042b0cd96021626b323d29a",
-"Assets/CookingLife/Scripts/GuideGUI.cs": "5079472e198f333c6263f481449f15a25b252891",
+"Assets/CookingLife/Scripts/GuideGUI.cs": "ac5488f6c38fb407899e9b1def1612aa2930ab57",
 "Assets/CookingLife/Scripts/HubExtraGUI.cs": "430fad0c772e38544ea98c50fc74aa79421adf9c",
 "Assets/CookingLife/Scripts/Img.cs": "465e11371a562042ed900e2b127b2b98bdec01dc",
 "Assets/CookingLife/Scripts/IngFit.cs": "82d819bb0e6837e331249e50555634be27dd7556",
@@ -52,7 +52,7 @@
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "fd559bb2b8f7d56413c6e1300cebef55f8f01b1f",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "d355bb091154647f42642c8c0dbb0a93acdda335",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "d853e6fd0395b6e2e9ce90de69244ae7488a1620",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
@@ -4556,6 +4556,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "0800401e57dc63446aeac7686a2b7270bd377159"
+"Assets/Resources/CookingLife/version.txt": "e224617f6f10ca9e02fd170d75bffa39e7a06a11"
 }
 }

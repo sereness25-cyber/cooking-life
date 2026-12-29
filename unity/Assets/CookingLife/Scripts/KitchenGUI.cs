@@ -31,7 +31,7 @@ namespace CookingLife
             if (S.staff.Count > 0 && Ui.Button(new Rect(106, 9, 80, 40), "手伝い", 14)) StaffHelpSheet();
             float x = 8, w = Ui.W - 16;
             // 場所の切りかえ
-            y += Kt3Next(S, x, y + 2, w) + 2; string kt3st = Kt3Step(S).st;
+            if (!C1.On) y += Kt3Next(S, x, y + 2, w) + 2; string kt3st = C1.On ? null : Kt3Step(S).st;   // C-1グランプリ中は「次にすること」の帯を出さない（せまくなるので）
             // 機材のタブの左に「カフェ」（カフェ・バーへすぐ行ける：nav3.js）
             // カフェ・お弁当・献立・日記は「その他」に1つにまとめる（compact.js）
             if (Ui.Button(new Rect(x, y + 3, 52, 34), "その他", 12)) MoreSheet();   // すき間を詰めて絵を大きく（hubnav.js）

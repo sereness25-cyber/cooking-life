@@ -54,7 +54,7 @@ function c1Begin() {
   const rid = C1.list[C1.i], r = RECIPE[rid];
   S.kitchen = freshKitchen(); S.inv = []; c1Stock(r);
   if (S.discovered[rid] == null) S.discovered[rid] = 0;   // ガイドに料理名を出す
-  S.guide = { type: 'builtin', id: rid }; UI.guideOpen = true;
+  S.guide = { type: 'builtin', id: rid }; UI.guideOpen = false;   // 手順は「開く」で（開いたままだと台やボタンが押しつぶされる）
   C1.end = Date.now() + C1_SEC * 1000; C1.judging = false;
   closeModal(); UI.sel && UI.sel.clear(); UI.station = 'board'; UI.paused = false;
   UI.screen = 'c1'; go('kitchen');
@@ -126,7 +126,7 @@ function c1Final() {
 }
 function c1Quit(silent) {
   if (C1) { S = C1.prevS; if (C1.prevSlot != null && typeof SLOT !== 'undefined') SLOT = C1.prevSlot; }
-  C1 = null; closeModal();
+  C1 = null; closeModal(); document.body.classList.remove('c1on');
   if (!silent) { UI.screen = 'title'; render(); }
 }
 // セーブしない
@@ -146,6 +146,7 @@ const _renderTopC1 = renderTop; renderTop = function () {
 // キッチンの上：何品目・お題・残り時間・審査へ
 const _updateTopC1 = updateTop; updateTop = function () {
   const r0 = _updateTopC1.apply(this, arguments);
+  document.body.classList.toggle('c1on', c1On());
   const el = $('#kTop'); if (!c1On() || !el) return r0;
   const rid = C1.list[C1.i]; const left = C1.end ? Math.max(0, C1.end - Date.now()) : 0;
   el.insertAdjacentHTML('afterbegin', `<div class="c1bar"><span class="c1n">${C1.i + 1}品目／${C1.list.length}</span><b>お題「${esc(RECIPE[rid].name)}」</b><span class="c1time ${left < 30000 ? 'hurry' : ''}" id="c1t">${c1Clock(left)}</span><button class="btn sm pri" data-c1="sub">審査へ</button></div>`);
@@ -188,6 +189,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .c1j.on .c1s{color:#ffd27a;animation:c1pop .35s}@keyframes c1pop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
 .c1sum{font-size:16px}.c1sum b{font-size:28px;color:#ffd27a}.c1new{color:#ff9a6a;font-weight:800}
 .c1img{width:100%;max-height:180px;object-fit:cover;border-radius:12px}
+body.c1on #kt3{display:none!important}body.c1on .stage>#kTabs,body.c1on .stage>#kAct,body.c1on .stage>#kTop{flex-shrink:0}body.c1on .stage>#cvwrap{min-height:200px}
 .c1bar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#2b2416;border:1px solid #6f5222}
 .c1bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c1n{font-size:12px;color:#e8d3ad;white-space:nowrap}
 .c1time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#ffe2a3}.c1time.hurry{color:#ff6a4a}
