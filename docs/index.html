@@ -10758,7 +10758,7 @@ function updateDrawer() {
     }
   } else if (UI.dtab === 'sea') {
     h += `<div class="muted" style="font-size:12px">投入先：<b style="color:var(--fg)">${ST_NAME[target]}${target === 'board' && UI.sel.size ? '（選択中の食材）' : ''}</b>${S.tools.scale ? '・スケールで計量' : ''}</div>`;
-    const ids = [...SEASON_ORDER, ...Object.keys(S.custom).filter(id => ING[id] && ING[id].kind === 'season')];
+    const ids = [...new Set([...SEASON_ORDER, ...Object.keys(S.custom).filter(id => ING[id] && ING[id].kind === 'season'), ...S.inv.filter(l => !l.dish && ING[l.id] && ING[l.id].kind === 'season').map(l => l.id)])];   // 持っている調味料は、決まった並びになくても出す（コチュジャン・ごま油など）
     for (const id of ids) {
       const I = ING[id]; if (!I) continue;
       const have = I.free ? Infinity : invAmt(id); if (!I.free && have <= 0) continue;
@@ -15039,14 +15039,38 @@ updateDrawer = function () {
   if (UI.dtab !== 'ing') return r;
   const l = document.getElementById('dl'); if (!l) return r;
   const st = UI.station; let hid = 0;
-  l.querySelectorAll('[data-take]').forEach(b => { const x = S.inv.find(q => String(q.uid) === b.dataset.take); if (x && !x.dish && !fitStation(st, x.id)) { b.remove(); hid++; } });
+  l.querySelectorAll('[data-take]').forEach(b => {
+    const x = S.inv.find(q => String(q.uid) === b.dataset.take); if (!x || x.dish) return;
+    // まな板では、切らない食材（ご飯・コチュジャン・卵など）も出す。出したら入れる先を選ぶ（Unity 版と同じ）
+    if (st === 'board' && fitNoBoard(x.id)) { const sr = b.querySelector('.stars'); if (sr) { sr.textContent = '鍋・ボウルへ'; sr.classList.add('fit-to'); } return; }
+    if (!fitStation(st, x.id)) { b.remove(); hid++; }
+  });
   if (hid) {
     const msg = `<div class="muted fit-note">${ST_NAME[st] || 'この機材'}で使わない食材 ${hid}品は出していません（${st === 'board' ? '鍋・ボウルなど' : 'ほかの機材'}を選ぶと出ます）</div>`;
     const hint = l.querySelector('.ihint'); if (hint) hint.insertAdjacentHTML('afterend', msg); else l.insertAdjacentHTML('afterbegin', msg);
   }
   return r;
 };
-document.head.insertAdjacentHTML('beforeend', `<style>.fit-note{grid-column:1/-1;font-size:11.5px;padding:2px 4px 6px}</style>`);
+// まな板で切らない食材を出したら、入れる先を選ぶ
+const _takeIngFIT = takeIng;
+takeIng = function (id) {
+  if (UI.station !== 'board' || !fitNoBoard(id)) return _takeIngFIT.apply(this, arguments);
+  const B = K().board, before = new Set(B.pieces);
+  const r = _takeIngFIT.apply(this, arguments);
+  const ps = B.pieces.filter(q => !before.has(q) && q.ing === id); if (!ps.length) return r;
+  const nm = (ING[id] || {}).name || '食材';
+  const dst = [['pot', '鍋'], ['pan', 'フライパン'], ['bowl', 'ボウル'], ['plate', '盛り付け']];
+  const b = modal(`<h3>${esc(nm)}をどこに入れる？</h3><p class="muted" style="margin:0">${esc(nm)}は、まな板では切りません。使う機材を選んでください。</p>
+    <div class="row">${dst.map(([k, n], i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-fd="${k}">${n}</button>`).join('')}</div>
+    <div class="row"><button class="btn sm" data-fd="">あとで（まな板に置いておく）</button></div>`);
+  b.querySelectorAll('[data-fd]').forEach(x => x.onclick = () => {
+    const to = x.dataset.fd; closeModal(); if (!to) return;
+    for (const q of ps) { const i = B.pieces.indexOf(q); if (i >= 0) B.pieces.splice(i, 1); addPieceTo(to, q); }
+    toast(`${nm}を${ST_NAME[to]}に入れた`); updateKitchen();
+  });
+  return r;
+};
+document.head.insertAdjacentHTML('beforeend', `<style>.fit-note{grid-column:1/-1;font-size:11.5px;padding:2px 4px 6px}.ingt .fit-to{color:#9be06a!important;letter-spacing:0}</style>`);
 /* =========================================================
    COOKING LIFE — 料理の完成品に、料理のイラストを出す
    ・完成画面：レシピ一致70%以上で、その料理の絵があれば出す

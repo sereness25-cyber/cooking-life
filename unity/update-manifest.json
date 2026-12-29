@@ -1,6 +1,6 @@
 {
-"version": "0.72.5",
-"note": "C-1グランプリのキッチンを見やすく",
+"version": "0.72.6",
+"note": "まな板の一覧に切らない食材も出す",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -52,7 +52,7 @@
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "fd559bb2b8f7d56413c6e1300cebef55f8f01b1f",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "d853e6fd0395b6e2e9ce90de69244ae7488a1620",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "6674ff87f368722cc2ea13db7b1c17e9fe9975c5",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
@@ -4556,6 +4556,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "e224617f6f10ca9e02fd170d75bffa39e7a06a11"
+"Assets/Resources/CookingLife/version.txt": "ddddab555c2d146ddf1b6a40faf26be86e253db0"
 }
 }

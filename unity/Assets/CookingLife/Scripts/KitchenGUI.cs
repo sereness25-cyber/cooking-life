@@ -359,8 +359,8 @@ namespace CookingLife
             {
                 float x = ar.x, w = ar.width, y = 0;
                 Ui.Text(new Rect(x, y, w, 40), $"{nm}は、まな板では切りません。使う機材を選んでください。", 13, Ui.Muted); y += 44;
-                var dst = new (string label, Action<Piece> add)[] { ("鍋", Cook.AddToPot), ("フライパン", Cook.AddToPanAny), ("ボウル", Cook.AddToBowl) };
-                float bw = (w - 16) / 3;
+                var dst = new (string label, Action<Piece> add)[] { ("鍋", Cook.AddToPot), ("フライパン", Cook.AddToPanAny), ("ボウル", Cook.AddToBowl), ("盛り付け", Cook.AddToPlate) };
+                float bw = (w - 24) / 4;
                 for (int i = 0; i < dst.Length; i++)
                 {
                     var d = dst[i];

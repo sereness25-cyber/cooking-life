@@ -320,7 +320,7 @@ function updateDrawer() {
     }
   } else if (UI.dtab === 'sea') {
     h += `<div class="muted" style="font-size:12px">投入先：<b style="color:var(--fg)">${ST_NAME[target]}${target === 'board' && UI.sel.size ? '（選択中の食材）' : ''}</b>${S.tools.scale ? '・スケールで計量' : ''}</div>`;
-    const ids = [...SEASON_ORDER, ...Object.keys(S.custom).filter(id => ING[id] && ING[id].kind === 'season')];
+    const ids = [...new Set([...SEASON_ORDER, ...Object.keys(S.custom).filter(id => ING[id] && ING[id].kind === 'season'), ...S.inv.filter(l => !l.dish && ING[l.id] && ING[l.id].kind === 'season').map(l => l.id)])];   // 持っている調味料は、決まった並びになくても出す（コチュジャン・ごま油など）
     for (const id of ids) {
       const I = ING[id]; if (!I) continue;
       const have = I.free ? Infinity : invAmt(id); if (!I.free && have <= 0) continue;
