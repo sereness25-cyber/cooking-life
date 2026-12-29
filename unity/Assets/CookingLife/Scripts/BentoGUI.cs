@@ -7,7 +7,7 @@ namespace CookingLife
 {
     public partial class App
     {
-        string btBox = "m", btName = ""; readonly List<string> btPick = new List<string>();
+        string btBox = "m", btName = ""; int btHelp = -1; readonly List<string> btPick = new List<string>();
         readonly System.Random btRnd = new System.Random();
         static readonly string[] BtHueHex = { "#e0533d", "#e8b53a", "#8fc043", "#3fae8c", "#4a7fd0", "#b55bc4", "#f3eee2", "#4a3a2c" };
         static Color BtHueCol(int h) => Ui.Hex(h >= 0 && h < BtHueHex.Length ? BtHueHex[h] : "#999999");
@@ -32,6 +32,31 @@ namespace CookingLife
                 btPick.RemoveAll(k => !cands.Any(c => c.k == k)); while (btPick.Count > bx.slots) btPick.RemoveAt(btPick.Count - 1);
                 var items = btPick.Select(k => cands.First(c => c.k == k)).ToList(); var sc = Bento.Calc(items, btBox);
                 Ui.Text(new Rect(x, y, w, 20), "作り置きの料理を詰めて、お昼に売る", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
+                // やり方（はじめて並べるまでは開いておく。bentohelp.js）
+                if (btHelp < 0) btHelp = B.made > 0 ? 0 : 1;
+                {
+                    var steps = new[] {
+                        ("1. 料理を作って、冷蔵庫に入れる", "キッチンで料理を作り、完成画面で「冷蔵庫に保存」。ご飯・梅干しは、持っていればそのまま詰められます"),
+                        ("2. 弁当箱のマスに詰める", "下の「詰められるもの」の「入れる」を押す。2品以上入れると並べられます"),
+                        ("3. 「お弁当棚に並べる」", "お昼（11〜14時）に、通りがかりの人が買っていきます（棚は6個まで・売れ残りは次の日に片付け）") };
+                    string more = "ときどき「○時までに○つ」の注文が来ます。間に合うと2割増しです";
+                    float hh = 40;
+                    if (btHelp == 1) { foreach (var st in steps) hh += 22 + Ui.TextH(st.Item2, w - 36, 12) + 6; hh += Ui.TextH(more, w - 24, 12) + 10; }
+                    var hr = new Rect(x, y, w, hh); Ui.Box(hr, Ui.Hex("#2a1c10"), Ui.Hex("#6f5222"), 1.5f);
+                    Ui.Text(new Rect(x + 12, y + 2, w - 120, 36), "お弁当のやり方", 14, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                    if (Ui.Button(new Rect(hr.xMax - 96, y + 5, 88, 30), btHelp == 1 ? "閉じる" : "開く", 12)) btHelp = btHelp == 1 ? 0 : 1;
+                    if (btHelp == 1)
+                    {
+                        float yy = y + 40;
+                        foreach (var st in steps)
+                        {
+                            Ui.Text(new Rect(x + 14, yy, w - 28, 22), st.Item1, 13, Ui.Ink, TextAnchor.MiddleLeft, false); yy += 22;
+                            float th = Ui.TextH(st.Item2, w - 36, 12); Ui.Text(new Rect(x + 28, yy, w - 36, th + 2), st.Item2, 12, Ui.Muted); yy += th + 6;
+                        }
+                        Ui.Text(new Rect(x + 12, yy, w - 24, Ui.TextH(more, w - 24, 12) + 2), more, 12, Ui.Ink);
+                    }
+                    y += hh + 8;
+                }
                 // 注文
                 if (B.order != null)
                 {
@@ -80,6 +105,19 @@ namespace CookingLife
                     string d = $"料理 {Math.Round(sc.avg)}点・組み合わせ {(sc.types.Count > 0 ? string.Join("・", sc.types.Select(k => Bento.TName[k])) : "なし")}（+{sc.combo}）・彩り {sc.hues}色（+{sc.color}）・量 {Math.Round(sc.W)}g／目安{bx.target}g（+{sc.amount}）";
                     float dh = Ui.TextH(d, w, 12) + 2; Ui.Text(new Rect(x, y, w, dh), d, 12, Ui.Muted); y += dh + 6;
                 }
+                {   // 点数が上がるコツ（できているものに ○）
+                    double ratio = sc.W / bx.target;
+                    var tips = new[] {
+                        (sc.types.Count >= 3, "主食・主菜・副菜をそろえる", sc.types.Count > 0 ? "今：" + string.Join("・", sc.types.Select(k => Bento.TName[k])) : ""),
+                        (sc.hues >= 3, "色のちがう料理を入れる（3色以上）", items.Count > 0 ? $"今：{sc.hues}色" : ""),
+                        (ratio >= .8 && ratio <= 1.25, $"量は {Math.Round(bx.target * .8)}〜{Math.Round(bx.target * 1.25)}g くらい", items.Count > 0 ? $"今：{Math.Round(sc.W)}g" : ""),
+                        (items.Count > 0 && sc.avg >= 70, "おいしい料理（点数の高い料理）を詰める", items.Count > 0 ? $"今：平均{Math.Round(sc.avg)}点" : "") };
+                    float th = 26 + tips.Length * 22; Ui.Fill(new Rect(x, y, w, th), new Color(1, 1, 1, .04f));
+                    Ui.Text(new Rect(x + 10, y + 2, w - 20, 22), "点数が上がるコツ", 12, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                    float yy = y + 24;
+                    foreach (var tp in tips) { Ui.Text(new Rect(x + 10, yy, w - 20, 22), $"<color={(tp.Item1 ? "#8fd896" : "#b9a27c")}>{(tp.Item1 ? "○" : "・")}</color> {tp.Item2}" + (tp.Item3 != "" ? $"  <size=10><color=#b9a27c>{tp.Item3}</color></size>" : ""), 12, tp.Item1 ? Ui.Hex("#bfeec3") : Ui.Muted, TextAnchor.MiddleLeft, false); yy += 22; }
+                    y += th + 8;
+                }
                 btName = Field(new Rect(x, y, w, 42), btName, bx.name + "弁当（名前は自由）"); y += 50;
                 if (Ui.Button(new Rect(x, y, w, 46), "お弁当棚に並べる", 15, true, items.Count >= 2))
                 {
@@ -88,11 +126,15 @@ namespace CookingLife
                 }
                 y += 56;
                 // 詰められるもの
-                Ui.Text(new Rect(x, y, w, 22), "詰められるもの", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
-                if (cands.Count == 0)
+                Ui.Text(new Rect(x, y, w, 22), "詰められるもの（冷蔵庫の料理・ご飯など）", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                if (!cands.Any(c => c.kind == "dish"))
                 {
-                    string t = "冷蔵庫に作り置きの料理がありません。料理を完成させて「冷蔵庫に保存」するか、「○人分に分ける」で冷蔵庫に入れよう。ご飯・梅干しも詰められます。";
-                    float th = Ui.TextH(t, w, 12) + 4; Ui.Text(new Rect(x, y, w, th), t, 12, Ui.Muted); y += th + 6;
+                    string t = "キッチンで料理を作って、完成画面の「冷蔵庫に保存」を押すと、ここに出てきます。「○人分に分ける」でも冷蔵庫に入ります。";
+                    float th = Ui.TextH(t, w - 20, 12) + 4; var er = new Rect(x, y, w, 30 + th + 44); Ui.Box(er, Ui.Hex("#1d140c"), Ui.Hex("#8a6a3c"), 1);
+                    Ui.Text(new Rect(x + 10, y + 4, w - 20, 24), "冷蔵庫に料理がありません", 13, Ui.Ink, TextAnchor.MiddleLeft, false);
+                    Ui.Text(new Rect(x + 10, y + 28, w - 20, th), t, 12, Ui.Muted);
+                    if (Ui.Button(new Rect(x + 10, y + 32 + th, 130, 36), "キッチンへ", 13, true)) { CloseSheet(); Go("kitchen"); }
+                    y += er.height + 8;
                 }
                 foreach (var c in cands)
                 {
