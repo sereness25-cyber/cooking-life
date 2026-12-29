@@ -171,3 +171,6 @@ if (ING.tai_kama) CUT_SPR.tai_kama = Object.assign({}, CUT_SPR.tai_kama || {}, {
   };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
 }
+
+// 大トロのぶつ切り・角切り（ユーザーの絵）
+for (const id of ['otoro', 't_otoro']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, { 'ぶつ切り': 'um8_otoro_butsu', '角切り': 'um8_otoro_kaku' });
