@@ -507,7 +507,7 @@ namespace CookingLife
             var S = State.S; S.kt += dt;
             PanStep(dt); Note(PotStep(dt)); SvHold(dt); Note(RiceStep(State.S != null && State.S.layoutOwned.Contains("ricecooker") ? dt * 1.6 : dt), 1); Equip2.Stove2Tick(dt, Note); BakeHooks(dt); PlateStep(State.S != null && State.S.layoutOwned.Contains("heatlamp") ? dt / 3 : dt); IdleStep(dt);   // 保温ランプ：冷める速さ 1/3
             if ((int)Math.Floor(S.minF) != S.min) S.minF = S.min;   // ほかの所で時刻が変わったとき
-            S.minF += dt / 60; S.min = (int)Math.Floor(S.minF);
+            S.minF += dt / 60 * ChefPts.ClockMul; S.min = (int)Math.Floor(S.minF);
             if (Pan.shake > 0) Pan.shake = Math.Max(0, Pan.shake - dt * 2);
         }
 

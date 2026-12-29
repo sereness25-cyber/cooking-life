@@ -115,6 +115,7 @@ namespace CookingLife
                     foreach (var p in un) { Ui.Text(new Rect(r.x + 10, yy, w - 20, 20), $"Lv{p.Key} {p.Value}", 12, l >= p.Key ? Ui.Ok : Ui.Muted, TextAnchor.MiddleLeft, false); yy += 20; }
                     y += r.height + 8;
                 }
+                y = ChefPtsGUI(x, y, w);
                 y += 4; Ui.Text(new Rect(x, y, w, 30), "記録", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 34;
                 int drinkN = Cafe.Drinks.Count(), drinkFound = Cafe.Drinks.Count(d => S.discovered.ContainsKey(d.id));
                 var rows = new (string, string)[] { ("作った料理", $"{S.dishes}品"), ("作ったドリンク", $"{S.drinks}杯"), ("保存レシピ", $"{S.recipes.Count}"), ("発見した定番料理", $"{Db.Recipes.Count(r => S.discovered.ContainsKey(r.id))}/{Db.Recipes.Count}"), ("発見したドリンク", $"{drinkFound}/{drinkN}"), ("コンテスト優勝", $"{S.wins}回"), ("レストラン累計売上", State.Yen(S.rest.total)) };

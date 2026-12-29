@@ -320,7 +320,7 @@ namespace CookingLife
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
             string what = dir == "h" && n == 1 && EzFish.Contains(bas.I?.cat) ? "切り付け（にぎり・刺身用）にした" : dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
             string nxt = ezPick ? "" : n < max && T + 1 < maxT ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
-            S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear);
+            S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear * ChefPts.KnifeMul);
             return (made, bas.I.name + "を" + what + nxt);
         }
         // ---------- 切り方を先に選ぶ（ブラウザ版 easycut.js の EZ_STY・ezCutTo） ----------
