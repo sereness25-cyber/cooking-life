@@ -17405,11 +17405,11 @@ function mkTick() {
   if (M.t == null || now < M.t) { M.t = now; return; }
   const d = now - M.t; if (d < 1) return; M.t = now;
   const add = d > 8 * 60 ? MK_SLEEP : d / 60 * MK_RATE; const b = M.hunger; M.hunger = clamp(M.hunger + add, 0, 100);
-  if (b < 70 && M.hunger >= 70) toast('おなかがすいてきた…（ホームの「まかない」で何か食べよう）', 3800);
-  else if (b < 90 && M.hunger >= 90) toast('おなかがペコペコ。手元がぶれて、料理の点数も下がります', 4200);
+  if (b < 70 && M.hunger >= 70) toast('おなかがすいてきました。ホームの「まかない」で何か食べましょう', 3800);
+  else if (b < 90 && M.hunger >= 90) toast('おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています', 4200);
 }
 setInterval(mkTick, 1000);
-const mkWord = h => h >= 90 ? 'ペコペコ' : h >= 70 ? 'おなかがすいた' : h >= 40 ? 'ふつう' : 'まんぷく';
+const mkWord = h => h >= 90 ? 'ペコペコ' : h >= 70 ? 'おなかがすいた' : h >= 40 ? 'ちょっと小腹がすいた' : 'おなかいっぱい';
 const mkGenres = () => { const c = {}; for (const r of RECIPES) if (r.genre) c[r.genre] = (c[r.genre] || 0) + 1; return Object.keys(c).filter(g => c[g] >= 10 && !/製/.test(g)); };   // 好物にするのは、料理が10品以上あるジャンル（製パン・製菓は除く）
 function mkLike(s) { if (!s.like) { const g = mkGenres(); let h = 0; for (const c of String(s.id) + (s.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; s.like = g[h % g.length] || '和食'; } return s.like; }
 const mkGenre = l => (l.dish && l.dish.match && RECIPE[l.dish.match] && RECIPE[l.dish.match].genre) || null;
@@ -17429,14 +17429,14 @@ function mkUse(l) { S.inv = S.inv.filter(x => x !== l); const waste = (l.fresh !
 function mkEatSelf(l) {
   const M = mkState(); const sc = mkScore(l), b = M.hunger; const down = Math.round(35 + sc * .4); const waste = mkUse(l);
   M.hunger = clamp(M.hunger - down, 0, 100); mkLog('自分', l, false, waste); M.t = mkNow();
-  toast(`${l.dish.name}を食べた（空腹度 ${Math.round(b)} → ${Math.round(M.hunger)}）${waste ? '　むだを減らした！' : ''}`, 3800);
+  toast(`${l.dish.name}を食べました。おなかが満たされた！（空腹度 ${Math.round(b)} → ${Math.round(M.hunger)}）${waste ? '　むだを減らした！' : ''}`, 3800);
 }
 function mkFeed(l, s) {
   const M = mkState(); const sc = mkScore(l), fav = mkGenre(l) === mkLike(s); const waste = mkUse(l);
   const f0 = s.fatigue, m0 = s.motiv;
   s.fatigue = clamp(s.fatigue - (8 + sc * .08), 0, 100); s.motiv = clamp(s.motiv + 3 + sc * .05 + (fav ? 5 : 0), 0, 100); if (fav) s.rel = clamp((s.rel || 0) + 2, 0, 100);
   M.staffDay[s.id] = S.day; mkLog(s.name, l, fav, waste);
-  toast(`${s.name}に${l.dish.name}を出した${fav ? '（好物！）' : ''}　疲れ ${Math.round(f0)}→${Math.round(s.fatigue)}・やる気 ${Math.round(m0)}→${Math.round(s.motiv)}${waste ? '　むだを減らした！' : ''}`, 4200);
+  toast(`${s.name}に${l.dish.name}をふるまいました${fav ? '。好きな料理で大よろこび！' : ''}　疲れ ${Math.round(f0)}→${Math.round(s.fatigue)}・やる気 ${Math.round(m0)}→${Math.round(s.motiv)}${waste ? '　むだを減らした！' : ''}`, 4200);
 }
 function mkSheet() {
   mkTick();
@@ -17444,24 +17444,24 @@ function mkSheet() {
     const M = mkState(), h = M.hunger; const dishes = S.inv.filter(l => l.dish).sort((a, b) => (a.fresh ?? 100) - (b.fresh ?? 100));
     const staff = (S.staff || []).filter(s => !s.quit);
     body.innerHTML = `<div class="mk-h"><div><b>空腹度 ${Math.round(h)}</b><small>${mkWord(h)}</small></div><div class="mk-bar"><i style="width:${h}%;background:${h >= 90 ? '#e0603a' : h >= 70 ? '#e0a93a' : '#7cbf6a'}"></i></div>
-      <p>${h >= 90 ? 'ペコペコで、手元がぶれて点数も下がります。何か食べよう' : h >= 70 ? 'おなかがすいて、料理の点数が少し下がります' : '時間がたつとおなかがすきます。70 を超えると点数が下がります'}</p></div>
-    <details class="mk-help"${M.log.length ? '' : ' open'}><summary>📖 まかないとは</summary><ol><li>冷蔵庫の料理を、自分やスタッフが食べます</li><li>自分が食べると空腹度が下がります（おいしいほど多く）</li><li>スタッフに出すと疲れが減って、やる気が上がります（1人1日1回。好きなジャンルならもっと上がる）</li><li>鮮度が落ちてきた料理（鮮度50未満）を使うと「むだを減らした」になります</li></ol></details>
-    <h4 class="mk-sec">冷蔵庫の料理（${dishes.length}）<small>鮮度が低い順</small></h4>
-    ${dishes.length ? `<div class="mk-list">${dishes.map(l => { const fr = Math.round(l.fresh ?? 100), g = mkGenre(l), bad = fr < 25; return `<div class="mk-d"><div class="mk-dt"><b>${esc(l.dish.name)}</b><small>${mkScore(l)}点${g ? '・' + g : ''}・鮮度${fr}${bad ? '（傷んでいる）' : fr < 50 ? '　<em>むだを減らせる</em>' : ''}</small></div><div class="mk-db"><button class="btn sm pri" data-me="${l.uid}" ${bad ? 'disabled' : ''}>自分が食べる</button>${staff.length ? `<button class="btn sm" data-st="${l.uid}" ${bad ? 'disabled' : ''}>スタッフに出す</button>` : ''}</div></div>`; }).join('')}</div>`
-      : `<div class="mk-empty">冷蔵庫に料理がありません。<br>キッチンで料理を作って「冷蔵庫に保存」すると、まかないにできます。<button class="btn pri" data-go="kitchen">キッチンへ</button></div>`}
-    ${staff.length ? `<h4 class="mk-sec">スタッフの好み</h4><div class="mk-staff">${staff.map(s => `<span>${esc(s.name)}<small>好物：${mkLike(s)}・疲れ${Math.round(s.fatigue)}・やる気${Math.round(s.motiv)}${M.staffDay[s.id] === S.day ? '・今日は食べた' : ''}</small></span>`).join('')}</div>` : ''}
-    <h4 class="mk-sec">記録</h4>
-    ${M.log.length ? `<div class="mk-log">${M.log.slice(0, 12).map(e => `<div>${e.day}日目　${esc(e.who)}：${esc(e.dish)}${e.fav ? '（好物）' : ''}${e.waste ? '（むだを減らした）' : ''}</div>`).join('')}</div>` : '<p class="muted" style="font-size:12px">まだ記録がありません</p>'}`;
+      <p>${h >= 90 ? 'おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています。すぐに何か食べましょう' : h >= 70 ? 'おなかがすいてきました。このままだと料理の点数が少し下がります。何か食べましょう' : h >= 40 ? '時間がたつと、だんだんおなかがすいてきます。すきすぎると料理に集中できなくなるので、早めに食べましょう' : 'しばらくは大丈夫です。時間がたつと、だんだんおなかがすいてきます'}</p></div>
+    <details class="mk-help"${M.log.length ? '' : ' open'}><summary>📖 まかないって？</summary><ol><li>冷蔵庫にある料理を、まかない（お店のみんなのごはん）にできます</li><li>自分で食べると、おなかが満たされます。おいしい料理ほど、たっぷり満たされます</li><li>スタッフにふるまうと、疲れがとれてやる気が出ます。好きな料理だと、とても喜んでくれます（ひとり1日1回まで）</li><li>鮮度が落ちてきた料理を使えば、捨てずにすみます。「むだを減らした！」になります</li></ol></details>
+    <h4 class="mk-sec">冷蔵庫の料理（${dishes.length}）<small>早めに食べたいものから並んでいます</small></h4>
+    ${dishes.length ? `<div class="mk-list">${dishes.map(l => { const fr = Math.round(l.fresh ?? 100), g = mkGenre(l), bad = fr < 25; return `<div class="mk-d"><div class="mk-dt"><b>${esc(l.dish.name)}</b><small>${mkScore(l)}点${g ? '・' + g : ''}・鮮度${fr}${bad ? '（傷んでいて食べられません）' : fr < 50 ? '　<em>そろそろ食べたい</em>' : ''}</small></div><div class="mk-db"><button class="btn sm pri" data-me="${l.uid}" ${bad ? 'disabled' : ''}>自分で食べる</button>${staff.length ? `<button class="btn sm" data-st="${l.uid}" ${bad ? 'disabled' : ''}>スタッフにふるまう</button>` : ''}</div></div>`; }).join('')}</div>`
+      : `<div class="mk-empty">冷蔵庫に料理がありません。<br>キッチンで料理を作って、完成したら「冷蔵庫に保存」を押すと、ここに並びます。<button class="btn pri" data-go="kitchen">キッチンへ</button></div>`}
+    ${staff.length ? `<h4 class="mk-sec">スタッフのようす</h4><div class="mk-staff">${staff.map(s => `<span>${esc(s.name)}<small>好きな料理：${mkLike(s)}　疲れ ${Math.round(s.fatigue)}・やる気 ${Math.round(s.motiv)}${M.staffDay[s.id] === S.day ? '・今日はもう食べました' : ''}</small></span>`).join('')}</div>` : ''}
+    <h4 class="mk-sec">これまでのまかない</h4>
+    ${M.log.length ? `<div class="mk-log">${M.log.slice(0, 12).map(e => `<div>${e.day}日目　${esc(e.who)}：${esc(e.dish)}${e.fav ? '（好きな料理）' : ''}${e.waste ? '（むだを減らした）' : ''}</div>`).join('')}</div>` : '<p class="muted" style="font-size:12px">まだありません。料理を食べたり、ふるまったりすると、ここに残ります</p>'}`;
     body.querySelectorAll('[data-me]').forEach(b => b.onclick = () => { const l = S.inv.find(x => x.uid == b.dataset.me); if (!l) return; mkEatSelf(l); save(); renderTop(); mkSheet(); });
     body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const l = S.inv.find(x => x.uid == b.dataset.st); if (l) mkPick(l); });
     const g = body.querySelector('[data-go]'); if (g) g.onclick = () => { closeModal(); go('kitchen'); };
-  }, { icon: '🍙', sub: '冷蔵庫の料理を、自分やスタッフが食べる' });
+  }, { icon: '🍙', sub: '作った料理を、自分で食べたりスタッフにふるまったりできます' });
 }
 function mkPick(l) {
   const g = mkGenre(l);
-  openSheet('makanai-who', `${l.dish.name}を誰に出す？`, body => {
+  openSheet('makanai-who', `${l.dish.name}を誰にふるまう？`, body => {
     const staff = (S.staff || []).filter(s => !s.quit);
-    body.innerHTML = `<div class="mk-list">${staff.map(s => { const done = mkState().staffDay[s.id] === S.day, fav = g && g === mkLike(s); return `<div class="mk-d"><div class="mk-dt"><b>${esc(s.name)}${fav ? ' <em>好物</em>' : ''}</b><small>好物：${mkLike(s)}・疲れ${Math.round(s.fatigue)}・やる気${Math.round(s.motiv)}${done ? '・今日はもう食べた' : ''}</small></div><div class="mk-db"><button class="btn sm pri" data-s="${s.id}" ${done ? 'disabled' : ''}>出す</button></div></div>`; }).join('')}</div>`;
+    body.innerHTML = `<div class="mk-list">${staff.map(s => { const done = mkState().staffDay[s.id] === S.day, fav = g && g === mkLike(s); return `<div class="mk-d"><div class="mk-dt"><b>${esc(s.name)}${fav ? ' <em>好きな料理！</em>' : ''}</b><small>好きな料理：${mkLike(s)}　疲れ ${Math.round(s.fatigue)}・やる気 ${Math.round(s.motiv)}${done ? '・今日はもう食べました' : ''}</small></div><div class="mk-db"><button class="btn sm pri" data-s="${s.id}" ${done ? 'disabled' : ''}>ふるまう</button></div></div>`; }).join('')}</div>`;
     body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = S.staff.find(x => x.id == b.dataset.s); if (!s || !S.inv.includes(l)) return; mkFeed(l, s); save(); renderTop(); closeModal(); mkSheet(); });
   }, { icon: '🍙' });
 }
@@ -17471,7 +17471,7 @@ renderHub = function () {
   const r = _renderHubMK.apply(this, arguments); mkTick();
   const hub = document.querySelector('#hub'); if (!hub || hub.querySelector('.mk-hub')) return r;
   const h = mkState().hunger, at = hub.querySelector('.dy-hub') || [...hub.querySelectorAll('.hb-g2')].pop();
-  const html = `<button class="mk-hub ${h >= 90 ? 'bad' : h >= 70 ? 'warn' : ''}"><i>🍙</i><div><b>まかない</b><small>空腹度 ${Math.round(h)}（${mkWord(h)}）${(S.staff || []).length ? '・スタッフにも出せる' : ''}</small><span class="mk-bar"><i style="width:${h}%"></i></span></div></button>`;
+  const html = `<button class="mk-hub ${h >= 90 ? 'bad' : h >= 70 ? 'warn' : ''}"><i>🍙</i><div><b>まかない</b><small>空腹度 ${Math.round(h)}（${mkWord(h)}）${(S.staff || []).length ? '・スタッフにもふるまえます' : ''}</small><span class="mk-bar"><i style="width:${h}%"></i></span></div></button>`;
   const H = hub.querySelector('.hb-col') || hub, tabs = H.querySelector('.hn-tabs') || H.querySelector(':scope > .hb-sec');   // タブ（最初の見出し）の上：どのタブでも見える
   if (tabs) tabs.insertAdjacentHTML('beforebegin', html); else if (at) at.insertAdjacentHTML('afterend', html); else hub.insertAdjacentHTML('afterbegin', html);
   hub.querySelector('.mk-hub').onclick = mkSheet;

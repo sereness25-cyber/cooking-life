@@ -1,6 +1,6 @@
 {
-"version": "0.71.4",
-"note": "説明文をわかりやすく",
+"version": "0.71.5",
+"note": "まかないの文",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -55,8 +55,8 @@
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
 "Assets/CookingLife/Scripts/LoginBonusGUI.cs": "cac6b235eb64bbc1adbe6ef9c23fa33bc807375c",
-"Assets/CookingLife/Scripts/Makanai.cs": "1da2b1bc748f718ca627110464afa77de10c419a",
-"Assets/CookingLife/Scripts/MakanaiGUI.cs": "7ed75ed55ab13ebfc01d0c08654318db44cff45e",
+"Assets/CookingLife/Scripts/Makanai.cs": "d7f2e453924ecd7654de8bf2d700ae5604e85219",
+"Assets/CookingLife/Scripts/MakanaiGUI.cs": "1d7f41bf16ac20ae785a49d9b7c39d852f10831c",
 "Assets/CookingLife/Scripts/Market.cs": "cf8535da0db5b610a69abae2ca5e72509f0dfd69",
 "Assets/CookingLife/Scripts/MarketGUI2.cs": "78d21318e8be00ab87242c5c12106f4771a8851a",
 "Assets/CookingLife/Scripts/MyRecipe.cs": "15277d6057fad3a426d646dda0ad95ab45a1f9ea",
@@ -4540,6 +4540,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "3bcc227cc8637432d0f56fe1062bc6ac36ca6f68"
+"Assets/Resources/CookingLife/version.txt": "bab2efe2aceef6b216e84966cba1342f3010f823"
 }
 }
