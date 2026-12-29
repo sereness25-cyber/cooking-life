@@ -192,3 +192,12 @@ for (const id of ['otoro', 't_otoro']) if (ING[id]) CUT_SPR[id] = Object.assign(
   };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
 }
+
+// スズキ・イワシのぶつ切り・角切り・切り付け（ユーザーの絵）
+{
+  const M = {
+    n_suzuki: { 'ぶつ切り': 'um11_suzuki_butsu', '角切り': 'um11_suzuki_kaku', '切り付け': 'um11_suzuki_kiri' },
+    n_iwashi: { 'ぶつ切り': 'um11_iwashi_butsu', '角切り': 'um11_iwashi_kaku', '切り付け': 'um11_iwashi_kiri' }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
