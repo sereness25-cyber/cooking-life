@@ -28,7 +28,7 @@ namespace CookingLife
                 Ui.Text(new Rect(x, y, w, 18), "作った料理を、自分で食べたりスタッフにふるまったりできます", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 22;
                 Ui.Text(new Rect(x, y, w, 26), $"空腹度 {Math.Round(h)}　{Makanai.Word(h)}", 16, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 28;
                 var bar = new Rect(x, y, w, 8); Ui.Fill(bar, Ui.Hex("#3a2a1d")); Ui.Fill(new Rect(x, y, w * (float)(h / 100), 8), h >= 90 ? Ui.Hex("#e0603a") : h >= 70 ? Ui.Hex("#e0a93a") : Ui.Hex("#7cbf6a")); y += 14;
-                string hs = h >= 90 ? "おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています。すぐに何か食べましょう" : h >= 70 ? "おなかがすいてきました。このままだと料理の点数が少し下がります。何か食べましょう" : h >= 40 ? "時間がたつと、だんだんおなかがすいてきます。すきすぎると料理に集中できなくなるので、早めに食べましょう" : "しばらくは大丈夫です。時間がたつと、だんだんおなかがすいてきます";
+                string hs = h >= 90 ? "とてもおなかがすいています！ 手元がふるえて、料理の点数も下がっています。すぐに何か食べましょう" : h >= 70 ? "おなかがすいてきました。このままだと料理の点数が少し下がります。何か食べましょう" : h >= 40 ? "時間がたつと、だんだんおなかがすいてきます。すきすぎると料理に集中できなくなるので、早めに食べましょう" : "しばらくは大丈夫です。時間がたつと、だんだんおなかがすいてきます";
                 float th = Ui.TextH(hs, w, 12) + 2; Ui.Text(new Rect(x, y, w, th), hs, 12, Ui.Muted); y += th + 8;
                 if (Ui.Button(new Rect(x, y, w, 32), (mkHelp ? "▼" : "▶") + " まかないって？", 13)) mkHelp = !mkHelp; y += 36;
                 if (mkHelp)

@@ -17406,10 +17406,10 @@ function mkTick() {
   const d = now - M.t; if (d < 1) return; M.t = now;
   const add = d > 8 * 60 ? MK_SLEEP : d / 60 * MK_RATE; const b = M.hunger; M.hunger = clamp(M.hunger + add, 0, 100);
   if (b < 70 && M.hunger >= 70) toast('おなかがすいてきました。ホームの「まかない」で何か食べましょう', 3800);
-  else if (b < 90 && M.hunger >= 90) toast('おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています', 4200);
+  else if (b < 90 && M.hunger >= 90) toast('とてもおなかがすいています！ 手元がふるえて、料理の点数も下がっています', 4200);
 }
 setInterval(mkTick, 1000);
-const mkWord = h => h >= 90 ? 'ペコペコ' : h >= 70 ? 'おなかがすいた' : h >= 40 ? 'ちょっと小腹がすいた' : '満腹';
+const mkWord = h => h >= 90 ? '空腹' : h >= 70 ? 'おなかがすいた' : h >= 40 ? 'ちょっと小腹がすいた' : '満腹';
 const mkGenres = () => { const c = {}; for (const r of RECIPES) if (r.genre) c[r.genre] = (c[r.genre] || 0) + 1; return Object.keys(c).filter(g => c[g] >= 10 && !/製/.test(g)); };   // 好物にするのは、料理が10品以上あるジャンル（製パン・製菓は除く）
 function mkLike(s) { if (!s.like) { const g = mkGenres(); let h = 0; for (const c of String(s.id) + (s.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; s.like = g[h % g.length] || '和食'; } return s.like; }
 const mkGenre = l => (l.dish && l.dish.match && RECIPE[l.dish.match] && RECIPE[l.dish.match].genre) || null;
@@ -17421,7 +17421,7 @@ evaluateDish = function () {
   if (r && h > 70 && r.cls !== '調理失敗') { const p = Math.round((h - 70) / 30 * 5); if (p > 0) { r.total = Math.max(0, r.total - p); r.mkPen = p; (r.notes = r.notes || []).push(`おなかがすいて集中できなかった（−${p}点）`); } }
   return r;
 };
-// 効果：ペコペコだと切ったものがそろわない
+// 効果：空腹（90以上）だと切ったものがそろわない
 const _ezCutToMK = ezCutTo;
 ezCutTo = function () { const B = K().board, b0 = new Set(B.pieces); const r = _ezCutToMK.apply(this, arguments); if (mkState().hunger >= 90) for (const q of B.pieces) if (!b0.has(q) || q === arguments[0]) q.var = clamp((q.var || 0) + .12, 0, 1); return r; };
 function mkLog(who, l, fav, waste) { const M = mkState(); M.log.unshift({ day: S.day, who, dish: l.dish.name, fav: !!fav, waste: !!waste }); M.log.length = Math.min(M.log.length, 30); }
@@ -17444,7 +17444,7 @@ function mkSheet() {
     const M = mkState(), h = M.hunger; const dishes = S.inv.filter(l => l.dish).sort((a, b) => (a.fresh ?? 100) - (b.fresh ?? 100));
     const staff = (S.staff || []).filter(s => !s.quit);
     body.innerHTML = `<div class="mk-h"><div><b>空腹度 ${Math.round(h)}</b><small>${mkWord(h)}</small></div><div class="mk-bar"><i style="width:${h}%;background:${h >= 90 ? '#e0603a' : h >= 70 ? '#e0a93a' : '#7cbf6a'}"></i></div>
-      <p>${h >= 90 ? 'おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています。すぐに何か食べましょう' : h >= 70 ? 'おなかがすいてきました。このままだと料理の点数が少し下がります。何か食べましょう' : h >= 40 ? '時間がたつと、だんだんおなかがすいてきます。すきすぎると料理に集中できなくなるので、早めに食べましょう' : 'しばらくは大丈夫です。時間がたつと、だんだんおなかがすいてきます'}</p></div>
+      <p>${h >= 90 ? 'とてもおなかがすいています！ 手元がふるえて、料理の点数も下がっています。すぐに何か食べましょう' : h >= 70 ? 'おなかがすいてきました。このままだと料理の点数が少し下がります。何か食べましょう' : h >= 40 ? '時間がたつと、だんだんおなかがすいてきます。すきすぎると料理に集中できなくなるので、早めに食べましょう' : 'しばらくは大丈夫です。時間がたつと、だんだんおなかがすいてきます'}</p></div>
     <details class="mk-help"${M.log.length ? '' : ' open'}><summary>📖 まかないって？</summary><ol><li>冷蔵庫にある料理を、まかない（お店のみんなのごはん）にできます</li><li>自分で食べると、おなかが満たされます。おいしい料理ほど、たっぷり満たされます</li><li>スタッフにふるまうと、疲れがとれてやる気が出ます。好きな料理だと、とても喜んでくれます（ひとり1日1回まで）</li><li>鮮度が落ちてきた料理を使えば、捨てずにすみます。「むだを減らした！」になります</li></ol></details>
     <h4 class="mk-sec">冷蔵庫の料理（${dishes.length}）<small>早めに食べたいものから並んでいます</small></h4>
     ${dishes.length ? `<div class="mk-list">${dishes.map(l => { const fr = Math.round(l.fresh ?? 100), g = mkGenre(l), bad = fr < 25; return `<div class="mk-d"><div class="mk-dt"><b>${esc(l.dish.name)}</b><small>${mkScore(l)}点${g ? '・' + g : ''}・鮮度${fr}${bad ? '（傷んでいて食べられません）' : fr < 50 ? '　<em>そろそろ食べたい</em>' : ''}</small></div><div class="mk-db"><button class="btn sm pri" data-me="${l.uid}" ${bad ? 'disabled' : ''}>自分で食べる</button>${staff.length ? `<button class="btn sm" data-st="${l.uid}" ${bad ? 'disabled' : ''}>スタッフにふるまう</button>` : ''}</div></div>`; }).join('')}</div>`
