@@ -183,3 +183,12 @@ for (const id of ['otoro', 't_otoro']) if (ING[id]) CUT_SPR[id] = Object.assign(
   };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
 }
+
+// ヒラメのえんがわ・さくのぶつ切り・角切り（ユーザーの絵）
+{
+  const M = {
+    n_engawa: { 'ぶつ切り': 'um10_engawa_butsu', '角切り': 'um10_engawa_kaku' },
+    n_hirame: { 'ぶつ切り': 'um10_hirame_butsu', '角切り': 'um10_hirame_kaku' }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
