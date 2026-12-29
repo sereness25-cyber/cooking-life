@@ -13,7 +13,7 @@ namespace CookingLife
         static readonly Dictionary<string, (string title, StDef[] defs)> StGuide = new Dictionary<string, (string, StDef[])>
         {
             ["board"] = ("まな板でできること", new[] {
-                new StDef { name = "切る", inn = "食材", how = "食材をタップして選ぶと、下にその食材の切り方が出ます。押すとその切り方に切れます（野菜は千切り・みじん切りなど、肉や魚は半分・3等分・角切りなど）", next = "切ったら選んで「移す」の「フライパン」「移す」の「鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "切る", inn = "食材", how = "食材をタップして選ぶと、下にその食材の切り方が出ます。押すとその切り方に切れます（野菜は千切り・みじん切りなど、肉や魚は角切り・薄切りなど）", next = "切ったら選んで「移す」の「フライパン」「移す」の「鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "薄切り・輪切り・細切り", inn = "食材", how = "食材をタップして、下の「薄切り」（玉ねぎなどは「輪切り」、魚は「切り付け」）か「細切り」を押します", next = "炒め物やサラダに使えるよ", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "みじん切り", inn = "玉ねぎなど", how = "縦・横に何回も細かく切る", next = "ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）", note = null, items = new[] { ("onion", 1.0) } },
                 new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "上の「皮をむく」にして、食材の上をこすります", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },

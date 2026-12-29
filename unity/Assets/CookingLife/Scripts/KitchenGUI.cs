@@ -90,7 +90,7 @@ namespace CookingLife
                 else
                 {
                     var kinds = new HashSet<string>(cutP.Select(q => q.ezK ?? Kitchen.EzKind(q)));
-                    list = Kitchen.EzSty.Where(st => kinds.All(k => st.kinds.Contains(k))).ToList();
+                    list = Kitchen.EzSty.Where(st => st.k != "half" && st.k != "third" && kinds.All(k => st.kinds.Contains(k))).ToList();   // 半分・3等分は出さない
                     if (list.Count == 0) note = "野菜と、肉・魚などを一緒に選んでいます。1つずつ選んでね";
                 }
                 if (note != null) { Ui.Text(new Rect(ex, y, ew, 36), note, 12, Ui.Muted, TextAnchor.MiddleLeft, true); y += 42; }

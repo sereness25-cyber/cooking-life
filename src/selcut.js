@@ -2,9 +2,10 @@
    COOKING LIFE — 食材を選んでから、切り方を選ぶ
    ・まな板の食材をタップして選ぶ → その食材でできる切り方だけが出る → 押すとすぐ切れる
    ・切り方は食材で変わる：野菜は千切り・みじん切り・薄切り（丸い野菜は輪切り）・細切り
-     肉・魚・きのこなどは半分・3等分・角切り・薄切り（魚は切り付け）・細切り
+     肉・魚・きのこなどは角切り・薄切り（魚は切り付け）・細切り
    ・なぞって切るのも、前に選んだ切り方で今までどおりできる
    ========================================================= */
+const SC_HIDE = ["half", "third"];   // 出さない切り方（半分・3等分はいらない）
 const SC_ROUND = ['onion', 'carrot', 'tomato', 'negi'];
 function scSel() { return K().board.pieces.filter(p => UI.sel.has(p.id)); }
 function scName(st, ps) {
@@ -21,7 +22,7 @@ ezStyRow = function () {
   else if (!cut.length) note = sel.some(p => (ING[p.ing] || {}).wholeFish && !p.filleted) ? '丸ごとの魚は、横になぞると三枚におろせます' : `${scWho(sel)}は、これ以上切れません`;
   else {
     const kinds = new Set(cut.map(p => p.ezK || ezKind(p)));
-    const list = EZ_STY.filter(s => [...kinds].every(k => s.kinds.includes(k)));
+    const list = EZ_STY.filter(s => !SC_HIDE.includes(s.k) && [...kinds].every(k => s.kinds.includes(k)));
     if (!list.length) note = '野菜と、肉・魚などを一緒に選んでいます。1つずつ選んでね';
     bs = list.map(s => { const b = document.createElement('button'); const nm = scName(s, cut);
       b.className = 'btn sm sc-b' + (UI.ezSty === s.k ? ' on' : ''); b.textContent = nm;
