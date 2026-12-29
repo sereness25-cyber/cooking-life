@@ -1,12 +1,12 @@
 {
-"version": "0.72.3",
-"note": "タイトル画面にミニゲーム C-1グランプリ",
+"version": "0.72.4",
+"note": "C-1グランプリのボタンを下へ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "342140e101667fbb568436813e7ecd497ff1ca4b",
 "Assets/CookingLife/Scripts/AchGUI.cs": "5b2b90988108b342fc990d2b0221bf16b44525f3",
-"Assets/CookingLife/Scripts/App.cs": "cc2093a5b00a9d317da913b8e49f99776e1b2407",
+"Assets/CookingLife/Scripts/App.cs": "77797a9cb82a4a8d89eabad8d565e9d517e67fb2",
 "Assets/CookingLife/Scripts/BatchGUI.cs": "0f3c072c1bf745154f5ed2b8f3dde28ac4873941",
 "Assets/CookingLife/Scripts/Bento.cs": "06a696608d6bb86f1a1ab3c4dbaff2d2cbf4583b",
 "Assets/CookingLife/Scripts/BentoGUI.cs": "667dde9a9e386ab7fcc795b1346c6f62f35c134d",
@@ -4556,6 +4556,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "2365b40eb29b4a88f9755923d63217445fc5a55e"
+"Assets/Resources/CookingLife/version.txt": "0800401e57dc63446aeac7686a2b7270bd377159"
 }
 }

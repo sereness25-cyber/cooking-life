@@ -17921,9 +17921,9 @@ const _takeIngC1 = takeIng; takeIng = function () {
 // タイトル画面のボタン
 const _renderTitleC1 = renderTitle; renderTitle = function () {
   const r = _renderTitleC1.apply(this, arguments);
-  const d = document.querySelector('#title .t-div'); if (!d) return r;
+  const d = document.querySelector('#title .t-col'); if (!d) return r;
   const best = c1Best();
-  d.insertAdjacentHTML('beforebegin', `<button class="t-c1" id="c1go"><b>C-1グランプリ</b><small>お題の料理3品で、審査員5人の点数をきそう${best ? `（自己ベスト ${best.t}点）` : ''}</small></button>`);
+  d.insertAdjacentHTML('beforeend', `<button class="t-c1" id="c1go"><b>C-1グランプリ</b><small>お題の料理3品で、審査員5人の点数をきそう${best ? `（自己ベスト ${best.t}点）` : ''}</small></button>`);
   document.getElementById('c1go').onclick = () => c1Start();
   return r;
 };

@@ -326,7 +326,6 @@ namespace CookingLife
             if (hero != null) { float hh = Mathf.Min(w * hero.height / hero.width, 210); Ui.Cover(new Rect(x, y, w, hh), hero, 0f); y += hh + 8; }   // 1画面に収まるよう上を見せて低めに（hubnav.js）
             Ui.Text(new Rect(x, y, w, 80), "食材を買い、洗い、皮をむき、切り、混ぜ、焼き、煮込み、\n味を調えて盛り付ける。あなたの操作で食材の状態が変わり、料理が変わる。", 14, Ui.Muted, TextAnchor.UpperCenter);
             y += 64;
-            y += C1TitleButton(x, y, w);
             bool has = State.AnySave;
             if (has)
             {
@@ -356,7 +355,8 @@ namespace CookingLife
             y += ((k + 1) / 2) * (th + 12);
             Ui.Text(new Rect(x, y + 4, w, 50), "どこから始めても、あとからすべての遊び方ができます。\nセーブはこの端末に自動保存されます。", 12, Ui.Muted, TextAnchor.UpperCenter);
             Ui.Text(new Rect(x, y + 50, w, 20), "Unity版 " + Version, 11, Ui.Muted, TextAnchor.UpperCenter);
-            return y + 90;
+            y += 80; y += C1TitleButton(x, y, w);   // C-1グランプリはいちばん下
+            return y + 20;
         }
 
         public static string Version
