@@ -63,10 +63,11 @@ namespace CookingLife
             int miss = gd.ings.Count(i => !i.ok);
             var r = new Rect(x, y, w, 40); Ui.Box(r, new Color(0.18f, 0.11f, 0.07f, 0.95f), Ui.Gold, 1.2f);
             float bw = 64;
-            Ui.Text(new Rect(x + 8, y, w - bw * 3 - 20, 40), $"ガイド：{gd.name}" + (GuideN(S) > 1 ? $"  <size=11>{GuideN(S)}人分</size>" : "") + (miss > 0 ? $"  <size=11><color=#e8b04a>不足{miss}</color></size>" : ""), 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            int okN = gd.ings.Count - miss;
+            Ui.Text(new Rect(x + 8, y, w - bw * 3 - 20, 40), $"{gd.name}" + (GuideN(S) > 1 ? $"  <size=11>{GuideN(S)}人分</size>" : "") + $"  <size=11><color={(miss > 0 ? "#ffb08a" : "#9fe0a6")}>材料 {okN}/{gd.ings.Count}</color></size>", 13, Ui.Gold2, TextAnchor.MiddleLeft);
             if (Ui.Button(new Rect(x + w - bw * 3 - 8, y + 4, bw, 32), "買う", 12)) GuideBuyMissing();
-            if (Ui.Button(new Rect(x + w - bw * 2 - 4, y + 4, bw, 32), "手順", 12)) GuideSheet();
-            if (Ui.Button(new Rect(x + w - bw, y + 4, bw - 4, 32), "終了", 12)) S.guide = null;
+            if (Ui.Button(new Rect(x + w - bw * 2 - 4, y + 4, bw, 32), "材料・手順", 11)) GuideSheet();
+            if (Ui.Button(new Rect(x + w - bw, y + 4, bw - 4, 32), "×", 13)) S.guide = null;
             return 46;
         }
         void GuideSheet()
@@ -83,7 +84,22 @@ namespace CookingLife
                     y += 40;
                     if (N > 1) Line($"材料は{N}倍。できたら完成画面で「{N}人分に分ける」", 12, Ui.Muted);
                 }
-                Line("材料：" + string.Join("、", gd.ings.Select(i => i.ok ? i.label : $"<color=#e8b04a>{i.label}（なし）</color>")), 13);
+                // 材料：1つずつ縦に、そろっているかを ○ / × で（kfind.js）
+                Line($"材料（{gd.ings.Count(i => i.ok)}/{gd.ings.Count} そろっている）", 13, Ui.Gold2);
+                foreach (var gi in gd.ings)
+                {
+                    var names = (gi.ids ?? new string[0]).Select(id => Db.I(id) != null ? Db.I(id).name : id).ToList();
+                    var am = System.Text.RegularExpressions.Regex.Match(gi.label ?? "", @"\s(\d[\d.]*g〜?|×\d+)$");
+                    string main = names.Count > 2 ? $"{names[0]} など{names.Count}種のどれか" : string.Join(" か ", names);
+                    string t = $"<color={(gi.ok ? "#8fd896" : "#ff9a7a")}>{(gi.ok ? "○" : "×")}</color>  <b>{main}</b>" + (am.Success ? $"  <color=#e8cf9a>{am.Groups[1].Value}</color>" : "") + (gi.ok ? "" : "  <size=11><color=#ff9a7a>（ない）</color></size>");
+                    float th = Ui.TextH(t, w - 16, 14) + 6;
+                    if (names.Count > 2) th += Ui.TextH(string.Join("・", names), w - 30, 11) + 2;
+                    Ui.Fill(new Rect(x, y, w, th + 4), new Color(1, 1, 1, .04f));
+                    Ui.Text(new Rect(x + 8, y + 2, w - 16, Ui.TextH(t, w - 16, 14) + 4), t, 14, Ui.Ink);
+                    if (names.Count > 2) Ui.Text(new Rect(x + 30, y + 2 + Ui.TextH(t, w - 16, 14) + 4, w - 30, th), string.Join("・", names), 11, Ui.Muted);
+                    y += th + 8;
+                }
+                Line("手順", 13, Ui.Gold2);
                 for (int i = 0; i < gd.steps.Count; i++) Line($"{i + 1}. {gd.steps[i]}", 14);
                 y += 6; float bw = (w - 8) / 2;
                 if (Ui.Button(new Rect(x, y, bw, 46), "不足食材を購入", 14)) GuideBuyMissing();

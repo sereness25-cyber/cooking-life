@@ -286,6 +286,8 @@ namespace CookingLife
         }
 
         // ---------------- 食材を出す ----------------
+        string drQ = "";
+        static string KfKana(string s) { var sb = new System.Text.StringBuilder(); foreach (var c in (s ?? "").ToLowerInvariant()) sb.Append(c >= 'ァ' && c <= 'ヶ' ? (char)(c - 0x60) : c); return sb.ToString(); }
         void DrawerSheet()
         {
             Sheet("食材を出す（まな板へ）", area =>
@@ -294,10 +296,27 @@ namespace CookingLife
                 float x = area.x, w = area.width, y = 0;
                 var lots = S.inv.Where(l => l.dish != null || (Db.I(l.id) != null && !Db.I(l.id).IsSeason)).OrderBy(l => l.dish != null ? 1 : 0).ThenBy(l => Db.I(l.id)?.cat).ToList();
                 if (lots.Count == 0) { Ui.Text(new Rect(x, 10, w, 60), "出せる食材がありません。\n食材ショップで買ってきましょう。", 15, Ui.Muted, TextAnchor.UpperCenter); return 80; }
-                int cols = 3; float cw = (w - (cols - 1) * 8) / cols, ch = 118;
-                for (int i = 0; i < lots.Count; i++)
+                // 名前で探す（9品以上のとき）・ガイド中はレシピで使う食材を先頭に（ブラウザ版 kfind.js）
+                if (lots.Count >= 9 || !string.IsNullOrEmpty(drQ))
                 {
-                    var l = lots[i]; var I = Db.I(l.id);
+                    drQ = Field(new Rect(x, y, w, 40), drQ, "名前で探す（例：トマト・大根）"); y += 48;
+                    string q = KfKana(drQ.Trim());
+                    if (q.Length > 0) { lots = lots.Where(l => KfKana(l.Name).Contains(q)).ToList(); if (lots.Count == 0) { Ui.Text(new Rect(x, y, w, 30), "見つかりません", 14, Ui.Muted, TextAnchor.MiddleCenter); return y + 36; } }
+                }
+                var gids = new HashSet<string>();
+                if (S.guide != null && string.IsNullOrEmpty(drQ)) { try { foreach (var gi in GuideData(S).ings) foreach (var id in gi.ids ?? new string[0]) gids.Add(id); } catch { } }
+                var useL = lots.Where(l => l.dish == null && gids.Contains(l.id)).ToList();
+                int cols = 3; float cw = (w - (cols - 1) * 8) / cols, ch = 118;
+                var secs = new List<(string title, List<Lot> ls)>();
+                if (useL.Count > 0) { secs.Add(($"このレシピで使う（{useL.Count}）", useL)); var rest = lots.Where(l => !useL.Contains(l)).ToList(); if (rest.Count > 0) secs.Add(("ほかの食材", rest)); }
+                else secs.Add((null, lots));
+                foreach (var sec in secs)
+                {
+                if (sec.title != null) { Ui.Text(new Rect(x + 2, y, w, 22), sec.title, 13, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26; }
+                var ls = sec.ls;
+                for (int i = 0; i < ls.Count; i++)
+                {
+                    var l = ls[i]; var I = Db.I(l.id);
                     var r = new Rect(x + (i % cols) * (cw + 8), y + (i / cols) * (ch + 8), cw, ch);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .6f), 1.2f);
                     LotIcon(new Rect(r.x + (cw - 60) / 2, r.y + 6, 60, 52), l);
@@ -306,9 +325,12 @@ namespace CookingLife
                     Ui.Text(new Rect(r.x + 4, r.y + 82, cw - 8, 18), $"{amt}・<color=#{ColorUtility.ToHtmlStringRGB(FreshCol(l.fresh))}>鮮{Math.Round(l.fresh)}</color>{(l.loc == "freezer" ? "・冷凍" : "")}", 11, Ui.Muted, TextAnchor.MiddleCenter, false);
                     Ui.Text(new Rect(r.x + 4, r.y + 98, cw - 8, 16), l.dish == null && IngFit.NoBoard(l.id) ? "<color=#9be06a>鍋・ボウルへ</color>" : Stars(l.q), 11, Ui.Accent, TextAnchor.MiddleCenter, false);
                     TutMark("lot:" + l.id, r);
+                    if (sec.title != null && useL.Contains(l)) Ui.Box(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), new Color(0, 0, 0, 0), Ui.Hex("#e0a93a"), 2f);
                     if (Ui.Hit(r)) TakeLot(l);
                 }
-                return y + ((lots.Count + cols - 1) / cols) * (ch + 8);
+                y += ((ls.Count + cols - 1) / cols) * (ch + 8);
+                }
+                return y;
             });
         }
 
