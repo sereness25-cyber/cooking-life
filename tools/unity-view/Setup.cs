@@ -25,6 +25,19 @@ static class Setup
         switch (scene)
         {
             case "hub": app.Go("hub"); break;
+            case "c1title": app.Go("title"); break;
+            case "c1intro": app.Go("title"); C1.Start(); break;
+            case "c1kit": app.Go("title"); C1.Start(); C1.Begin(); Set("station", "board"); app.Go("kitchen"); break;
+            case "c1rev":
+            case "c1final":
+                app.Go("title"); C1.Start();
+                for (int k = 0; k < (scene == "c1rev" ? 1 : 3); k++)
+                {
+                    C1.Begin(); var S1 = State.S; var id = S1.inv[0].id; Kitchen.TakeToBoard(id, Db.I(id).ByWeight ? 60 : 1);
+                    foreach (var q in S1.board.ToList()) { S1.board.Remove(q); S1.plate.pieces.Add(q); }
+                    C1.Submit(); C1.revealT = UnityEngine.Time.T - 20; if (scene == "c1final") C1.Next();
+                }
+                app.Go("kitchen"); break;
             case "makanai":
             case "makanai2":
                 if (S.makanai == null) S.makanai = new MakanaiState();

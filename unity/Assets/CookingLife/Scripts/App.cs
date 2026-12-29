@@ -49,6 +49,7 @@ namespace CookingLife
 
         public void Go(string s)
         {
+            if (C1.On && s != "kitchen") { if (C1.panel == null) Ask("C-1グランプリをやめて、タイトルに戻りますか？（ここまでの点数は残りません）", "やめる", () => { C1.Quit(); Go("title"); }); return; }
             if (s != "kitchen") Undo.Clear();   // キッチンから出たら戻せない（買い物などが二重にならないように）
             if (!swBackNow && s != screen && screen != "title") { hist.Add(screen); if (hist.Count > 30) hist.RemoveAt(0); }   // 戻る用の履歴
             if (s == "title") hist.Clear();
@@ -160,9 +161,10 @@ namespace CookingLife
             var r = new Rect(0, 0, Ui.W, 58);
             Ui.Grad(r, Ui.Hex("#3a2716"), Ui.Hex("#22160e"));
             Ui.Fill(new Rect(0, r.yMax - 1.5f, Ui.W, 1.5f), Ui.Gold);
-            if (Ui.Button(new Rect(8, 9, 92, 40), "< もどる", 15)) Go(back); TutMark("back", new Rect(8, 9, 92, 40));
+            if (C1.On) title = "C-1グランプリ";
+            if (Ui.Button(new Rect(8, 9, 92, 40), C1.On ? "やめる" : "< もどる", 15)) Go(back); TutMark("back", new Rect(8, 9, 92, 40));
             Ui.Text(new Rect(108, 0, Ui.W - 216, 58), title, 21, Ui.Gold2, TextAnchor.MiddleCenter, false);
-            if (State.S != null) Ui.Text(new Rect(Ui.W - 150, 0, 140, 58), State.Yen(State.S.money), 17, Ui.Accent, TextAnchor.MiddleRight, false);
+            if (State.S != null && !C1.On) Ui.Text(new Rect(Ui.W - 150, 0, 140, 58), State.Yen(State.S.money), 17, Ui.Accent, TextAnchor.MiddleRight, false);
             return r.yMax;
         }
 
@@ -230,7 +232,8 @@ namespace CookingLife
             Ui.Begin();
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             bool nav = NavShown; if (nav) Ui.H -= NavH;   // 下のメニューの分だけ画面をせまく
-            Ui.Block = askText != null || sheetDraw != null;
+            Ui.Block = askText != null || sheetDraw != null || (C1.On && C1.panel != null);
+            C1Tick();
             TutTargetUpdate();
             BentoTick(); { var mkm = Makanai.Tick(State.S); if (mkm != null) Toast(mkm); }
             SwipeBackInput();
@@ -264,9 +267,10 @@ namespace CookingLife
                 case "butcher": ButcherGUI(); break;
                 default: SoonGUI(); break;
             }
-            if (!Ui.Block) TutBarGUI();
+            if (!Ui.Block && !C1.On) TutBarGUI();
             if (nav) NavGUI();
             Ui.Block = askText != null;
+            C1Overlay();
             if (sheetDraw != null) SheetGUI();
             Ui.Block = false;
             if (askText != null) AskGUI();
@@ -322,6 +326,7 @@ namespace CookingLife
             if (hero != null) { float hh = Mathf.Min(w * hero.height / hero.width, 210); Ui.Cover(new Rect(x, y, w, hh), hero, 0f); y += hh + 8; }   // 1画面に収まるよう上を見せて低めに（hubnav.js）
             Ui.Text(new Rect(x, y, w, 80), "食材を買い、洗い、皮をむき、切り、混ぜ、焼き、煮込み、\n味を調えて盛り付ける。あなたの操作で食材の状態が変わり、料理が変わる。", 14, Ui.Muted, TextAnchor.UpperCenter);
             y += 64;
+            y += C1TitleButton(x, y, w);
             bool has = State.AnySave;
             if (has)
             {

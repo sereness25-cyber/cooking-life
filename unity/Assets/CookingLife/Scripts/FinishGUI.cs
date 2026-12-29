@@ -14,6 +14,7 @@ namespace CookingLife
         /// <summary>皿の料理を評価して、完成画面を出す</summary>
         void FinishDish()
         {
+            if (C1Finish()) return;   // C-1グランプリは審査へ
             Undo.Clear();   // 完成させたら戻せない（ごほうびが二重にならないように）
             var S = State.S; var L = S.plate; sel.Clear();
             var ev = Eval.Evaluate(L.pieces, L.pool, L);

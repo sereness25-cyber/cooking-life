@@ -49,6 +49,7 @@ namespace CookingLife
                 }
             }
             y += 41;
+            y += C1Banner(x, y, w);
             y += ContestBanner(x, y, w);
             if (S.rest.open) y += Tickets(x, y, w);
             y += GuideBar(x, y, w);

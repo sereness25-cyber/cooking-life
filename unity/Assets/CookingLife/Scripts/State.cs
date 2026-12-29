@@ -64,6 +64,7 @@ namespace CookingLife
         public string knife = "santoku"; public double sharp = 80; public List<string> knives = new List<string> { "santoku" };
         // キッチン（いまはまな板だけ）
         public List<Piece> board = new List<Piece>();
+        public bool c1;   // C-1グランプリ用の台所（セーブしない）
         public bool boardDirty;
         public int facStorage, facCounter, facFlow, facStove;   // 設備の拡張のレベル（ブラウザ版 S.facil：保管庫・作業台・動線）
         public HashSet<string> layoutOwned = new HashSet<string>();   // 買った厨房設備（ブラウザ版 S.layoutOwned：発酵器・燻製器・食洗機）
@@ -250,7 +251,7 @@ namespace CookingLife
 
         public static void Save()
         {
-            if (S == null) return;
+            if (S == null || S.c1) return;   // C-1グランプリ中はセーブしない
             var sb = new StringBuilder("{");
             sb.Append($"\"savedAt\":{Q(DateTime.Now.ToString("M/d HH:mm"))},");
             sb.Append($"\"env\":{Q(S.env)},\"day\":{S.day},\"min\":{S.min},\"money\":{S.money},\"dishes\":{S.dishes},\"uidc\":{S.uidc},\"waste\":{S.waste},");
