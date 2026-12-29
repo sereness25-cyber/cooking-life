@@ -24,7 +24,7 @@ namespace CookingLife
             if (b < 90 && M.hunger >= 90) return "おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています";
             return null;
         }
-        public static string Word(double h) => h >= 90 ? "ペコペコ" : h >= 70 ? "おなかがすいた" : h >= 40 ? "ちょっと小腹がすいた" : "おなかいっぱい";
+        public static string Word(double h) => h >= 90 ? "ペコペコ" : h >= 70 ? "おなかがすいた" : h >= 40 ? "ちょっと小腹がすいた" : "満腹";
         public static List<string> Genres() { var c = new Dictionary<string, int>(); foreach (var r in Db.Recipes) if (!string.IsNullOrEmpty(r.genre)) c[r.genre] = (c.TryGetValue(r.genre, out var v) ? v : 0) + 1; return c.Where(kv => kv.Value >= 10 && !kv.Key.Contains("製")).Select(kv => kv.Key).ToList(); }
         public static string Like(State S, Staff s)
         {

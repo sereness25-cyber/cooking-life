@@ -17409,7 +17409,7 @@ function mkTick() {
   else if (b < 90 && M.hunger >= 90) toast('おなかがペコペコです！ 手元がふるえて、料理の点数も下がっています', 4200);
 }
 setInterval(mkTick, 1000);
-const mkWord = h => h >= 90 ? 'ペコペコ' : h >= 70 ? 'おなかがすいた' : h >= 40 ? 'ちょっと小腹がすいた' : 'おなかいっぱい';
+const mkWord = h => h >= 90 ? 'ペコペコ' : h >= 70 ? 'おなかがすいた' : h >= 40 ? 'ちょっと小腹がすいた' : '満腹';
 const mkGenres = () => { const c = {}; for (const r of RECIPES) if (r.genre) c[r.genre] = (c[r.genre] || 0) + 1; return Object.keys(c).filter(g => c[g] >= 10 && !/製/.test(g)); };   // 好物にするのは、料理が10品以上あるジャンル（製パン・製菓は除く）
 function mkLike(s) { if (!s.like) { const g = mkGenres(); let h = 0; for (const c of String(s.id) + (s.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; s.like = g[h % g.length] || '和食'; } return s.like; }
 const mkGenre = l => (l.dish && l.dish.match && RECIPE[l.dish.match] && RECIPE[l.dish.match].genre) || null;
