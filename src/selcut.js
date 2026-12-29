@@ -15,7 +15,7 @@ function scName(st, ps) {
 }
 function scWho(ps) { const n = [...new Set(ps.map(p => (ING[p.ing] || {}).name).filter(Boolean))]; return n.length > 2 ? `${n[0]}など${n.length}種` : n.join('・'); }
 ezStyRow = function () {
-  const el = $('#kAct'); if (!el || UI.station !== 'board' || UI.boardMode !== 'knife') return;
+  const el = $('#kAct'); if (!el || UI.station !== 'board') return;   // 「切る」「皮をむく」「動かす」のどれでも出す
   const sel = scSel(), cut = sel.filter(p => p.ezK || ezKind(p));
   let bs = [], note = '';
   if (!sel.length) note = K().board.pieces.length ? '食材をタップして選ぶと、その食材の切り方が出ます' : 'まな板に食材を出すと、ここに切り方が出ます';

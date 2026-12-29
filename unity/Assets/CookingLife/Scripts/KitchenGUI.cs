@@ -80,7 +80,7 @@ namespace CookingLife
             if (Tab(new Rect(x + (b3 + 6) * 2, y, b3, 42), "移動", boardMode == "move", 16)) { boardMode = "move"; sel.Clear(); }
             if (StGuide.ContainsKey("board") && Ui.Button(new Rect(x + (b3 + 6) * 3, y, b3, 42), "できること", 14, true)) StGuideSheet("board");
             y += 50;
-            if (boardMode == "knife")
+            if (true)   // 「包丁」「皮むき」「移動」のどれでも出す
             {   // 食材を選んでから、切り方を選ぶ（ブラウザ版 selcut.js）
                 var sl = Selected(); var cutP = sl.Where(q => (q.ezK ?? Kitchen.EzKind(q)) != null).ToList();
                 Ui.Text(new Rect(x, y, 56, 36), "切り方", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);

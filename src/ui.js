@@ -266,7 +266,8 @@ function updateSel() {
   const info = selInfo(sel);
   let b = '';
   for (const d of STATIONS) if (d !== st) b += actBtn('to_' + d, '→' + ST_NAME[d]);
-  if (st === 'board' && sel.length === 1 && lvl(S.skills.knife) >= 3 && !p.pile && p.form === 'solid') b += actBtn('auto_slice', '自動:薄切り') + actBtn('auto_cube', '自動:角切り') + actBtn('auto_jul', '自動:千切り') + actBtn('auto_mince', '自動:みじん');
+  // 自動の切り方ボタンは出さない（食材を選んで「切り方」を押せば切れる）
+  // if (st === 'board' && sel.length === 1 && lvl(S.skills.knife) >= 3 && !p.pile && p.form === 'solid') b += actBtn('auto_slice', '自動:薄切り') + actBtn('auto_cube', '自動:角切り') + actBtn('auto_jul', '自動:千切り') + actBtn('auto_mince', '自動:みじん');
   if (sel.some(q => !q.washed && ['野菜', '香味野菜', 'ハーブ'].includes((ING[q.ing] || {}).cat))) b += actBtn('wash', '洗う');
   if (sel.length >= 2 && (st === 'board' || st === 'plate' || st === 'bowl') && sel.every(q => q.ing === sel[0].ing && q.look !== 'mix')) b += actBtn('gather', 'まとめる');
   if (sel.length === 1 && (p.pile || p.form === 'paste' || p.look === 'mix' || p.form === 'grain' || p.form === 'liquid')) b += actBtn('split', '分ける');
