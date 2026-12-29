@@ -152,3 +152,9 @@ _cutU('piman', { '薄切り': 'uv_piman_usu' });
   };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
 }
+
+// まだ絵がなかった丸ごとの食材（ユーザーの絵）
+Object.assign(ING_SPR, { avocado: 'um6_avocado', moyashi: 'um6_moyashi', ikura: 'um6_ikura', tunacan: 'um6_tunacan' });
+
+// ブリの切り付け（ユーザーの絵）
+for (const id of ['n_buri', 'n_buri_hara']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, { '切り付け': 'um6_buri_kiri' });
