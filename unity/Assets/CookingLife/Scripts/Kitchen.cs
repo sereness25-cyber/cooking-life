@@ -382,7 +382,7 @@ namespace CookingLife
                 else if (p.pile) return (null, "一部をほかへ移したので、もう切りなおせません");
             }
             EzClean(bas); if (first == null) first = bas.Clone();
-            double fw = bas.w; var before = new HashSet<Piece>(Board);
+            double fw = bas.w; var before = new HashSet<Piece>(Board); double area0 = bas.fw * bas.fh;   // 切る前の、まな板の上の広さ
             (List<Piece>, string) res; ezPick = true;
             try
             {
@@ -392,11 +392,13 @@ namespace CookingLife
             finally { ezPick = false; }
             var made = Board.Where(q => !before.Contains(q) && q.ezG != null).ToList(); if (bas.ezG != null && Board.Contains(bas)) made.Add(bas);
             // その切り方の絵があるときは、切れ端をひと山にまとめて、その絵で見せる（ブラウザ版と同じ）
-            if (made.Count > 1 && !made.Any(q => q.pile) && Db.CutSpr.TryGetValue(made[0].ing, out var cm0) && cm0.TryGetValue(CutStyle(made[0]), out var ck0) && Db.HasSpr(ck0))
+            if (made.Count > 1 && !made.Any(q => q.pile) && (made[0].kiri || (Db.CutSpr.TryGetValue(made[0].ing, out var cm0) && cm0.TryGetValue(CutStyle(made[0]), out var ck0) && Db.HasSpr(ck0))))   // 魚の切り付けは、絵がなくてもひと山に
             {
                 var z = made[0]; bool zk = z.kiri; double zth = z.dims.Min(); var pg = Gather(made);
                 if (pg != null) { pg.ezG = z.ezG; pg.ezN = z.ezN; pg.ezK = z.ezK; pg.ezD = z.ezD; pg.ezT = z.ezT; if (zk) { pg.kiri = true; pg.kiriTh = zth; } made = new List<Piece> { pg }; }
             }
+            // 切ったあとの山は、切る前より大きく見せない
+            foreach (var q in made) if (q.pile && area0 > 0 && q.fw * q.fh > area0 * .9) { double k = Math.Sqrt(area0 * .9 / (q.fw * q.fh)); q.fw *= k; q.fh *= k; }
             if (made.Count > 0) EzFirst[made[0].ezG] = new EzFirstRec { p = first, w = fw };
             return res;
         }
@@ -616,7 +618,14 @@ namespace CookingLife
             {
                 if ((I.wholeFish || p.look == "fillet") && CutStyle(p) == "みじん切り") return new Spr { key = "fish_mince", pile = true };
                 if (I.wholeFish || p.look == "fillet") return new Spr { key = "f_flake" };
-                if (Db.CutSpr.TryGetValue(p.ing, out var m)) { var st = CutStyle(p); if (m.TryGetValue(st, out var k2) || m.TryGetValue("*", out k2)) return new Spr { key = k2, pile = true }; }
+                Db.CutSpr.TryGetValue(p.ing, out var m);
+                if (m != null) { var st = CutStyle(p); if (m.TryGetValue(st, out var k2) || m.TryGetValue("*", out k2)) return new Spr { key = k2, pile = true }; }
+                // 切り付けの絵がないときは、ほかの切り方の絵か、その食材の絵を山の大きさで（四角にしない）
+                if (p.kiri)
+                {
+                    if (m != null) foreach (var s2 in new[] { "薄切り", "ぶつ切り", "角切り" }) if (m.TryGetValue(s2, out var k3)) return new Spr { key = k3, pile = true };
+                    if (Db.IngSpr.TryGetValue(p.ing, out var k4)) return new Spr { key = k4, pile = true };
+                }
                 return null;
             }
             if (p.ing == "egg" && p.form == "egg") return new Spr { key = p.cut ? "egg_boiled" : "n_egg_brown" };

@@ -151,7 +151,10 @@ function pieceSprite(p) {
   if (p.pile && p.n > 1) {
     if ((I.wholeFish || p.look === 'fillet') && cutStyle(p) === 'みじん切り') return { key: 'fish_mince', pile: 1 };
     if (I.wholeFish || p.look === 'fillet') return { key: 'f_flake' };
-    const m = CUT_SPR[p.ing]; const st = cutStyle(p); const k2 = m && (m[st] || m['*']); return k2 ? { key: k2, pile: 1 } : null;
+    const m = CUT_SPR[p.ing]; const st = cutStyle(p); const k2 = m && (m[st] || m['*']); if (k2) return { key: k2, pile: 1 };
+    // 切り付けの絵がないときは、ほかの切り方の絵か、その食材の絵を山の大きさで（細い帯や四角にしない）
+    if (p.kiri) { const k3 = m && (m['薄切り'] || m['ぶつ切り'] || m['角切り']); if (k3) return { key: k3, pile: 1 }; if (ING_SPR[p.ing]) return { key: ING_SPR[p.ing], pile: 1 }; }
+    return null;
   }
   if (p.ing === 'egg' && p.form === 'egg') return { key: p.cut ? 'egg_boiled' : 'n_egg_brown' };
   if (p.ing === 'pasta') return { key: p.soft > .45 ? 'noodle_boiled' : 'noodle_raw' };

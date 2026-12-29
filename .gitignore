@@ -3,3 +3,4 @@ tools/unity-check/obj/
 tools/logic-check/bin/
 tools/logic-check/obj/
 tools/logic-check/expected.json
+unity-shots/

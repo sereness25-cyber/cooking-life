@@ -141,7 +141,7 @@ function ezCutTo(p, st) {
     } else if (p.pile) { toast('一部をほかへ移したので、もう切りなおせません'); return; }
   }
   ezClean(base); if (!first) first = JSON.stringify(base);
-  const fw = base.w; const before = new Set(B.pieces);
+  const fw = base.w; const before = new Set(B.pieces); const area0 = base.fw * base.fh;   // 切る前の、まな板の上の広さ
   EZ_PICK = true;
   try {
     if (st.n > 1) { const g = 'ez' + nid(); EZ_ORIG[g] = { run: [JSON.stringify(base)], w: base.w }; Object.assign(base, { ezG: g, ezN: st.n - 1, ezK: kind, ezD: st.dir, ezT: st.n - 1 }); }
@@ -151,8 +151,11 @@ function ezCutTo(p, st) {
   // その切り方の絵があるときは、切れ端をひと山にまとめて、その絵で見せる（選んだ切り方の見た目になる）
   if (made.length > 1 && !made.some(q => q.pile)) {   // 切り付けもひと山の絵に（にぎりにするときは、寿司台で1切れずつ取る）
     const cs = cutStyle(made[0]), m = CUT_SPR[made[0].ing] || {};
-    if (m[cs] && SPRITE_MAP[m[cs]]) { const z = made[0]; const zk = !!z.kiri, zth = Math.min(...z.dims); const pg = gatherPieces('board', made); if (pg) { for (const k of ['ezG', 'ezN', 'ezK', 'ezD', 'ezT']) pg[k] = z[k]; if (zk) { pg.kiri = true; pg.kiriTh = zth; } made = [pg]; } }
+    // 魚の切り付けは、絵がなくてもひと山に（1切れずつ元の絵を引きのばさない）
+    if ((m[cs] && SPRITE_MAP[m[cs]]) || made[0].kiri) { const z = made[0]; const zk = !!z.kiri, zth = Math.min(...z.dims); const pg = gatherPieces('board', made); if (pg) { for (const k of ['ezG', 'ezN', 'ezK', 'ezD', 'ezT']) pg[k] = z[k]; if (zk) { pg.kiri = true; pg.kiriTh = zth; } made = [pg]; } }
   }
+  // 切ったあとの山は、切る前より大きく見せない（切れ端を立てた向きで足すと、元より広くなっていた）
+  for (const q of made) if (q.pile && area0 > 0 && q.fw * q.fh > area0 * .9) { const k = Math.sqrt(area0 * .9 / (q.fw * q.fh)); q.fw *= k; q.fh *= k; }
   const g = made.length ? made[0].ezG : null; if (g) EZ_FIRST[g] = { json: first, w: fw };
 }
 // まな板の「切る」のとき、ボタンの下に「切り方」の列を出す

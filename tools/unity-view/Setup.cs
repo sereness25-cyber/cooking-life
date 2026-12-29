@@ -41,7 +41,15 @@ static class Setup
                 Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == "cube"));
                 ((HashSet<int>)Get("sel")).Clear(); break;
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
-            default: app.Go(scene); break;
+            default:
+                if (scene.StartsWith("cut:"))
+                {   // cut:食材:切り方:0（切る前）/1（切ったあと）
+                    var a = scene.Split(':'); var I = Db.I(a[1]);
+                    Board(a[1], "knife", I != null && I.unit == "g" ? 200 : 1);
+                    if (a[3] == "1") Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == a[2]));
+                    ((HashSet<int>)Get("sel")).Clear(); break;
+                }
+                app.Go(scene); break;
         }
     }
 }
