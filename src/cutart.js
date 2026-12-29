@@ -158,3 +158,6 @@ Object.assign(ING_SPR, { avocado: 'um6_avocado', moyashi: 'um6_moyashi', ikura: 
 
 // ブリの切り付け（ユーザーの絵）
 for (const id of ['n_buri', 'n_buri_hara']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, { '切り付け': 'um6_buri_kiri' });
+
+// 鯛カマのぶつ切り（ユーザーの絵）
+if (ING.tai_kama) CUT_SPR.tai_kama = Object.assign({}, CUT_SPR.tai_kama || {}, { 'ぶつ切り': 'um6_taikama_butsu', '角切り': 'um6_taikama_butsu' });
