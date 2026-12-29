@@ -161,3 +161,13 @@ for (const id of ['n_buri', 'n_buri_hara']) if (ING[id]) CUT_SPR[id] = Object.as
 
 // 鯛カマのぶつ切り（ユーザーの絵）
 if (ING.tai_kama) CUT_SPR.tai_kama = Object.assign({}, CUT_SPR.tai_kama || {}, { 'ぶつ切り': 'um6_taikama_butsu', '角切り': 'um6_taikama_butsu' });
+
+// ブリ・鯛・カツオの切ったあと（ユーザーの絵）
+{
+  const M = {
+    n_buri: { 'ぶつ切り': 'um7_buri_butsu', '角切り': 'um7_buri_kaku' }, n_buri_hara: { 'ぶつ切り': 'um7_buri_butsu', '角切り': 'um7_buri_kaku' },
+    tai_se: { '角切り': 'um7_tai_kaku', '切り付け': 'um7_tai_kiri' }, tai_hara: { '角切り': 'um7_tai_kaku', '切り付け': 'um7_tai_kiri' },
+    n_katsuo: { 'ぶつ切り': 'um7_katsuo_butsu', '角切り': 'um7_katsuo_kaku', '切り付け': 'um7_katsuo_kiri', '細切り': 'um7_katsuo_hoso' }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
