@@ -209,9 +209,7 @@ namespace CookingLife
                 DrawCooked(p, pc, ps);
                 if (sel.Contains(p.id))
                 {
-                    float w = (float)p.fw * ps + 10, h = (float)p.fh * ps + 10; var r = new Rect(pc.x - w / 2, pc.y - h / 2, w, h);
-                    Ui.Fill(new Rect(r.x, r.y, r.width, 3), Ui.Accent); Ui.Fill(new Rect(r.x, r.yMax - 3, r.width, 3), Ui.Accent);
-                    Ui.Fill(new Rect(r.x, r.y, 2, r.height), Ui.Accent); Ui.Fill(new Rect(r.xMax - 2, r.y, 2, r.height), Ui.Accent);
+                    float w = (float)p.fw * ps + 10, h = (float)p.fh * ps + 10; SelMark(pc, w, h, p);
                 }
             }
             GUI.matrix = m0;

@@ -159,9 +159,7 @@ namespace CookingLife
                 DrawCooked(p, pc, ss);
                 if (sel.Contains(p.id))
                 {
-                    float pw = (float)p.fw * ss + 10, ph = (float)p.fh * ss + 10; var rr = new Rect(pc.x - pw / 2, pc.y - ph / 2, pw, ph);
-                    Ui.Fill(new Rect(rr.x, rr.y, rr.width, 2), Ui.Accent); Ui.Fill(new Rect(rr.x, rr.yMax - 2, rr.width, 2), Ui.Accent);
-                    Ui.Fill(new Rect(rr.x, rr.y, 2, rr.height), Ui.Accent); Ui.Fill(new Rect(rr.xMax - 2, rr.y, 2, rr.height), Ui.Accent);
+                    float pw = (float)p.fw * ss + 10, ph = (float)p.fh * ss + 10; SelMark(pc, pw, ph, p);
                 }
             }
             // 押しているあいだ握る（ブラウザ版 pressTick）

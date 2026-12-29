@@ -388,15 +388,11 @@ namespace CookingLife
                 }
             }
             foreach (var d in S.debris) DrawSpr(new Kitchen.Spr { key = d.key }, null, ToPx(d.x, d.y), (float)d.w * bs, (float)d.w * bs * .6f, false);
+            // 選んでいるものの下の光
+            foreach (var p in S.board) if (sel.Contains(p.id)) SelGlow(ToPx(p.x, p.y), (float)p.fw * bs + 10, (float)p.fh * bs + 10, p);
             foreach (var p in S.board) DrawPiece(p);
-            // 選んでいるものの枠
-            foreach (var p in S.board) if (sel.Contains(p.id))
-            {
-                var pc = ToPx(p.x, p.y); float w = (float)p.fw * bs + 8, h = (float)p.fh * bs + 8;
-                var r = new Rect(pc.x - w / 2, pc.y - h / 2, w, h);
-                Ui.Fill(new Rect(r.x, r.y, r.width, 2), Ui.Accent); Ui.Fill(new Rect(r.x, r.yMax - 2, r.width, 2), Ui.Accent);
-                Ui.Fill(new Rect(r.x, r.y, 2, r.height), Ui.Accent); Ui.Fill(new Rect(r.xMax - 2, r.y, 2, r.height), Ui.Accent);
-            }
+            // 選んでいるものの印
+            foreach (var p in S.board) if (sel.Contains(p.id)) SelMark(ToPx(p.x, p.y), (float)p.fw * bs + 10, (float)p.fh * bs + 10, p);
             // 包丁の線
             if (ptrOn && ptrKind == "knife" && ptrMoved) Line(ptrStart, ptrLast, 3, new Color(1, 1, 1, .8f));
             if (S.board.Count == 0) Ui.Text(boardR, "下の「食材を出す」で、まな板に食材を置きます", 15, new Color(.2f, .12f, .05f, .8f), TextAnchor.MiddleCenter, true, false);

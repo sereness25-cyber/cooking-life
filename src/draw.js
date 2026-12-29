@@ -443,7 +443,7 @@ function drawPiecesTop(g, list, s, ky, view) {
       g.save(); g.translate(0, t / ky); const pc = brownCol(pieceCol(p, 'bottom'), p.brB, p); g.fillStyle = rgb(shade(pc, -.35)); blobPath(g, p.fw * s, p.fh * s, mulberry(p.seed), .07); g.fill(); g.restore();
     }
     drawPiece(g, p, s, view, { noShadow: ky < 1 });
-    if (UI.sel.has(p.id)) { g.strokeStyle = '#eba43b'; g.lineWidth = 2 / Math.max(.6, ky); g.setLineDash([6, 4]); rrect(g, -p.fw * s / 2 - 5, -p.fh * s / 2 - 5, p.fw * s + 10, p.fh * s + 10, 8); g.stroke(); g.setLineDash([]); }
+    // 選んでいる印は selmark.js で描く
     g.restore();
   }
 }

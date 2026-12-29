@@ -115,9 +115,7 @@ namespace CookingLife
                 DrawCooked(p, pc, os);
                 if (sel.Contains(p.id))
                 {
-                    float pw = (float)p.fw * os + 10, ph = (float)p.fh * os * OvenKy + 10; var rr = new Rect(pc.x - pw / 2, pc.y - ph / 2, pw, ph);
-                    Ui.Fill(new Rect(rr.x, rr.y, rr.width, 2), Ui.Accent); Ui.Fill(new Rect(rr.x, rr.yMax - 2, rr.width, 2), Ui.Accent);
-                    Ui.Fill(new Rect(rr.x, rr.y, 2, rr.height), Ui.Accent); Ui.Fill(new Rect(rr.xMax - 2, rr.y, 2, rr.height), Ui.Accent);
+                    float pw = (float)p.fw * os + 10, ph = (float)p.fh * os * OvenKy + 10; SelMark(pc, pw, ph, p);
                 }
             }
             if (O.T > 120 && O.pieces.Count > 0)

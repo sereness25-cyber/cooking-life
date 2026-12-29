@@ -220,9 +220,7 @@ namespace CookingLife
                 else DrawCooked(p, pc, bws);
                 if (sel.Contains(p.id))
                 {
-                    float w = (float)p.fw * bws + 10, h = (float)p.fh * bws + 10; var r = new Rect(pc.x - w / 2, pc.y - h / 2, w, h);
-                    Ui.Fill(new Rect(r.x, r.y, r.width, 2), Ui.Accent); Ui.Fill(new Rect(r.x, r.yMax - 2, r.width, 2), Ui.Accent);
-                    Ui.Fill(new Rect(r.x, r.y, 2, r.height), Ui.Accent); Ui.Fill(new Rect(r.xMax - 2, r.y, 2, r.height), Ui.Accent);
+                    float w = (float)p.fw * bws + 10, h = (float)p.fh * bws + 10; SelMark(pc, w, h, p);
                 }
             }
             // 混ぜている手の動き（白い弧）
