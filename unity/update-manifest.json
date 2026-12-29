@@ -1,6 +1,6 @@
 {
-"version": "0.69.5",
-"note": "鯛カマ・スズキ",
+"version": "0.69.6",
+"note": "ホッケに付けかえ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -93,7 +93,7 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
 "Assets/CookingLife/Scripts/Ui.cs": "151365bca26eb22dd551ab81db9acc969bc740e7",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
-"Assets/Resources/CookingLife/data/game.json": "ba5a16bfebeae067fbd8276b1f3a6b8c31d8e02d",
+"Assets/Resources/CookingLife/data/game.json": "ec06e99241eabfcd08a1d71700072667241cae7c",
 "Assets/Resources/CookingLife/data/sprmeta.json": "aea317dd31f20b5057afc1a020352ffa4b1fe1b5",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
@@ -4425,6 +4425,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "2d9a4cf1be9e1a1b093310c6bef6d741851ce8c8"
+"Assets/Resources/CookingLife/version.txt": "abfa420990bcd5222d3e5e056ff02c31759ceb5d"
 }
 }
