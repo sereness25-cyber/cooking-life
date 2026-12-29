@@ -1,0 +1,47 @@
+// 場面ごとの準備（どの画面を、どんな状態で開くか）
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using CookingLife;
+static class Setup
+{
+    public static void Run(App app, string scene, State S)
+    {
+        const BindingFlags B = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+        void Call(string n, params object[] a) => typeof(App).GetMethod(n, B).Invoke(app, a);
+        object Get(string n) => typeof(App).GetField(n, B).GetValue(app);
+        void Set(string n, object v) => typeof(App).GetField(n, B).SetValue(app, v);
+        void Board(string ing, string mode, double amt = 1)
+        {
+            app.Go("kitchen"); Set("station", "board"); Set("boardMode", mode);
+            S.InvAdd(ing, amt * 2, 2, 100); var tm = Kitchen.TakeToBoard(ing, amt); System.Console.Error.WriteLine("take " + ing + " " + tm + " board=" + S.board.Count);
+            var sel = (HashSet<int>)Get("sel"); sel.Clear(); foreach (var p in S.board) sel.Add(p.id);
+        }
+        Piece Dish(string name, int score)
+        {
+            var p = new Piece { id = 99000 + score, ing = "carrot" };
+            return p;
+        }
+        switch (scene)
+        {
+            case "hub": app.Go("hub"); break;
+            case "makanai":
+            case "makanai2":
+                if (S.makanai == null) S.makanai = new MakanaiState();
+                S.makanai.hunger = scene == "makanai" ? 80 : 95; S.makanai.t = -1;
+                S.inv.Add(new Lot { uid = 9001, id = "carrot", amt = 1, fresh = 40, q = 3, day = 1, dish = Dish("肉じゃが", 72), dishName = "肉じゃが", dishScore = 72 });
+                S.inv.Add(new Lot { uid = 9002, id = "carrot", amt = 1, fresh = 90, q = 3, day = 1, dish = Dish("オムライス", 80), dishName = "オムライス", dishScore = 80 });
+                Call("MakanaiSheet"); break;
+            case "board-carrot": Board("carrot", "knife"); break;
+            case "board-pork": Board("p_loin", "knife", 200); break;
+            case "board-peel": Board("onion", "peel"); break;
+            case "board-none": app.Go("kitchen"); Set("station", "board"); Set("boardMode", "knife"); S.InvAdd("carrot", 2, 2, 100); Kitchen.TakeToBoard("carrot", 1); break;
+            case "board-cut":
+                Board("p_loin", "knife", 200);
+                Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == "cube"));
+                ((HashSet<int>)Get("sel")).Clear(); break;
+            case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
+            default: app.Go(scene); break;
+        }
+    }
+}

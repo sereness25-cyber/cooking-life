@@ -1,6 +1,6 @@
 {
-"version": "0.72.0",
-"note": "角切りをさいころの形に",
+"version": "0.72.1",
+"note": "自動カットの説明を消した",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -98,7 +98,7 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
 "Assets/CookingLife/Scripts/Ui.cs": "151365bca26eb22dd551ab81db9acc969bc740e7",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
-"Assets/Resources/CookingLife/data/game.json": "1d46046b3e7f7d9e84f0fff19c107ec40a8c20f0",
+"Assets/Resources/CookingLife/data/game.json": "5fc267c13677260b8133ece658ee2937cd6e5673",
 "Assets/Resources/CookingLife/data/sprmeta.json": "f7ea830e517d52bb1f99c916a99fe308be410186",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
@@ -4540,6 +4540,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "0a78f177e039e84a852b6698a7c432db8f511b2d"
+"Assets/Resources/CookingLife/version.txt": "e769b51d69d5591c4446e743bcf1f1325a6da4b6"
 }
 }
