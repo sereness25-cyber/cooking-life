@@ -210,3 +210,13 @@ for (const id of ['otoro', 't_otoro']) if (ING[id]) CUT_SPR[id] = Object.assign(
   };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
 }
+
+// カレイ・メカジキ・真ダラの白子（ユーザーの絵）
+{
+  const M = {
+    n_karei: { '切り付け': 'um13_karei_kiri', 'ぶつ切り': 'um13_karei_butsu' },
+    n_mekajiki: { 'ぶつ切り': 'um13_kajiki_butsu', '角切り': 'um13_kajiki_kaku', '切り付け': 'um13_kajiki_kiri' },
+    tara_shirako: { '切り付け': 'um13_shirako_kiri', '細切り': 'um13_shirako_hoso' }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
