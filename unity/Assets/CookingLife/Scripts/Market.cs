@@ -58,7 +58,7 @@ namespace CookingLife
         public static readonly string[] Genres = { "料理", "惣菜", "パン・菓子", "加工食品", "野菜", "肉", "魚", "飲料" };
         public static readonly string[] Ages = { "高齢", "主婦", "会社員", "若者" };
         public static readonly (string k, string name, int cost, double power, string age)[] Media = { ("flyer", "チラシ", 5000, .15, "高齢"), ("radio", "ラジオ", 20000, .3, "会社員"), ("tv", "テレビ", 150000, 1.1, null), ("sns", "SNS", 3000, .12, "若者"), ("web", "インターネット広告", 10000, .25, null), ("infl", "インフルエンサー", 50000, .6, "若者") };
-        public static readonly (string k, string name, string note)[] Promo = { ("sale", "期間限定セール", "%引き"), ("set", "セット販売", "2点で10%引き"), ("bulk", "まとめ買い割引", "2点で10%引き"), ("coupon", "クーポン", "5%引き"), ("point", "ポイント制度", "リピートしやすく"), ("newcust", "新規顧客特典", "初めての人が買いやすく"), ("repeat", "リピーター特典", "常連が買いやすく"), ("season", "季節限定", "話題になりやすい"), ("event", "イベント商品", "イベント市場で人気"), ("sample", "試食・サンプル配布", "1日1個配布・買われやすく"), ("clear", "在庫処分セール", "鮮度60未満を%引き") };
+        public static readonly (string k, string name, string note)[] Promo = { ("sale", "期間限定セール", "%引き"), ("set", "セット販売", "2点で10%引き"), ("bulk", "まとめ買い割引", "2点で10%引き"), ("coupon", "クーポン", "5%引き"), ("point", "ポイント制度", "また買ってもらいやすくなります"), ("newcust", "新規顧客特典", "はじめての人が買いやすくなります"), ("repeat", "リピーター特典", "常連さんが買いやすくなります"), ("season", "季節限定", "話題になりやすくなります"), ("event", "イベント商品", "イベント市場で人気が出ます"), ("sample", "試食・サンプル配布", "1日1個配って、買ってもらいやすくします"), ("clear", "在庫処分セール", "鮮度が60より低いものを値引きします") };
         public static string PromoName(string k) => Promo.First(p => p.k == k).name;
 
         static double R() => Rest.Random01();
@@ -271,7 +271,7 @@ namespace CookingLife
             foreach (var L in M.list)
             {
                 if (L.qty <= 0) continue;
-                if (L.fresh < 15) { Hist(S, $"{L.name}が鮮度切れのため販売対象から除外・廃棄"); Factory.Book(S, "小売・販売", -L.cost * L.qty, "売れ残り廃棄", "cost"); continue; }
+                if (L.fresh < 15) { Hist(S, $"{L.name}が鮮度切れになったので、売るのをやめて捨てました"); Factory.Book(S, "小売・販売", -L.cost * L.qty, "売れ残り廃棄", "cost"); continue; }
                 if (L.policy == "return") { ReturnLot(S, L); continue; }
                 if (L.policy == "discard") { Factory.Book(S, "小売・販売", -L.cost * L.qty, "売れ残り廃棄", "cost"); continue; }
                 keep.Add(L);
@@ -329,7 +329,7 @@ namespace CookingLife
         public static string ListGroup(State S, MkGroup g, string mk, int qty, double price, string brand, string policy, bool carry, bool noTime)
         {
             var M = MK(S); EnsureBrand(S);
-            if (SlotsLeft(S, mk) <= 0) return "出品枠がいっぱいです（ランクアップで広がります）";
+            if (SlotsLeft(S, mk) <= 0) return "出品できる数がいっぱいです（ランクが上がると増えます）";
             qty = Math.Max(1, Math.Min(qty, g.n)); MkSrc src;
             if (g.dish) { var same = S.inv.Where(y => y.dish != null && y.dishName == g.name).OrderByDescending(y => y.fresh).Take(qty).ToList(); qty = same.Count; if (qty == 0) return "もうありません"; src = new MkSrc { lot = State.LotToJson(same[0]) }; S.inv.RemoveAll(y => same.Contains(y)); }
             else { double pack = g.u.pack != 0 ? g.u.pack : 1; S.InvTake(g.l.id, qty * pack); src = new MkSrc { id = g.l.id, q = g.l.q, pack = pack }; }
@@ -388,7 +388,7 @@ namespace CookingLife
         public static string List(State S, Lot l, string mk, int qty, double price, string brand, string policy, bool carry)
         {
             var M = MK(S); var rk = Ranks[M.contracts[mk].rank];
-            if (M.list.Count(x => x.mk == mk && x.qty > 0) >= rk.slots) return "出品枠がいっぱいです（ランクアップで拡大）";
+            if (M.list.Count(x => x.mk == mk && x.qty > 0) >= rk.slots) return "出品できる数がいっぱいです（ランクが上がると増えます）";
             var d = Draft(S, l, mk, qty, price, brand); var u = LotUnit(l); qty = Math.Max(1, qty); MkSrc src;
             if (l.dish != null) { var same = S.inv.Where(y => y.dish != null && y.dishName == l.dishName).Take(qty).ToList(); qty = same.Count; src = new MkSrc { lot = State.LotToJson(same[0]) }; S.inv.RemoveAll(y => same.Contains(y)); }
             else { qty = Math.Min(qty, u.n); double pack = u.pack != 0 ? u.pack : 1; S.InvTake(l.id, qty * pack); src = new MkSrc { id = l.id, q = l.q, pack = pack }; }

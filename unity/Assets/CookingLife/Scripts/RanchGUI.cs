@@ -117,7 +117,7 @@ namespace CookingLife
                 return y + 20;
             });
         }
-        static string MilkWhy(State S, Animal a) { var T = Ranch.Sp[a.sp]; var B = T.B(a.breed); if (!T.milk || B.milk == 0 || a.sex != "♀") return null; int st = Ranch.StageOf(a); if (st < 3) return $"搾乳は生産期から（あと{T.stages[3] - a.age}日）"; if (!(a.milkPend > 0)) return "今日の乳は搾り済み（1日を終えるとまた溜まる）"; return ""; }
+        static string MilkWhy(State S, Animal a) { var T = Ranch.Sp[a.sp]; var B = T.B(a.breed); if (!T.milk || B.milk == 0 || a.sex != "♀") return null; int st = Ranch.StageOf(a); if (st < 3) return $"搾乳は生産期から（あと{T.stages[3] - a.age}日）"; if (!(a.milkPend > 0)) return "今日の乳はもう搾りました（1日を終えると、またたまります）"; return ""; }
         static string EggWhy(State S, Animal a) { var T = Ranch.Sp[a.sp]; if (!T.egg || a.sex != "♀") return null; if (Ranch.StageOf(a) < 2) return $"産卵は成熟期から（あと{T.stages[2] - a.age}日）"; if (!(a.eggPend > 0)) return "まだ卵を産んでいない（1日を終えると産む）"; return ""; }
         static string MeatWhy(Animal a) { var T = Ranch.Sp[a.sp]; if (T.quail) return null; int ms = T.meatStage != 0 ? T.meatStage : 2; if (Ranch.StageOf(a) < ms) return $"食肉加工は成熟期から（あと{T.stages[ms] - a.age}日）"; return ""; }
         static string MilkWhyAll(State S) => S.ranch.animals.Select(a => MilkWhy(S, a)).FirstOrDefault(m => !string.IsNullOrEmpty(m)) ?? "搾乳できる動物（乳牛・羊・ヤギのメス）がいません。「動物を買う」で成獣のメスを買うとすぐ搾れます";
@@ -297,7 +297,7 @@ namespace CookingLife
                 if (h2 > 0) Ui.Text(new Rect(x + 4, y + 22, w - 12, h2), t2, 11, Ui.Muted);
                 y += 24 + h2; Ui.Fill(new Rect(x, y, w, 1), new Color(1, 1, 1, .08f)); y += 3;
             }
-            string n = "餌や環境を変えたロット同士を比べ、料理（研究ノート「料理×部位」）の結果と照らし合わせよう。"; float nh = Ui.TextH(n, w, 11) + 4; Ui.Text(new Rect(x, y + 2, w, nh), n, 11, Ui.Muted);
+            string n = "エサや育て方を変えたグループどうしを比べて、料理の結果（研究ノートの「料理×部位」）と見くらべてみよう。"; float nh = Ui.TextH(n, w, 11) + 4; Ui.Text(new Rect(x, y + 2, w, nh), n, 11, Ui.Muted);
             return y + nh + 8;
         }
 
@@ -453,9 +453,9 @@ namespace CookingLife
                 return y + 58;
             });
         }
-        void BookSheet(bool sickOnly) => AnimalListSheet(sickOnly ? "病気の動物" : "個体図鑑", "タップで個体情報（品種・個体差・飼育履歴・飼料変更・繁殖・治療・出荷）。", a => !sickOnly || a.sick != null,
+        void BookSheet(bool sickOnly) => AnimalListSheet(sickOnly ? "病気の動物" : "個体図鑑", "動物をタップすると、くわしい様子が見られます（品種・その子の特ちょう・育て方の記録・エサの変更・繁殖・治療・出荷）。", a => !sickOnly || a.sick != null,
             (S, a) => $"{Ranch.Sp[a.sp].name}・{Ranch.StageN[Ranch.StageOf(a)]}・{a.age}日・{Ranch.WFmt(a.w)}・健康{Math.Round(a.health)}" + (a.sick != null ? $"・{a.sick.name}" : ""), "詳細", AnimalSheet);
-        void MeatSheet() => AnimalListSheet("食肉加工に出す", "成熟期以降の動物を専門の加工場へ。個体情報・飼育履歴は部位まで引き継がれます。体重が品種の8割以上だと肉質が良くなります。",
+        void MeatSheet() => AnimalListSheet("食肉加工に出す", "大人になった動物を、お肉の加工場に出します。どの子をどう育てたかは、お肉になっても記録に残ります。品種のふつうの体重の8割以上あると、お肉の質がよくなります。",
             a => Ranch.StageOf(a) >= (Ranch.Sp[a.sp].meatStage != 0 ? Ranch.Sp[a.sp].meatStage : 2) && !Ranch.Sp[a.sp].quail,
             (S, a) => { var B = Ranch.Sp[a.sp].B(a.breed); return $"{Ranch.StageN[Ranch.StageOf(a)]}・{Ranch.WFmt(a.w)}（{Math.Round(a.w / B.maxW * 100)}%）・健康{Math.Round(a.health)}・{Ranch.Feeds[a.lastFeed ?? Ranch.Sp[a.sp].feed].name.Split('（')[0]}"; }, "詳細", AnimalSheet);
         void BreedSheet()
@@ -463,7 +463,7 @@ namespace CookingLife
             Sheet("繁殖", ar =>
             {
                 var S = State.S; float x = ar.x, w = ar.width, y = 0;
-                string intro = "成熟期〜生産期・健康60以上のメスと、同じ種類のオスで繁殖できます。子は両親の個体差を受け継ぎます。";
+                string intro = "大人になったメス（健康60以上）と、同じ種類のオスがいると、子どもが生まれます。子どもは両親の特ちょうを受けつぎます。";
                 float ih = Ui.TextH(intro, w, 12) + 4; Ui.Text(new Rect(x, y, w, ih), intro, 12, Ui.Muted); y += ih + 6;
                 var fem = S.ranch.animals.Where(a => a.sex == "♀" && Ranch.StageOf(a) >= 2 && Ranch.StageOf(a) <= 3 && a.preg == null && !Ranch.Sp[a.sp].quail).ToList();
                 if (fem.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "繁殖できるメスがいません", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 30; }
@@ -571,10 +571,10 @@ namespace CookingLife
                 }
                 if (Ui.Button(new Rect(x + b2 + 8, y, b2, 48), "まとめて水換え・点検", 14, false, needWater)) { foreach (var f in A.facs) if (f.wqDay != S.day) Ranch.AqWater(S, f); RDo("すべての設備で水換え・点検をした"); }
                 y += 50;
-                Rn3Why(new Rect(x, y, b2, 16), !anyFeed ? "餌のいる魚がいません" : !needFeed ? "今日は給餌済み" : "");
-                Rn3Why(new Rect(x + b2 + 8, y, b2, 16), A.facs.Count == 0 ? "設備がありません" : !needWater ? "今日は点検済み" : "");
+                Rn3Why(new Rect(x, y, b2, 16), !anyFeed ? "餌のいる魚がいません" : !needFeed ? "今日はもうエサをあげました" : "");
+                Rn3Why(new Rect(x + b2 + 8, y, b2, 16), A.facs.Count == 0 ? "設備がありません" : !needWater ? "今日はもう点検しました" : "");
                 y += 22;
-                string note = "餌在庫：" + (string.Join("・", A.feed.Where(kv => kv.Value > .05).Select(kv => $"{Ranch.Feeds[kv.Key].name.Split('（')[0]} {Ranch.Num(Ranch.R1(kv.Value))}kg")) is var fs && fs != "" ? fs : "なし") + "。設備は購入すると自動で配置されます。\n成長はゲーム内日数で進み、餌・水温・水質・酸素・密度で変化します。";
+                string note = "餌在庫：" + (string.Join("・", A.feed.Where(kv => kv.Value > .05).Select(kv => $"{Ranch.Feeds[kv.Key].name.Split('（')[0]} {Ranch.Num(Ranch.R1(kv.Value))}kg")) is var fs && fs != "" ? fs : "なし") + "。設備は買うと自動で置かれます。\n日がたつと育ちます。エサ・水温・水のきれいさ・酸素・入れる数で、育ち方が変わります。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
                 if (A.facs.Count == 0) { var r0 = new Rect(x, y, w, 60); Ui.Box(r0, Ui.Hex("#1f2a33"), CardLine, 1.2f); Ui.Text(new Rect(x + 10, y, w - 20, 60), "まだ設備がありません。「設備ショップ」で購入すると、上の養殖場に自動で配置されます。", 13, Ui.Ink, TextAnchor.MiddleLeft); y += 66; }
                 for (int i = 0; i < A.facs.Count; i++) y = AqCard(S, A.facs[i], i, x, y, w);
@@ -596,10 +596,10 @@ namespace CookingLife
             int hungry = lots.Count(i => Ranch.Aq[A.facs[i].lot.sp].feed != null && A.facs[i].lot.fedDay != S.day), dirty = F.Count(i => A.facs[i].wqDay != S.day);
             var hv = lots.Where(i => Ranch.Harvestable(A.facs[i].lot) > 0).ToList();
             if (F.Count == 0) { n = 1; t = "設備を買おう"; d = "まずは育てる場所から。淡水池（¥60,000）ならニジマス・コイ・鮎、海藻ロープ棚（¥30,000）なら餌のいらないワカメ・昆布が育てられます。"; b = "設備ショップ"; act = AquaShopSheet; }
-            else if (lots.Count == 0) { n = 2; t = "種苗を入れよう"; d = $"{FName(empty[0])}が空いています。稚魚や種（種苗）を入れると育ち始めます。"; b = "種苗を入れる"; var f0 = A.facs[empty[0]]; act = () => StockSheet(f0); }
+            else if (lots.Count == 0) { n = 2; t = "種苗を入れよう"; d = $"{FName(empty[0])}が空いています。稚魚や海藻の種（種苗）を入れると、育ちはじめます。"; b = "種苗を入れる"; var f0 = A.facs[empty[0]]; act = () => StockSheet(f0); }
             else if (nf.Count > 0) { n = 3; t = "餌を買おう"; d = $"{Ranch.Feeds[nf[0]].name}が足りません。魚は毎日餌を食べます。"; b = "餌を買う"; act = () => FeedBuySheet("aqua"); }
-            else if (hungry > 0 || dirty > 0) { n = 4; t = "今日の世話をしよう"; d = string.Join("・", new[] { hungry > 0 ? $"餌がまだの設備 {hungry}" : "", dirty > 0 ? $"水換え・点検がまだの設備 {dirty}" : "" }.Where(z => z != "")) + "。ボタン1つで、給餌と水換え・点検をまとめてします。"; b = "まとめて世話する";
-                act = () => { int k = 0; foreach (var f in A.facs) if (f.lot != null && Ranch.Aq[f.lot.sp].feed != null && f.lot.fedDay != S.day && Ranch.AqFeed(S, f, true, out _)) k++; foreach (var f in A.facs) if (f.wqDay != S.day) Ranch.AqWater(S, f); S.min += 5 + k * 3; S.AddSpec("aqua", k); RDo($"まとめて世話をした（給餌{k}・水換え）"); }; }
+            else if (hungry > 0 || dirty > 0) { n = 4; t = "今日の世話をしよう"; d = string.Join("・", new[] { hungry > 0 ? $"エサをまだあげていない設備 {hungry}" : "", dirty > 0 ? $"水換え・点検をまだしていない設備 {dirty}" : "" }.Where(z => z != "")) + "。ボタン1つで、エサやりと水換え・点検をまとめてできます。"; b = "まとめて世話する";
+                act = () => { int k = 0; foreach (var f in A.facs) if (f.lot != null && Ranch.Aq[f.lot.sp].feed != null && f.lot.fedDay != S.day && Ranch.AqFeed(S, f, true, out _)) k++; foreach (var f in A.facs) if (f.wqDay != S.day) Ranch.AqWater(S, f); S.min += 5 + k * 3; S.AddSpec("aqua", k); RDo($"まとめて世話をした（エサやり{k}・水換え）"); }; }
             else if (hv.Count > 0) { n = 5; var f0 = A.facs[hv[0]]; var S0 = Ranch.Aq[f0.lot.sp]; t = "収穫しよう"; d = $"{S0.name}が {Ranch.Harvestable(f0.lot)}{Ranch.UnitN(S0)} 出荷できる大きさです" + (hv.Count > 1 ? $"（ほか{hv.Count - 1}設備）" : "") + "。"; b = "収穫する"; act = () => HarvestSheet(f0); }
             else if (empty.Count > 0) { n = 2; t = "空いている設備がある"; d = $"{FName(empty[0])}が空いています。種苗を入れると、そのぶん多く育てられます。"; b = "種苗を入れる"; var f0 = A.facs[empty[0]]; act = () => StockSheet(f0); }
             else { n = 6; t = "今日の世話は完了！"; d = "1日を終えると育ちます。出荷できる大きさになったら収穫しましょう。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
@@ -651,7 +651,7 @@ namespace CookingLife
             if (Ui.Hit(hr)) aqOpen = open ? -1 : i;
             y += 54;
             { bool fed = S0.feed == null || l.fedDay == S.day, wq = f.wqDay == S.day; float tx = x + 8;
-              Aq3Tag(new Rect(tx, y, 96, 22), S0.feed == null ? "給餌 いらない" : fed ? "給餌 済み" : "給餌 まだ", fed); tx += 102;
+              Aq3Tag(new Rect(tx, y, 96, 22), S0.feed == null ? "エサ いらない" : fed ? "エサ あげた" : "エサ まだ", fed); tx += 102;
               Aq3Tag(new Rect(tx, y, 96, 22), wq ? "水換え 済み" : "水換え まだ", wq); tx += 102;
               if (hv > 0 && Ui.Button(new Rect(tx, y, 90, 24), "収穫する", 12, true)) HarvestSheet(f); }
             y += 30; if (!open) return y;
@@ -667,7 +667,7 @@ namespace CookingLife
                 ("健康", $"{Math.Round(l.health)}" + (l.dead > 0 ? $"（死亡{l.dead}）" : ""), l.health, 100, HCol(l.health)),
                 ("水温", $"<color={(f.T == null || tf > .7 ? "#f6ead6" : tf > .4 ? "#e8b04a" : "#ff7a6a")}>{(f.T.HasValue ? Ranch.Num(f.T.Value) : "—")}℃</color> 適温{S0.temp[0]}〜{S0.temp[1]}℃", 0, 0, null),
                 ("水質", $"{Math.Round(f.wq)}", f.wq, 100, HCol(f.wq)), ("酸素", $"{Math.Round(f.o2)}", f.o2, 100, Ui.Hex("#88bbff")),
-                ("餌", S0.feed != null ? Ranch.Feeds[l.lastFeed ?? S0.feed].name.Split('（')[0] + (l.fedDay == S.day ? "（今日済）" : "<color=#e8b04a>（未給餌）</color>") : S0.type == "weed" ? "不要（光・栄養塩）" : "不要（プランクトン）", 0, 0, null),
+                ("餌", S0.feed != null ? Ranch.Feeds[l.lastFeed ?? S0.feed].name.Split('（')[0] + (l.fedDay == S.day ? "（今日済）" : "<color=#e8b04a>（未給餌）</color>") : S0.type == "weed" ? "エサはいりません（光と海の栄養で育ちます）" : "エサはいりません（海の小さな生き物を食べて育ちます）", 0, 0, null),
                 ("原価", $"{State.Yen((int)Math.Round(l.cost))}（1{u} {State.Yen((int)Math.Round(l.cost / Math.Max(1, l.count + l.sold)))}）", 0, 0, null),
             };
             float ry = y;

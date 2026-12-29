@@ -38,7 +38,7 @@ namespace CookingLife
         public static readonly Dictionary<string, string> KeyName = new Dictionary<string, string> { { "knife", "包丁" }, { "heat", "火加減" }, { "taste", "味覚" }, { "plate", "盛り付け" } };
         static readonly string[] Names = { "ユウキ", "サクラ", "ハルト", "アオイ", "リク", "ミナト", "コハル", "ソウタ", "メイ", "カイ" };
         static readonly string[] Traits = { "手先が器用", "味覚が鋭い", "体力がある", "のんびり屋", "几帳面", "研究熱心" };
-        static readonly string[] Hopes = { "昼の時間帯希望", "週5日勤務希望", "和食を学びたい", "調理全般を経験したい" };
+        static readonly string[] Hopes = { "昼に働きたい", "週5日働きたい", "和食を学びたい", "調理全般を経験したい" };
         public static readonly (string name, int bonus)[] Titles = { ("一般スタッフ", 0), ("リーダー", 1500), ("店長", 3000), ("料理長", 3000), ("部門責任者", 4000), ("統括マネージャー", 6000), ("工場長", 5000) };
         public static readonly Dictionary<string, string> Tracks = new Dictionary<string, string> { { "cook", "調理" }, { "hall", "接客" }, { "mgmt", "管理" } };
         public static readonly Dictionary<string, string> Roles = new Dictionary<string, string> { { "all", "なんでも" }, { "prep", "下処理" }, { "heat", "加熱" }, { "plate", "盛り付け" }, { "hall", "ホール" } };
@@ -124,7 +124,7 @@ namespace CookingLife
                     if ((I.cat == "野菜" || I.cat == "香味野菜" || I.cat == "ハーブ") && !p.washed) { p.washed = true; n++; }
                     if (p.peel != null && p.peel < 1) { double loss = (I.peel > 0 ? I.peel : .05) * (1 - p.peel.Value) * (1.4 - s.Sk("knife") * .06); p.Scale(1 - loss); p.peel = 1; n++; }
                 }
-                if (n == 0) return "まな板に下処理が必要な食材がありません";
+                if (n == 0) return "まな板に、洗ったり皮をむいたりする食材がありません";
                 msg = $"{s.name}が下処理をした（洗う・皮むき {n}件）"; s.xp["knife"] += n * 4; S.LogStep($"{s.name}が下処理");
             }
             else if (job == "clean") { S.boardDirty = false; if (S.pan.pieces.Count == 0) { S.pan.fats.Clear(); S.pan.pool = new Pool(); } msg = $"{s.name}がまな板・器具を洗った"; }

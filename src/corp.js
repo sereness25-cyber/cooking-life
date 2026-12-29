@@ -5,7 +5,7 @@
 const CCFG = {
   found: { money: 1000000, sales: 3000000, fee: 250000, minCap: 100000 },
   tax: { personal: .15, corp: .25, salary: .1 }, month: 30,
-  banks: { cho: { name: 'ちょうりょう信用金庫', base: .022, max: 3000000, strict: .35, desc: '地元密着。審査はやさしめ、上限は小さい' }, megumi: { name: 'めぐみ銀行', base: .016, max: 30000000, strict: .55, desc: '金利が低い。審査は標準' }, sakura: { name: 'さくらフードファイナンス', base: .03, max: 100000000, strict: .45, desc: '食品業界に強い。大口融資OK、金利は高め' } },
+  banks: { cho: { name: 'ちょうりょう信用金庫', base: .022, max: 3000000, strict: .35, desc: '地元の銀行。審査はやさしめですが、借りられる額は少なめです' }, megumi: { name: 'めぐみ銀行', base: .016, max: 30000000, strict: .55, desc: '利息が安く、審査はふつうです' }, sakura: { name: 'さくらフードファイナンス', base: .03, max: 100000000, strict: .45, desc: '食品のお店にくわしい会社。たくさん借りられますが、利息は高めです' } },
   divs: ['レストラン事業部', '食品製造事業部', '農業・畜産事業部', '水産・養殖事業部', '小売・販売事業部', 'ブランド事業部']
 };
 const DIVKEY = { 'レストラン': 'レストラン事業部', '食品製造': '食品製造事業部', '農業・畜産': '農業・畜産事業部', '水産・養殖': '水産・養殖事業部', '小売・販売': '小売・販売事業部', 'ブランド': 'ブランド事業部' };
@@ -61,11 +61,11 @@ function corpTransfer(kind, amt) {
   if (kind === 'lendToCorp') { if (P.money < amt) return '個人資産が足りません'; P.money -= amt; S.money += amt; C.ownerLoan = (C.ownerLoan || 0) + amt; return null; }
   if (kind === 'repayOwner') { if (!(C.ownerLoan > 0)) return '会社への貸付はありません'; amt = Math.min(amt, C.ownerLoan); if (S.money < amt) return '会社の資金が足りません'; S.money -= amt; P.money += amt; C.ownerLoan -= amt; return null; }
   if (kind === 'lendToOwner') { if (S.money < amt) return '会社の資金が足りません'; S.money -= amt; P.money += amt; C.loanToOwner = (C.loanToOwner || 0) + amt; return null; }
-  if (kind === 'dividend') { const ret = (C.retained || 0); if (amt > ret) return `配当できるのは利益剰余金（${yen(Math.max(0, ret))}）まで`; if (S.money < amt) return '会社の資金が足りません'; S.money -= amt; C.retained -= amt; const mine = C.shares.filter(s => s.you).reduce((a, s) => a + s.pct, 0) / 100; const net = Math.round(amt * mine * (1 - .2)); P.money += net; P.taxPaid += Math.round(amt * mine * .2); return null; }
+  if (kind === 'dividend') { const ret = (C.retained || 0); if (amt > ret) return `配当できるのは、これまでの利益の残り（${yen(Math.max(0, ret))}）まで`; if (S.money < amt) return '会社の資金が足りません'; S.money -= amt; C.retained -= amt; const mine = C.shares.filter(s => s.you).reduce((a, s) => a + s.pct, 0) / 100; const net = Math.round(amt * mine * (1 - .2)); P.money += net; P.taxPaid += Math.round(amt * mine * .2); return null; }
   if (kind === 'sellAsset') { if (S.money < amt) return '会社の資金が足りません'; S.money -= amt; P.money += amt; return null; }
   return '不明な取引';
 }
-function outsideInvest(pct, amt) { const C = S.corp; const me = C.shares.find(s => s.you); if (me.pct - pct < 51) return '経営権を保つため、あなたの持株比率は51%以上が必要です'; me.pct -= pct; C.shares.push({ name: ['エンジェル投資家 高橋', 'フードベンチャーズ', '地域ファンド'][(Math.random() * 3) | 0], pct }); S.money += amt; C.cap += amt; return null; }
+function outsideInvest(pct, amt) { const C = S.corp; const me = C.shares.find(s => s.you); if (me.pct - pct < 51) return '会社をあなたが動かすため、株は51%以上持っている必要があります'; me.pct -= pct; C.shares.push({ name: ['エンジェル投資家 高橋', 'フードベンチャーズ', '地域ファンド'][(Math.random() * 3) | 0], pct }); S.money += amt; C.cap += amt; return null; }
 
 /* ---------- monthly close: taxes, salary, loans, AR/AP ---------- */
 function monthlyClose() {
@@ -95,7 +95,7 @@ function loanPay(L, personal) {
   const pay = Math.min(L.bal * (1 + L.rate / 12), L.monthly); const interest = Math.round(L.bal * L.rate / 12); const prin = Math.round(pay - interest);
   const wallet = personal ? S.personal : S;
   if (wallet.money >= pay) { wallet.money -= Math.round(pay); L.bal = Math.max(0, L.bal - prin); L.paid = (L.paid || 0) + 1; L.late = 0; }
-  else { L.late = (L.late || 0) + 1; L.bal += Math.round(L.bal * .015); BZ().credit = clamp(BZ().credit - 12, 0, 100); setTimeout(() => toast(`⚠ ${CCFG.banks[L.bank].name}への返済が遅れた（延滞${L.late}回・延滞金が加算）`, 5000), 1200); if (L.late >= 3) setTimeout(() => toast('🚨 返済の延滞が続いています。資金繰りを改善しないと倒産の危険があります', 6000), 1600); }
+  else { L.late = (L.late || 0) + 1; L.bal += Math.round(L.bal * .015); BZ().credit = clamp(BZ().credit - 12, 0, 100); setTimeout(() => toast(`⚠ ${CCFG.banks[L.bank].name}への返済が遅れた（遅れ${L.late}回・遅れた分のお金が上乗せされます）`, 5000), 1200); if (L.late >= 3) setTimeout(() => toast('🚨 返済の遅れが続いています。お金のやりくりを直さないと、会社がつぶれてしまいます', 6000), 1600); }
   return { interest: L.late ? 0 : interest };
 }
 /* ---------- bank screening ---------- */
@@ -105,13 +105,13 @@ function screen(bankId, o) {
   const monthly = Math.round(o.amt * (rate / 12) / (1 - Math.pow(1 + rate / 12, -n)));
   const ability = avgNet > 0 ? monthly / avgNet : 9; const lev = (B.loans.reduce((a, l) => a + l.bal, 0) + o.amt) / Math.max(1, avgRev * 12);
   let score = B.credit / 100 * .35 + clamp(1.2 - ability, 0, 1) * .3 + clamp(1 - lev, 0, 1) * .15 + ({ good: .15, ok: .08, none: 0 }[o.plan] || 0) + (o.collateral ? .1 : 0) + (o.guarantee ? .05 : 0) + (isCorp() === (o.who === 'corp') ? 0 : -.1);
-  const ok = o.amt <= K.max && score >= K.strict; const why = !ok ? (o.amt > K.max ? `上限は${yen(K.max)}です` : ability > 1.2 ? '毎月の返済額に対して利益が足りないと判断されました' : B.credit < 40 ? '信用度が低いと判断されました' : '事業計画・実績が不足していると判断されました') : '';
+  const ok = o.amt <= K.max && score >= K.strict; const why = !ok ? (o.amt > K.max ? `上限は${yen(K.max)}です` : ability > 1.2 ? '毎月返すお金に対して、利益が足りないと言われました' : B.credit < 40 ? 'まだ信用が足りないと言われました' : 'これまでの実績がまだ足りないと言われました') : '';
   return { ok, rate, monthly, score: Math.round(score * 100), why, need: Math.round(K.strict * 100) };
 }
 function borrow(bankId, o) { const s = screen(bankId, o); if (!s.ok) return s; const L = { id: nid(), bank: bankId, who: o.who, purpose: o.purpose, amt: o.amt, bal: o.amt, rate: s.rate, type: o.type, months: o.months, monthly: s.monthly, collateral: o.collateral, guarantee: o.guarantee, day: S.day, paid: 0, late: 0 }; if (o.who === 'personal' && S.personal) { S.personal.loans.push(L); S.personal.money += o.amt; } else { BZ().loans.push(L); S.money += o.amt; } return s; }
 function prepay(L, amt, personal) { const W = personal ? S.personal : S; amt = Math.min(amt, L.bal); if (W.money < amt) return '資金が足りません'; W.money -= amt; L.bal -= amt; return null; }
-function refinance(L, bankId) { const s = screen(bankId, { amt: L.bal, months: Math.max(6, L.months - L.paid), type: 'fixed', who: L.who, purpose: L.purpose, collateral: L.collateral, guarantee: L.guarantee, plan: 'ok' }); if (!s.ok) return s.why; if (s.rate >= L.rate) return `今より金利が下がりません（${(s.rate * 100).toFixed(1)}%）`; L.bank = bankId; L.rate = s.rate; L.monthly = s.monthly; L.months = Math.max(6, L.months - L.paid); L.paid = 0; return null; }
+function refinance(L, bankId) { const s = screen(bankId, { amt: L.bal, months: Math.max(6, L.months - L.paid), type: 'fixed', who: L.who, purpose: L.purpose, collateral: L.collateral, guarantee: L.guarantee, plan: 'ok' }); if (!s.ok) return s.why; if (s.rate >= L.rate) return `今より利息が安くなりません（${(s.rate * 100).toFixed(1)}%）`; L.bank = bankId; L.rate = s.rate; L.monthly = s.monthly; L.months = Math.max(6, L.months - L.paid); L.paid = 0; return null; }
 
 /* ---------- AR/AP hooks: B2B sales are paid on terms ---------- */
 const _fearnCP = fearn;
-fearn = function (v) { const F = FS2(); F.fin.sales += v; F.today = F.today || {}; F.today.sales = (F.today.sales || 0) + v; BZ().ar.push({ id: nid(), amt: v, due: S.day + 14, day: S.day, note: '工場の納品（売掛金・14日後入金）' }); };
+fearn = function (v) { const F = FS2(); F.fin.sales += v; F.today = F.today || {}; F.today.sales = (F.today.sales || 0) + v; BZ().ar.push({ id: nid(), amt: v, due: S.day + 14, day: S.day, note: '工場の納品（14日後にお金が入ります）' }); };

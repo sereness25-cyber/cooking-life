@@ -83,7 +83,7 @@ function ezStep(p, dir) {
   if (dir === 'v' && kind === 'meat' && n < 3) { afterCutHygiene(made); addXP('knife', 1); logStep(`${ING[base.ing].name}を${n === 1 ? '半分' : '3等分'}に切る`); sfx('chop'); }
   const big = made.reduce((a, q) => (!a || q.w > a.w ? q : a), null);
   const what = dir === 'h' && n === 1 && EZ_FISH.includes((ING[base.ing] || {}).cat) ? '切り付け（にぎり・刺身用）にした' : dir === 'v' && kind === 'meat' && n < 3 ? (n === 1 ? '半分に切った' : '3等分にした') : `${big ? cutStyle(big) : ''}にした`;
-  const nxt = EZ_PICK ? '' : n < max && T + 1 < maxT ? (dir === 'h' ? '（もう1回横になぞると細切り）' : kind === 'veg' ? '（もう1回縦になぞるとみじん切り）' : n === 1 ? '（もう1回縦になぞると3等分）' : '（もう1回縦になぞると角切り）') : '';
+  const nxt = EZ_PICK ? '' : n < max && T + 1 < maxT ? (dir === 'h' ? '' : kind === 'veg' ? '' : n === 1 ? '' : '') : '';
   S.tools.sharp = Math.max(5, sharp0 - EZ_WEAR * KNIVES[S.tools.knife].wear);
   toast(`${ING[base.ing].name}を${what}${nxt}`);
 }
@@ -100,13 +100,13 @@ boardCut = function (pt) {
   B.pieces.length = 0; B.pieces.push(...fish);
   let r; try { r = _boardCutEZ.apply(this, arguments); } finally { const now = B.pieces.slice(); B.pieces.length = 0; B.pieces.push(...rest, ...now); }
   const done = new Set();
-  if (hits.length && !ezStyle()) { toast('先に下の「切り方」で、切り方を選んでね'); return r; }
+  if (hits.length && !ezStyle()) { toast('食材をタップして選んでから、下の「切り方」を押してね'); return r; }
   for (const p of hits) { if (!B.pieces.includes(p)) continue; if (p.ezG) { if (done.has(p.ezG)) continue; done.add(p.ezG); } ezCutTo(p, ezStyle()); }
   return r;
 };
 // まな板の説明の1行も、切り方のきまりに合わせる
 const _hudChipsEZ = hudChips;
-hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('スワイプで切る（端から端まで）・タップで選択', '切り方を選んで、食材をなぞると切れる') : h; };
+hudChips = function (st) { const h = _hudChipsEZ.apply(this, arguments); return st === 'board' ? h.replace('食材をタップして選ぶと、下に切り方が出ます', '食材をタップして、下の「切り方」を押すと切れる') : h; };
 
 // 切り付けた魚は「切り付け」と呼ぶ
 const _cutStyleEZ = cutStyle;
@@ -161,7 +161,7 @@ function ezStyRow() {
   const ps = K().board.pieces; const kinds = new Set(ps.map(p => p.ezK || ezKind(p)).filter(Boolean));
   const list = EZ_STY.filter(s => !kinds.size || s.kinds.some(k => kinds.has(k)));
   if (UI.ezSty && !list.some(s => s.k === UI.ezSty) && kinds.size) UI.ezSty = null;
-  const bs = list.map(s => { const b = document.createElement('button'); b.className = 'btn sm' + (UI.ezSty === s.k ? ' on pri' : ''); b.textContent = s.name; b.onclick = e => { e.stopPropagation(); UI.ezSty = s.k; updateActions(); toast(`「${s.name}」にしました。食材をなぞると切れます`); }; return b; });
+  const bs = list.map(s => { const b = document.createElement('button'); b.className = 'btn sm' + (UI.ezSty === s.k ? ' on pri' : ''); b.textContent = s.name; b.onclick = e => { e.stopPropagation(); UI.ezSty = s.k; updateActions(); toast(`「${s.name}」にしました`); }; return b; });
   const row = kbRow('切り方', bs); row.classList.add('ez-sty');
   const first = el.querySelector('.kb-row'); if (first && first.nextSibling) el.insertBefore(row, first.nextSibling); else el.appendChild(row);
 }

@@ -26,7 +26,7 @@ function farmAct(a, i, crop, el) {
   if (a === 'plant') { const c = CROPS[crop]; if (S.money < c.seed) return toast('所持金が足りません'); S.money -= c.seed; F.plots[i] = { crop, grow: 0, care: 50, planted: S.day, watered: 0, pest: 0 }; toast(`${ING[crop].name}を植えた`); S.min += 10; }
   if (a === 'water') { p.watered = S.day; p.care = Math.min(100, p.care + 4); S.min += 3; }
   if (a === 'waterall') { for (const q of F.plots) if (q.crop && q.watered !== S.day) { q.watered = S.day; q.care = Math.min(100, q.care + 4); } S.min += 10; toast('水やりをした'); addSpec('farm', 1); }
-  if (a === 'fert') { if (S.money < 200) return toast('所持金が足りません'); if (p.fert === S.day) return toast('今日は施肥済みです'); S.money -= 200; p.fert = S.day; p.care = Math.min(100, p.care + 10); toast('肥料をまいた'); }
+  if (a === 'fert') { if (S.money < 200) return toast('所持金が足りません'); if (p.fert === S.day) return toast('今日はもう肥料をまきました'); S.money -= 200; p.fert = S.day; p.care = Math.min(100, p.care + 10); toast('肥料をまいた'); }
   if (a === 'pest') { p.pest = 0; p.care = Math.max(0, p.care - 3); toast('害虫を取り除いた'); S.min += 10; }
   if (a === 'expand') { const cost = F.plots.length * 2000; if (S.money < cost) return toast('所持金が足りません'); S.money -= cost; F.plots.push({ crop: null }); }
   if (a === 'harvest') {
@@ -82,7 +82,7 @@ function renderFishing(el) {
   const bait = S.bait || 0;
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">釣り Lv${specLv('fishing')}・${S.weather}</div><h2>釣り場</h2></div><div class="row"><span class="pill">エサ ${bait}回分</span><button class="btn" id="buyBait">エサを買う（10回 ${yen(400)}）</button></div></div>
   <div class="row" style="margin-top:10px">${Object.entries(SPOTS).map(([id, s]) => `<button class="btn ${FS.spot === id ? 'on' : ''}" data-spot="${id}" ${s.need && S.dishes < s.need ? 'disabled' : ''}>${s.name}</button>`).join('')}</div>
-  <p class="muted">${SPOTS[FS.spot].desc}。キャストしてウキが沈んだら素早くタップ。巻き上げは「押している間リール」。テンションが限界を超えると糸が切れます。</p>
+  <p class="muted">${SPOTS[FS.spot].desc}。仕掛けを投げて、ウキが沈んだらすぐタップ。押している間、リールを巻きます。糸を引っぱりすぎると切れるので気をつけましょう。</p>
   <div style="position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/10;max-width:100%;background:#0b1a22"><canvas id="fishCv" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas></div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="fishBtn" style="min-width:180px;min-height:52px;font-size:16px">キャスト</button><span class="muted" id="fishMsg"></span></div>`;
   el.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { if (FS.state !== 'idle') return; FS.spot = b.dataset.spot; renderFishing(el); });
@@ -119,7 +119,7 @@ function fishTick(dt) {
     if (FS.reel) { FS.prog += dt * (.14 + lv * .006) * (1 - surge * .6); FS.tension += dt * (.35 + surge * 1.1); }
     else { FS.tension -= dt * .55; FS.prog -= dt * surge * .05; }
     FS.tension = clamp(FS.tension, 0, 1.2); FS.prog = clamp(FS.prog, 0, 1);
-    if (FS.tension >= 1) { FS.state = 'done'; FS.result = 'break'; toast('糸が切れた！テンションに注意'); fishUI(); }
+    if (FS.tension >= 1) { FS.state = 'done'; FS.result = 'break'; toast('糸が切れた！引っぱりすぎに気をつけよう'); fishUI(); }
     if (FS.prog >= 1) {
       FS.state = 'done'; FS.result = 'catch'; const I = ING[FS.fish];
       const q = clamp(Math.round(3 + (FS.w / FISHSTAT[FS.fish].size[1]) * 1.5 + (1 - FS.tension) * .5), 3, 5);
@@ -156,7 +156,7 @@ function drawFishing(c) {
       g.fillStyle = 'rgba(0,0,0,.5)'; rrect(g, bx2 - 6, by2 - 6, bw + 12, 46, 8); g.fill();
       g.fillStyle = '#333'; g.fillRect(bx2, by2, bw, 12); g.fillStyle = FS.tension > .8 ? '#e45a3d' : FS.tension > .55 ? '#eba43b' : '#7cc483'; g.fillRect(bx2, by2, bw * clamp(FS.tension, 0, 1), 12);
       g.fillStyle = '#333'; g.fillRect(bx2, by2 + 22, bw, 12); g.fillStyle = '#73b4d8'; g.fillRect(bx2, by2 + 22, bw * FS.prog, 12);
-      g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText('テンション', bx2 - 2, by2 - 9 < 0 ? by2 + 60 : by2 - 9);
+      g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText('糸の張り', bx2 - 2, by2 - 9 < 0 ? by2 + 60 : by2 - 9);
     }
   }
   if (FS.state === 'done' && FS.result === 'catch') { const I = ING[FS.fish]; const p = makePieces(FS.fish, FS.w, 4, 100)[0]; g.save(); g.translate(W * .5, H * .3); const s = Math.min(W / (p.fw * 2.5), 2); g.rotate(-.2); drawPiece(g, p, s, 'best'); g.restore(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(H * .06)}px sans-serif`; g.textAlign = 'center'; g.fillText(`${I.name} ${FS.w}g`, W * .5, H * .5); g.textAlign = 'start'; }
@@ -220,12 +220,12 @@ function layoutScore() {
 function renderLayout(el) {
   const L = layoutState(); const sc = layoutScore(); UI.layTool = UI.layTool || 'counter';
   const owned = t => ['fridge', 'sink', 'counter', 'stove', 'oven', 'plate'].includes(t) || S.layoutOwned[t];
-  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">動線効率 ${Math.round(sc.eff * 100)}%</div><h2>厨房レイアウト</h2></div></div>
-  <p class="muted">大型設備をマス目に配置します。冷蔵庫→シンク→調理台→コンロ→盛り付け台の距離が短いほど、スタッフの調理が速くなります。設備で囲みすぎると通路が狭くなり効率が落ちます。${sc.missing.length ? `<span style="color:var(--hot)">不足：${sc.missing.join('、')}</span>` : `動線距離 ${sc.dist}マス・混雑 ${sc.crowd}`}</p>
+  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">動きやすさ ${Math.round(sc.eff * 100)}%</div><h2>厨房レイアウト</h2></div></div>
+  <p class="muted">大きな設備をマス目に置きます。冷蔵庫→シンク→調理台→コンロ→盛り付け台が近いほど、スタッフが早く料理できます。設備を置きすぎると通り道がせまくなり、かえって遅くなります。${sc.missing.length ? `<span style="color:var(--hot)">不足：${sc.missing.join('、')}</span>` : `動線距離 ${sc.dist}マス・混雑 ${sc.crowd}`}</p>
   <div class="row">${Object.entries(EQUIP).map(([id, e]) => `<button class="btn sm ${UI.layTool === id ? 'on' : ''}" data-tool="${id}" ${owned(id) ? '' : 'disabled'}>${e.name}</button>`).join('')}<button class="btn sm ${UI.layTool === 'erase' ? 'on' : ''}" data-tool="erase">撤去</button></div>
   <div class="tw" style="margin-top:10px"><div style="display:grid;grid-template-columns:repeat(${L.w},minmax(40px,1fr));gap:4px;min-width:${L.w * 44}px;max-width:${L.w * 70}px">${Array.from({ length: L.w * L.h }, (_, i) => { const x = i % L.w, y = Math.floor(i / L.w); const t = L.cells[`${x},${y}`]; const e = t && EQUIP[t]; return `<button class="btn" data-cell="${x},${y}" style="aspect-ratio:1;padding:2px;${e ? `background:${e.col};color:#1a1410;border-color:transparent;font-weight:700` : ''}" title="${e ? e.name : '空き'}">${e ? e.short : ''}</button>`; }).join('')}</div></div>
   <div class="section"><h3>設備の購入</h3><div class="list">${Object.entries(EQUIP).filter(([, e]) => e.price).map(([id, e]) => `<div class="item"><div class="grow"><div class="t">${e.name}</div><div class="s">${e.note}</div></div>${S.layoutOwned[id] ? '<span class="pill ok">所有</span>' : `<button class="btn sm" data-buyeq="${id}">${yen(e.price)}</button>`}</div>`).join('')}</div></div>
-  <div class="section"><h3>厨房の拡張</h3><div class="item"><div class="grow"><div class="t">厨房を広げる（${L.w}×${L.h} → ${Math.min(12, L.w + 2)}×${Math.min(8, L.h + 1)}）</div><div class="s">専門調理エリアを作れる広さに</div></div><button class="btn sm" id="grow" ${L.w >= 12 ? 'disabled' : ''}>${yen(L.w * 6000)}</button></div></div>`;
+  <div class="section"><h3>厨房の拡張</h3><div class="item"><div class="grow"><div class="t">厨房を広げる（${L.w}×${L.h} → ${Math.min(12, L.w + 2)}×${Math.min(8, L.h + 1)}）</div><div class="s">専門の調理コーナーを作れる広さになります</div></div><button class="btn sm" id="grow" ${L.w >= 12 ? 'disabled' : ''}>${yen(L.w * 6000)}</button></div></div>`;
   el.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { UI.layTool = b.dataset.tool; renderLayout(el); });
   el.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => { const k = b.dataset.cell; if (UI.layTool === 'erase') delete L.cells[k]; else L.cells[k] = UI.layTool; save(); renderLayout(el); });
   el.querySelectorAll('[data-buyeq]').forEach(b => b.onclick = () => { const id = b.dataset.buyeq; const e = EQUIP[id]; if (S.money < e.price) return toast('所持金が足りません'); S.money -= e.price; S.layoutOwned[id] = 1; toast(`${e.name}を導入した`); save(); renderTop(); renderLayout(el); });
@@ -303,10 +303,10 @@ function obtainText(I) {
 
 document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('[data-auto]'); if (b) { e.preventDefault(); staffAutoCook(+b.dataset.auto); } });
 function specHTML() {
-  return `<div class="section"><h3>専門技術</h3><p class="muted" style="margin:0">ジャンルごとの熟練度。上がるほど仕上がりや判定の精度が良くなります。すべての分野を習得できます。</p><div class="grid">${Object.entries(SPEC).map(([k, n]) => { const x = (S.spec || {})[k] || 0; const l = lvl(x); const nx = XP_T[l] ?? XP_T[XP_T.length - 1], pv = XP_T[l - 1]; return `<div class="card" style="cursor:default"><div class="row" style="justify-content:space-between"><h3>${n}</h3><b class="num">Lv${l}</b></div><div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${l >= 10 ? 100 : clamp((x - pv) / (nx - pv), 0, 1) * 100}%;background:var(--cool)"></i></div></div>`; }).join('')}</div></div>`;
+  return `<div class="section"><h3>専門技術</h3><p class="muted" style="margin:0">料理のジャンルごとの腕前です。上がるほど、仕上がりがよくなります。どの分野も覚えられます。</p><div class="grid">${Object.entries(SPEC).map(([k, n]) => { const x = (S.spec || {})[k] || 0; const l = lvl(x); const nx = XP_T[l] ?? XP_T[XP_T.length - 1], pv = XP_T[l - 1]; return `<div class="card" style="cursor:default"><div class="row" style="justify-content:space-between"><h3>${n}</h3><b class="num">Lv${l}</b></div><div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${l >= 10 ? 100 : clamp((x - pv) / (nx - pv), 0, 1) * 100}%;background:var(--cool)"></i></div></div>`; }).join('')}</div></div>`;
 }
 function drinkBookHTML() {
-  return `<div class="section"><h3>ドリンク図鑑（${DRINKS.filter(d => S.discovered[d.id] != null).length}/${DRINKS.length}）</h3><div class="grid">${DRINKS.map(d => { const v = S.discovered[d.id]; return `<div class="card" style="cursor:default"><span class="eyebrow">${{ coffee: 'コーヒー', tea: 'お茶', cocktail: 'カクテル', juice: 'ジュース' }[d.kind]}</span>${dishImgHTML(d.id, 110, v == null)}<h3>${v != null ? esc(d.name) : '？？？'}</h3><span class="k">${v != null ? `最高 ${v}点` : '未発見（カフェ・バーで作る）'}</span></div>`; }).join('')}</div></div>`;
+  return `<div class="section"><h3>ドリンク図鑑（${DRINKS.filter(d => S.discovered[d.id] != null).length}/${DRINKS.length}）</h3><div class="grid">${DRINKS.map(d => { const v = S.discovered[d.id]; return `<div class="card" style="cursor:default"><span class="eyebrow">${{ coffee: 'コーヒー', tea: 'お茶', cocktail: 'カクテル', juice: 'ジュース' }[d.kind]}</span>${dishImgHTML(d.id, 110, v == null)}<h3>${v != null ? esc(d.name) : '？？？'}</h3><span class="k">${v != null ? `最高 ${v}点` : 'まだ作っていません（カフェ・バーで作れます）'}</span></div>`; }).join('')}</div></div>`;
 }
 function renderDex2(el) {
   UI.dexCat = UI.dexCat || 'all';
@@ -314,7 +314,7 @@ function renderDex2(el) {
   const cats = [...new Set(all.map(I => I.cat))];
   const list = all.filter(I => UI.dexCat === 'all' || I.cat === UI.dexCat);
   const seenN = all.filter(I => S.seen[I.id]).length;
-  el.innerHTML = `<h2>食材図鑑</h2><p class="muted">入手した食材が登録されます（${seenN}/${all.length}）。グラフは味の傾向、下に原産地・旬・入手方法・保存方法。</p>
+  el.innerHTML = `<h2>食材図鑑</h2><p class="muted">買ったり手に入れたりした食材がここに並びます（${seenN}/${all.length}）。グラフは味の特ちょうです。下に、産地・旬・手に入れ方・しまい方が出ます。</p>
   <div class="row"><button class="btn sm ${UI.dexCat === 'all' ? 'on' : ''}" data-dc="all">すべて</button>${cats.map(c => `<button class="btn sm ${UI.dexCat === c ? 'on' : ''}" data-dc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="grid" style="margin-top:12px">${list.map(I => { const s = S.seen[I.id]; const mx = Math.max(...I.taste, .01); return `<div class="card" style="cursor:default"><div class="row">${s ? swHTML(I.id, "width:34px;height:34px;border-radius:7px") : '<div style="width:34px;height:34px;border-radius:7px;background:var(--panel2)"></div>'}<h3>${s ? esc(I.name) : '？？？'}</h3></div><span class="k">${esc(I.cat)}${s ? `・${{ room: '常温', fridge: '冷蔵', freezer: '冷凍' }[I.store] || '常温'}保存・目安${I.shelf >= 365 ? '長期' : I.shelf + '日'}` : ''}</span>${s ? `<div class="tgraph">${TK.map((t, i) => `<span>${t}</span><div class="tr"><i style="width:${I.taste[i] / mx * 100}%"></i></div>`).join('')}</div><span class="k">原産地：${esc(I.origin || '国産')}${I.seasonBest ? '・旬：' + I.seasonBest : CROPS[I.id] ? '・旬：' + CROPS[I.id].seasons.join('/') : ''}${I.abv ? `・度数${Math.round(I.abv * 100)}%` : ''}</span><span class="k">入手：${esc(obtainText(I))}</span>` : `<span class="k">入手：${esc(obtainText(I))}</span>`}</div>`; }).join('')}</div>`;
   el.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => { UI.dexCat = b.dataset.dc; renderDex2(el); });

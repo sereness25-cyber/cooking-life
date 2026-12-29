@@ -6,6 +6,7 @@
 - 公開：claude.ai の Artifact https://claude.ai/artifact/4NsbbBba8WeWdMLStjj7ey に `cooking-life.html` を出す（同じ URL を更新）。
 - 上書きのしかた：`const _x = fn; fn = function(){...}` でつなぐ（後ろのファイルほど外側）。トップレベルの const 名の重複に注意。
 - 状態は `S`、画面は `go(screen)`/`render()`、ポップアップは `openSheet(key, title, build, opt)`（`uikit.js`）。
+- ゲームの中の文は、遊ぶ人に話しかける言い方で書く（です・ます／〜しよう）。体言止めのメモ、「（仮）」「数値は仮」、NPC・判定・適用・隔離のような開発や専門の言葉は画面に出さない（コメントには書いてよい）。
 - ユーザーの絵をそのまま使う。スマホ縦で使いやすく。数値は仮でよいが、決まっていない仕様は決めつけない。
 - ユーザーのメールアドレスは外部サービスに送らない。
 

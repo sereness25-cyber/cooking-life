@@ -245,7 +245,7 @@ namespace CookingLife
             Sheet("自動営業の設定", a =>
             {
                 var A = S.restAuto; var R = S.rest; float x = a.x, w = a.width, y = 0;
-                string note = "スタッフが注文受付・調理・提供・会計をします。店長がいると評判が上がりやすく、料理長がいると味が安定します。あなたはいつでも「営業を開始してキッチンへ」から参加できます。";
+                string note = "スタッフが注文をとって、料理を作って、出して、お会計までしてくれます。店長がいると評判が上がりやすく、料理長がいると味が安定します。あなたもいつでも「営業を開始してキッチンへ」から一緒に働けます。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 8;
                 if (Ui.Button(new Rect(x, y, w, 44), A.on ? "自動営業を止める" : "自動営業をONにする", 15, !A.on)) ToggleAuto();
                 y += 52;
@@ -273,7 +273,7 @@ namespace CookingLife
         void ToggleAuto()
         {
             var S = State.S; var A = S.restAuto; A.on = !A.on;
-            if (A.on && !S.staff.Any(s => s.store == "main")) Toast("本店に配属されたスタッフがいません（スタッフ画面で採用・配置）");
+            if (A.on && !S.staff.Any(s => s.store == "main")) Toast("本店で働くスタッフがいません（スタッフ画面で雇って、本店に入れましょう）");
             else if (A.on && S.rest.menu.Count == 0) Toast("メニューを登録してください");
             else Toast(A.on ? "自動営業をONにした" : "自動営業をOFFにした");
             A.clock = StaffSys.NowT(S); State.Save();

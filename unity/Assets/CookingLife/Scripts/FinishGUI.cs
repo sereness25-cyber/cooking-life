@@ -99,7 +99,7 @@ namespace CookingLife
                 }
                 Block("よかった点", ns.good, "#7fc79a"); Block("気になった点", ns.bad, "#efe6d6");
             }
-            string t3 = ev.unsafeL.Count > 0 ? "安全基準：" + string.Join("／", ev.unsafeL) + "（提供・出品できません）" : "安全性：問題なし";
+            string t3 = ev.unsafeL.Count > 0 ? "安全基準：" + string.Join("／", ev.unsafeL) + "（提供・出品できません）" : "安全性：問題ありません";
             float h3 = Ui.TextH(t3, w, 13) + 4; Ui.Text(new Rect(x, y, w, h3), t3, 13, ev.unsafeL.Count > 0 ? Ui.Hex("#e45a3d") : Ui.Muted); y += h3 + 12;
             // 多めにできたら、人数分に分ける（batch.js）
             if (batchN == 0) y += BatchOffer(ev, x, y, w);

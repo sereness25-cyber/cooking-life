@@ -77,7 +77,7 @@ namespace CookingLife
                     foreach (var q in F.plots) if (q.crop != null && q.watered != S.day) { q.watered = S.day; q.care = Math.Min(100, q.care + 4); }
                     S.min += 10; msg = "水やりをした"; var m1 = S.AddSpec("farm", 1); if (m1 != null) msg += "\n" + m1; break;
                 case "fert":
-                    if (S.money < 200) return "所持金が足りません"; if (p.fert == S.day) return "今日は施肥済みです";
+                    if (S.money < 200) return "所持金が足りません"; if (p.fert == S.day) return "今日はもう肥料をまきました";
                     S.money -= 200; p.fert = S.day; p.care = Math.Min(100, p.care + 10); msg = "肥料をまいた"; break;
                 case "pest": p.pest = 0; p.care = Math.Max(0, p.care - 3); msg = "害虫を取り除いた"; S.min += 10; break;
                 case "expand": { int cost = F.plots.Count * 2000; if (S.money < cost) return "所持金が足りません"; S.money -= cost; F.plots.Add(new Plot()); break; }

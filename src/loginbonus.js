@@ -40,7 +40,7 @@ function lbModal() {
     return `<div style="border:1.5px solid ${now ? '#f2c063' : '#5a4330'};border-radius:10px;padding:6px 4px;text-align:center;background:${now ? 'rgba(242,192,99,.14)' : 'rgba(0,0,0,.2)'};opacity:${done ? .5 : 1};${i === 6 ? 'grid-column:span 2;' : ''}">
       <div style="font-size:11px;color:#b9a88f">${i + 1}日目</div><div style="height:38px;display:flex;align-items:center;justify-content:center">${done ? '<b style="font-size:22px;color:#7cc483">✓</b>' : lbIcon(i)}</div>
       <div style="font-size:10px;line-height:1.3">${esc(lbLabel(i))}</div></div>`; }).join('');
-  const b = modal(`<h3 style="margin:0">今日のボーナス</h3><p class="muted" style="margin:0">1日1回もらえます（本物の日付）。7日でひと回り。休んでも続きからです。これまで${L.total}回</p>
+  const b = modal(`<h3 style="margin:0">今日のボーナス</h3><p class="muted" style="margin:0">1日1回もらえます（ゲームの中ではなく、本当の日付です）。7日でひと回り。休んでも続きからです。これまで${L.total}回</p>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${cells}</div>
     <div class="row" style="justify-content:flex-end"><button class="btn hot" data-x="get">受け取る</button></div>`);
   b.querySelector('[data-x=get]').onclick = () => { const d = lbClaim(); closeModal(); if (d != null) toast(`${d + 1}日目のボーナス：${lbLabel(d)}を受け取った！`, 4500); render(); };

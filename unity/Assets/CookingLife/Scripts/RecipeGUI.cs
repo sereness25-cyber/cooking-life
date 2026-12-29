@@ -164,7 +164,7 @@ namespace CookingLife
                     var tex = Db.DrinkSpr.TryGetValue(d.id, out var sk) ? Img.Spr(sk) : null; var pr = new Rect(rr.x + 8, rr.y + 24, rr.width - 16, 76);
                     if (tex == null) Ui.Fill(pr, new Color(1, 1, 1, .04f)); else { var c0 = GUI.color; if (lk) GUI.color = new Color(.05f, .03f, .02f, .85f); Ui.Fit(pr, tex); GUI.color = c0; }
                     Ui.Text(new Rect(rr.x + 6, rr.y + 104, rr.width - 12, 26), lk ? "？？？" : d.name, d.name.Length > 9 && !lk ? 13 : 15, Ui.Ink, TextAnchor.MiddleCenter, false);
-                    Ui.Text(new Rect(rr.x + 6, rr.y + 132, rr.width - 12, 24), lk ? "未発見（カフェ・バーで作る）" : $"最高 {D[d.id]}点", 11, lk ? Ui.Muted : Ui.Accent, TextAnchor.UpperCenter);
+                    Ui.Text(new Rect(rr.x + 6, rr.y + 132, rr.width - 12, 24), lk ? "まだ作っていません（カフェ・バーで作れます）" : $"最高 {D[d.id]}点", 11, lk ? Ui.Muted : Ui.Accent, TextAnchor.UpperCenter);
                 }
                 return yy + (dl.Count + 1) / 2 * (dh + gap) + 20;
             });
@@ -188,7 +188,7 @@ namespace CookingLife
             if (r.spr != null && Img.Spr(r.spr) != null)
             {
                 DishPic(new Rect(x, y, w, Mathf.Min(200, w * .55f)), r, lk); y += Mathf.Min(200, w * .55f) + 4;
-                Line(lk ? "未発見：作ると名前と完成見本が解放されます" : "完成見本", 11, Ui.Muted);
+                Line(lk ? "まだ作っていない料理：作ると、名前とできあがりの見本が見られます" : "完成見本", 11, Ui.Muted);
             }
             Line("必要：" + string.Join("、", r.need.Select(n => string.Join("か", n.ids.Select(IngName)) + (n.m != null && MethName.TryGetValue(n.m, out var mn) ? $"（{mn}）" : ""))), 13);
             if (r.opt.Count > 0) Line("あると良い：" + string.Join("、", r.opt.Select(IngName)), 13, Ui.Muted);

@@ -51,8 +51,8 @@ namespace CookingLife
             new Char { id = "tanaka", name = "田中さん", role = "近所の主婦", age = 46, pref = P(("salty", -.3), ("spicy", -.5), ("sweet", .2)), hint = "優しい味付けの和食が好き", days = new[] { 1, 2, 3 } },
             new Char { id = "yamamoto", name = "山本さん", role = "会社員", age = 34, pref = P(("rich", .5), ("portion", 380)), hint = "がっつり肉料理を大盛りで", days = new[] { 0, 1, 2, 3, 4 } },
             new Char { id = "kenta", name = "ケンタ", role = "大学生", age = 20, pref = P(("spicy", .8), ("portion", 350)), hint = "辛いものに目がない", days = new[] { 4, 5, 6 } },
-            new Char { id = "hana", name = "ハナばあちゃん", role = "常連候補", age = 81, pref = P(("spicy", -1), ("soft", 1), ("salty", -.4)), hint = "辛いものは苦手。柔らかい料理が好き", days = new[] { 0, 2, 4, 6 } },
-            new Char { id = "kurokawa", name = "黒川", role = "グルメ評論家", age = 52, pref = P(("strict", 1)), hint = "完成度に厳しい。評判に大きく影響", days = new[] { 5, 6 }, vip = true },
+            new Char { id = "hana", name = "ハナばあちゃん", role = "常連候補", age = 81, pref = P(("spicy", -1), ("soft", 1), ("salty", -.4)), hint = "辛いものが苦手で、やわらかい料理が好き", days = new[] { 0, 2, 4, 6 } },
+            new Char { id = "kurokawa", name = "黒川", role = "グルメ評論家", age = 52, pref = P(("strict", 1)), hint = "料理の出来にきびしい人。お店の評判を大きく左右します", days = new[] { 5, 6 }, vip = true },
             new Char { id = "mio", name = "ミオ", role = "カフェ店員", age = 27, pref = P(("veg", 1), ("rich", -.3)), hint = "野菜たっぷりのさっぱり系", days = new[] { 1, 3, 5 } },
         };
         static readonly string[] Surn = { "佐藤", "鈴木", "高橋", "田村", "伊藤", "渡辺", "中村", "小林", "加藤", "吉田", "山田", "松本", "井上", "木村", "林", "清水" };

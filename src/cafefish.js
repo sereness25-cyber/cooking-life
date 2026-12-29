@@ -115,9 +115,9 @@ renderFishing = function (el) {
   <div class="fs-crumb"><span>生産・調達</span> › 釣り場 Lv${specLv('fishing')}</div>
   <div class="fs-title"><img src="${H2.i_fish}" alt=""><h2>釣り場</h2><span class="fs-lv">Lv${specLv('fishing')}</span><span class="fs-gap"></span><span class="fs-bait">エサ ${bait}回分</span><button class="fs-buy" id="buyBait"><img src="${H2.i_shop}" alt="">エサを買う（10回 ¥400）</button></div>
   <div class="fs-spots">${Object.entries(SPOTS).map(([id, s]) => `<button class="${FS.spot === id ? 'on' : ''}" data-spot="${id}" ${s.need && S.dishes < s.need ? 'disabled' : ''}><span>${FS_SPOT_IC[id] || '🎣'}</span>${s.name}</button>`).join('')}</div>
-  <div class="fs-body"><div class="fs-desc"><p>${esc(SPOTS[FS.spot].desc)}。</p><p>キャストしてウキが沈んだら素早くタップ。巻き上げは「押している間リール」。テンションが限界を超えると糸が切れます。</p><p class="fs-msg" id="fishMsg"></p></div>
+  <div class="fs-body"><div class="fs-desc"><p>${esc(SPOTS[FS.spot].desc)}。</p><p>仕掛けを投げて、ウキが沈んだらすぐタップ。押している間、リールを巻きます。糸を引っぱりすぎると切れるので気をつけましょう。</p><p class="fs-msg" id="fishMsg"></p></div>
   <div class="fs-view"><canvas id="fishCv"></canvas></div></div>
-  <button class="fs-cast" id="fishBtn"><img src="${CF2_IMG.rod}" alt=""><span id="fishLbl">キャスト（釣り開始）</span></button></div>`;
+  <button class="fs-cast" id="fishBtn"><img src="${CF2_IMG.rod}" alt=""><span id="fishLbl">仕掛けを投げる</span></button></div>`;
   el.querySelectorAll('[data-go3]').forEach(b => b.onclick = () => go(b.dataset.go3));
   el.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { if (FS.state !== 'idle' && FS.state !== 'done') return; FS.spot = b.dataset.spot; FS.state = 'idle'; renderFishing(el); });
   $('#buyBait').onclick = () => { if (S.money < 400) return toast('所持金が足りません'); S.money -= 400; S.bait = (S.bait || 0) + 10; renderTop(); renderFishing(el); };
@@ -126,7 +126,7 @@ renderFishing = function (el) {
   for (const x of [btn, cvs]) { x.addEventListener('pointerdown', press); x.addEventListener('pointerup', rel); x.addEventListener('pointerleave', rel); x.addEventListener('pointercancel', rel); }
   FS.state = 'idle'; fishUI();
 };
-fishUI = function () { const b = $('#fishLbl'), m = $('#fishMsg'); if (!b) return; b.textContent = { idle: 'キャスト（釣り開始）', wait: '待つ…（早すぎ注意）', bite: '今だ！アワセる', reel: '押してリールを巻く', done: 'もう一度キャスト' }[FS.state]; $('#fishBtn').classList.toggle('hot', FS.state === 'bite'); m.textContent = FS.state === 'reel' ? `巻き上げ ${Math.round(FS.prog * 100)}%・テンション ${Math.round(FS.tension * 100)}%` : FS.state === 'wait' ? 'ウキを見て待つ…' : ''; };
+fishUI = function () { const b = $('#fishLbl'), m = $('#fishMsg'); if (!b) return; b.textContent = { idle: '仕掛けを投げる', wait: '待つ…（早すぎると逃げられます）', bite: '今だ！アワセる', reel: '押してリールを巻く', done: 'もう一度投げる' }[FS.state]; $('#fishBtn').classList.toggle('hot', FS.state === 'bite'); m.textContent = FS.state === 'reel' ? `巻き上げ ${Math.round(FS.prog * 100)}%・糸の張り ${Math.round(FS.tension * 100)}%` : FS.state === 'wait' ? 'ウキを見て待つ…' : ''; };
 const _drawFishingCF = drawFishing;
 drawFishing = function (c) {
   if (FS.spot !== 'pier' || !CF2.pier.complete || !CF2.pier.naturalWidth) return _drawFishingCF(c);

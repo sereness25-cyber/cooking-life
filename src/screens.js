@@ -2,7 +2,7 @@
    COOKING LIFE — facility screens, restaurant, contests, staff, loop
    ========================================================= */
 const SAVE_KEY = 'cookinglife.save.v1';
-// セーブスロット（3つ・仮）。スロット1は前からのセーブと同じ場所
+// セーブスロット（3つ）。スロット1は前からのセーブと同じ場所
 const SLOT_N = 3; let SLOT = 1; try { SLOT = Math.min(SLOT_N, Math.max(1, +localStorage.getItem('cookinglife.slot') || 1)); } catch (e) { }
 const slotKey = (n = SLOT) => n === 1 ? SAVE_KEY : SAVE_KEY + '.s' + n;
 function setSlot(n) { SLOT = n; try { localStorage.setItem('cookinglife.slot', String(n)); } catch (e) { } }
@@ -93,7 +93,7 @@ function renderTitle() {
     ${has ? `<div class="t-controw"><img class="t-laurel" src="${TITLE_IMG.laurel}" alt=""><button class="t-cont" id="cont">${hat}<span>続きから</span></button><img class="t-laurel r" src="${TITLE_IMG.laurel}" alt=""><img class="t-spark" src="${TITLE_IMG.spark}" alt=""></div>` : ''}
     <div class="t-div"><span>${has ? '新しく始める（セーブする枠を選べます）' : 'スタート環境を選ぶ'}</span></div>
     <div class="t-envs">${Object.entries(ENVS).map(([id, e]) => `<button class="t-env" data-env="${id}" style="--photo:url('${TITLE_IMG[e.tag]}')"><span class="t-badge"><i>${e.tag}</i></span><span class="t-txt"><b>${e.name}</b><small>${esc(e.desc).replace('。', '。<br>').replace(/<br>$/, '')}</small><em>${yen(e.money)}</em></span></button>`).join('')}</div>
-    <p class="t-foot"><img class="t-laurel sm" src="${TITLE_IMG.laurel}" alt="">どの環境から始めても、すべての遊び方に後から手が届きます。<br>セーブはこのブラウザに自動保存されます。<img class="t-laurel sm r" src="${TITLE_IMG.laurel}" alt=""></p>
+    <p class="t-foot"><img class="t-laurel sm" src="${TITLE_IMG.laurel}" alt="">どこから始めても、あとからすべての遊び方ができます。<br>セーブはこのブラウザに自動保存されます。<img class="t-laurel sm r" src="${TITLE_IMG.laurel}" alt=""></p>
   </div></div>`;
   const c = $('#cont'); if (c) c.onclick = () => slotPicker('load');
   document.querySelectorAll('[data-env]').forEach(b => b.onclick = () => {
@@ -114,12 +114,12 @@ function renderHub(el) {
   const k = K(); const cooking = k.pan.heat > 0 || k.pot.heat > 0 || k.pan.pieces.length || k.pot.pieces.length || k.board.pieces.length || k.plate.pieces.length;
   const cards = [
     ['kitchen', 'キッチン', cooking ? '調理途中の食材があります' : '自由に料理を作る・研究する'],
-    ['rest', 'レストラン', S.rest.owned ? (S.rest.open ? '営業中' : `客席${S.rest.seats}席・メニュー${S.rest.menu.length}品`) : '開業すると営業できる'],
-    ['shop', '食材ショップ', `${Object.keys(SHOPS).filter(s => shopOpen(s)).length}店舗を利用可能`],
+    ['rest', 'レストラン', S.rest.owned ? (S.rest.open ? '営業中' : `客席${S.rest.seats}席・メニュー${S.rest.menu.length}品`) : 'お店を開くと営業できます'],
+    ['shop', '食材ショップ', `${Object.keys(SHOPS).filter(s => shopOpen(s)).length}店で買い物できます`],
     ['inv', '冷蔵庫・在庫', `保存・冷凍・加工${S.processing.length ? `（加工中${S.processing.length}）` : ''}`],
     ['recipes', 'レシピ図鑑', `マイレシピ${S.recipes.length}・定番${Object.keys(S.discovered).filter(x => RECIPE[x]).length}/${RECIPES.length}`],
     ['dex', '食材図鑑', `${Object.keys(S.seen).length}種を発見`],
-    ['contest', '料理コンテスト', S.contest ? '出場中' : '任意参加・賞金あり'],
+    ['contest', '料理コンテスト', S.contest ? '出場中' : '出るのは自由・賞金がもらえる'],
     ['staff', 'スタッフ', S.staff.length ? `${S.staff.length}人在籍` : '採用・育成'],
     ['tools', '調理器具・設備', '包丁・フライパン・計測器'],
     ['cafe', 'カフェ・バー', 'コーヒー焙煎・紅茶・カクテル'],
@@ -151,14 +151,14 @@ function hubNotes() {
   const bad = S.inv.filter(l => l.fresh < 25); if (bad.length) n.push(`<span style="color:var(--hot)">傷みかけの食材：</span>${bad.map(l => esc(l.dish ? l.dish.name : ING[l.id]?.name)).join('、')}`);
   const ready = S.processing.filter(p => p.ready <= S.day); if (ready.length) n.push('加工品が完成しています（冷蔵庫・在庫）');
   if (S.wasteDay > 0) n.push(`今日の食品ロス：${yen(S.wasteDay)}（累計 ${S.waste || 0}品・${yen(S.wasteCost || 0)}）`);
-  if (!S.recipes.length) n.push('まずはキッチンで何か作ってみよう。卵1個と塩だけでも料理になる。');
+  if (!S.recipes.length) n.push('まずはキッチンで何か作ってみよう。卵1個と塩だけでも料理になります。');
   if (S.rest.owned && !S.rest.menu.length) n.push('レストランのメニューが空です。レシピを保存してメニューに登録しよう。');
   const today = CHARS.filter(c => c.days.includes(weekday())); if (S.rest.owned && today.length) n.push(`今日来店しやすいお客さん：${today.map(c => esc(c.name)).join('、')}`);
-  n.push(`${season()}・${S.weather}。${S.weather === '雨' ? '雨の日は客足が鈍い。' : WEEK[weekday()] === '土' || WEEK[weekday()] === '日' ? '週末は客足が多い。' : ''}食材の価格は日によって変わる。`);
+  n.push(`${season()}・${S.weather}。${S.weather === '雨' ? '雨の日は客足が鈍い。' : WEEK[weekday()] === '土' || WEEK[weekday()] === '日' ? '週末は客足が多い。' : ''}食材の値段は日によって変わります。`);
   return n;
 }
 function settingsModal() {
-  const b = modal(`<h3>設定</h3><div class="list"><div class="item"><div class="grow">サウンド</div><button class="btn sm" data-x="snd">${UI.muted ? 'OFF' : 'ON'}</button></div><div class="item"><div class="grow">今すぐセーブ<div class="s">このブラウザに保存されます（自動保存あり）</div></div><button class="btn sm" data-x="save">セーブ</button></div><div class="item"><div class="grow">タイトルへ戻る</div><button class="btn sm" data-x="title">戻る</button></div><div class="item"><div class="grow">データを消して最初から</div><button class="btn sm hot" data-x="reset">リセット</button></div></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="close">閉じる</button></div>`);
+  const b = modal(`<h3>設定</h3><div class="list"><div class="item"><div class="grow">サウンド</div><button class="btn sm" data-x="snd">${UI.muted ? 'OFF' : 'ON'}</button></div><div class="item"><div class="grow">今すぐセーブ<div class="s">このブラウザに保存されます（自動でも保存されます）</div></div><button class="btn sm" data-x="save">セーブ</button></div><div class="item"><div class="grow">タイトルへ戻る</div><button class="btn sm" data-x="title">戻る</button></div><div class="item"><div class="grow">データを消して最初から</div><button class="btn sm hot" data-x="reset">リセット</button></div></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="close">閉じる</button></div>`);
   b.querySelector('[data-x=snd]').onclick = () => { setMuted(!UI.muted); closeModal(); settingsModal(); };
   b.querySelector('[data-x=save]').onclick = () => { save(); toast('セーブした'); };
   b.querySelector('[data-x=title]').onclick = () => { save(); closeModal(); UI.screen = 'title'; render(); };
@@ -216,7 +216,7 @@ function renderShop(el) {
     $('#sgrp').innerHTML = gs.length > 1 ? ['すべて', ...gs].map(g => `<button class="btn sm ${(UI.shopGrp || 'すべて') === g ? 'on' : ''}" data-sg="${g}">${g}</button>`).join('') : '';
     el.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { UI.shopGrp = b.dataset.sg === 'すべて' ? null : b.dataset.sg; renderShop(el); }); }
   if (UI.catalog) { for (const s of shops) if (shopOpen(s)) all.push(...offers(s)); all.sort((a, b) => a.I.name.localeCompare(b.I.name, 'ja') || a.price - b.price); body.innerHTML = `<p class="muted" style="margin:0">同じ食材でも店によって価格・品質・鮮度が違います。</p><div class="list">${shopFS(all).map(row).join('') || '<div class="muted">該当する食材がありません</div>'}</div>`; }
-  else { all = offers(UI.shop); body.innerHTML = `<p class="muted" style="margin:0">${SHOPS[UI.shop].desc}${S.dishes < 1 ? '（料理を1品作ると、スパイス・魚などが解放されます）' : ''}</p><div class="list">${shopFS(all).map(row).join('') || '<div class="muted">該当する食材がありません</div>'}</div>`; }
+  else { all = offers(UI.shop); body.innerHTML = `<p class="muted" style="margin:0">${SHOPS[UI.shop].desc}${S.dishes < 1 ? '（料理を1品作ると、スパイスや魚なども買えるようになります）' : ''}</p><div class="list">${shopFS(all).map(row).join('') || '<div class="muted">該当する食材がありません</div>'}</div>`; }
   const byKey = {}; for (const o of all) byKey[o.shop + ':' + o.I.id] = o;
   { const q = $('#sq'), so = $('#ss'); bindSearch(q, v => UI.sq = v, () => renderShop(el), '#sq'); so.onchange = () => { UI.ss = so.value; renderShop(el); }; }
   const upd = () => { const items = Object.values(UI.cart).filter(c => c.n > 0); const sum = items.reduce((a, c) => a + c.o.price * c.n, 0); const left = S.money - sum; $('#cartSum').textContent = yen(sum); const cl = $('#cartLeft'); cl.textContent = items.length ? (left >= 0 ? `→ 残り ${yen(left)}` : `→ ${yen(-left)} 足りない`) : ''; cl.classList.toggle('bad', left < 0); $('#buy').disabled = !items.length || left < 0; $('#cartList').textContent = items.map(c => `${c.o.I.name}×${c.n}`).join('、') || '空'; };
@@ -229,7 +229,7 @@ function renderShop(el) {
     for (const c of items) { invAdd(c.o.I.id, c.o.I.buyQty * c.n, c.o.q, c.o.fresh); }
     const over = ['room', 'fridge', 'freezer'].filter(l => storageUse(l) > CAP[l]);
     S.money -= sum; UI.cart = {}; S.min += 20; save(); renderTop(); renderShop(el);
-    toast(`${yen(sum)}分を購入。自動で保管場所に収納しました${over.length ? '（' + over.map(l => ({ room: '常温棚', fridge: '冷蔵庫', freezer: '冷凍庫' })[l]).join('・') + 'が容量オーバー）' : ''}`);
+    toast(`${yen(sum)}分を買いました。合う場所に自動でしまいました${over.length ? '（' + over.map(l => ({ room: '常温棚', fridge: '冷蔵庫', freezer: '冷凍庫' })[l]).join('・') + 'が容量オーバー）' : ''}`);
   };
   upd();
 }
@@ -247,7 +247,7 @@ const PROC = {
 };
 function renderInv(el) {
   const locs = [['fridge', '冷蔵庫'], ['freezer', '冷凍庫'], ['room', '常温棚']];
-  el.innerHTML = `<h2>冷蔵庫・在庫</h2><p class="muted">購入した食材は保存温度に合わせて自動で収納されます。鮮度は日ごとに下がり、冷凍するとほぼ止まります。</p>
+  el.innerHTML = `<h2>冷蔵庫・在庫</h2><p class="muted">買った食材は、冷蔵・冷凍・常温の合う場所に自動でしまわれます。鮮度は日ごとに下がりますが、冷凍するとほとんど落ちません。</p>
   ${S.processing.length ? `<div class="section"><h3>加工中</h3><div class="list">${S.processing.map(p => `<div class="item"><div class="grow"><div class="t">${esc(ING[p.out]?.name || '')}</div><div class="s">${p.ready <= S.day ? '完成（翌日に受け取り）' : `あと${p.ready - S.day}日`}</div></div></div>`).join('')}</div></div>` : ''}
   ${locs.map(([l, n]) => { const lots = S.inv.filter(x => x.loc === l); const use = storageUse(l); return `<div class="section"><div class="row" style="justify-content:space-between"><h3>${n}</h3><span class="num muted">${(use / 1000).toFixed(1)} / ${(CAP[l] / 1000).toFixed(0)}kg</span></div><div class="tr" style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${clamp(use / CAP[l], 0, 1) * 100}%;background:${use > CAP[l] ? 'var(--hot)' : 'var(--cool)'}"></i></div><div class="list">${lots.map(x => invRow(x)).join('') || '<div class="muted">空</div>'}</div></div>`; }).join('')}`;
   el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [uid, loc] = b.dataset.mv.split(':'); const x = S.inv.find(l => l.uid === +uid); if (x) { x.loc = loc; if (loc !== 'freezer' && x.frozen) toast('解凍しました（食感が少し落ちます）'); } renderInv(el); });
@@ -264,9 +264,9 @@ function invRow(x) {
 function procModal(uid, el) {
   const x = S.inv.find(l => l.uid === uid); const I = ING[x.id];
   const opts = Object.entries(PROC).filter(([k, p]) => p.cats.includes(I.cat) && (k !== 'smoke' || (S.layoutOwned && S.layoutOwned.smoker)));
-  if (!opts.length) return toast('燻製には燻製器が必要です（設備の拡張で購入）');
+  if (!opts.length) return toast('燻製を作るには燻製器がいります（「設備の拡張」で買えます）');
   const g = I.unit === 'g' || I.unit === 'ml' ? x.amt : x.amt * I.unitW;
-  const b = modal(`<h3>${esc(I.name)}を加工</h3><p class="muted" style="margin:0">${Math.round(g)}g 全量を加工します。完成までゲーム内の日数がかかり、その間も他の料理ができます。</p><div class="list">${opts.map(([k, p]) => { const need = p.need ? `${ING[p.need[0]].name} ${r1(g * p.need[1])}g` : '材料不要'; const ok = !p.need || invAmt(p.need[0]) >= g * p.need[1]; return `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.days}日・${need}</div></div><button class="btn sm pri" data-pk="${k}" ${ok ? '' : 'disabled'}>開始</button></div>`; }).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
+  const b = modal(`<h3>${esc(I.name)}を加工</h3><p class="muted" style="margin:0">${Math.round(g)}g を全部加工します。できあがるまで何日かかかりますが、その間もほかの料理ができます。</p><div class="list">${opts.map(([k, p]) => { const need = p.need ? `${ING[p.need[0]].name} ${r1(g * p.need[1])}g` : '材料不要'; const ok = !p.need || invAmt(p.need[0]) >= g * p.need[1]; return `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.days}日・${need}</div></div><button class="btn sm pri" data-pk="${k}" ${ok ? '' : 'disabled'}>開始</button></div>`; }).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
   b.querySelector('[data-x=no]').onclick = closeModal;
   b.querySelectorAll('[data-pk]').forEach(btn => btn.onclick = () => {
     const p = PROC[btn.dataset.pk];
@@ -291,13 +291,13 @@ function renderRecipes(el) {
   if (UI.rtab === 'mine') {
     rb.innerHTML = S.recipes.length ? `<div class="list rcp-mine">${(rcpMine(S.recipes).length ? '' : '<div class="muted">該当するレシピがありません</div>')}${rcpMine(S.recipes).map(r => `<div class="item">${rcpThumb(r)}<div class="grow"><div class="t">${esc(r.name)}</div><div class="s"><span class="pill ${r.cls === '定番料理' ? 'ok' : r.cls === '調理失敗' ? 'bad' : 'warn'}">${r.cls}</span> ${r.score}点・原価${yen(r.cost)}・${r.W}g・${r.day}日目</div></div><div class="row"><button class="btn sm" data-rd="${r.uid}">詳細</button><button class="btn sm" data-rc="${r.uid}">ガイドで作る</button>${S.rest.owned ? `<button class="btn sm" data-rm="${r.uid}">メニューに登録</button>` : ''}</div></div>`).join('')}</div>` : '<p class="muted">まだありません。料理を完成させて「レシピとして保存」すると、食材・分量・切り方・火加減・調味料・盛り付けが記録されます。</p>';
   } else {
-    rb.innerHTML = `<p class="muted" style="margin:0">定番料理を作ると図鑑に登録されます。自由に作った料理は、内部判定で「定番」「アレンジ」「創作」に分類されます。</p><div class="grid">${rcpBook(RECIPES).map(r => { const d = S.discovered[r.id]; return `<div class="card" style="cursor:default"><span class="eyebrow">${r.genre}</span>${dishImgHTML(r.id, 120, d == null)}<h3>${d != null ? esc(r.name) : '？？？'}</h3><span class="k">${d != null ? `最高 ${d}点` : '未発見・ヒント：' + r.need.slice(0, 2).map(n => n.i.split('|').map(i => ING[i].name).join('/')).join('＋')}</span><div class="row"><button class="btn sm" data-bk="${r.id}">作り方</button><button class="btn sm" data-bg="${r.id}">ガイドで作る</button></div></div>`; }).join('')}</div>`;
+    rb.innerHTML = `<p class="muted" style="margin:0">定番料理を作ると図鑑に登録されます。自由に作った料理は、作り方によって「定番」「アレンジ」「創作」に分かれます。</p><div class="grid">${rcpBook(RECIPES).map(r => { const d = S.discovered[r.id]; return `<div class="card" style="cursor:default"><span class="eyebrow">${r.genre}</span>${dishImgHTML(r.id, 120, d == null)}<h3>${d != null ? esc(r.name) : '？？？'}</h3><span class="k">${d != null ? `最高 ${d}点` : 'まだ作っていない料理のヒント：' + r.need.slice(0, 2).map(n => n.i.split('|').map(i => ING[i].name).join('/')).join('＋')}</span><div class="row"><button class="btn sm" data-bk="${r.id}">作り方</button><button class="btn sm" data-bg="${r.id}">ガイドで作る</button></div></div>`; }).join('')}</div>`;
   }
   rb.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => recipeDetail(S.recipes.find(r => r.uid === +b.dataset.rd)));
   rb.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { S.guide = { type: 'mine', id: +b.dataset.rc }; UI.guideOpen = false; go('kitchen'); });
   rb.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => menuAddModal(S.recipes.find(r => r.uid === +b.dataset.rm)));
   rb.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { S.guide = { type: 'builtin', id: b.dataset.bg }; UI.guideOpen = false; go('kitchen'); });
-  rb.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const r = RECIPE[b.dataset.bk]; const lk = S.discovered[r.id] == null; const m = modal(`<div class="eyebrow">${r.genre}</div><h2>${lk ? '？？？' : esc(r.name)}</h2>${dishImgHTML(r.id, 220) ? `<div>${dishImgHTML(r.id, 220, lk)}<div class="muted" style="font-size:11px">${lk ? '未発見：作ると名前と完成見本が解放されます' : '完成見本'}</div></div>` : ""}<p class="muted" style="margin:0">必要：${r.need.map(n => n.i.split('|').map(i => ING[i].name).join('か') + (n.m ? `（${{ pan: '焼く・炒める', boil: '煮る・茹でる', fry: '揚げる', raw: '生', mix: '混ぜる' }[n.m]}）` : '')).join('、')}${r.opt ? `<br>あると良い：${r.opt.map(i => ING[i].name).join('、')}` : ''}</p><ol style="line-height:1.8;margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="muted" style="margin:0;font-size:12px">ガイドは目安です。分量・順序・火加減は自由に変えられます。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button></div>`); m.querySelector('[data-x=no]').onclick = closeModal; });
+  rb.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const r = RECIPE[b.dataset.bk]; const lk = S.discovered[r.id] == null; const m = modal(`<div class="eyebrow">${r.genre}</div><h2>${lk ? '？？？' : esc(r.name)}</h2>${dishImgHTML(r.id, 220) ? `<div>${dishImgHTML(r.id, 220, lk)}<div class="muted" style="font-size:11px">${lk ? 'まだ作っていない料理：作ると、名前とできあがりの見本が見られます' : '完成見本'}</div></div>` : ""}<p class="muted" style="margin:0">必要：${r.need.map(n => n.i.split('|').map(i => ING[i].name).join('か') + (n.m ? `（${{ pan: '焼く・炒める', boil: '煮る・茹でる', fry: '揚げる', raw: '生', mix: '混ぜる' }[n.m]}）` : '')).join('、')}${r.opt ? `<br>あると良い：${r.opt.map(i => ING[i].name).join('、')}` : ''}</p><ol style="line-height:1.8;margin:0;padding-left:20px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="muted" style="margin:0;font-size:12px">手順は目安です。分量や順番、火加減は自由に変えてかまいません。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button></div>`); m.querySelector('[data-x=no]').onclick = closeModal; });
 }
 const kana = t => String(t || '').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 // IME-safe search box: never re-render while composing, and keep the same <input> element across re-renders
@@ -338,22 +338,22 @@ function recipeDetail(r) {
 /* ---------- ingredient dex ---------- */
 function renderDex(el) {
   const all = Object.values(ING).filter(I => I.id !== 'water');
-  el.innerHTML = `<h2>食材図鑑</h2><p class="muted">購入・入手した食材が登録されます（${Object.keys(S.seen).length}/${all.length}）。グラフは100gあたりの味の傾向。</p><div class="grid">${all.map(I => { const s = S.seen[I.id]; const mx = Math.max(...I.taste, .01); return `<div class="card" style="cursor:default"><div class="row"><div style="width:22px;height:22px;border-radius:6px;background:${s ? I.col : 'var(--panel2)'}"></div><h3>${s ? esc(I.name) : '？？？'}</h3></div><span class="k">${esc(I.cat)}${s ? `・${{ room: '常温', fridge: '冷蔵', freezer: '冷凍' }[I.store]}保存・目安${I.shelf >= 365 ? '長期' : I.shelf + '日'}` : ''}</span>${s ? `<div class="tgraph">${TK.map((t, i) => `<span>${t}</span><div class="tr"><i style="width:${I.taste[i] / mx * 100}%"></i></div>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+  el.innerHTML = `<h2>食材図鑑</h2><p class="muted">買ったり手に入れたりした食材がここに並びます（${Object.keys(S.seen).length}/${all.length}）。グラフは100gあたりの味の特ちょうです。</p><div class="grid">${all.map(I => { const s = S.seen[I.id]; const mx = Math.max(...I.taste, .01); return `<div class="card" style="cursor:default"><div class="row"><div style="width:22px;height:22px;border-radius:6px;background:${s ? I.col : 'var(--panel2)'}"></div><h3>${s ? esc(I.name) : '？？？'}</h3></div><span class="k">${esc(I.cat)}${s ? `・${{ room: '常温', fridge: '冷蔵', freezer: '冷凍' }[I.store]}保存・目安${I.shelf >= 365 ? '長期' : I.shelf + '日'}` : ''}</span>${s ? `<div class="tgraph">${TK.map((t, i) => `<span>${t}</span><div class="tr"><i style="width:${I.taste[i] / mx * 100}%"></i></div>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 
 /* ---------- status ---------- */
 function renderStatus(el) {
   el.innerHTML = `<h2>料理人ステータス</h2><div class="grid" style="margin-top:12px">${Object.entries(SKILLS).map(([k, s]) => { const x = S.skills[k]; const l = lvl(x); const nx = XP_T[l] ?? XP_T[XP_T.length - 1]; const pv = XP_T[l - 1]; return `<div class="card" style="cursor:default"><div class="row" style="justify-content:space-between"><h3>${s.name}</h3><b class="num">Lv${l}</b></div><div class="tr" style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${l >= 10 ? 100 : clamp((x - pv) / (nx - pv), 0, 1) * 100}%;background:var(--accent)"></i></div><span class="k">${Object.entries(s.unlocks).map(([lv, u]) => `<span style="color:${l >= lv ? 'var(--ok)' : 'var(--muted)'}">Lv${lv} ${u}</span>`).join('<br>')}</span></div>`; }).join('')}</div>
   <div class="section"><h3>記録</h3><div class="tw"><table class="t"><tbody><tr><td>作った料理</td><td class="num">${S.dishes}品</td></tr><tr><td>保存レシピ</td><td class="num">${S.recipes.length}</td></tr><tr><td>発見した定番料理</td><td class="num">${Object.keys(S.discovered).length}/${RECIPES.length}</td></tr><tr><td>コンテスト優勝</td><td class="num">${S.wins}回</td></tr><tr><td>レストラン累計売上</td><td class="num">${yen(S.rest.total)}</td></tr></tbody></table></div></div>
-  <p class="muted">補助機能は成長で解放されますが、すべて手動で調理することもできます。</p>`;
+  <p class="muted">腕前が上がると、料理を助けてくれる機能が使えるようになります。使わずに、自分の手だけで料理してもかまいません。</p>`;
 }
 
 /* ---------- tools ---------- */
 function renderTools(el) {
   const buy = (name, price, fn) => { if (S.money < price) return toast('所持金が足りません'); S.money -= price; fn(); toast(`${name}を購入`); save(); renderTop(); renderTools(el); };
   el.innerHTML = `<h2>調理器具・設備</h2>
-  <div class="section"><h3>フライパン</h3><div class="list">${Object.entries(PANS).map(([id, p]) => `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.note}・熱応答${p.resp > .05 ? '速い' : p.resp > .03 ? '普通' : '遅い'}・蓄熱${p.cap > 2 ? '高' : p.cap > 1.2 ? '中' : '低'}</div></div>${S.tools.pans.includes(id) ? `<button class="btn sm ${S.tools.pan === id ? 'on' : ''}" data-use="${id}">${S.tools.pan === id ? '使用中' : '使う'}</button>` : `<button class="btn sm" data-bp="${id}">${yen(p.price)}で購入</button>`}</div>`).join('')}</div></div>
-  <div class="section"><h3>包丁</h3><div class="list">${Object.entries(KNIVES).map(([id, p]) => `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.note}</div></div>${S.tools.knives.includes(id) ? `<button class="btn sm ${S.tools.knife === id ? 'on' : ''}" data-uk="${id}">${S.tools.knife === id ? '使用中' : '使う'}</button>` : `<button class="btn sm" data-bk="${id}">${yen(p.price)}で購入</button>`}</div>`).join('')}<div class="item"><div class="grow"><div class="t">切れ味 ${Math.round(S.tools.sharp)}%</div><div class="s">使うほど落ちる。砥石で研ぐ（手動）か、研ぎ屋に出す（${yen(1200)}・即時）</div></div><button class="btn sm" id="sharpen" ${S.tools.whetstone ? '' : 'disabled'}>研ぐ</button><button class="btn sm" id="sharpShop">研ぎ屋</button></div></div></div>
+  <div class="section"><h3>フライパン</h3><div class="list">${Object.entries(PANS).map(([id, p]) => `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.note}・。火加減の伝わり方：${p.resp > .05 ? '速い' : p.resp > .03 ? 'ふつう' : 'ゆっくり'}・熱のたまりやすさ：${p.cap > 2 ? '高い' : p.cap > 1.2 ? 'ふつう' : '低い'}</div></div>${S.tools.pans.includes(id) ? `<button class="btn sm ${S.tools.pan === id ? 'on' : ''}" data-use="${id}">${S.tools.pan === id ? '使用中' : '使う'}</button>` : `<button class="btn sm" data-bp="${id}">${yen(p.price)}で購入</button>`}</div>`).join('')}</div></div>
+  <div class="section"><h3>包丁</h3><div class="list">${Object.entries(KNIVES).map(([id, p]) => `<div class="item"><div class="grow"><div class="t">${p.name}</div><div class="s">${p.note}</div></div>${S.tools.knives.includes(id) ? `<button class="btn sm ${S.tools.knife === id ? 'on' : ''}" data-uk="${id}">${S.tools.knife === id ? '使用中' : '使う'}</button>` : `<button class="btn sm" data-bk="${id}">${yen(p.price)}で購入</button>`}</div>`).join('')}<div class="item"><div class="grow"><div class="t">切れ味 ${Math.round(S.tools.sharp)}%</div><div class="s">使うほど切れ味が落ちます。砥石で自分で研ぐか、研ぎ屋さんに頼むとすぐもどります（${yen(1200)}）</div></div><button class="btn sm" id="sharpen" ${S.tools.whetstone ? '' : 'disabled'}>研ぐ</button><button class="btn sm" id="sharpShop">研ぎ屋</button></div></div></div>
   <div class="section"><h3>計測器・設備</h3><div class="list">${Object.entries(GEAR).map(([id, g]) => `<div class="item"><div class="grow"><div class="t">${g.name}</div><div class="s">${g.note}</div></div>${S.tools[id] ? '<span class="pill ok">所有</span>' : `<button class="btn sm" data-bg="${id}">${yen(g.price)}で購入</button>`}</div>`).join('')}</div></div>`;
   el.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.tools.pan = b.dataset.use; renderTools(el); });
   el.querySelectorAll('[data-uk]').forEach(b => b.onclick = () => { S.tools.knife = b.dataset.uk; renderTools(el); });
@@ -368,18 +368,18 @@ function renderTools(el) {
 function renderRest(el) {
   const R = S.rest;
   if (!R.owned) {
-    el.innerHTML = `<h2>レストラン</h2><p class="muted">まだ店舗を持っていません。小さなレストラン（客席4席・コンロ1台）を開業できます。経営は任意で、料理研究だけを続けても構いません。</p><button class="btn pri" id="open">${yen(120000)}で開業する</button>`;
+    el.innerHTML = `<h2>レストラン</h2><p class="muted">まだ店舗を持っていません。小さなレストラン（客席4席・コンロ1台）を開業できます。お店を開かずに、料理だけを楽しんでもかまいません。</p><button class="btn pri" id="open">${yen(120000)}で開業する</button>`;
     $('#open').onclick = () => { if (S.money < 120000) return toast('所持金が足りません（料理コンテストの賞金を狙おう）'); S.money -= 120000; R.owned = true; toast('レストランを開業した！'); save(); render(); };
     return;
   }
   const regs = CHARS.filter(c => R.regulars[c.id]);
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">客席${R.seats}席・評判 ${r1(R.rep)}</div><h2>レストラン</h2></div><button class="btn pri" id="svc">${R.open ? '営業を終了する' : '営業を開始してキッチンへ'}</button></div>
-  <div class="section"><h3>メニュー</h3><p class="muted" style="margin:0">保存したレシピを価格付きで登録します。お客さんはメニュー・リクエスト（「辛くない料理」など）・食材指定で注文します。料理の完成度とお客さんの好みは別々に評価されます。</p>
-  <div class="tw"><table class="t"><thead><tr><th>料理</th><th>価格</th><th>原価</th><th>原価率</th><th></th></tr></thead><tbody>${R.menu.map((m, i) => `<tr><td>${esc(m.name)}</td><td class="num">${yen(m.price)}</td><td class="num">${yen(m.cost)}</td><td class="num">${Math.round(m.cost / m.price * 100)}%</td><td><button class="btn sm" data-mp="${i}">価格</button> <button class="btn sm hot" data-md="${i}">外す</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">未登録（レシピ図鑑から登録）</td></tr>'}</tbody></table></div>
+  <div class="section"><h3>メニュー</h3><p class="muted" style="margin:0">保存したレシピに値段をつけて、メニューに入れます。お客さんは、メニューから選んだり、「辛くない料理」のようなお願いや、使ってほしい食材を言ったりして注文します。料理の出来と、お客さんの好みに合うかは、別々に見られます。</p>
+  <div class="tw"><table class="t"><thead><tr><th>料理</th><th>価格</th><th>原価</th><th>原価率</th><th></th></tr></thead><tbody>${R.menu.map((m, i) => `<tr><td>${esc(m.name)}</td><td class="num">${yen(m.price)}</td><td class="num">${yen(m.cost)}</td><td class="num">${Math.round(m.cost / m.price * 100)}%</td><td><button class="btn sm" data-mp="${i}">価格</button> <button class="btn sm hot" data-md="${i}">外す</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">まだメニューにありません（レシピ図鑑から入れられます）</td></tr>'}</tbody></table></div>
   <div class="row"><button class="btn" id="addMenu">レシピから登録</button></div></div>
   <div class="section"><h3>本日</h3><p style="margin:0">売上 <b class="num">${yen(R.daySales)}</b>・来客 ${R.dayCount}人・累計売上 ${yen(R.total)}</p></div>
   <div class="section"><h3>常連・お客さん</h3><div class="list">${CHARS.map(c => { const g = R.regulars[c.id]; return `<div class="item"><div class="grow"><div class="t">${g ? esc(c.name) : '？？？'} <span class="muted" style="font-weight:400">${g ? esc(c.role) + '・' + c.age + '歳' : ''}</span></div><div class="s">${g ? `来店${g.visits}回・親密度${'♥'.repeat(Math.min(5, Math.max(0, Math.round(g.aff))))}・${g.aff >= 2 ? '好み：' + esc(c.hint) : '好み：？？？（親密度2で判明）'}${g.aff >= 5 ? '・友人を紹介してくれる' : ''}` : 'まだ来店していない'}</div></div></div>`; }).join('')}</div></div>
-  <div class="section"><h3>店舗の拡張</h3><div class="item"><div class="grow"><div class="t">客席を2席増やす</div><div class="s">現在${R.seats}席。大型店への移転は必須ではありません。</div></div><button class="btn sm" id="seats" ${R.seats >= 12 ? 'disabled' : ''}>${yen(R.seats * 12000)}</button></div></div>`;
+  <div class="section"><h3>店舗の拡張</h3><div class="item"><div class="grow"><div class="t">客席を2席増やす</div><div class="s">現在${R.seats}席です。大きなお店に移らなくても、ずっと遊べます。</div></div><button class="btn sm" id="seats" ${R.seats >= 12 ? 'disabled' : ''}>${yen(R.seats * 12000)}</button></div></div>`;
   $('#svc').onclick = () => { if (!R.open && !R.menu.length) toast('メニューが空なので、リクエスト注文だけ来ます'); R.open = !R.open; if (R.open) { R.nextSpawn = performance.now() + 5000; go('kitchen'); } else { R.cust = []; toast('営業を終了した'); render(); } };
   $('#addMenu').onclick = () => { if (!S.recipes.length) return toast('保存したレシピがありません'); const b = modal(`<h3>メニューに登録</h3><div class="list">${S.recipes.map(r => `<div class="item"><div class="grow"><div class="t">${esc(r.name)}</div><div class="s">${r.score}点・原価${yen(r.cost)}</div></div><button class="btn sm" data-r="${r.uid}">選ぶ</button></div>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button></div>`); b.querySelector('[data-x=no]').onclick = closeModal; b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { closeModal(); menuAddModal(S.recipes.find(r => r.uid === +x.dataset.r)); }); };
   el.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { R.menu.splice(+b.dataset.md, 1); render(); });
@@ -452,16 +452,16 @@ function serveTo(c, ev) {
   if (c.cid) { const g = R.regulars[c.cid] = R.regulars[c.cid] || { aff: 0, visits: 0, hist: [] }; g.visits++; g.aff = clamp(g.aff + (sat > .72 ? 1 : sat < .45 ? -.6 : .3), -3, 8); g.hist.push({ day: S.day, dish: ev.name, sat: Math.round(sat * 100) }); if (g.aff >= 5 && !g.ref) { g.ref = 1; R.rep = clamp(R.rep + .3, 0, 5); toast(`${c.name}が友人に店を紹介してくれた！（評判アップ）`, 4000); } }
   const words = sat > .85 ? 'すごくおいしい！また来ます！' : sat > .7 ? 'おいしかった、ごちそうさま' : sat > .5 ? 'まあまあかな' : sat > .3 ? '注文と違う気がする…' : '残念…';
   const why = fit < .5 ? '（注文に合っていない）' : pf < .45 ? '（好みに合わない）' : tf < .7 ? '（冷めていた）' : '';
-  const b = modal(`<div class="eyebrow">提供</div><h2>${esc(c.name)}「${words}」</h2><p class="muted" style="margin:0">${esc(why)}</p><div class="score"><span>料理の完成度</span><div class="tr"><i style="width:${ev.total}%"></i></div><span class="num">${ev.total}</span><span>注文への適合</span><div class="tr"><i style="width:${fit * 100}%"></i></div><span class="num">${Math.round(fit * 100)}</span><span>好み</span><div class="tr"><i style="width:${pf * 100}%"></i></div><span class="num">${Math.round(pf * 100)}</span><span>温度</span><div class="tr"><i style="width:${tf * 100}%"></i></div><span class="num">${Math.round(ev.temp)}℃</span><span>満足度</span><div class="tr"><i style="width:${sat * 100}%;background:var(--ok)"></i></div><span class="num">${Math.round(sat * 100)}</span></div><p style="margin:0">お会計 <b class="num">${yen(pay)}</b>${pay > o.price ? '（チップ込み）' : ''}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="ok">OK</button></div>`);
+  const b = modal(`<div class="eyebrow">提供</div><h2>${esc(c.name)}「${words}」</h2><p class="muted" style="margin:0">${esc(why)}</p><div class="score"><span>料理の完成度</span><div class="tr"><i style="width:${ev.total}%"></i></div><span class="num">${ev.total}</span><span>注文に合っているか</span><div class="tr"><i style="width:${fit * 100}%"></i></div><span class="num">${Math.round(fit * 100)}</span><span>好み</span><div class="tr"><i style="width:${pf * 100}%"></i></div><span class="num">${Math.round(pf * 100)}</span><span>温度</span><div class="tr"><i style="width:${tf * 100}%"></i></div><span class="num">${Math.round(ev.temp)}℃</span><span>満足度</span><div class="tr"><i style="width:${sat * 100}%;background:var(--ok)"></i></div><span class="num">${Math.round(sat * 100)}</span></div><p style="margin:0">お会計 <b class="num">${yen(pay)}</b>${pay > o.price ? '（チップ込み）' : ''}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="ok">OK</button></div>`);
   b.querySelector('[data-x=ok]').onclick = closeModal;
   renderTop(); save();
 }
 
 /* ---------- contest ---------- */
 function renderContest(el) {
-  el.innerHTML = `<h2>料理コンテスト</h2><p class="muted">参加は任意です。エントリーするとキッチンで調理し、完成した料理を「出品する」で審査を受けます。大会ごとに配点が変わります。</p>
+  el.innerHTML = `<h2>料理コンテスト</h2><p class="muted">出るかどうかは自由です。エントリーしたらキッチンで料理を作り、完成したら「出品する」で審査を受けます。大会によって、重く見られる点がちがいます。</p>
   ${S.contest ? `<div class="item" style="border-color:#6f5222"><div class="grow"><div class="t">出場中：${esc(CONTESTS.find(c => c.id === S.contest).name)}</div><div class="s">キッチンで料理を完成させて出品してください</div></div><button class="btn pri" id="toK">キッチンへ</button><button class="btn" id="quit">棄権</button></div>` : ''}
-  <div class="section"><div class="grid">${CONTESTS.map(c => { const ok = !c.need || S.dishes >= c.need; return `<div class="card" style="cursor:default"><h3>${c.name}</h3><span class="k">${c.desc}${c.reqText ? '・条件：' + c.reqText : ''}${c.qual ? '・食材の品質も審査' : ''}</span><span class="k">参加費 ${yen(c.fee)}・優勝 ${yen(c.prize[0])}</span><span class="k">配点：${Object.entries(c.w).map(([k, v]) => `${{ taste: '味', texture: '食感', aroma: '香り', look: '見た目', tech: '技術', creat: '独創性' }[k]}×${v}`).join(' ')}</span><button class="btn sm ${ok ? 'pri' : ''}" data-ct="${c.id}" ${ok && !S.contest ? '' : 'disabled'}>${ok ? 'エントリー' : `料理${c.need}品で解放`}</button></div>`; }).join('')}</div></div>
+  <div class="section"><div class="grid">${CONTESTS.map(c => { const ok = !c.need || S.dishes >= c.need; return `<div class="card" style="cursor:default"><h3>${c.name}</h3><span class="k">${c.desc}${c.reqText ? '・条件：' + c.reqText : ''}${c.qual ? '・食材の品質も見られます' : ''}</span><span class="k">参加費 ${yen(c.fee)}・優勝 ${yen(c.prize[0])}</span><span class="k">配点：${Object.entries(c.w).map(([k, v]) => `${{ taste: '味', texture: '食感', aroma: '香り', look: '見た目', tech: '技術', creat: '独創性' }[k]}×${v}`).join(' ')}</span><button class="btn sm ${ok ? 'pri' : ''}" data-ct="${c.id}" ${ok && !S.contest ? '' : 'disabled'}>${ok ? 'エントリー' : `料理${c.need}品作ると出られます`}</button></div>`; }).join('')}</div></div>
   <div class="section"><h3>審査員</h3><div class="list">${JUDGES.map(j => `<div class="item"><div class="grow"><div class="t">${j.name}</div><div class="s">${j.note}</div></div></div>`).join('')}</div></div>`;
   el.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const c = CONTESTS.find(x => x.id === b.dataset.ct); if (S.money < c.fee) return toast('参加費が足りません'); S.money -= c.fee; S.contest = c.id; toast(`${c.name}にエントリー！`); go(c.drink ? 'cafe' : 'kitchen'); });
   const tk = $('#toK'); if (tk) tk.onclick = () => go(S.contest === 'drink' ? 'cafe' : 'kitchen');
@@ -496,11 +496,11 @@ function makeApplicant(kind) {
   const R = Math.random; const base = kind === 'scout' ? 5 : kind === 'school' ? 1 : 2;
   const sk = {}; for (const k of ['knife', 'heat', 'taste', 'plate']) sk[k] = clamp(base + Math.floor(R() * 3) - (kind === 'school' ? 0 : 1), 1, 10);
   const tot = Object.values(sk).reduce((a, b) => a + b, 0);
-  return { id: nid(), name: STAFF_NAMES[(R() * STAFF_NAMES.length) | 0], age: 18 + ((R() * 30) | 0), sk, xp: { knife: 0, heat: 0, taste: 0, plate: 0 }, growth: kind === 'school' ? 1.8 : .9 + R() * .6, trait: STAFF_TRAITS[(R() * STAFF_TRAITS.length) | 0], wage: Math.round((2500 + tot * 450) / 100) * 100, fatigue: 0, sat: 70, hope: ['昼の時間帯希望', '週5日勤務希望', '和食を学びたい', '調理全般を経験したい'][(R() * 4) | 0], kind };
+  return { id: nid(), name: STAFF_NAMES[(R() * STAFF_NAMES.length) | 0], age: 18 + ((R() * 30) | 0), sk, xp: { knife: 0, heat: 0, taste: 0, plate: 0 }, growth: kind === 'school' ? 1.8 : .9 + R() * .6, trait: STAFF_TRAITS[(R() * STAFF_TRAITS.length) | 0], wage: Math.round((2500 + tot * 450) / 100) * 100, fatigue: 0, sat: 70, hope: ['昼に働きたい', '週5日働きたい', '和食を学びたい', '調理全般を経験したい'][(R() * 4) | 0], kind };
 }
 function refreshApplicants() { S.applicants = [makeApplicant('ad')]; if (Math.random() < .5) S.applicants.push(makeApplicant('ad')); }
 function renderStaff(el) {
-  el.innerHTML = `<h2>スタッフ</h2><p class="muted">採用したスタッフに下処理・洗い物・味見を任せられます（キッチンの「道具」タブ）。仕事をするほど成長します。給与は一日の終わりに支払います。</p>
+  el.innerHTML = `<h2>スタッフ</h2><p class="muted">雇ったスタッフに、下ごしらえ・洗い物・味見をまかせられます（キッチンの「道具」タブ）。仕事をするほど上手になります。お給料は一日の終わりに払います。</p>
   <div class="section"><h3>在籍スタッフ</h3><div class="list">${S.staff.map(s => `<div class="card" style="cursor:default;padding:0;gap:0">${staffRow(s, true)}<div style="padding:0 12px 10px">${staffExtras(s)}</div></div>`).join('') || '<div class="muted">まだいません</div>'}</div></div>
   <div class="section"><div class="row" style="justify-content:space-between"><h3>応募者</h3><div class="row"><button class="btn sm" data-rc="ad">求人広告 ${yen(3000)}</button><button class="btn sm" data-rc="school">料理学校に依頼 ${yen(0)}</button><button class="btn sm" data-rc="scout">スカウト ${yen(15000)}</button></div></div><div class="list">${S.applicants.map(s => staffRow(s, false)).join('') || '<div class="muted">応募者なし</div>'}</div></div>`;
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { const k = b.dataset.rc; const cost = { ad: 3000, school: 0, scout: 15000 }[k]; if (k === 'school' && S.schoolDay === S.day) return toast('料理学校への依頼は1日1回'); if (S.money < cost) return toast('所持金が足りません'); S.money -= cost; if (k === 'school') S.schoolDay = S.day; const n = k === 'ad' ? 3 : 1; for (let i = 0; i < n; i++) S.applicants.push(makeApplicant(k)); renderTop(); renderStaff(el); });

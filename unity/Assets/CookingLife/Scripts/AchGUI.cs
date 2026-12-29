@@ -29,7 +29,7 @@ namespace CookingLife
             {
                 var S = State.S; var A = Ach.Get(S); float y = r.y, w = r.width;
                 int n = Ach.All.Count(a => A.got.ContainsKey(a.id));
-                Ui.Text(new Rect(r.x, y, w, 40), $"{n}/{Ach.All.Length} 達成。達成した実績の称号を選ぶと、ホームに出ます（称号の名前とごほうびは仮）", 12, Ui.Muted, TextAnchor.MiddleLeft, true); y += 46;
+                Ui.Text(new Rect(r.x, y, w, 40), $"{n}/{Ach.All.Length} 達成。達成した実績の称号を選ぶと、ホームに出ます", 12, Ui.Muted, TextAnchor.MiddleLeft, true); y += 46;
                 foreach (var a in Ach.All)
                 {
                     bool g = A.got.TryGetValue(a.id, out int gd); bool cur = A.title == a.id;

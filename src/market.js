@@ -114,7 +114,7 @@ function marketDay() {
   const keep = [];
   for (const L of M.list) {
     if (L.qty <= 0) continue;
-    if (L.fresh < 15) { flogM(`${L.name}が鮮度切れのため販売対象から除外・廃棄`); bizBook('小売・販売', -L.cost * L.qty, '売れ残り廃棄', 'cost'); continue; }
+    if (L.fresh < 15) { flogM(`${L.name}が鮮度切れになったので、売るのをやめて捨てました`); bizBook('小売・販売', -L.cost * L.qty, '売れ残り廃棄', 'cost'); continue; }
     if (L.policy === 'return') { returnLot(L); continue; }
     if (L.policy === 'discard') { bizBook('小売・販売', -L.cost * L.qty, '売れ残り廃棄', 'cost'); continue; }
     keep.push(L);

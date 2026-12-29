@@ -47,7 +47,7 @@ function mkSlotsLeft(mk) { const M = MK(); const c = M.contracts[mk]; if (!c) re
 // じっさいに出品する（listModal の決定と同じ）
 function mkDoList(g, mk, qty, price, opt = {}) {
   const M = MK(); ensureBrand();
-  if (mkSlotsLeft(mk) <= 0) return '出品枠がいっぱいです（ランクアップで広がります）';
+  if (mkSlotsLeft(mk) <= 0) return '出品できる数がいっぱいです（ランクが上がると増えます）';
   let src; qty = Math.max(1, Math.min(qty, g.n));
   if (g.dish) { const same = S.inv.filter(y => y.dish && y.dish.name === g.name).sort((a, b) => b.fresh - a.fresh).slice(0, qty); qty = same.length; if (!qty) return 'もうありません'; src = JSON.parse(JSON.stringify(same[0])); S.inv = S.inv.filter(y => !same.includes(y)); }
   else { const pack = g.u.pack || 1; invTake(g.l.id, qty * pack); src = { id: g.l.id, q: g.l.q, pack }; }
@@ -87,7 +87,7 @@ function mkListSheet(pre) {
         : `1日に だいたい <b>${f.lo}〜${f.hi}個</b> 売れそう<br>売れた分の売上 ${yen(f.rev)}・もうけ <b style="color:${f.profit >= 0 ? 'var(--ok)' : 'var(--hot)'}">${yen(f.profit)}</b>`}
         <small>1つ売れると ${yen(Math.round(st.price * (1 - rk.comm)))} が入る（手数料${Math.round(rk.comm * 100)}%）・材料代 ${yen(G.cost)} → 1つの<b>${per >= 0 ? 'もうけ' : '赤字'} ${yen(Math.abs(per))}</b>${G.dish ? '・料理は3日ほどで鮮度が切れます' : ''}</small></div>
       <button class="mk2-more" data-more="1">${st.more ? '▲' : '▼'} くわしい設定（持ちこみ・売れ残り・ブランド）</button>
-      ${st.more ? `<div class="mk2-opts"><div class="mk2-row"><span>届け方</span><div class="mk2-seg">${[['carry', `持ちこむ（${MCFG.carryMin}分・無料）`], ['ship', `配送（${yen(MCFG.ship)}・時間なし）`]].map(([k, n]) => `<button class="${st.deliv === k ? 'on' : ''}" data-dv="${k}">${n}</button>`).join('')}</div></div>
+      ${st.more ? `<div class="mk2-opts"><div class="mk2-row"><span>届け方</span><div class="mk2-seg">${[['carry', `持ちこむ（${MCFG.carryMin}分・無料）`], ['ship', `配送（${yen(MCFG.ship)}・時間はかかりません）`]].map(([k, n]) => `<button class="${st.deliv === k ? 'on' : ''}" data-dv="${k}">${n}</button>`).join('')}</div></div>
         <div class="mk2-row"><span>売れ残り</span><div class="mk2-seg">${[['keep', '次の日も売る'], ['return', '冷蔵庫へもどす'], ['discard', '捨てる']].map(([k, n]) => `<button class="${st.policy === k ? 'on' : ''}" data-pl="${k}">${n}</button>`).join('')}</div></div>
         ${brands().length > 1 ? `<div class="mk2-row"><span>ブランド</span><div class="mk2-seg">${brands().map(x => `<button class="${st.brand === x.id ? 'on' : ''}" data-br="${x.id}">${esc(x.name)}</button>`).join('')}</div></div>` : ''}</div>` : `<p class="muted mk2-note">いまは「${st.deliv === 'carry' ? `持ちこむ（${MCFG.carryMin}分）` : '配送'}」「${{ keep: '売れ残りは次の日も売る', return: '売れ残りは冷蔵庫へ', discard: '売れ残りは捨てる' }[st.policy]}」</p>`}
       <button class="btn pri mk2-go" data-go="1">${MCFG.markets[st.mk].name}に ${mkAmountText(G, st.qty)} 出品する</button>`;

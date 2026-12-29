@@ -130,7 +130,7 @@ namespace CookingLife
                 for (int i = 0; i < 3; i++)
                     if (Ui.Button(new Rect(x + i * (bw + 6), y, bw, 50), $"{ns[i]}等分", 17, true)) { CloseSheet(); SushiCook.CutRoll(log, ns[i]); sel.Clear(); State.Save(); SuNote($"{ns[i]}等分に切った"); }
                 y += 58;
-                Ui.Text(new Rect(x, y, w, 24), $"包丁の切れ味 {Math.Round(State.S.sharp)}%（切れないと断面がつぶれる）", 13, Ui.Muted); y += 30;
+                Ui.Text(new Rect(x, y, w, 24), $"包丁の切れ味 {Math.Round(State.S.sharp)}%（切れ味が悪いと、切り口がつぶれます）", 13, Ui.Muted); y += 30;
                 if (Ui.Button(new Rect(x, y, w, 46), "やめる", 15)) CloseSheet();
                 return y + 54;
             });

@@ -60,7 +60,7 @@ namespace CookingLife
             if (station == "oven") { OvenGUI(x, y, w); return; }
             if (station == "sushi") { SushiGUI(x, y, w); return; }
             sel.RemoveWhere(id => !S.board.Any(p => p.id == id));
-            string help = boardMode == "knife" ? "切り方を選んで、食材をなぞると切れる" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
+            string help = boardMode == "knife" ? "食材をタップして、下の「切り方」を押すと切れる" : boardMode == "peel" ? "食材の上をこすって皮をむく" : "食材をつかんで動かす・タップで選ぶ";
             // 切り方の説明は下の「包丁／皮むき／移動」で分かるので出さない（文字を少なく）
             // まな板（ブラウザ版と同じ 470×292 の絵に、440×290mm の場所）
             bs = Mathf.Min((Ui.W - 4) / 470f, (Ui.H * .40f) / 292f);
@@ -158,7 +158,7 @@ namespace CookingLife
             if (ss.Count == 1 && p.sheet) { acts.Add(("麺に切る", () => NoodleSheet(p), true)); acts.Add(("皮を型抜き", () => { int n = DumpCook.CutWrappers(p); sel.Clear(); DuNote($"皮を{n}枚型抜きした"); }, false)); }
             if (ss.Any(q => q.wrap) && ss.Any(q => !q.wrap)) acts.Add(("包む", () => DumpSheet("board", ss), true));
             if (ss.Any(q => q.dump != null) && S.SpecLv("dimsum") >= 3) acts.Add(("まとめて包む", () => { DumpCook.AutoPleat(ss); Toast("手早く包んだ"); }, false));
-            if (ss.Count > 0 && ss.All(Parts.IsMeatPart))   // 部位の配合を記録したまま挽く（parts.js）
+            if (ss.Count > 0 && ss.All(Parts.IsMeatPart))   // どの部位をどれだけ混ぜたかを記録して挽きます（parts.js）
             {
                 bool fishG = Parts.IsFishSel(ss);
                 acts.Add((fishG ? "すり身にする" : ss.Count > 1 ? "合わせてひき肉" : "ひき肉にする", () =>
@@ -560,7 +560,7 @@ namespace CookingLife
                 }
                 else if (ptrKind == "peel" && ptrHit != null)
                 {
-                    if (ptrHit.peel == null) { Toast($"{ptrHit.I.name}は皮むき不要"); ptrKind = "none"; }
+                    if (ptrHit.peel == null) { Toast($"{ptrHit.I.name}は皮をむかなくても大丈夫です"); ptrKind = "none"; }
                     else { var m = Kitchen.Peel(ptrHit, d.magnitude / bs); if (m != null) Toast(m); }
                 }
                 ptrLast = e.mousePosition; e.Use(); return;

@@ -8,9 +8,9 @@ PROF.game = { meat: 1, safe: 75, ideal: [75, 82], ok: [75, 88], over: 94, moist:
 PROF.surimi = { meat: 1, safe: 0, ideal: [72, 86], ok: [64, 92], over: 97, moist: .2, label: 'すり身' };
 Object.assign(SPEC, { kaitai: '解体・部位', kantei: '目利き・鑑定' });
 Object.assign(GEAR, {
-  agingfridge: { name: '熟成庫（ドライエイジング）', price: 45000, note: '温度1〜3℃・湿度管理つき。肉のドライエイジングができる' },
-  bigfridge: { name: '業務用冷蔵庫', price: 38000, note: '冷蔵の容量が +12kg。丸ごと・ブロックの保管に' },
-  license_fugu: { name: 'ふぐ処理師免許（講習・試験）', price: 50000, note: '和食Lv2以上で受験可。ふぐの仕入れ・解体・提供が可能に' }
+  agingfridge: { name: '熟成庫（ドライエイジング）', price: 45000, note: '1〜3℃で湿度も整えてくれる保管庫。お肉のドライエイジング（熟成）ができます' },
+  bigfridge: { name: '業務用冷蔵庫', price: 38000, note: '冷蔵庫に入る量が +12kg。丸ごとやブロックの食材をしまうのに便利です' },
+  license_fugu: { name: 'ふぐ処理師免許（講習・試験）', price: 50000, note: '和食Lv2以上で受けられます。合格すると、ふぐを仕入れて、さばいて、お客さんに出せるようになります' }
 });
 
 /* ---------- species templates ---------- */
@@ -426,9 +426,9 @@ pieceSafe = function (p) {
   const src = p.origin || p.comp;
   for (const k in src) {
     const pd = PARTS[k]; if (!pd) continue;
-    if (pd.toxic) iss.push('☠ ふぐの有毒部位（テトロドトキシン）が含まれている');
-    if (pd.sp === 'fugu' && !S.tools.license_fugu) iss.push('ふぐの調理・提供には免許が必要');
-    if (pd.sp && /O$/.test(pd.sp) && p.maxCore < 75 && !iss.some(x => x.includes(ING[k].name))) iss.push(`${ING[k].name}（内臓）の生食・加熱不足`);
+    if (pd.toxic) iss.push('☠ ふぐの毒のある部分が入っています');
+    if (pd.sp === 'fugu' && !S.tools.license_fugu) iss.push('ふぐを料理してお客さんに出すには、免許が必要です');
+    if (pd.sp && /O$/.test(pd.sp) && p.maxCore < 75 && !iss.some(x => x.includes(ING[k].name))) iss.push(`${ING[k].name}（内臓）が生か、火が通りきっていません`);
   }
   return [...new Set(iss)];
 };
@@ -440,7 +440,7 @@ specialActs = function (sel, st) {
   let b = _specialActsPT(sel, st);
   if (st === 'board' && sel.length && sel.every(isMeatPart)) {
     const fish = sel.every(q => Object.keys(q.comp).every(k => (ING[k] || {}).prof === 'fish'));
-    b += actBtn('pt_grind', fish ? 'すり身にする' : (sel.length > 1 ? '合わせてひき肉にする' : 'ひき肉にする'), { title: '部位の配合を記録したまま挽く' });
+    b += actBtn('pt_grind', fish ? 'すり身にする' : (sel.length > 1 ? '合わせてひき肉にする' : 'ひき肉にする'), { title: 'どの部位をどれだけ混ぜたかを記録して挽きます' });
   }
   return b;
 };
@@ -526,8 +526,8 @@ function autoButcher(uid, keys, who, sk) {
   const l = S.inv.find(x => x.uid === uid); if (!l || !ING[l.id] || !ING[l.id].anat) return { err: '元の食材が見つかりません' };
   const I = ING[l.id]; if (I.license && !S.tools[I.license]) return { err: '免許が必要です' };
   const st = JSON.parse(JSON.stringify(lotState(l)));
-  keys = [...new Set(keys)]; if (!keys.length) return { err: '部位が選択されていません' };
-  for (const k of keys) { if (isWasteKey(k)) return { err: '廃棄部位は選べません' }; if (!(st.parts[k] > 0)) return { err: `${partLabel(k)}はすでに取得済みです` }; }
+  keys = [...new Set(keys)]; if (!keys.length) return { err: '部位が選ばれていません' };
+  for (const k of keys) { if (isWasteKey(k)) return { err: '廃棄部位は選べません' }; if (!(st.parts[k] > 0)) return { err: `${partLabel(k)}はもう持っています` }; }
   const before = remWeight(st); const loss = btLossRate(sk); const out = []; let waste = 0, toxic = 0, meat = 0, target = 0;
   if (!st.clean) { for (const k of Object.keys(st.parts)) if (isWasteKey(k)) { if (k === 'WASTE') waste += st.parts[k]; else toxic += st.parts[k]; delete st.parts[k]; } st.clean = true; }
   const q = clamp(l.q + (btSkill(sk).kaitai >= 6 ? 1 : 0), 1, 5);
@@ -561,9 +561,9 @@ function subSplit(uid, child) {
 function renderButcher(el) {
   let l = UI.btUid ? S.inv.find(x => x.uid === UI.btUid) : null;
   if (!l && UI.btId) l = S.inv.filter(x => x.id === UI.btId && !x.dish).sort((a, b) => (b.rem ? 1 : 0) - (a.rem ? 1 : 0))[0];
-  if (!l || !ING[l.id] || !ING[l.id].anat) { el.innerHTML = `<h2>解体</h2><p class="muted">解体できる丸ごと・ブロック食材がありません。精肉店・鮮魚店で購入するか、牧場・養殖場で収穫しましょう。</p><button class="btn" id="btBack">戻る</button>`; $('#btBack').onclick = () => go(UI.btFrom || 'inv'); return; }
+  if (!l || !ING[l.id] || !ING[l.id].anat) { el.innerHTML = `<h2>解体</h2><p class="muted">さばける丸ごと・ブロックの食材がありません。精肉店や鮮魚店で買うか、牧場・養殖場でとりましょう。</p><button class="btn" id="btBack">戻る</button>`; $('#btBack').onclick = () => go(UI.btFrom || 'inv'); return; }
   UI.btUid = l.uid; const I = ING[l.id];
-  if (I.license && !S.tools[I.license]) { el.innerHTML = `<h2>${esc(I.name)}</h2><p style="color:var(--hot)">ふぐの解体には「ふぐ処理師免許」が必要です（調理器具・設備で取得）。</p><button class="btn" id="btBack">戻る</button>`; $('#btBack').onclick = () => go(UI.btFrom || 'inv'); return; }
+  if (I.license && !S.tools[I.license]) { el.innerHTML = `<h2>${esc(I.name)}</h2><p style="color:var(--hot)">ふぐをさばくには「ふぐ処理師免許」が必要です（「調理器具・設備」でとれます）。</p><button class="btn" id="btBack">戻る</button>`; $('#btBack').onclick = () => go(UI.btFrom || 'inv'); return; }
   const st = lotState(l); const ind = l.ind; UI.btSel = UI.btSel && UI.btSel.uid === l.uid ? UI.btSel : { uid: l.uid, keys: new Set() };
   const sel = UI.btSel.keys; for (const k of [...sel]) if (!(st.parts[k] > 0)) sel.delete(k);
   const loss = btLossRate(); const w = remWeight(st);
@@ -574,15 +574,15 @@ function renderButcher(el) {
   const row = k => { const pd = PARTS[k] || {}; const on = sel.has(k); return `<label class="bt-row ${on ? 'on' : ''}"><input type="checkbox" data-bk="${k}" ${on ? 'checked' : ''}>${ING[k] ? swHTML(k, 'width:42px;height:42px;border-radius:9px') : '<span class="bt-ic">🦴</span>'}<span class="bt-nm"><b>${esc(pd.lb || partLabel(k))}</b><small>${esc(partLabel(k))}${pd.fat != null && isMeatKey(k) ? `・脂${Math.round(pd.fat * 100 * (ind ? ind.fatMul : 1))}%・${suitOf(pd)}` : ''}${SUBP[k] ? `・後で${SUBP[k].map(d => ING[d[0]].name.replace(/^牛|^大トロ/, '')).join('・')}に分けられる` : ''}</small></span><b class="bt-g">${est(k).toLocaleString()}g</b></label>`; };
   const taken = (st.taken || []).map(k => partLabel(k));
   el.innerHTML = `<div class="bt2">
-  <div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow">解体（部位を選ぶだけで自動解体）</div><button class="btn sm" id="btBack">戻る</button></div>
+  <div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow">解体（ほしい部位を選ぶと、自動でさばきます）</div><button class="btn sm" id="btBack">戻る</button></div>
   <div class="bt-head">${swHTML(l.id, 'width:84px;height:84px;border-radius:14px')}<div><h2 style="margin:0">${esc(I.name)}${l.rem ? ' <span class="pill warn">未解体の残り</span>' : ''}</h2>
     <div class="muted" style="font-size:12.5px">${ind ? `${esc(ind.breed)}${ind.grade && ind.grade !== '—' ? ' ' + esc(ind.grade) : ''}・${esc(ind.origin)}・個体${esc(ind.no)}<br>` : ''}重量 <b class="num" style="color:var(--fg)">${Math.round(w).toLocaleString()}g</b>${l.rem ? `（元 ${Math.round(st.start).toLocaleString()}g）` : ''}・品質<span class="stars">${'★'.repeat(l.q)}</span>・鮮度${Math.round(l.fresh)}${!l.rem && l.amt > 1 ? `・在庫${l.amt}${I.unit}（1つずつ解体）` : ''}</div>
     ${taken.length ? `<div class="muted" style="font-size:12px">取得済み：${taken.map(esc).join('・')}</div>` : ''}</div></div>
   <div class="row" style="margin:8px 0"><button class="btn sm" data-ba="meat">肉・身を全部選ぶ</button><button class="btn sm" data-ba="all">副産物も全部</button><button class="btn sm" data-ba="none">選択を外す</button></div>
-  <h3 class="bt-h">取得する部位</h3><div class="bt-list">${meatK.map(row).join('') || '<p class="muted">取れる部位は残っていません</p>'}</div>
+  <h3 class="bt-h">取り出す部位</h3><div class="bt-list">${meatK.map(row).join('') || '<p class="muted">取れる部位は残っていません</p>'}</div>
   ${bypK.length ? `<h3 class="bt-h">副産物（だし・脂など）</h3><div class="bt-list">${bypK.map(row).join('')}</div>` : ''}
   ${wasteK.length ? `<p class="muted" style="font-size:12px;margin:6px 0">最初の解体で自動的に取り除くもの：${wasteK.map(k => `${partLabel(k)} 約${Math.round(st.parts[k])}g`).map(esc).join('・')}</p>` : ''}
-  <div class="bt-foot"><div><small>選択 ${sel.size}部位・予想時間 約${mins}分・端材ロス約${Math.round(loss * 100)}%</small><b>取得予定 <span class="num">${selG.toLocaleString()}g</span></b></div>
+  <div class="bt-foot"><div><small>選択 ${sel.size}部位・かかる時間 約${mins}分・むだになる量 約${Math.round(loss * 100)}%</small><b>取得予定 <span class="num">${selG.toLocaleString()}g</span></b></div>
     ${S.staff.length ? '<button class="btn" id="btStaff">スタッフに任せる</button>' : ''}<button class="btn pri" id="btGo" ${sel.size ? '' : 'disabled'}>解体する</button></div></div>`;
   $('#btBack').onclick = () => { UI.btUid = null; UI.btPrev = null; go(UI.btFrom || 'inv'); };
   el.querySelectorAll('[data-bk]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.bk) : sel.delete(c.dataset.bk); renderButcher(el); });
@@ -595,12 +595,12 @@ function butcherResult(rec, after) {
     <div class="score"><span>解体した量</span><div class="tr"><i style="width:100%"></i></div><span class="num">${rec.target + (rec.total - rec.target - rec.remain)}g</span><span>取得</span><div class="tr"><i style="width:${rec.yield}%"></i></div><span class="num">${rec.out.reduce((a, o) => a + o[1], 0)}g</span><span>廃棄・端材</span><div class="tr"><i style="width:${Math.min(100, rec.waste / Math.max(1, rec.total) * 100)}%;background:var(--hot)"></i></div><span class="num">${rec.waste}g</span><span>未解体の残り</span><div class="tr"><i style="width:${rec.remain / Math.max(1, rec.total) * 100}%;background:#8bf"></i></div><span class="num">${rec.remain}g</span></div>
     <p style="margin:0">歩留まり <b class="num" style="font-size:22px">${rec.yield}%</b>${rec.toxic ? `　<span style="color:var(--hot)">有毒部位 ${rec.toxic}g は施錠容器で廃棄</span>` : ''}</p>
     <div class="tw"><table class="t"><tbody>${rec.out.map(([n, g, t]) => `<tr><td>${esc(n)}</td><td class="muted">${t === 'byp' ? '副産物' : '部位'}</td><td class="num" style="text-align:right">${g}g</td></tr>`).join('')}</tbody></table></div>
-    <p class="muted" style="margin:0">冷蔵庫へ自動で収納しました（個体番号・部位情報つき）。${rec.remain ? '残りは「未解体の残り」として保存しています。' : ''}</p>
+    <p class="muted" style="margin:0">冷蔵庫に自動でしまいました（どの個体のどの部位かもわかります）。${rec.remain ? '残りは「未解体の残り」として保存しています。' : ''}</p>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="ok">${rec.remain ? '続けて解体' : 'OK'}</button></div>`, 'wide');
   b.querySelector('[data-x=ok]').onclick = () => { closeModal(); after && after(); };
 }
 function staffButcher(l, keys) {
-  const b = modal(`<h3>スタッフに解体を任せる</h3><p class="muted" style="margin:0">${keys.length}部位を自動解体します。腕前で作業時間と端材ロスが変わり、疲労がたまります。</p><div class="list">${S.staff.map(s => `<div class="item"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">包丁${s.sk.knife}・解体経験${Math.round(s.kaitai || 0)}・疲労${Math.round(s.fatigue)}</div></div><button class="btn sm pri" data-sb="${s.id}" ${s.fatigue > 80 ? 'disabled' : ''}>任せる</button></div>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
+  const b = modal(`<h3>スタッフに解体を任せる</h3><p class="muted" style="margin:0">${keys.length}部位を自動でさばきます。腕前によって、かかる時間とむだになる量が変わります。スタッフは疲れがたまります。</p><div class="list">${S.staff.map(s => `<div class="item"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">包丁${s.sk.knife}・解体経験${Math.round(s.kaitai || 0)}・疲労${Math.round(s.fatigue)}</div></div><button class="btn sm pri" data-sb="${s.id}" ${s.fatigue > 80 ? 'disabled' : ''}>任せる</button></div>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
   b.querySelector('[data-x=no]').onclick = closeModal;
   b.querySelectorAll('[data-sb]').forEach(x => x.onclick = () => {
     const s = S.staff.find(q => q.id === +x.dataset.sb); const sk = { knife: s.sk.knife, kaitai: clamp(Math.floor((s.kaitai || 0) / 10) + 1, 1, 10) };
@@ -612,9 +612,9 @@ function staffButcher(l, keys) {
 
 /* ---------- ageing (熟成) ---------- */
 const AGE_T = {
-  dry: { name: 'ドライエイジング', days: [14, 21, 28, 40], need: 'agingfridge', sp: ['beef', 'pork', 'game'], loss: .007, trim: .15, umami: .028, aroma: .05, tender: .009, note: '乾燥で水分が抜け、うま味と熟成香が凝縮。表面はトリミングが必要' },
-  wet: { name: 'ウェットエイジング', days: [7, 14, 21], sp: ['beef', 'pork', 'game'], loss: .001, trim: .02, umami: .016, aroma: .01, tender: .008, note: '真空パックで冷蔵。目減りが少なく柔らかくなる' },
-  fish: { name: '魚の熟成（寝かせ）', days: [2, 3, 5], sp: ['tuna', 'fish', 'salmon'], loss: .01, trim: .03, umami: .09, aroma: 0, tender: .02, note: 'イノシン酸が増えてうま味が出る。寝かせすぎると劣化', peak: 3 }
+  dry: { name: 'ドライエイジング', days: [14, 21, 28, 40], need: 'agingfridge', sp: ['beef', 'pork', 'game'], loss: .007, trim: .15, umami: .028, aroma: .05, tender: .009, note: '乾かして水分を抜くので、うま味と熟成の香りがぎゅっと増えます。表面は削り取る必要があります' },
+  wet: { name: 'ウェットエイジング', days: [7, 14, 21], sp: ['beef', 'pork', 'game'], loss: .001, trim: .02, umami: .016, aroma: .01, tender: .008, note: '真空パックで冷蔵します。量があまり減らず、やわらかくなります' },
+  fish: { name: '魚の熟成（寝かせ）', days: [2, 3, 5], sp: ['tuna', 'fish', 'salmon'], loss: .01, trim: .03, umami: .09, aroma: 0, tender: .02, note: '寝かせるとうま味が増えます。寝かせすぎると傷みます', peak: 3 }
 };
 function ageable(l) { const pd = PARTS[l.id] || (ING[l.id] && ING[l.id].mixComp ? PARTS[Object.keys(ING[l.id].mixComp)[0]] : null); if (!pd || pd.byp || pd.toxic) return []; return Object.entries(AGE_T).filter(([k, t]) => t.sp.includes(pd.sp)).map(([k]) => k); }
 const _decayDayPT = decayDay;
@@ -645,7 +645,7 @@ function finishAge(l) {
   const rec = { day: S.day, name: ING[id].name, type: T.name, days: d, start: Math.round(l.age.startAmt), out: Math.round(out), lost: Math.round(l.age.lost || 0), trim: Math.round(trim), spoiled: !!l.age.spoiled };
   S.research.aging.unshift(rec); S.research.aging.length = Math.min(S.research.aging.length, 40);
   S.inv.splice(S.inv.indexOf(l), 1);
-  if (l.age.spoiled) { toast(`熟成失敗：カビ・腐敗が進んでいた（${rec.name}を廃棄）`, 4200); return rec; }
+  if (l.age.spoiled) { toast(`熟成に失敗しました。カビが生えて傷んでいました（${rec.name}を捨てました）`, 4200); return rec; }
   PTX.nextInd = l.ind; invAdd(id, Math.round(out), l.q, Math.max(40, l.fresh), 'fridge'); PTX.nextInd = null;
   addSpec('kaitai', 4 + Math.round(d / 4)); S.seen[id] = 1;
   return rec;
@@ -660,7 +660,7 @@ function ageModal(uid, el) {
     return;
   }
   const opts = ageable(l);
-  const b = modal(`<h3>${esc(I.name)}を熟成させる</h3><p class="muted" style="margin:0">${Math.round(l.amt)}g を冷蔵で熟成。一日を終えるごとに進みます。予定日数の1.5倍を超えると傷むリスク。</p><div class="list">${opts.map(k => { const T = AGE_T[k]; const ok = !T.need || S.tools[T.need]; return `<div class="item"><div class="grow"><div class="t">${T.name}</div><div class="s">${T.note}${ok ? '' : '（要：' + GEAR[T.need].name + '）'}</div><div class="row" style="margin-top:4px">${T.days.map(d => `<button class="btn sm" data-ag="${k}:${d}" ${ok ? '' : 'disabled'}>${d}日</button>`).join('')}</div></div></div>`; }).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
+  const b = modal(`<h3>${esc(I.name)}を熟成させる</h3><p class="muted" style="margin:0">${Math.round(l.amt)}g を冷蔵で熟成させます。一日を終えるたびに進みます。予定の1.5倍より長く置くと、傷むことがあります。</p><div class="list">${opts.map(k => { const T = AGE_T[k]; const ok = !T.need || S.tools[T.need]; return `<div class="item"><div class="grow"><div class="t">${T.name}</div><div class="s">${T.note}${ok ? '' : '（要：' + GEAR[T.need].name + '）'}</div><div class="row" style="margin-top:4px">${T.days.map(d => `<button class="btn sm" data-ag="${k}:${d}" ${ok ? '' : 'disabled'}>${d}日</button>`).join('')}</div></div></div>`; }).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
   b.querySelector('[data-x=no]').onclick = closeModal;
   b.querySelectorAll('[data-ag]').forEach(x => x.onclick = () => { const [k, d] = x.dataset.ag.split(':'); l.age = { type: k, plan: +d, days: 0, startAmt: l.amt, lost: 0 }; l.loc = 'fridge'; closeModal(); toast(`${AGE_T[k].name}を開始（${d}日予定）`); save(); el ? renderInv(el) : render(); });
 }
@@ -692,14 +692,14 @@ function appraiseModal(uid, el) {
   addSpec('kantei', 5);
   const b = modal(`<div class="eyebrow">目利き・鑑定（Lv${specLv('kantei')}）</div><h3>${esc(I.name)}</h3>${l.ind ? `<p class="muted" style="margin:0">個体 ${esc(l.ind.no)}・${esc(l.ind.breed)} ${esc(l.ind.grade)}・${esc(l.ind.origin)}産</p>` : ''}
     <div class="list"><div class="item"><div class="grow"><div class="t">👁 見た目</div><div class="s">${esc(a.look)}</div></div></div><div class="item"><div class="grow"><div class="t">👃 匂い</div><div class="s">${esc(a.smell)}</div></div></div><div class="item"><div class="grow"><div class="t">✋ 触感</div><div class="s">${esc(a.touch)}</div></div></div><div class="item"><div class="grow"><div class="t">🍳 見立て</div><div class="s">${esc(a.use)}</div></div></div></div>
-    <p class="muted" style="margin:0">推定：脂肪 約${Math.round(a.est.fat * 100)}%・柔らかさ ${'★'.repeat(clamp(Math.round(a.est.ten * 5), 1, 5))}・鮮度 約${Math.round(a.est.fr)}（誤差 ±${Math.round(err * 50)}%）</p>
+    <p class="muted" style="margin:0">見立て：脂肪 約${Math.round(a.est.fat * 100)}%・柔らかさ ${'★'.repeat(clamp(Math.round(a.est.ten * 5), 1, 5))}・鮮度 約${Math.round(a.est.fr)}（ずれ ±${Math.round(err * 50)}%）</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="lab" ${S.tools.analyzer ? '' : 'disabled'}>科学分析へ（¥500）</button><button class="btn pri" data-x="ok">閉じる</button></div>`);
   b.querySelector('[data-x=ok]').onclick = () => { closeModal(); save(); el && renderInv(el); };
   b.querySelector('[data-x=lab]').onclick = () => analyzeModal(uid, el);
 }
 function analyzeModal(uid, el) {
   const l = S.inv.find(x => x.uid === uid); if (!l || !lotPart(l)) return;
-  if (!S.tools.analyzer) return toast('味覚分析機が必要です（調理器具・設備）');
+  if (!S.tools.analyzer) return toast('味覚分析機が必要です（「調理器具・設備」で買えます）');
   if (S.money < 500) return toast('所持金が足りません');
   S.money -= 500; S.min += 15;
   const I = ING[l.id]; const t = trueProps(l); const fish = ['tuna', 'salmon', 'fish', 'fugu', 'squid', 'scallop', 'crab'].includes(t.sp);
@@ -707,7 +707,7 @@ function analyzeModal(uid, el) {
   const R = S.research.parts[l.id] = S.research.parts[l.id] || { n: 0 }; R.lab = res; R.labDay = S.day; R.ind = l.ind || null;
   S.research.labs.unshift({ day: S.day, id: l.id, name: I.name, res, ind: l.ind ? `${l.ind.breed} ${l.ind.grade}` : '' }); S.research.labs.length = Math.min(S.research.labs.length, 60);
   addSpec('kantei', 8); renderTop();
-  const rows = [['脂肪', res.fat + '%'], ['水分', res.water + '%'], ['たんぱく質', res.protein + '%'], ['コラーゲン', res.coll + '%'], ['せん断力（硬さ）', res.shear + ' N'], ['グルタミン酸', res.glu + ' mg/100g'], ['イノシン酸', res.imp + ' mg/100g'], ['pH', res.ph], ...(res.kval != null ? [['K値（鮮度・低いほど新鮮）', res.kval + '%']] : []), ['繊維の強さ', Math.round(res.grain * 100) + '%']];
+  const rows = [['脂肪', res.fat + '%'], ['水分', res.water + '%'], ['たんぱく質', res.protein + '%'], ['コラーゲン', res.coll + '%'], ['硬さ', res.shear + ' N'], ['グルタミン酸', res.glu + ' mg/100g'], ['イノシン酸', res.imp + ' mg/100g'], ['pH', res.ph], ...(res.kval != null ? [['鮮度の数値（低いほど新鮮）', res.kval + '%']] : []), ['繊維の強さ', Math.round(res.grain * 100) + '%']];
   const b = modal(`<div class="eyebrow">科学分析レポート</div><h3>${esc(I.name)}</h3><div class="tw"><table class="t"><tbody>${rows.map(([n, v]) => `<tr><td>${n}</td><td class="num" style="text-align:right">${v}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="margin:0">研究ノートの「部位比較」に記録しました。</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="ok">閉じる</button></div>`);
   b.querySelector('[data-x=ok]').onclick = () => { closeModal(); save(); el && renderInv(el); };
 }
@@ -740,7 +740,7 @@ ingAvail = function (id) { const I = ING[id]; if (I && I.license && !S.tools[I.l
 
 /* ---------- research notes (研究ノート) ---------- */
 const RS_SP = [['beef', '牛'], ['beefO', '牛ホルモン'], ['pork', '豚'], ['porkO', '豚ホルモン'], ['chicken', '鶏'], ['chickenO', '鶏ホルモン'], ['game', 'ジビエ'], ['tuna', 'マグロ'], ['salmon', '鮭'], ['fish', '魚'], ['fugu', 'ふぐ'], ['crab', 'カニ'], ['squid', 'イカ'], ['scallop', 'ホタテ'], ['byp', '副産物']];
-function suitOf(pd) { if (pd.toxic) return '食用不可（猛毒）'; if (pd.byp) return 'だし・スープ・脂'; if (pd.crunchy) return '炒め・焼き・和え物（コリコリ）'; if (pd.coll > .55) return '煮込み・スープ'; if (['tuna', 'fish', 'salmon', 'fugu', 'squid', 'scallop'].includes(pd.sp) && pd.tender > .7) return '刺身・寿司・焼き'; if (pd.tender > .78 && pd.fat > .2) return 'ステーキ・焼肉'; if (pd.tender > .75) return 'ロースト・カツ・低温調理'; if (pd.fat > .35) return '角煮・焼肉・炒め'; return '薄切り・炒め・ひき肉'; }
+function suitOf(pd) { if (pd.toxic) return '食べられません（猛毒）'; if (pd.byp) return 'だし・スープ・脂'; if (pd.crunchy) return '炒め・焼き・和え物（コリコリ）'; if (pd.coll > .55) return '煮込み・スープ'; if (['tuna', 'fish', 'salmon', 'fugu', 'squid', 'scallop'].includes(pd.sp) && pd.tender > .7) return '刺身・寿司・焼き'; if (pd.tender > .78 && pd.fat > .2) return 'ステーキ・焼肉'; if (pd.tender > .75) return 'ロースト・カツ・低温調理'; if (pd.fat > .35) return '角煮・焼肉・炒め'; return '薄切り・炒め・ひき肉'; }
 function renderResearch(el) {
   UI.rsTab = UI.rsTab || 'parts'; UI.rsSp = UI.rsSp || 'beef';
   const tabs = [['parts', '部位比較'], ['butcher', '解体する'], ['blog', '解体記録'], ['dish', '料理×部位'], ['aging', '熟成・挽き肉']];
@@ -753,7 +753,7 @@ function renderResearch(el) {
     const cell = (p, f, fmt) => { const r = R.parts[p.id]; if (r && r.lab) return fmt(p, r.lab, true); if (r && r.est) return fmt(p, null, false, r.est); return '<span class="muted">?</span>'; };
     const bar = (v, mx, c) => `<span style="display:inline-block;width:56px;height:7px;border-radius:9px;background:#0003;vertical-align:middle;overflow:hidden"><i style="display:block;height:100%;width:${clamp(v / mx, 0, 1) * 100}%;background:${c}"></i></span>`;
     body.innerHTML = `<div class="row">${RS_SP.map(([k, n]) => `<button class="btn sm ${UI.rsSp === k ? 'on' : ''}" data-rs="${k}">${n}</button>`).join('')}</div>
-      <p class="muted" style="margin:6px 0">在庫の部位を「鑑定」すると推定値、「科学分析」すると実測値がここに記録されます。部位ごとの違いを比べて料理に活かそう。</p>
+      <p class="muted" style="margin:6px 0">冷蔵庫の部位を「鑑定」するとおおよその値が、「科学分析」すると正確な値がここに残ります。部位ごとのちがいを比べて、料理に活かそう。</p>
       <div class="tw"><table class="t"><thead><tr style="white-space:nowrap"><th></th><th>部位</th><th>脂肪</th><th>柔らかさ</th><th>コラーゲン</th><th>うま味</th><th>向く調理</th><th>相場/100g</th></tr></thead><tbody>${list.map(p => { const I = ING[p.id];
         const r = R.parts[p.id]; const lab = r && r.lab, est = r && r.est;
         const fat = lab ? `${bar(lab.fat, 50, '#f2c063')} ${lab.fat}%` : est ? `${bar(est.fat * 100, 50, '#c9a050')} 約${Math.round(est.fat * 100)}%` : '<span class="muted">?</span>';
@@ -765,11 +765,11 @@ function renderResearch(el) {
     body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { UI.rsSp = b.dataset.rs; renderResearch(el); });
     const cmp = () => { const a = PARTS[$('#cmpA').value], b = PARTS[$('#cmpB').value]; if (!a || !b) return; const known = p => R.parts[p.id] && (R.parts[p.id].lab || R.parts[p.id].est);
       const rows = [['脂肪', 'fat', 50], ['柔らかさ', 'tender', 1], ['コラーゲン', 'coll', 1], ['うま味', 'umami', 1.6], ['繊維の強さ', 'grain', 1]];
-      $('#cmpOut').innerHTML = (!known(a) || !known(b)) ? '<p class="muted">比較するには両方の部位を一度鑑定してください（在庫→鑑定）。</p>' : `<div class="score">${rows.map(([n, k, mx]) => { const va = k === 'fat' ? a.fat * 100 : a[k], vb = k === 'fat' ? b.fat * 100 : b[k]; return `<span>${n}</span><div class="tr" style="display:flex;gap:2px"><i style="width:${clamp(va / mx, 0, 1) * 50}%;background:#f2c063"></i><i style="width:${clamp(vb / mx, 0, 1) * 50}%;background:#8fb8ff"></i></div><span class="num">${k === 'fat' ? Math.round(va) + '/' + Math.round(vb) + '%' : r1(va) + '/' + r1(vb)}</span>`; }).join('')}</div><p class="muted" style="margin:0"><b style="color:#f2c063">■</b> ${esc(a.lb)}（${suitOf(a)}）　<b style="color:#8fb8ff">■</b> ${esc(b.lb)}（${suitOf(b)}）</p>`; };
+      $('#cmpOut').innerHTML = (!known(a) || !known(b)) ? '<p class="muted">比べるには、両方の部位を一度「鑑定」してください（冷蔵庫の部位をタップ →「鑑定」）。</p>' : `<div class="score">${rows.map(([n, k, mx]) => { const va = k === 'fat' ? a.fat * 100 : a[k], vb = k === 'fat' ? b.fat * 100 : b[k]; return `<span>${n}</span><div class="tr" style="display:flex;gap:2px"><i style="width:${clamp(va / mx, 0, 1) * 50}%;background:#f2c063"></i><i style="width:${clamp(vb / mx, 0, 1) * 50}%;background:#8fb8ff"></i></div><span class="num">${k === 'fat' ? Math.round(va) + '/' + Math.round(vb) + '%' : r1(va) + '/' + r1(vb)}</span>`; }).join('')}</div><p class="muted" style="margin:0"><b style="color:#f2c063">■</b> ${esc(a.lb)}（${suitOf(a)}）　<b style="color:#8fb8ff">■</b> ${esc(b.lb)}（${suitOf(b)}）</p>`; };
     if ($('#cmpA')) { $('#cmpA').onchange = cmp; $('#cmpB').onchange = cmp; cmp(); }
   } else if (UI.rsTab === 'butcher') {
     const lots = S.inv.filter(l => ING[l.id] && ING[l.id].anat);
-    body.innerHTML = `<p class="muted" style="margin:0">丸ごと・ブロックで仕入れて自分で解体すると、部位単品で買うより安く、骨や脂も手に入ります。精肉店・鮮魚店で購入できます。</p><div class="list">${lots.map(l => `<div class="item">${swHTML(l.id, 'width:40px;height:40px;border-radius:8px')}<div class="grow"><div class="t">${esc(ING[l.id].name)} ${l.rem ? `（残り${Math.round(remWeight(l.rem))}g）` : '×' + Math.round(l.amt)}</div><div class="s">${l.ind ? esc(`${l.ind.breed} ${l.ind.grade}・${l.ind.origin}・${l.ind.no}`) : ''}・約${ING[l.id].unitW}g・鮮度${Math.round(l.fresh)}</div></div><button class="btn sm pri" data-btg="${l.uid}">${l.rem ? '続きを解体' : '解体する'}</button></div>`).join('') || '<div class="muted">解体できる食材がありません</div>'}</div>
+    body.innerHTML = `<p class="muted" style="margin:0">丸ごとやブロックで買って自分でさばくと、部位ごとに買うより安く、骨や脂も手に入ります。精肉店や鮮魚店で買えます。</p><div class="list">${lots.map(l => `<div class="item">${swHTML(l.id, 'width:40px;height:40px;border-radius:8px')}<div class="grow"><div class="t">${esc(ING[l.id].name)} ${l.rem ? `（残り${Math.round(remWeight(l.rem))}g）` : '×' + Math.round(l.amt)}</div><div class="s">${l.ind ? esc(`${l.ind.breed} ${l.ind.grade}・${l.ind.origin}・${l.ind.no}`) : ''}・約${ING[l.id].unitW}g・鮮度${Math.round(l.fresh)}</div></div><button class="btn sm pri" data-btg="${l.uid}">${l.rem ? '続きを解体' : '解体する'}</button></div>`).join('') || '<div class="muted">解体できる食材がありません</div>'}</div>
       <div class="section"><h3>仕入れ候補</h3><div class="list">${Object.values(ANAT).map(A => `<div class="item">${swHTML(A.id, 'width:34px;height:34px;border-radius:7px')}<div class="grow"><div class="t">${esc(ING[A.id].name)}</div><div class="s">${A.w}g・${(ING[A.id].shops || []).map(s => SHOPS[s] ? SHOPS[s].name : s).join('/')}・${Object.values(A.key).filter(k => PARTS[k] && !PARTS[k].byp && !PARTS[k].toxic).map(k => PARTS[k].lb).filter((v, i, a) => a.indexOf(v) === i).join('・')}${A.license && !S.tools[A.license] ? '・<b style="color:var(--hot)">要免許</b>' : ''}</div></div><b class="num">${yen(ING[A.id].price)}</b></div>`).join('')}</div></div>`;
     body.querySelectorAll('[data-btg]').forEach(b => b.onclick = () => { UI.btUid = +b.dataset.btg; UI.btFrom = 'research'; go('butcher'); });
   } else if (UI.rsTab === 'blog') {
@@ -779,7 +779,7 @@ function renderResearch(el) {
     body.innerHTML = Object.keys(by).length ? `<p class="muted" style="margin:0">同じ料理を部位を変えて作ると、どの部位が向いているか比べられます。</p>${Object.entries(by).map(([n, L]) => { const best = L.reduce((a, b) => b.total > a.total ? b : a); return `<div class="section"><h3>${esc(n)} <span class="muted" style="font-weight:400;font-size:12px">${L.length}回・最高${best.total}点</span></h3><div class="tw"><table class="t"><thead><tr><th>日</th><th>使った部位</th><th>総合</th><th>食感</th><th>味</th></tr></thead><tbody>${L.slice(0, 8).map(d => `<tr ${d === best ? 'style="background:rgba(242,192,99,.12)"' : ''}><td>${d.day}</td><td style="font-size:12px">${esc(d.parts || '—')}</td><td class="num">${d.total}</td><td class="num">${d.tex}</td><td class="num">${d.taste}</td></tr>`).join('')}</tbody></table></div></div>`; }).join('')}` : '<p class="muted">部位を使った料理を完成させると、ここに記録されます。</p>';
   } else {
     const lots = S.inv.filter(l => l.age);
-    body.innerHTML = `<h3>熟成中</h3><div class="list">${lots.map(l => `<div class="item"><div class="grow"><div class="t">${esc(ING[l.id].name)} — ${AGE_T[l.age.type].name}</div><div class="s">${l.age.days}/${l.age.plan}日・${Math.round(l.amt)}g（目減り${Math.round(l.age.lost || 0)}g）${l.age.spoiled ? '・<b style="color:var(--hot)">異常あり</b>' : ''}</div></div><button class="btn sm" data-agm="${l.uid}">確認</button></div>`).join('') || '<div class="muted">熟成中の食材はありません（在庫の「熟成」から開始）</div>'}</div>
+    body.innerHTML = `<h3>熟成中</h3><div class="list">${lots.map(l => `<div class="item"><div class="grow"><div class="t">${esc(ING[l.id].name)} — ${AGE_T[l.age.type].name}</div><div class="s">${l.age.days}/${l.age.plan}日・${Math.round(l.amt)}g（目減り${Math.round(l.age.lost || 0)}g）${l.age.spoiled ? '・<b style="color:var(--hot)">異常あり</b>' : ''}</div></div><button class="btn sm" data-agm="${l.uid}">確認</button></div>`).join('') || '<div class="muted">熟成中の食材はありません（冷蔵庫の食材をタップして「熟成」から始められます）</div>'}</div>
       <div class="section"><h3>熟成記録</h3><div class="list">${R.aging.map(a => `<div class="item"><div class="grow"><div class="t">${a.day}日目　${esc(a.name)}${a.spoiled ? ' <span class="pill bad">失敗</span>' : ''}</div><div class="s">${a.type}${a.days}日・${a.start}g → ${a.out}g（目減り${a.lost}g・トリミング${a.trim}g）</div></div></div>`).join('') || '<div class="muted">まだ記録がありません</div>'}</div></div>
       <div class="section"><h3>ひき肉・すり身の配合記録</h3><div class="list">${R.minces.map(m => `<div class="item"><div class="grow"><div class="t">${m.day}日目　${esc(m.name)}</div><div class="s">${m.g}g・脂肪約${m.fat}%・ロス${m.loss}g</div></div></div>`).join('') || '<div class="muted">キッチンのまな板で肉を選んで「ひき肉にする」と記録されます</div>'}</div></div>`;
     body.querySelectorAll('[data-agm]').forEach(b => b.onclick = () => ageModal(+b.dataset.agm, null));
@@ -809,7 +809,7 @@ const _renderToolsPT = renderTools;
 renderTools = function (el) {
   _renderToolsPT(el);
   const b = el.querySelector('[data-bg="license_fugu"]');
-  if (b) b.onclick = () => { if (specLv('washoku') < 2) return toast('受験資格：和食・魚の下処理 Lv2 以上'); if (S.money < GEAR.license_fugu.price) return toast('所持金が足りません'); S.money -= GEAR.license_fugu.price; S.tools.license_fugu = true; toast('ふぐ処理師免許を取得した！ふぐの仕入れ・解体・提供が可能に'); save(); renderTop(); renderTools(el); };
+  if (b) b.onclick = () => { if (specLv('washoku') < 2) return toast('受けられる条件：和食・魚の下処理が Lv2 以上'); if (S.money < GEAR.license_fugu.price) return toast('所持金が足りません'); S.money -= GEAR.license_fugu.price; S.tools.license_fugu = true; toast('ふぐ処理師免許を取得した！ふぐを仕入れて、さばいて、お客さんに出せるようになりました'); save(); renderTop(); renderTools(el); };
   applyCap();
 };
 function applyCap() { if (typeof S !== 'undefined' && S) CAP.fridge = 9000 + (S.tools && S.tools.bigfridge ? 12000 : 0); }

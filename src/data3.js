@@ -66,7 +66,7 @@ NR('zosui', 'たまご雑炊', '和食', [N('rice', 80, 'boil'), N('egg', 30, 'b
 NR('chazuke', '鮭茶漬け', '和食', [N('rice', 100), N('salmon', 20, 'pan|oven'), N('water|tea_green', 60)], ['salt', 'negi'], ['鮭を焼いてほぐす', 'ご飯に鮭をのせる', '熱いお茶（だし）をかける', '完成']);
 NR('chirashi', 'ちらし寿司', '和食', [N('rice', 100), N('vinegar', 5), N('salmon|tuna|shrimp', 30, 'raw|boil')], ['sugar', 'salt', 'egg', 'kyuri'], ['ご飯に酢・砂糖・塩を混ぜて酢飯にする', '刺身を切る', '酢飯に彩りよく散らす', '完成'], { spec: 'washoku' });
 // 麺料理
-NR('carbonara', 'カルボナーラ', 'イタリアン', [N('pasta', 60, 'boil'), N('egg', 30), N('bacon', 15)], ['cheese', 'pepper', 'cream', 'salt'], ['パスタを茹でる', 'ベーコンを炒める', '火を止めて卵・チーズを絡める（固まりすぎ注意）', '黒こしょうをふる']);
+NR('carbonara', 'カルボナーラ', 'イタリアン', [N('pasta', 60, 'boil'), N('egg', 30), N('bacon', 15)], ['cheese', 'pepper', 'cream', 'salt'], ['パスタを茹でる', 'ベーコンを炒める', '火を止めて卵・チーズを絡める（固まりすぎないように）', '黒こしょうをふる']);
 NR('bolognese', 'ボロネーゼ', 'イタリアン', [N('pasta', 60, 'boil'), N('mince', 50, 'pan|boil'), N('tomato|ketchup', 20)], ['onion', 'carrot', 'garlic', 'oliveoil', 'cheese'], ['香味野菜とひき肉を炒める', 'トマトを加えて煮込む', '茹でたパスタにかける', 'チーズをふる']);
 NR('ramen', 'ラーメン', '中華', [N('ramen', 80, 'boil'), N('water', 150), N('soy|miso|consomme', 5)], ['negi', 'egg', 'pork', 'wakame', 'moyashi'], ['鍋でスープを作る（醤油・だし）', '中華麺を茹でる', '丼にスープと麺を入れる', '具をのせる'], { chk: f => f.soup ? 1 : .4 });
 NR('tsukemen', 'つけ麺', '中華', [N('ramen', 80, 'boil'), N('soy|miso', 6)], ['negi', 'egg', 'pork', 'vinegar'], ['濃いつけ汁を作る', '麺を茹でて冷水でしめる', '麺とつけ汁を別に盛る', '完成'], { chk: f => f.soup ? .5 : 1 });

@@ -70,7 +70,7 @@ contestJudge = function (ev) {
     const weak = Object.keys(max).filter(k => ev.sub && ev.sub[k] != null).sort((a, b) => (ev.sub[a] / max[a] - 1) * c.w[a] - (ev.sub[b] / max[b] - 1) * c.w[b])[0];
     const bars = Object.keys(max).filter(k => ev.sub && ev.sub[k] != null).map(k => { const v = Math.round(ev.sub[k] / max[k] * 100); return `<div class="ct3-bar ${k === weak ? 'weak' : ''}"><span>${CT3_K[k]}${c.w[k] >= 1.3 ? '★' : ''}</span><i><em style="width:${Math.min(100, v)}%"></em></i><b>${v}</b></div>`; }).join('');
     const list = box.querySelector('.list');
-    const html = `<div class="ct3-res">${bars ? `<div class="ct3-bars">${bars}<small>★はこの大会で配点が高いところ</small></div>` : ''}${weak ? `<p class="ct3-tip">次は<b>${CT3_K[weak]}</b>を上げよう：${CT3_TIP[weak]}</p>` : ''}</div>`;
+    const html = `<div class="ct3-res">${bars ? `<div class="ct3-bars">${bars}<small>★は、この大会で重く見られるところ</small></div>` : ''}${weak ? `<p class="ct3-tip">次は<b>${CT3_K[weak]}</b>を上げよう：${CT3_TIP[weak]}</p>` : ''}</div>`;
     if (list) list.insertAdjacentHTML('afterend', html); save();
   } catch (e) { }
   return r;

@@ -13,10 +13,10 @@ namespace CookingLife
         static readonly Dictionary<string, (string title, StDef[] defs)> StGuide = new Dictionary<string, (string, StDef[])>
         {
             ["board"] = ("まな板でできること", new[] {
-                new StDef { name = "切る", inn = "食材", how = "「切る」→「切り方」を選んで、食材をなぞる。野菜は千切り・みじん切り、ほかは半分・3等分・角切り", next = "切ったら選んで「移す」の「フライパン」「移す」の「鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
-                new StDef { name = "薄切り・輪切り・細切り", inn = "食材", how = "「切る」→「切り方」で「薄切り・輪切り」（魚は切り付けになる）か「細切り」を選んで、食材をなぞる", next = "炒め物やサラダに使えるよ。縦になぞると、切る前の形から縦の切り方になる", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "切る", inn = "食材", how = "食材をタップして選ぶと、下にその食材の切り方が出ます。押すとその切り方に切れます（野菜は千切り・みじん切りなど、肉や魚は半分・3等分・角切りなど）", next = "切ったら選んで「移す」の「フライパン」「移す」の「鍋」などで次の機材へ", note = null, items = new[] { ("carrot", 1.0) } },
+                new StDef { name = "薄切り・輪切り・細切り", inn = "食材", how = "食材をタップして、下の「薄切り」（玉ねぎなどは「輪切り」、魚は「切り付け」）か「細切り」を押します", next = "炒め物やサラダに使えるよ", note = null, items = new[] { ("carrot", 1.0) } },
                 new StDef { name = "みじん切り", inn = "玉ねぎなど", how = "縦・横に何回も細かく切る", next = "ハンバーグだねや炒め物に使えるよ（腕が上がると「自動:みじん」）", note = null, items = new[] { ("onion", 1.0) } },
-                new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "「皮むき」にして、食材の上をこする", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },
+                new StDef { name = "皮をむく", inn = "じゃがいも・にんじんなど", how = "上の「皮をむく」にして、食材の上をこすります", next = "むけたら切って、鍋でゆでたり煮たりしよう", note = null, items = new[] { ("potato", 1.0) } },
                 new StDef { name = "野菜を洗う", inn = "野菜", how = "食材を選んで「洗う」", next = "洗うと、料理がきれいで安全になるよ", note = null, items = null },
                 new StDef { name = "魚をおろす", inn = "丸ごとの魚", how = "冷蔵庫から出すと、解体の画面でおろせる", next = "切り身にしたら、焼いたり寿司にしたりできるよ", note = null, items = null } }),
             ["pan"] = ("フライパンでできること", new[] {
@@ -42,9 +42,9 @@ namespace CookingLife
                 new StDef { name = "巻き寿司", inn = "海苔・酢飯・具", how = "「巻きすで巻く」→ 上になぞる →「切り分ける」", next = "切ったら盛り付けへ", note = null, items = null },
                 new StDef { name = "軍艦・いなり・手巻き", inn = "酢飯・海苔や油揚げ・具", how = "「軍艦にする」「いなりにする」「手巻きにする」", next = "できたら盛り付けへ", note = null, items = null } }),
             ["plate"] = ("盛り付けでできること", new[] {
-                new StDef { name = "盛り付ける", inn = "焼いたり煮たりした料理", how = "各機材の「皿に盛る」で移し、「配置」でドラッグして並べる", next = "並べたら「完成！」", note = null, items = null },
+                new StDef { name = "盛り付ける", inn = "焼いたり煮たりした料理", how = "それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます", next = "並べたら「完成！」", note = null, items = null },
                 new StDef { name = "皿をえらぶ", inn = "—", how = "「平皿」「深皿」「茶碗」を押して切りかえ", next = "スープは深皿、ご飯は茶碗が合うよ", note = null, items = null },
-                new StDef { name = "ソースをかける", inn = "煮汁・ケチャップなど", how = "「ソース」にして、ドラッグで描く", next = "見た目も点数に入るよ", note = null, items = null },
+                new StDef { name = "ソースをかける", inn = "煮汁・ケチャップなど", how = "「ソース」にして、指でなぞってかけます", next = "見た目も点数に入るよ", note = null, items = null },
                 new StDef { name = "完成！", inn = "盛り付けた料理", how = "「完成！」を押す", next = "点数が出るよ。いい料理はレシピに保存できる", note = null, items = null } }),
         };
         static readonly string[] StNoodle = { "pasta", "udon", "soba", "ramen", "somen", "chukamen" };
@@ -125,7 +125,7 @@ namespace CookingLife
             {
                 if (ps.Count == 0) return ("まな板は空です", "「冷蔵庫」から出すか、「まな板でできること」を見よう", null);
                 if (ps.Any(p => !p.washed && new[] { "野菜", "香味野菜", "ハーブ" }.Contains(Db.I(p.ing)?.cat))) h.Add("野菜は、選んで「洗う」ときれいになるよ");
-                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("「切り方」を選んで、食材をなぞると切れるよ"); else h.Add("切れたら、選んで「移す」の「フライパン」「移す」の「鍋」などへ");
+                if (ps.Any(p => p.form == "solid" && !p.cut && !p.pile)) h.Add("食材をタップして、下の「切り方」を押すと切れるよ"); else h.Add("切れたら、選んで「移す」の「フライパン」「移す」の「鍋」などへ");
                 return ("今：" + names, J2(), null);
             }
             if (st == "pan")

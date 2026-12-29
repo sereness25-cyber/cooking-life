@@ -64,7 +64,7 @@ namespace CookingLife
                 if (F.reel) { F.prog += dt * (.14 + lv * .006) * (1 - surge * .6); F.tension += dt * (.35 + surge * 1.1); }
                 else { F.tension -= dt * .55; F.prog -= dt * surge * .05; }
                 F.tension = Clamp(F.tension, 0, 1.2); F.prog = Clamp(F.prog, 0, 1);
-                if (F.tension >= 1) { F.state = "done"; F.result = "break"; msg = "糸が切れた！テンションに注意"; }
+                if (F.tension >= 1) { F.state = "done"; F.result = "break"; msg = "糸が切れた！引っぱりすぎに気をつけよう"; }
                 if (F.prog >= 1)
                 {
                     F.state = "done"; F.result = "catch"; var I = Db.I(F.fish);

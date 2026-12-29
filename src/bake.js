@@ -48,7 +48,7 @@ function proofStep(dt) {
       const yf = clamp((p.comp.yeast / p.w) / .012, .3, 1.6);
       const before = p.proof || 0;
       p.proof = before + dt * rate * yf / 2400;
-      if (before < 1 && p.proof >= 1) toastOnce('proof' + p.id, `${pieceName(p)}が約2倍に膨らんだ（発酵完了の目安）`);
+      if (before < 1 && p.proof >= 1) toastOnce('proof' + p.id, `${pieceName(p)}が約2倍に膨らんだ（発酵できたサインです）`);
       if (before < 1.8 && p.proof >= 1.8) toastOnce('over' + p.id, `${pieceName(p)}が過発酵でしぼみ始めた…`);
     }
   }
@@ -56,7 +56,7 @@ function proofStep(dt) {
 function chocoTrack(p) {
   if (!isChoco(p)) return;
   const c = p.core; p.tState = p.tState || 0;
-  if (c > 55 && !p.scorch) { p.scorch = 1; toastOnce('choco' + p.id, 'チョコが熱すぎて分離した（ザラつく）'); }
+  if (c > 55 && !p.scorch) { p.scorch = 1; toastOnce('choco' + p.id, 'チョコが熱すぎて分かれてしまった（ざらざらします）'); }
   if (c > 43) p.tState = 1;
   else if (p.tState === 1 && c < 29.5) p.tState = 2;
   else if (p.tState === 2 && c >= 29.5 && c <= 32.5) { p.tState = 3; toastOnce('temp' + p.id, 'テンパリング成功の温度帯！このまま冷やし固めよう'); }
@@ -98,7 +98,7 @@ function specialNotes(pieces) {
   if (pieces.some(p => p.ing === 'shrimp' && !p.devein)) n.push('エビの背わたが残っている');
   if (pieces.some(p => isDough(p) && (p.proof || 0) > 1.7)) n.push('過発酵');
   if (pieces.some(p => isDough(p) && p.comp.yeast && (p.proof || 0) < .4 && p.hist.oven)) n.push('発酵不足で生地が詰まっている');
-  if (pieces.some(p => isChoco(p) && p.tState !== 3 && p.core < 28)) n.push('チョコにブルーム（テンパリング失敗）');
+  if (pieces.some(p => isChoco(p) && p.tState !== 3 && p.core < 28)) n.push('チョコの表面が白くなった（温度の調整に失敗）');
   return n;
 }
 
@@ -129,7 +129,7 @@ function filletFish(p) {
   const araW = p.w * (1 - y);
   const ara = makePieces('ara', araW, p.q, p.fresh)[0]; ara.x = p.x; ara.y = p.y + parts[1].fh + 20; ara.fw = p.fw * .9; ara.fh = p.fh * .5; ara.dims = [p.dims[0], p.dims[1] * .5, p.dims[2] * .6];
   B.pieces.splice(idx, 1, ...parts, ara); B.dirty = 1;
-  toast(`三枚におろした（歩留まり ${Math.round(y * 100)}%・アラ ${Math.round(araW)}g はだしに使える）`, 3800);
+  toast(`三枚におろした（使える身 ${Math.round(y * 100)}%・アラ ${Math.round(araW)}g はだしに使えます）`, 3800);
   addXP('knife', 8); addSpec('washoku', 10); logStep(`${I.name}を三枚におろす`, { k: 'cut' });
 }
 function specialActs(sel, st) {
@@ -144,7 +144,7 @@ function specialAction(a) {
   if (a === 'fish_fillet') { filletFish(p); UI.sel.clear(); return true; }
   if (a === 'shrimp_vein') { for (const q of sel) { q.devein = true; scalePiece(q, .98); } toast('背わたを取った'); addSpec('world', 1); logStep('エビの背わたを取る'); return true; }
   if (a === 'oven_power') { const O = K().oven; O.on = !O.on; if (O.on && !O.set) O.set = 180; logStep(`オーブン ${O.on ? O.set + '℃で' + (O.T < O.set - 20 ? '予熱' : '加熱') : '停止'}`); return true; }
-  if (a === 'proofer') { if (!(S.layoutOwned && S.layoutOwned.proofer)) { toast('発酵器がありません（設備の拡張で購入）'); return true; } K().bowl.proofer = !K().bowl.proofer; toast(K().bowl.proofer ? '発酵器に入れた（35℃）' : '発酵器から出した'); return true; }
+  if (a === 'proofer') { if (!(S.layoutOwned && S.layoutOwned.proofer)) { toast('発酵器がありません（「設備の拡張」で買えます）'); return true; } K().bowl.proofer = !K().bowl.proofer; toast(K().bowl.proofer ? '発酵器に入れた（35℃）' : '発酵器から出した'); return true; }
   if (a === 'wait30') { fastForward(1800); return true; }
   if (a === 'mold') { const B = K().bowl; const m = B.pieces.find(q => q.look === 'mix'); if (!m) return true; const d = clamp(Math.sqrt(m.w * 1000 / 35 / Math.PI) * 2, 90, 220); m.dims = [d, d, 35]; m.fw = m.fh = d; m.shaped = true; m.mold = true; m.name = '型に入れた' + pieceName(m); toast('型に流し入れた'); return true; }
   return false;

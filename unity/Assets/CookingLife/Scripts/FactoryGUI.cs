@@ -186,18 +186,18 @@ namespace CookingLife
             var F = Factory.F(S);
             if (!F.unlocked)
             {
-                y = FHead(x, y, w, "食品工場  <size=12><color=#b9a88f>未解放</color></size>");
-                y = FNote(x, y, w, "ゲーム終盤のコンテンツです。料理とレストラン経営で事業を大きくすると、食品工場を建設する権利が得られます（条件は仮設定）。工場を使わなくても、これまでどおり遊べます。", 13, Ui.Ink) + 8;
+                y = FHead(x, y, w, "食品工場  <size=12><color=#b9a88f>まだ建てられません</color></size>");
+                y = FNote(x, y, w, "料理とレストランでお店を大きくすると、食品工場を建てられるようになります。工場を使わなくても、これまでどおり遊べます。", 13, Ui.Ink) + 8;
                 foreach (var (n, v, need, yen) in Factory.UnlockConds(S))
                 {
                     string f(double a) => yen ? Yen(a) : "★" + Factory.R1(a);
                     y = FRow(x, y, w, n + (v >= need ? "  <color=#7cc47c>達成</color>" : ""), $"{f(Math.Max(0, v))} / {f(need)}");
                     FBar(new Rect(x + w - 110, y - 36, 96, 8), v, need, v >= need ? Ui.Ok : Ui.Gold2);
                 }
-                return FNote(x, y, w, "累計営業利益は、1日ごとの所持金の増減の合計です。", 11) + 20;
+                return FNote(x, y, w, "これまでのもうけは、毎日の所持金のふえた・へった分を足したものです。", 11) + 20;
             }
             y = FHead(x, y, w, "食品工場を建設する");
-            y = FNote(x, y, w, "解放条件を達成しました。工場の規模を選んで建設してください（設備・運転資金は別途必要）。", 13, Ui.Ink) + 6;
+            y = FNote(x, y, w, "工場を建てられるようになりました。大きさを選んで建てましょう（設備や動かすお金は別にかかります）。", 13, Ui.Ink) + 6;
             Ui.Text(new Rect(x, y, 70, 36), "工場名", 13, Ui.Muted, TextAnchor.MiddleLeft, false);
             fName = Field(new Rect(x + 72, y, w - 72, 36), string.IsNullOrEmpty(fName) ? F.name : fName, "工場名"); if (fName.Length > 20) fName = fName.Substring(0, 20); y += 44;
             foreach (var z in Factory.Sizes)
@@ -261,7 +261,7 @@ namespace CookingLife
                 if (Ui.Hit(rr)) { p.cur = v.v; State.Save(); }
                 y += 27;
             }
-            y += 6; y = FHead(x, y, w, $"v{ver.v} のレシピ" + (ver.final ? "  <size=11><color=#b9a88f>確定済み・変更するには改良版を作成</color></size>" : ""));
+            y += 6; y = FHead(x, y, w, $"v{ver.v} のレシピ" + (ver.final ? "  <size=11><color=#b9a88f>製品として決まっています。変えるときは改良版を作りましょう</color></size>" : ""));
             for (int i = 0; i < T.ings.Count; i++)
             {
                 var s = T.ings[i]; var vi = ver.ings[i]; var opts = s.ids.Where(id => Db.I(id) != null).Select(id => (id, Db.I(id).name)).ToList();
@@ -286,16 +286,16 @@ namespace CookingLife
             Ui.Text(new Rect(x, y, w, 20), "内容量", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             float c2 = GUI.HorizontalSlider(new Rect(x, y + 24, w - 80, 20), (float)ver.content, (float)Math.Round(T.content * .5), T.content * 2f); if (ed && Math.Abs(c2 - ver.content) > .5) { ver.content = Math.Round(c2); State.Save(); }
             Ui.Text(new Rect(x + w - 76, y + 16, 76, 28), $"{ver.content}g", 13, Ui.Ink, TextAnchor.MiddleRight, false); y += 48;
-            Ui.Text(new Rect(x, y, w, 20), "希望小売価格（全バージョン共通）", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x, y, w, 20), "お店で売るときの値段（どの版でも同じ）", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             float pr = GUI.HorizontalSlider(new Rect(x, y + 24, w - 90, 20), p.price, (float)Math.Round(T.basePrice * .4), T.basePrice * 4f); int npr = (int)(Math.Round(pr / 10) * 10); if (npr != p.price) { p.price = npr; State.Save(); }
             Ui.Text(new Rect(x + w - 86, y + 16, 86, 28), Yen(p.price), 13, Ui.Ink, TextAnchor.MiddleRight, false); y += 50;
-            string et = $"<b>予測評価 {ev.score}点</b>（原材料★3・設備Lv1想定）・原価 {Yen(ev.cost)}/{T.unit}・卸値目安 {Yen(Math.Round(p.price * Factory.Wholesale))}・" + (ev.safe ? "<color=#7cc47c>安全基準OK</color>" : "<color=#e45a3d>安全基準NG</color>") +
-                $"\n<size=11>{(ev.notes.Count > 0 ? string.Join("・", ev.notes) : "バランスの良いレシピです")}</size>\n<size=11>賞味期限の目安：製造から{ev.shelf}日（原材料・加工・包装・密封から自動計算。自由に設定はできません）</size>";
+            string et = $"<b>予測評価 {ev.score}点</b>（材料★3・設備Lv1のとき）・原価 {Yen(ev.cost)}/{T.unit}・お店に卸す値段の目安 {Yen(Math.Round(p.price * Factory.Wholesale))}・" + (ev.safe ? "<color=#7cc47c>安全基準OK</color>" : "<color=#e45a3d>安全基準NG</color>") +
+                $"\n<size=11>{(ev.notes.Count > 0 ? string.Join("・", ev.notes) : "バランスの良いレシピです")}</size>\n<size=11>賞味期限の目安：製造から{ev.shelf}日（材料・作り方・包装で自動で決まります）</size>";
             float eh = Ui.TextH(et, w - 20, 13) + 14; Ui.Box(new Rect(x, y, w, eh), Ui.Hex("#1d140d"), Ui.Gold, 1); Ui.Text(new Rect(x + 10, y + 7, w - 20, eh - 10), et, 13, Ui.Ink); y += eh + 8;
             Ui.Text(new Rect(x, y, 100, 36), "改良のメモ", 12, Ui.Muted, TextAnchor.MiddleLeft, false); fNote = Field(new Rect(x + 90, y, w - 90, 36), fNote, "例：生地の水分量を変更"); y += 42;
             float b3 = (w - 12) / 3;
-            if (Ui.Button(new Rect(x, y, b3, 42), "改良版を作る ¥20,000", 12)) { if (S.money < 20000) Toast("資金不足"); else { Factory.CloneVer(S, p, fNote); fNote = ""; FDone($"v{p.cur}を作成（前のバージョンと製造履歴はそのまま）"); } }
-            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 42), $"v{ver.v}を製品版に確定", 12, true, !ver.final && ev.safe)) { ver.final = true; FDone($"v{ver.v}を製品版として確定。製造ラインで使えます"); }
+            if (Ui.Button(new Rect(x, y, b3, 42), "改良版を作る ¥20,000", 12)) { if (S.money < 20000) Toast("資金不足"); else { Factory.CloneVer(S, p, fNote); fNote = ""; FDone($"v{p.cur}を作りました（前の版と作った記録はそのまま残ります）"); } }
+            if (Ui.Button(new Rect(x + b3 + 6, y, b3, 42), $"v{ver.v}を製品版に確定", 12, true, !ver.final && ev.safe)) { ver.final = true; FDone($"v{ver.v}を製品として決めました。工場で作れます"); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 42), "このバージョンで試食会", 12)) { fTasteP = p.id; fTasteV = ver.v; FTab("taste"); }
             return y + 50;
         }
@@ -370,7 +370,7 @@ namespace CookingLife
             y += 40;
             if (fdHowOpen)
             {
-                string how = "1. 材料の量と工程（時間・温度）を、スライダーの下の緑の範囲に入れる。外れるほど、その項目が効く評価（味・食感など）が下がる\n2. 評価の重さは 味35%・食感25%・香り15%・見た目15%・量10%。効きの大きい「味」「食感」から合わせる\n3. 安全基準（加熱温度など）を満たさないと製品にできない\n4. 包装を商品に合ったものにする・ブランドのロゴをつけると見た目が上がる\n5. 決めたら「製品版として確定」→試食会で本当の評判を確かめる。直したいときは「改良版」を作って比べる\n6. 実際に作るときは、原材料の品質（★）・設備のレベル・工場スタッフの腕でさらに上がる（予測は★3・設備Lv1のとき）";
+                string how = "1. 材料の量と工程（時間・温度）を、スライダーの下の緑の範囲に合わせます。外れるほど、その工程に関係する点（味・食感など）が下がります\n2. 評価の重さは 味35%・食感25%・香り15%・見た目15%・量10%。点への影響が大きい「味」「食感」から合わせましょう\n3. 安全基準（加熱の温度など）を満たさないと、製品にできません\n4. 包装を商品に合ったものにする・ブランドのロゴをつけると見た目が上がる\n5. 決めたら「製品版として確定」→試食会で本当の評判を確かめます。直したいときは「改良版」を作って比べましょう\n6. 実際に作るときは、原材料の品質（★）・設備のレベル・工場スタッフの腕でさらに上がります（予想は★3・設備Lv1のときの数字です）";
                 float hh = Ui.TextH(how, w - 20, 12) + 12; Ui.Box(new Rect(x, y, w, hh), Ui.Hex("#1d140d"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1);
                 Ui.Text(new Rect(x + 10, y + 6, w - 20, hh - 8), how, 12, Ui.Ink); y += hh + 8;
             }
@@ -386,7 +386,7 @@ namespace CookingLife
                     var T = Factory.Tpl[k]; bool lic = T.license != null && !Factory.HasLic(S, T.license); var kk = k;
                     y = FRow(x, y, w, $"{T.name}  <size=11><color=#ffe2a6>{T.cat}</color></size>{(lic ? "  <size=11><color=#e45a3d>要免許</color></size>" : "")}",
                         $"{T.cat}・{Factory.StoreN[T.store]}・必要設備：{string.Join("・", T.steps.Where(s => s.eq != null).Select(s => Factory.Eq[s.eq].name).Distinct())}",
-                        B("開発する", () => { if (S.money < 50000) { Toast("資金不足"); return; } var np = Factory.NewProduct(S, kk); if (np == null) { Toast($"{Factory.Lic[T.license].name}が必要です（設備管理で取得）"); return; } fSel = np.id; FDone($"「{np.name}」の開発を始めた"); FTab("dev"); }, true, true));
+                        B("開発する", () => { if (S.money < 50000) { Toast("資金不足"); return; } var np = Factory.NewProduct(S, kk); if (np == null) { Toast($"{Factory.Lic[T.license].name}が必要です（「設備管理」でとれます）"); return; } fSel = np.id; FDone($"「{np.name}」の開発を始めた"); FTab("dev"); }, true, true));
                 }
                 if (Ui.Button(new Rect(x, y + 4, w, 44), "閉じる", 15)) FTab("dev");
                 return y + 56;
@@ -397,16 +397,16 @@ namespace CookingLife
             Sheet("オリジナル料理を商品化", r =>
             {
                 var S = State.S; float x = r.x, w = r.width, y = 0;
-                y = FNote(x, y, w, "料理の材料と配合をもとに試作レシピを作ります。商品開発で配合・工程・パッケージを調整し、試食会で評価してから製品版に確定しましょう（開発費¥50,000）。") + 6;
+                y = FNote(x, y, w, "料理の材料と分量をもとに、試作品のレシピを作ります。「商品開発」で分量・作り方・パッケージを整えて、試食会で感想を聞いてから、製品として決めましょう（開発費 ¥50,000）。") + 6;
                 float fw = (w - 18) / 4; int i = 0;
                 foreach (var f in Factory.Forms.Values) { if (Tab(new Rect(x + i * (fw + 6), y, fw, 36), f.name, fOrigForm == f.id, FitFont(f.name, fw, 13))) fOrigForm = f.id; i++; }
                 y += 40; var F0 = Factory.Forms[fOrigForm]; y = FNote(x, y, w, $"{F0.name}：{Factory.StoreN[F0.store]}・賞味期限の目安{F0.shelf}日") + 6;
                 var L = S.recipes.Where(rc => rc.drink == null && rc.ings.Count > 0).ToList();
-                if (L.Count == 0) y = FNote(x, y, w, "保存したレシピがありません（料理完成→レシピとして保存）", 13, Ui.Ink);
+                if (L.Count == 0) y = FNote(x, y, w, "保存したレシピがありません（料理を完成させて「レシピとして保存」しましょう）", 13, Ui.Ink);
                 foreach (var rc in L)
                 {
                     var rr = rc; y = FRow(x, y, w, $"{rc.name}（{rc.score}点）", string.Join("・", rc.ings.Take(5).Select(t => Db.I(t.id)?.name ?? t.id)),
-                        B("試作を始める", () => { if (S.money < 50000) { Toast("資金不足"); return; } var p = Factory.ProductFromRecipe(S, rr, fOrigForm); if (p == null) { Toast("材料情報がないため商品化できません"); return; } fSel = p.id; FDone($"「{p.name}」の試作を始めた"); FTab("dev"); }, true, true));
+                        B("試作を始める", () => { if (S.money < 50000) { Toast("資金不足"); return; } var p = Factory.ProductFromRecipe(S, rr, fOrigForm); if (p == null) { Toast("材料がわからないため、商品にできません"); return; } fSel = p.id; FDone($"「{p.name}」の試作を始めた"); FTab("dev"); }, true, true));
                 }
                 if (Ui.Button(new Rect(x, y + 4, w, 44), "閉じる", 15)) FTab("dev");
                 return y + 56;
@@ -425,7 +425,7 @@ namespace CookingLife
                     b != null ? $"{p.name} v{b.ver}・{b.qty}{Factory.Tpl[p.tpl].unit}・{Math.Round(b.prog * 100)}%・残り約{Math.Ceiling(b.mins * (1 - b.prog))}分" : (string.IsNullOrEmpty(L.msg) ? "仕事待ち" : L.msg));
             }
             y += 4; y = FHead(x, y, w, "製造を指示する");
-            if (fin.Count == 0) y = FNote(x, y, w, "確定した製品がありません（商品開発でバージョンを確定）", 13);
+            if (fin.Count == 0) y = FNote(x, y, w, "決まった製品がありません（「商品開発」で製品として決めましょう）", 13);
             else
             {
                 var p = Factory.P(S, fJobP); if (p == null || !fin.Contains(p)) { p = fin[0]; fJobP = p.id; }
@@ -443,7 +443,7 @@ namespace CookingLife
                     if (fJobHours > 0) { j.startAt = Factory.NowT(S) + fJobHours * 60; j.status = "reserved"; }
                     F.jobs.Add(j); Factory.Tick(S, false); FDone("製造を指示した");
                 }
-                y += 46; y = FNote(x, y, w, "工場は24時間自動で稼働します。原材料と設備がそろうと製造が始まります。製造枠が足りないときは優先度の高い指示から処理します。", 11) + 6;
+                y += 46; y = FNote(x, y, w, "工場は24時間、自動で動きます。材料と設備がそろうと、作りはじめます。いっぺんに作れる数が足りないときは、優先度の高いものから作ります。", 11) + 6;
             }
             y = FHead(x, y, w, "製造指示");
             var jobs = F.jobs.Where(j => j.status != "done" || j.day >= S.day - 1).ToList(); jobs = jobs.Skip(Math.Max(0, jobs.Count - 20)).Reverse().ToList();
@@ -497,7 +497,7 @@ namespace CookingLife
                     Factory.Spend(S, "capex", LL.price); F.lic[LL.id] = S.day; Factory.Log(S, $"{LL.name}を取得"); FDone($"{LL.name}を取得した");
                 }, true, true));
             }
-            y = FNote(x, y, w, $"設備は購入すると自動で配置されます（自由配置はありません）。設備枠 {used}/{slots}。設備を強化するとラインが増えます（強化3段ごとに1本）。") + 4;
+            y = FNote(x, y, w, $"設備は買うと自動で置かれます。置ける数 {used}/{slots}。設備を強化するとラインが増えます（強化3段ごとに1本）。") + 4;
             if (ni < Factory.Sizes.Count)
             {
                 var nz = Factory.Sizes[ni]; int c = nz.price - Factory.Sizes[ni - 1].price;
@@ -512,7 +512,7 @@ namespace CookingLife
                     F.eq.TryGetValue(e.id, out var o); var k = e.id;
                     string sub = (e.speed < 999 ? $"処理 {e.speed}/時" : e.note) + $"・電力{e.power}・維持費{Yen(e.upkeep)}/日" + (o != null ? $"・状態 {Math.Round(o.cond * 100)}%" : "");
                     var btns = new List<(string, bool, bool, Action)>();
-                    if (o == null) btns.Add(B($"購入 {Yen(e.price)}", () => { if (S.money < e.price) { Toast("資金不足"); return; } Factory.Spend(S, "capex", e.price); F.eq[k] = new FEq(); Factory.Log(S, $"{e.name}を導入（自動配置）"); FDone($"{e.name}を導入した"); }, used < slots, true));
+                    if (o == null) btns.Add(B($"購入 {Yen(e.price)}", () => { if (S.money < e.price) { Toast("資金不足"); return; } Factory.Spend(S, "capex", e.price); F.eq[k] = new FEq(); Factory.Log(S, $"{e.name}を入れました（自動で置かれます）"); FDone($"{e.name}を導入した"); }, used < slots, true));
                     else
                     {
                         if (o.broken || o.cond < .95) { int rc = (int)Math.Round(e.price * (o.broken ? .08 : .02)); btns.Add(B($"{(o.broken ? "修理" : "点検")} {Yen(rc)}", () => { if (S.money < rc) { Toast("資金不足"); return; } Factory.Spend(S, "upkeep", rc); o.cond = 1; o.broken = false; FDone($"{e.name}を整備した"); })); }
@@ -529,8 +529,8 @@ namespace CookingLife
         float FQc(State S, float x, float y, float w)
         {
             var F = Factory.F(S);
-            y = FNote(x, y, w, "工程ごとに品質と安全を記録します。安全基準を満たさないロットは隔離され、値下げしても販売できません。" + (Factory.EqLv(S, "qc") != 0 ? "" : "<color=#e8b04a>品質管理設備がないため不良の見逃しが多めです。</color>") + (Factory.EqLv(S, "hygiene") != 0 ? "" : "<color=#e8b04a>衛生管理設備がありません。</color>")) + 4;
-            y = FHead(x, y, w, "隔離中・不良品");
+            y = FNote(x, y, w, "作るたびに、品質と安全を記録します。安全の基準に届かなかったものは分けておかれ、値下げしても売れません。" + (Factory.EqLv(S, "qc") != 0 ? "" : "<color=#e8b04a>品質管理設備がないため不良の見逃しが多めです。</color>") + (Factory.EqLv(S, "hygiene") != 0 ? "" : "<color=#e8b04a>衛生管理設備がありません。</color>")) + 4;
+            y = FHead(x, y, w, "売らずに分けているもの・不良品");
             if (F.quarantine.Count == 0) y = FNote(x, y, w, "ありません", 13);
             for (int i = 0; i < F.quarantine.Count; i++)
             {
@@ -544,7 +544,7 @@ namespace CookingLife
                 btns.Add(B("廃棄", () => { F.quarantine.Remove(q); FDone("廃棄した"); }));
                 y = FRow(x, y, w, $"{Factory.PName(Factory.P(S, q.pid))} ロット{q.lot}  " + (q.@unsafe ? "<color=#e45a3d>安全基準NG</color>" : $"<color=#e8b04a>{q.rank}</color>"), $"不良 {q.rej}・再加工可 {q.rework}" + (q.why != null ? "・" + q.why : ""), btns.ToArray());
             }
-            y = FHead(x, y, w, "製造ロット（トレーサビリティ）");
+            y = FHead(x, y, w, "作った記録（どの材料をいつ使ったか）");
             if (F.batches.Count == 0) y = FNote(x, y, w, "まだ製造していません", 13);
             foreach (var b in F.batches.Take(30))
             {
@@ -553,7 +553,7 @@ namespace CookingLife
                 string sub = $"{b.made}日目・{b.line}・製造{b.produced}＝合格{b.accepted}＋不良{b.rejected}＋再加工待ち{b.rework}・原料★{Factory.Num(b.q)}・品質{b.score}点";
                 if (open) sub += "\n" + string.Join("\n", b.recs.Select(r => $"{r.step}（{r.eq}{(r.temp != "" ? "・" + r.temp : "")}）：<color={(r.bad ? "#e8b04a" : "#7cc47c")}>{r.ok}</color>")) + $"\n担当：{b.staff}\n原材料ロット：" + string.Join("、", b.lots.Select(l => $"{Db.I(l.id)?.name ?? l.id} {Factory.R1(l.amt)}" + (l.src != null ? $"（{l.src.breed} {l.src.no}{(l.src.origin != null ? "・" + l.src.origin : "")}）" : "")));
                 var btns = new List<(string, bool, bool, Action)> { B(open ? "閉じる" : "詳細", () => fQcOpen = open ? null : bb.id) };
-                if (b.recalled == null) btns.Add(B("リコール", () => Ask($"ロット{bb.id}をリコールしますか？（販売停止・回収。費用がかかり、ブランドの信頼度が下がります）", "リコールする", () => { var e = Factory.RecallLot(S, bb.id); if (e != null) Toast(e); else FDone("リコールを実施した"); })));
+                if (b.recalled == null) btns.Add(B("リコール", () => Ask($"ロット{bb.id}をリコールしますか？（売るのをやめて回収します。お金がかかり、ブランドの信頼が下がります）", "リコールする", () => { var e = Factory.RecallLot(S, bb.id); if (e != null) Toast(e); else FDone("リコールを実施した"); })));
                 y = FRow(x, y, w, $"{Factory.PName(p)} v{b.ver}・ロット{b.id}  {badge}", sub, btns.ToArray());
             }
             return y;
@@ -594,7 +594,7 @@ namespace CookingLife
             Chooser(x, y, hw, "密封", Factory.Seal.Select(kv => (kv.Key, kv.Value.name)).ToList(), ver.pack.seal, v => { ver.pack.seal = v; State.Save(); }, ed);
             y = Stepper(x + hw + 6, y, hw, "個包装数", ver.pack.n.ToString(), dd => { if (ed) { ver.pack.n = Math.Max(1, Math.Min(12, ver.pack.n + Math.Sign(dd))); State.Save(); } }, 1, 0);
             var pk = Factory.Pack[ver.pack.type];
-            y = FNote(x, y, w, $"包装原価 {Yen(Factory.PackCost(ver))}/個・倉庫使用 ×{Factory.Num(pk.vol)}・破損率 {(pk.brk * 100):0.0}%・保存性 ×{Factory.R1(pk.keep * Factory.Seal[ver.pack.seal].keep)}" + (pk.filler ? "・充填機が必要" : "")) + 8;
+            y = FNote(x, y, w, $"包装原価 {Yen(Factory.PackCost(ver))}/個・倉庫の場所 ×{Factory.Num(pk.vol)}・破損率 {(pk.brk * 100):0.0}%・保存性 ×{Factory.R1(pk.keep * Factory.Seal[ver.pack.seal].keep)}" + (pk.filler ? "・充填機が必要" : "")) + 8;
             y = FHead(x, y, w, "デザイン（自由に変更できます）");
             foreach (var (lab, get, set) in new (string, Func<string>, Action<string>)[] { ("背景色", () => d.bg, v => d.bg = v), ("文字色", () => d.fg, v => d.fg = v), ("アクセント", () => d.accent, v => d.accent = v) })
             {
@@ -670,7 +670,7 @@ namespace CookingLife
             var po = F.po.Where(o => o.done == null).ToList();
             if (po.Count > 0) { y = FHead(x, y, w, "発注中"); foreach (var o in po) y = FNote(x, y, w, $"{Db.I(o.id)?.name} {Factory.Num(o.amt)}{Db.I(o.id)?.unit}・{Factory.Sup[o.sup].name}・{Math.Max(0, Math.Ceiling((o.arrive - Factory.NowT(S)) / 60))}時間後に納品", 12, Ui.Ink); y += 6; }
             y = FHead(x, y, w, "原材料");
-            y = FNote(x, y, w, "商品に使う原材料。業者から発注するか、冷蔵庫・牧場・農場・養殖場で作ったものを搬入できます（生産履歴つき）。", 11) + 4;
+            y = FNote(x, y, w, "商品に使う材料です。業者に注文するか、冷蔵庫・牧場・農場・養殖場でとったものを運び入れられます（どこでとれたかも記録されます）。", 11) + 4;
             var used = F.products.SelectMany(p => p.versions.SelectMany(v => v.ings.Select(i => i.id))).Where(id => Db.I(id) != null && !Db.I(id).free).Distinct().ToList();
             if (used.Count == 0) y = FNote(x, y, w, "商品を開発すると必要な原材料が表示されます", 13);
             foreach (var id in used)
@@ -682,12 +682,12 @@ namespace CookingLife
                 {
                     var lots = S.inv.Where(l => l.id == iid && l.dish == null && !Parts.Held(l)).ToList(); double n = 0;
                     foreach (var l in lots) { Factory.RawAdd(S, iid, l.amt, l.q, l.ind, l.fresh); n += l.amt; }
-                    S.inv.RemoveAll(l => lots.Contains(l)); FDone($"{I.name} {Factory.R1(n)}{I.unit}を工場へ搬入（生産履歴つき）");
+                    S.inv.RemoveAll(l => lots.Contains(l)); FDone($"{I.name} {Factory.R1(n)}{I.unit}を工場に運び入れました（どこでとれたかも記録されます）");
                 }));
-                y = FRow(x, y, w, $"{I.name}  <b>{Factory.R1(Factory.RawAmt(S, id))}{I.unit}</b>", $"{L.Count}ロット{(L.Any(l => l.src != null) ? "（自家産・個体情報あり）" : "")}・卸値 {Yen(Factory.RawPrice(id) * (g ? 1000 : 1))}/{(I.unit == "g" ? "kg" : I.unit == "ml" ? "L" : I.unit)}・在庫{Factory.R1(inv)}{I.unit}\n{Factory.SupplyHint(S, id)}", btns.ToArray());
+                y = FRow(x, y, w, $"{I.name}  <b>{Factory.R1(Factory.RawAmt(S, id))}{I.unit}</b>", $"{L.Count}ロット{(L.Any(l => l.src != null) ? "（自分のところでとれたもの）" : "")}・卸値 {Yen(Factory.RawPrice(id) * (g ? 1000 : 1))}/{(I.unit == "g" ? "kg" : I.unit == "ml" ? "L" : I.unit)}・在庫{Factory.R1(inv)}{I.unit}\n{Factory.SupplyHint(S, id)}", btns.ToArray());
             }
             y = FHead(x, y, w, "完成品倉庫");
-            y = FNote(x, y, w, "倉庫の容量は無制限です。賞味期限を過ぎたロットは自動で隔離されます。", 11) + 4;
+            y = FNote(x, y, w, "倉庫にはいくらでも入ります。賞味期限が切れたものは、自動で分けておかれます。", 11) + 4;
             foreach (var t in new[] { "room", "fridge", "freezer" })
             {
                 Ui.Text(new Rect(x, y, w, 22), $"{Factory.StoreN[t]}倉庫  <size=11><color=#b9a88f>使用 {Math.Round(Factory.WhUse(S, t))}</color></size>", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 24;
@@ -695,7 +695,7 @@ namespace CookingLife
                 foreach (var l in L) { var p = Factory.P(S, l.pid); var ll = l; y = FRow(x, y, w, $"{Factory.PName(p)} v{l.ver}・ロット{l.lot}  <color=#ffe2a6>{l.rank}</color>", $"{l.qty}{Factory.Tpl[p.tpl].unit}・{l.made}日目製造・鮮度{Math.Round(l.fresh)}" + (l.exp.HasValue ? $"・賞味期限 {l.exp}日目" : ""), B("レストランへ回す", () => FToKitchenSheet(ll))); }
             }
             y = FHead(x, y, w, "在庫の状態");
-            y = FNote(x, y, w, $"原材料 {F.raw.Values.Sum(L => L.Count)}ロット・製造中 {F.lines.Where(L => L.batch != null).Sum(L => L.batch.qty)}・完成品 {F.wh.Sum(l => l.qty)}・出荷待ち {F.orders.Where(o => o.status == "accepted").Sum(o => o.qty)}（注文分）・配送中 {F.deliveries.Where(d => d.status == "shipping").Sum(d => d.qty)}・隔離品 {F.quarantine.Sum(q => q.rej + q.rework)}", 13, Ui.Ink);
+            y = FNote(x, y, w, $"原材料 {F.raw.Values.Sum(L => L.Count)}ロット・製造中 {F.lines.Where(L => L.batch != null).Sum(L => L.batch.qty)}・完成品 {F.wh.Sum(l => l.qty)}・出荷待ち {F.orders.Where(o => o.status == "accepted").Sum(o => o.qty)}（注文分）・配送中 {F.deliveries.Where(d => d.status == "shipping").Sum(d => d.qty)}・分けている品 {F.quarantine.Sum(q => q.rej + q.rework)}", 13, Ui.Ink);
             return y;
         }
         void FOrderRawSheet(string id)
@@ -724,7 +724,7 @@ namespace CookingLife
                 Stepper(x, y, hw, $"最低在庫（{I.unit}）", Factory.Num(c0.min), d => c0.min = Math.Max(0, c0.min + Math.Sign(d) * (Math.Abs(d) >= 100 ? st * 10 : st)));
                 y = Stepper(x + hw + 6, y, hw, $"発注数量（{I.unit}）", Factory.Num(c0.qty), d => c0.qty = Math.Max(st, c0.qty + Math.Sign(d) * (Math.Abs(d) >= 100 ? st * 10 : st)));
                 y = Chooser(x, y, w, "仕入れ先", Factory.Sup.Values.Select(s => (s.id, $"{s.name}（{(s.mul == 1 ? "標準価格" : "価格×" + Factory.Num(s.mul))}・品質★{s.q}・{s.lead}日で納品）")).ToList(), c0.sup, v => c0.sup = v);
-                y = FNote(x, y, w, $"現在在庫 {Factory.R1(Factory.RawAmt(S, id))}{I.unit}・発注中 {Factory.Num(F.po.Where(o => o.id == id && o.done == null).Sum(o => o.amt))}{I.unit}。資金不足のときは発注しません。") + 6;
+                y = FNote(x, y, w, $"現在在庫 {Factory.R1(Factory.RawAmt(S, id))}{I.unit}・発注中 {Factory.Num(F.po.Where(o => o.id == id && o.done == null).Sum(o => o.amt))}{I.unit}。お金が足りないときは注文しません。") + 6;
                 void Sv(bool on) { c0.on = on; F.procure[id] = c0; Factory.Tick(S, false); FDone(on ? "自動仕入れを設定した" : "自動仕入れOFF"); FTab("stock"); }
                 if (Ui.Button(new Rect(x, y, hw, 44), "OFFにする", 14)) Sv(false);
                 if (Ui.Button(new Rect(x + hw + 6, y, hw, 44), "ONで保存", 14, true)) Sv(true);
@@ -776,7 +776,7 @@ namespace CookingLife
             var F = Factory.F(S);
             y = FHead(x, y, w, "OEM受託製造");
             var oem = F.oem.Where(o => o.status == "offer" || o.status == "accepted" || (o.doneDay.HasValue && o.doneDay > S.day - 5)).ToList();
-            if (oem.Count == 0) y = FNote(x, y, w, "OEMの依頼はありません（毎日ときどき届きます）", 13);
+            if (oem.Count == 0) y = FNote(x, y, w, "ほかの会社からの製造の依頼（OEM）はありません（ときどき届きます）", 13);
             foreach (var o in oem)
             {
                 var T = Factory.Tpl[o.tpl]; int stock = o.pid != null ? F.wh.Where(l => l.pid == o.pid).Sum(l => l.qty) : 0; var oo = o;
@@ -790,7 +790,7 @@ namespace CookingLife
             if (act.Count == 0) y = FNote(x, y, w, "注文はありません（営業で取引先を増やすと注文が来ます）", 13);
             foreach (var o in act) y = FOrderRow(S, o, x, y, w);
             y = FHead(x, y, w, "定期契約");
-            if (F.contracts.Count == 0) y = FNote(x, y, w, "契約はありません（営業から提案）", 13);
+            if (F.contracts.Count == 0) y = FNote(x, y, w, "契約はありません（「営業」から持ちかけましょう）", 13);
             foreach (var k in F.contracts) y = FRow(x, y, w, $"{Factory.CustName(S, k.cust)}：{Factory.PName(Factory.P(S, k.pid))}  <size=11><color=#ffe2a6>{(k.status == "active" ? "契約中" : k.status == "ended" ? "満了" : "解除")}</color></size>", $"{k.every}日ごと{k.qty}個・卸値{Yen(k.price)}・{k.start}〜{k.end}日目" + (k.violations > 0 ? $"・違反{k.violations}" : ""));
             y = FHead(x, y, w, "履歴");
             var hist = F.orders.Where(o => !(o.status == "offer" || o.status == "accepted" || o.status == "shipping")).ToList();
@@ -819,12 +819,12 @@ namespace CookingLife
         {
             var S0 = State.S; var F0 = Factory.F(S0); var p0 = Factory.P(S0, o.pid); var T0 = Factory.Tpl[p0.tpl];
             var vs0 = F0.vehicles.Where(v => Factory.VehFree(S0, v) && Factory.TempOk[T0.store].Contains(Factory.Veh[v.type].temp)).ToList();
-            if (vs0.Count == 0) { Toast($"{Factory.StoreN[T0.store]}に対応する空き車両がありません（物流管理で購入）"); return; }
+            if (vs0.Count == 0) { Toast($"{Factory.StoreN[T0.store]}を運べる車があいていません（「物流管理」で買えます）"); return; }
             var pick = new HashSet<string>(vs0.Select(v => v.id));
             Sheet($"出荷：{p0.name} {o.qty}", r =>
             {
                 var S = State.S; var F = Factory.F(S); float x = r.x, w = r.width, y = 0;
-                y = FNote(x, y, w, $"必要積載 {Math.Round(o.qty * Factory.Pack[Factory.CurVer(p0).pack.type].vol)}・{Factory.StoreN[T0.store]}・距離{F.customers.First(c => c.id == o.cust).dist}km", 13, Ui.Ink) + 6;
+                y = FNote(x, y, w, $"積む量 {Math.Round(o.qty * Factory.Pack[Factory.CurVer(p0).pack.type].vol)}・{Factory.StoreN[T0.store]}・距離{F.customers.First(c => c.id == o.cust).dist}km", 13, Ui.Ink) + 6;
                 foreach (var v in vs0) { var id = v.id; if (Tab(new Rect(x, y, w, 40), $"{Factory.Veh[v.type].name}（{Factory.Veh[v.type].cap}）", pick.Contains(id), 14)) { if (!pick.Remove(id)) pick.Add(id); } y += 46; }
                 float hw = (w - 6) / 2;
                 if (Ui.Button(new Rect(x, y, hw, 44), "やめる", 15)) FTab("orders");
@@ -852,7 +852,7 @@ namespace CookingLife
         float FSales(State S, float x, float y, float w)
         {
             var F = Factory.F(S); var fin = F.products.Where(p => p.versions.Any(v => v.final)).ToList();
-            y = FNote(x, y, w, "取引先に営業して販路を広げます。品質・価格・ブランド知名度・信頼度で結果が変わります。営業担当スタッフがいると成功しやすくなります。") + 4;
+            y = FNote(x, y, w, "お店や会社に営業して、売り先を広げます。品質・値段・ブランドの知名度・信頼で結果が変わります。営業担当のスタッフがいると、うまくいきやすくなります。") + 4;
             double SalesSk() { var L = S.staff.Where(s => s.assign == "factory" && s.frole == "sales").ToList(); return L.Count == 0 ? 0 : Math.Max(0, L.Max(s => s.fsk != 0 ? s.fsk : 3)); }
             foreach (var c in F.customers)
             {
@@ -865,7 +865,7 @@ namespace CookingLife
                         var Bd = F.brands.FirstOrDefault() ?? new FBrand(); double best = F.products.Count > 0 ? Math.Max(0, F.products.Max(p => Factory.EvalVer(S, p, Factory.CurVer(p)).score)) : 0;
                         double ch = Math.Max(.05, Math.Min(.9, .15 + Bd.aware / 150 + best / 300 + SalesSk() * .03 - (ct.rank == "A" ? .15 : 0)));
                         if (Rest.Random01() < ch) { cc.status = "active"; cc.trust = Math.Max(cc.trust, 40); FDone($"{cc.name}と取引開始！（成功率{Math.Round(ch * 100)}%）"); }
-                        else { cc.trust = Math.Min(100, cc.trust + 3); FDone($"{cc.name}への営業は見送り（成功率{Math.Round(ch * 100)}%・好感度は上がった）"); }
+                        else { cc.trust = Math.Min(100, cc.trust + 3); FDone($"{cc.name}への営業はうまくいきませんでした（成功率{Math.Round(ch * 100)}%・印象はよくなりました）"); }
                     }, true, true) : B("定期契約を提案", () => FContractSheet(cc), fin.Count > 0));
             }
             return y;
@@ -884,7 +884,7 @@ namespace CookingLife
                 Stepper(x, y, hw, "1回の数量", qty.ToString(), d => qty = Math.Max(10, qty + d));
                 y = Stepper(x + hw + 6, y, hw, "卸値（1個）", Yen(price), d => price = Math.Max(5, price + Math.Sign(d) * (Math.Abs(d) >= 100 ? 50 : 5)));
                 y = Chooser(x, y, w, "契約期間", new List<(string, string)> { ("30", "30日"), ("60", "60日"), ("90", "90日") }, days.ToString(), v => days = int.Parse(v));
-                y = FNote(x, y, w, hint ?? $"先方の評価額の目安：{Yen(Val(S))}前後。高すぎると断られ、安いほど通りやすい（信頼度{Math.Round(c.trust)}）。", 12, Ui.Ink) + 6;
+                y = FNote(x, y, w, hint ?? $"相手が考えている値段の目安：{Yen(Val(S))}くらい。高すぎると断られ、安いほど受けてもらいやすくなります（信頼{Math.Round(c.trust)}）。", 12, Ui.Ink) + 6;
                 if (Ui.Button(new Rect(x, y, hw, 44), "やめる", 15)) FTab("sales");
                 if (Ui.Button(new Rect(x + hw + 6, y, hw, 44), "提案する", 15, true))
                 {
@@ -924,8 +924,8 @@ namespace CookingLife
             var F = Factory.F(S); var ev = Factory.EvalVer(S, pp, ver);
             if (!ev.safe) { Toast("安全基準を満たさない商品は試食できません"); return; }
             if (k == "rest" && !S.restOwned) { Toast("レストランが必要です"); return; }
-            if (k == "super" && !F.customers.Any(c => c.type == "スーパー" && c.status == "active")) { Toast("取引中のスーパーが必要です（営業）"); return; }
-            var sh = Factory.Shortages(S, ver, num); if (sh.Count > 0) { Toast($"試作品の原材料が不足：{string.Join("、", sh.Select(t => Db.I(t.id).name + " " + Factory.R1(t.a)))}（在庫管理で発注・搬入）"); return; }
+            if (k == "super" && !F.customers.Any(c => c.type == "スーパー" && c.status == "active")) { Toast("取引しているスーパーが必要です（「営業」で探しましょう）"); return; }
+            var sh = Factory.Shortages(S, ver, num); if (sh.Count > 0) { Toast($"試作品の材料が足りません：{string.Join("、", sh.Select(t => Db.I(t.id).name + " " + Factory.R1(t.a)))}（「在庫管理」で注文するか、運び入れましょう）"); return; }
             if (S.money < fee) { Toast("資金不足"); return; }
             double q = 0, g = 0; foreach (var (id, a) in Factory.BatchNeeds(ver, num)) { var r = Factory.RawTake(S, id, a); q += r.q * a; g += a; }
             Factory.Spend(S, "tasting", fee + Math.Round(Factory.UnitCost(pp, ver) * (double)num, MidpointRounding.AwayFromZero));
@@ -952,7 +952,7 @@ namespace CookingLife
             var F = Factory.F(S); int need = (int)(F.lines.Count * Factory.WorkersPerLine + 2);
             y = FRow(x, y, w, $"工場作業員 {F.workers}人", $"日給 {Yen(Factory.WorkerWage)}/人・全ライン稼働の目安 {need}人", B("−1", () => { F.workers = Math.Max(0, F.workers - 1); FDone($"作業員 {F.workers}人"); }), B("＋1 雇う", () => { F.workers++; FDone($"作業員 {F.workers}人"); }, true, true), B("＋5", () => { F.workers += 5; FDone($"作業員 {F.workers}人"); }));
             y = FHead(x, y, w, "専任スタッフ（担当業務）");
-            y = FNote(x, y, w, "スタッフ画面で担当を「工場」にすると、ここで業務を割り当てられます。仕事をするほど工場スキルが成長します。", 11) + 4;
+            y = FNote(x, y, w, "スタッフ画面で担当を「工場」にすると、ここで仕事をまかせられます。仕事をするほど、工場の腕が上がります。", 11) + 4;
             var L = S.staff.Where(s => s.assign == "factory").ToList();
             if (L.Count == 0) y = FNote(x, y, w, "工場担当のスタッフはいません", 13);
             var roles = new List<(string, string)> { ("prod", "製造"), ("qc", "品質管理"), ("hygiene", "衛生管理"), ("wh", "倉庫・出荷"), ("sales", "営業"), ("dev", "商品開発") };
@@ -971,11 +971,11 @@ namespace CookingLife
             var F = Factory.F(S); var f = F.fin; double G(string k) => f.TryGetValue(k, out var v) ? v : 0;
             var costs = new[] { ("原材料（発注）", G("raw")), ("包装資材", G("pack")), ("人件費", G("labor")), ("電気・水道", G("utilities")), ("設備・車両維持", G("upkeep")), ("配送費", G("logistics")), ("試食会", G("tasting")), ("商品開発", G("dev")), ("宣伝・営業", G("ads")) };
             double op = costs.Sum(c => c.Item2), profit = G("sales") - op;
-            foreach (var (n, v, c) in new[] { ("売上", G("sales"), Ui.Ink), ("営業費用", op, Ui.Ink), ("営業利益", profit, profit >= 0 ? Ui.Ok : Ui.Hot), ("設備投資（別計上）", G("capex"), Ui.Ink), ("製造原価（累計）", G("cogs"), Ui.Ink) })
+            foreach (var (n, v, c) in new[] { ("売上", G("sales"), Ui.Ink), ("営業費用", op, Ui.Ink), ("営業利益", profit, profit >= 0 ? Ui.Ok : Ui.Hot), ("設備に使ったお金（別に計算）", G("capex"), Ui.Ink), ("作るのにかかったお金（これまでの合計）", G("cogs"), Ui.Ink) })
             { Ui.Text(new Rect(x, y, w * .55f, 24), n, 14, Ui.Muted, TextAnchor.MiddleLeft, false); Ui.Text(new Rect(x + w * .5f, y, w * .5f, 24), Yen(v), 15, c, TextAnchor.MiddleRight, false); y += 26; }
             y += 6;
             foreach (var (n, v) in costs) { Ui.Text(new Rect(x + 8, y, w * .6f, 22), n, 12, Ui.Ink, TextAnchor.MiddleLeft, false); Ui.Text(new Rect(x + w * .5f, y, w * .5f - 4, 22), Yen(v), 12, Ui.Ink, TextAnchor.MiddleRight, false); y += 22; Ui.Fill(new Rect(x, y, w, 1), new Color(1, 1, 1, .06f)); }
-            y += 8; y = FHead(x, y, w, "日別（売上＝金・費用＝赤）");
+            y += 8; y = FHead(x, y, w, "日ごと（売上は金色、かかったお金は赤）");
             var D = F.daily.Skip(Math.Max(0, F.daily.Count - 20)).ToList();
             if (D.Count == 0) y = FNote(x, y, w, "一日を終えると記録されます", 13);
             else
@@ -989,7 +989,7 @@ namespace CookingLife
                 y += 116;
             }
             y = FHead(x, y, w, "商品別");
-            foreach (var p in F.products) { var v = Factory.CurVer(p); y = FNote(x, y, w, $"{p.name}：製造{p.made}・販売{p.sold}・原価/個 {Yen(Factory.UnitCost(p, v))}・卸値目安 {Yen(Math.Round(p.price * Factory.Wholesale))}・人気{Math.Round(p.pop)}", 12, Ui.Ink) + 2; }
+            foreach (var p in F.products) { var v = Factory.CurVer(p); y = FNote(x, y, w, $"{p.name}：製造{p.made}・販売{p.sold}・原価/個 {Yen(Factory.UnitCost(p, v))}・お店に卸す値段の目安 {Yen(Math.Round(p.price * Factory.Wholesale))}・人気{Math.Round(p.pop)}", 12, Ui.Ink) + 2; }
             y += 6; y = FHead(x, y, w, "取引先別売上");
             var cs = F.customers.Where(c => c.sales > 0).ToList(); if (cs.Count == 0) y = FNote(x, y, w, "まだありません", 13);
             foreach (var c in cs) y = FNote(x, y, w, $"{c.name}：{Yen(c.sales)}", 12, Ui.Ink) + 2;

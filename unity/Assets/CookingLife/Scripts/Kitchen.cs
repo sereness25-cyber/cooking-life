@@ -319,7 +319,7 @@ namespace CookingLife
             if (dir == "v" && kind == "meat" && n < 3) S.LogStep($"{bas.I.name}を{(n == 1 ? "半分" : "3等分")}に切る");
             var bigP = made.OrderByDescending(q => q.w).FirstOrDefault();
             string what = dir == "h" && n == 1 && EzFish.Contains(bas.I?.cat) ? "切り付け（にぎり・刺身用）にした" : dir == "v" && kind == "meat" && n < 3 ? (n == 1 ? "半分に切った" : "3等分にした") : $"{(bigP != null ? CutStyle(bigP) : "")}にした";
-            string nxt = ezPick ? "" : n < max && T + 1 < maxT ? (dir == "h" ? "（もう1回横になぞると細切り）" : kind == "veg" ? "（もう1回縦になぞるとみじん切り）" : n == 1 ? "（もう1回縦になぞると3等分）" : "（もう1回縦になぞると角切り）") : "";
+            string nxt = ezPick ? "" : n < max && T + 1 < maxT ? (dir == "h" ? "" : kind == "veg" ? "" : n == 1 ? "" : "") : "";
             S.sharp = Math.Max(5, sharp0 - EzWear * Db.KnifeOf(S.knife).wear * ChefPts.KnifeMul);
             return (made, bas.I.name + "を" + what + nxt);
         }
@@ -500,9 +500,9 @@ namespace CookingLife
             if (S.sharp < 35)
             {
                 foreach (var q in parts) q.var = Clamp(q.var + .08, 0, 1);
-                msg = "切れ味が悪く断面がつぶれる。包丁を研ごう";
+                msg = "包丁の切れ味が落ちて、切り口がつぶれています。包丁を研ぎましょう";
             }
-            if (speed > 2.2 && KnifeLv < 4 && Rand() < .15) msg = "勢いが良すぎて危ない！";
+            if (speed > 2.2 && KnifeLv < 4 && Rand() < .15) msg = "勢いがよすぎて危ないです！";
             // 生の肉・魚を切ったら、まな板が汚れる。汚れたまな板で切った野菜は菌がつく
             foreach (var q in parts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
             foreach (var q in parts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;

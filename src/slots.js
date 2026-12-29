@@ -1,5 +1,5 @@
 /* =========================================================
-   COOKING LIFE — セーブスロット（3つ・仮）。タイトルで選ぶ・設定で切り替え／コピー／削除
+   COOKING LIFE — セーブスロット（3つ）。タイトルで選ぶ・設定で切り替え／コピー／削除
    ========================================================= */
 function slotInfo(n) { const s = loadSave(n); if (!s) return null; return { day: s.day || 1, money: s.money || 0, env: (ENVS[s.env] || {}).name || '', at: s.savedAt || 0 }; }
 function slotsUsed() { const a = []; for (let n = 1; n <= SLOT_N; n++) if (slotInfo(n)) a.push(n); return a; }

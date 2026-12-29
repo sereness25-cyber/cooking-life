@@ -34,7 +34,7 @@ const _factoryTickF3 = factoryTick;
 factoryTick = function (endOfDay) {
   const F = S && S.factory; if (!F || !F.size) return _factoryTickF3(endOfDay);
   for (const j of F.jobs) if (j.startAt && j.startAt <= nowT() && j.status === 'reserved') j.status = 'waiting';
-  for (const p of F.products) { const a = p.auto; if (!a || !a.on || !p.versions.some(v => v.final)) continue; const stock = F.wh.filter(l => l.pid === p.id).reduce((x, l) => x + l.qty, 0); const pend = F.jobs.filter(j => j.pid === p.id && j.status !== 'done' && j.status !== 'stopped').reduce((x, j) => x + (j.mode === 'continuous' ? FCFG.batch : j.qty - j.done), 0); if (stock + pend < a.min) { F.jobs.push({ id: fNewId('J'), pid: p.id, ver: p.versions.filter(v => v.final).pop().v, mode: 'reserve', qty: a.qty, done: 0, day: S.day, status: 'waiting', prio: a.prio || p.prio || 'mid', auto: 1 }); flog(`在庫連動：${p.name}が最低在庫${a.min}を下回ったため${a.qty}個を自動生産`); } }
+  for (const p of F.products) { const a = p.auto; if (!a || !a.on || !p.versions.some(v => v.final)) continue; const stock = F.wh.filter(l => l.pid === p.id).reduce((x, l) => x + l.qty, 0); const pend = F.jobs.filter(j => j.pid === p.id && j.status !== 'done' && j.status !== 'stopped').reduce((x, j) => x + (j.mode === 'continuous' ? FCFG.batch : j.qty - j.done), 0); if (stock + pend < a.min) { F.jobs.push({ id: fNewId('J'), pid: p.id, ver: p.versions.filter(v => v.final).pop().v, mode: 'reserve', qty: a.qty, done: 0, day: S.day, status: 'waiting', prio: a.prio || p.prio || 'mid', auto: 1 }); flog(`在庫の自動補充：${p.name}が最低在庫${a.min}より少なくなったので${a.qty}個を自動で作ります`); } }
   procure(); poArrive();
   for (const o of F.orders) if (o.shipAt && o.shipAt <= nowT() && o.status === 'accepted') { const err = o.shipBy === 'ext' ? extShip(o) : shipOrder(o, autoVeh(o)); if (err) { flog(`予約出荷できません（${custName(o.cust)}）：${err}`); o.shipAt = null; } else o.shipAt = null; }
   return _factoryTickF3(endOfDay);
@@ -47,7 +47,7 @@ function procure() {
 function poArrive() { const F = FS2(); for (const o of (F.po || []).filter(o => !o.done && o.arrive <= nowT())) { rawAdd(o.id, o.amt, o.q, null); o.done = S.day; } F.po = (F.po || []).filter(o => !o.done || o.done > S.day - 7); }
 function extShip(o) {
   const F = FS2(); const p = F.products.find(x => x.id === o.pid); const c = F.customers.find(x => x.id === o.cust) || { dist: 30, type: 'スーパー' }; const minR = rankVal((FCTYPE[c.type] || { rank: 'C' }).rank);
-  const lots = F.wh.filter(l => l.pid === p.id && rankVal(l.rank) >= minR).sort((a, b) => a.made - b.made); const avail = lots.reduce((a, l) => a + l.qty, 0); if (avail < o.qty) return `出荷できる在庫が不足（${avail}/${o.qty}）`;
+  const lots = F.wh.filter(l => l.pid === p.id && rankVal(l.rank) >= minR).sort((a, b) => a.made - b.made); const avail = lots.reduce((a, l) => a + l.qty, 0); if (avail < o.qty) return `出荷できる在庫が足りません（${avail}/${o.qty}）`;
   let need = o.qty; const taken = []; for (const l of lots) { if (!need) break; const t = Math.min(l.qty, need); l.qty -= t; need -= t; taken.push({ lot: l.lot, qty: t, rank: l.rank }); } F.wh = F.wh.filter(l => l.qty > 0);
   const cost = Math.round(o.qty * 15 * (FTPL[p.tpl].store !== 'room' ? 1.6 : 1) + c.dist * 40); fspend('logistics', cost); const mins = Math.round(c.dist / 40 * 60 + 180);
   F.deliveries.push({ id: fNewId('D'), order: o.id, veh: [], ids: [], qty: o.qty, lots: taken, depart: nowT(), arrive: nowT() + mins, back: nowT() + mins, status: 'shipping', cost, events: ['外部配送業者に委託'] }); o.status = 'shipping'; flog(`外部配送で出荷：${p.name} ${o.qty} → ${custName(o.cust)}`); return null;
@@ -56,14 +56,14 @@ function extShip(o) {
 const _factoryDayF3 = factoryDay;
 factoryDay = function () {
   const F = FS2(); const r = _factoryDayF3.apply(this, arguments);
-  for (const l of F.wh) if (l.exp != null && S.day > l.exp) { F.quarantine.push({ lot: l.lot, pid: l.pid, ver: l.ver, rej: l.qty, rework: 0, unsafe: true, rank: '不合格', why: '賞味期限切れ' }); flog(`賞味期限切れのロット${l.lot}を隔離`); l.qty = 0; } F.wh = F.wh.filter(l => l.qty > 0);
-  for (const b of F.batches.filter(b => !b.recalled && !b.alert && b.made > S.day - 10)) if (Math.random() < (b.score < 70 ? .04 : .006)) { b.alert = S.day; flog(`⚠ ロット${b.id}（${(F.products.find(p => p.id === b.pid) || {}).name}）で品質の苦情。リコールを検討してください`); }
-  F.oem = F.oem || []; if (Math.random() < .2 && F.oem.filter(o => o.status === 'offer').length < 3) { const tps = Object.keys(FTPL).filter(k => !FTPL[k].orig && !FTPL[k].license); const k = tps[(Math.random() * tps.length) | 0]; const T = FTPL[k]; const qty = Math.round((100 + Math.random() * 400) / 10) * 10; F.oem.push({ id: fNewId('OEM'), co: OEM_CO[(Math.random() * OEM_CO.length) | 0], tpl: k, qty, due: S.day + 5 + ((Math.random() * 6) | 0), reward: Math.round(qty * T.basePrice * .55 / 100) * 100, status: 'offer', day: S.day }); flog(`OEM製造の依頼が届いた：${T.name} ${qty}個`); }
-  for (const o of F.oem) { if (o.status === 'offer' && S.day > o.day + 3) o.status = 'expired'; if (o.status === 'accepted' && S.day > o.due + 2) { o.status = 'failed'; flog(`OEMの納期に間に合わず契約不履行：${o.co}`); } }
+  for (const l of F.wh) if (l.exp != null && S.day > l.exp) { F.quarantine.push({ lot: l.lot, pid: l.pid, ver: l.ver, rej: l.qty, rework: 0, unsafe: true, rank: '不合格', why: '賞味期限切れ' }); flog(`賞味期限が切れたので、ロット${l.lot}を売らずに分けました`); l.qty = 0; } F.wh = F.wh.filter(l => l.qty > 0);
+  for (const b of F.batches.filter(b => !b.recalled && !b.alert && b.made > S.day - 10)) if (Math.random() < (b.score < 70 ? .04 : .006)) { b.alert = S.day; flog(`⚠ ロット${b.id}（${(F.products.find(p => p.id === b.pid) || {}).name}）に品質の苦情が来ました。回収（リコール）するか考えましょう`); }
+  F.oem = F.oem || []; if (Math.random() < .2 && F.oem.filter(o => o.status === 'offer').length < 3) { const tps = Object.keys(FTPL).filter(k => !FTPL[k].orig && !FTPL[k].license); const k = tps[(Math.random() * tps.length) | 0]; const T = FTPL[k]; const qty = Math.round((100 + Math.random() * 400) / 10) * 10; F.oem.push({ id: fNewId('OEM'), co: OEM_CO[(Math.random() * OEM_CO.length) | 0], tpl: k, qty, due: S.day + 5 + ((Math.random() * 6) | 0), reward: Math.round(qty * T.basePrice * .55 / 100) * 100, status: 'offer', day: S.day }); flog(`ほかの会社から製造の依頼（OEM）が届いた：${T.name} ${qty}個`); }
+  for (const o of F.oem) { if (o.status === 'offer' && S.day > o.day + 3) o.status = 'expired'; if (o.status === 'accepted' && S.day > o.due + 2) { o.status = 'failed'; flog(`OEMの納期に間に合わず、約束を守れませんでした：${o.co}`); } }
   return r;
 };
 function recallLot(id) {
-  const F = FS2(); const b = F.batches.find(x => x.id === id); if (!b || b.recalled) return 'すでに処理済み'; const p = F.products.find(x => x.id === b.pid);
+  const F = FS2(); const b = F.batches.find(x => x.id === id); if (!b || b.recalled) return 'もう終わっています'; const p = F.products.find(x => x.id === b.pid);
   let inWh = 0; for (const l of F.wh) if (l.lot === id || l.lot === id + 'R') { inWh += l.qty; l.qty = 0; } F.wh = F.wh.filter(l => l.qty > 0);
   let out = 0, refund = 0; for (const d of F.deliveries) for (const t of d.lots) if (t.lot === id) { out += t.qty; const o = F.orders.find(x => x.id === d.order); refund += t.qty * (o ? o.price : 0); }
   for (const L of (S.mkt ? S.mkt.list : [])) if (L.lot === id) { out += L.qty; L.qty = 0; }
@@ -72,7 +72,7 @@ function recallLot(id) {
   flog(`リコール：ロット${id}（倉庫${inWh}・出荷済${out}を回収）費用${yen(cost)}`); return null;
 }
 function acceptOem(o) { const F = FS2(); const p = newProduct(o.tpl, `${FTPL[o.tpl].name}（${o.co} OEM）`); if (!p) return; p.oem = o.id; curVer(p).final = true; o.pid = p.id; o.status = 'accepted'; F.jobs.push({ id: fNewId('J'), pid: p.id, ver: 1, mode: 'reserve', qty: o.qty, done: 0, day: S.day, due: o.due, status: 'waiting', prio: 'high' }); }
-function deliverOem(o) { const F = FS2(); const lots = F.wh.filter(l => l.pid === o.pid).sort((a, b) => a.made - b.made); const avail = lots.reduce((a, l) => a + l.qty, 0); if (avail < o.qty) return `在庫が足りません（${avail}/${o.qty}）`; let need = o.qty; for (const l of lots) { const t = Math.min(l.qty, need); l.qty -= t; need -= t; if (!need) break; } F.wh = F.wh.filter(l => l.qty > 0); fearn(o.reward); o.status = 'done'; o.doneDay = S.day; flog(`OEM納品：${o.co}へ${o.qty}個・報酬${yen(o.reward)}（売掛金）`); return null; }
+function deliverOem(o) { const F = FS2(); const lots = F.wh.filter(l => l.pid === o.pid).sort((a, b) => a.made - b.made); const avail = lots.reduce((a, l) => a + l.qty, 0); if (avail < o.qty) return `在庫が足りません（${avail}/${o.qty}）`; let need = o.qty; for (const l of lots) { const t = Math.min(l.qty, need); l.qty -= t; need -= t; if (!need) break; } F.wh = F.wh.filter(l => l.qty > 0); fearn(o.reward); o.status = 'done'; o.doneDay = S.day; flog(`OEM納品：${o.co}へ${o.qty}個・報酬${yen(o.reward)}（あとで入ります）`); return null; }
 
 /* ---------- original recipe → product ---------- */
 function origTpl(def) {

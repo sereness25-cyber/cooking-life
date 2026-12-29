@@ -44,7 +44,7 @@ const _buildAnatRA = buildAnat;
 buildAnat = function (id, ind) { const bt = _buildAnatRA(id, ind); if (ind && ind.wMul) { const f = ING[id].unitW * ind.wMul / bt.total; for (let i = 0; i < bt.W.length; i++) bt.W[i] *= f; bt.total *= f; } return bt; };
 // eel blood is toxic raw
 const _pieceSafeRA = pieceSafe;
-pieceSafe = function (p) { const iss = _pieceSafeRA(p); const src = p.origin || p.comp; if ((src.unagi_mi || src.unagi_kimo) && p.maxCore < 70) iss.push('うなぎは生食不可（血液に毒性たんぱく）・中心70℃以上に'); if (src.koi && p.maxCore < 63) iss.push('川魚（コイ）の加熱不足'); return iss; };
+pieceSafe = function (p) { const iss = _pieceSafeRA(p); const src = p.origin || p.comp; if ((src.unagi_mi || src.unagi_kimo) && p.maxCore < 70) iss.push('うなぎは生では食べられません。中まで70℃以上に火を通しましょう'); if (src.koi && p.maxCore < 63) iss.push('川魚（コイ）に火が通りきっていません'); return iss; };
 // eel & farm dishes
 PR('kabayaki', 'うなぎの蒲焼き', '和食', [N('unagi_mi', 80, 'pan|oven'), N('soy', 6), N('mirin|sugar', 6)], ['sake', 'pepper', 'sansho'], ['うなぎを開いて串を打つ', '白焼きにしてから蒸す（関東風）', 'タレをつけて焼くのを3回繰り返す'], { spec: 'washoku' });
 PR('shirayaki', 'うなぎの白焼き', '和食', [N('unagi_mi', 80, 'pan|oven')], ['salt', 'wasabi', 'soy'], ['うなぎを開いて串を打つ', 'タレをつけずに香ばしく焼く', 'わさび醤油で'], { chk: f => (f.ingG.soy || 0) > 4 ? .6 : 1 });
@@ -70,15 +70,15 @@ Object.assign(RECIPE_SPR, { kabayaki: 'dd_teriyaki', shirayaki: 'pt_f_sawara', u
 /* ---------- feeds ---------- */
 // nutrients: [エネルギー, タンパク質, 脂質, 繊維, ミネラル, 水分]
 const FEEDS = {
-  grass: { name: '牧草（生）', price: 20, n: [.45, .3, .1, 1, .5, .8], for: ['cattle', 'sheep', 'goat'], note: '反芻動物の基本。風味がさっぱり' },
-  hay: { name: '乾草', price: 30, n: [.5, .25, .08, .95, .45, .1], for: ['cattle', 'sheep', 'goat'], note: '保存がきく繊維源' },
-  mix: { name: '配合飼料', price: 70, n: [.9, .7, .45, .3, .6, .1], for: ['cattle', 'pig', 'chicken', 'sheep', 'goat', 'duck', 'quail'], note: 'バランス型。成長が安定' },
-  grain: { name: '穀物飼料（トウモロコシ・麦）', price: 55, n: [1, .4, .5, .2, .3, .1], for: ['cattle', 'pig', 'chicken', 'duck', 'quail'], note: 'エネルギー多め。脂がのりやすい' },
-  premium: { name: '特選肥育飼料（大麦・ビール粕）', price: 150, n: [1, .75, .85, .45, .7, .15], for: ['cattle', 'pig'], note: 'サシ（霜降り）が入りやすい。高価' },
-  layer: { name: '採卵用飼料（カルシウム強化）', price: 80, n: [.75, .85, .35, .25, 1.2, .1], for: ['chicken', 'duck', 'quail'], note: '産卵率と殻の強さ・卵黄の色が上がる' },
-  fishpellet: { name: '養魚用ペレット', price: 120, n: [.7, 1, .5, .1, .5, .1], for: ['fish', 'crust'], note: '魚類・エビ用の総合飼料' },
-  fishfat: { name: '高脂肪ペレット（イワシ油配合）', price: 170, n: [.9, .9, 1, .1, .5, .1], for: ['fish'], note: '脂のりが良くなる。水が汚れやすい' },
-  krill: { name: 'オキアミ・生餌', price: 160, n: [.6, .95, .4, .1, .7, .7], for: ['fish', 'crust'], note: '身の色・甘み・香りが良くなる' },
+  grass: { name: '牧草（生）', price: 20, n: [.45, .3, .1, 1, .5, .8], for: ['cattle', 'sheep', 'goat'], note: '牛やヤギの基本のエサ。さっぱりした味になります' },
+  hay: { name: '乾草', price: 30, n: [.5, .25, .08, .95, .45, .1], for: ['cattle', 'sheep', 'goat'], note: '長持ちするエサ。おなかの調子を整えます' },
+  mix: { name: '配合飼料', price: 70, n: [.9, .7, .45, .3, .6, .1], for: ['cattle', 'pig', 'chicken', 'sheep', 'goat', 'duck', 'quail'], note: 'バランスのいいエサ。安定して育ちます' },
+  grain: { name: '穀物飼料（トウモロコシ・麦）', price: 55, n: [1, .4, .5, .2, .3, .1], for: ['cattle', 'pig', 'chicken', 'duck', 'quail'], note: '栄養たっぷりで、脂がのりやすくなります' },
+  premium: { name: '特選肥育飼料（大麦・ビール粕）', price: 150, n: [1, .75, .85, .45, .7, .15], for: ['cattle', 'pig'], note: '霜降り（サシ）が入りやすくなります。値段は高めです' },
+  layer: { name: '採卵用飼料（カルシウム強化）', price: 80, n: [.75, .85, .35, .25, 1.2, .1], for: ['chicken', 'duck', 'quail'], note: '卵をよく産むようになり、殻が丈夫で黄身の色もこくなります' },
+  fishpellet: { name: '養魚用ペレット', price: 120, n: [.7, 1, .5, .1, .5, .1], for: ['fish', 'crust'], note: '魚やエビの基本のエサです' },
+  fishfat: { name: '高脂肪ペレット（イワシ油配合）', price: 170, n: [.9, .9, 1, .1, .5, .1], for: ['fish'], note: '脂がのりやすくなりますが、水がよごれやすくなります' },
+  krill: { name: 'オキアミ・生餌', price: 160, n: [.6, .95, .4, .1, .7, .7], for: ['fish', 'crust'], note: '身の色・甘み・香りがよくなります' },
   eelpaste: { name: 'うなぎ用練り餌', price: 220, n: [.8, 1, .7, .05, .6, .4], for: ['eel'], note: 'うなぎ専用。成長と脂のり' },
   kelpfeed: { name: '海藻（餌用）', price: 50, n: [.4, .3, .05, .9, 1, .8], for: ['awabi'], note: 'アワビ・ウニの餌' }
 };
@@ -120,7 +120,7 @@ const RFAC = {
 
 /* ---------- aquaculture master data ---------- */
 const AQS = {
-  eel: { name: 'うなぎ', em: '〰', type: 'fish', water: 'fresh', fac: ['pond', 'ras'], temp: [24, 30], days: 26, w0: 10, tw: 220, seed: 700, feed: 'eelpaste', need: 'eel', out: 'unagi_whole', unit: '尾', breed: 0, price: 2600, note: 'シラスウナギから育てる。高水温が好き。完全養殖は不可（稚魚購入のみ）' },
+  eel: { name: 'うなぎ', em: '〰', type: 'fish', water: 'fresh', fac: ['pond', 'ras'], temp: [24, 30], days: 26, w0: 10, tw: 220, seed: 700, feed: 'eelpaste', need: 'eel', out: 'unagi_whole', unit: '尾', breed: 0, price: 2600, note: 'うなぎの赤ちゃん（シラスウナギ）から育てます。あたたかい水が好き。卵からは育てられないので、稚魚を買いましょう' },
   trout: { name: 'ニジマス', em: '🐟', type: 'fish', water: 'fresh', fac: ['pond', 'ras'], temp: [10, 18], days: 16, w0: 5, tw: 300, seed: 40, feed: 'fishpellet', need: 'fish', out: 'masu', unit: '尾', breed: 1, price: 420, note: '冷たい水を好む。育てやすい' },
   carp: { name: 'コイ', em: '🐟', type: 'fish', water: 'fresh', fac: ['pond'], temp: [15, 27], days: 22, w0: 10, tw: 800, seed: 50, feed: 'fishpellet', need: 'fish', out: 'koi', unit: '尾', breed: 1, price: 900, note: '丈夫で水質悪化に強い' },
   ayu: { name: '鮎', em: '🐟', type: 'fish', water: 'fresh', fac: ['pond', 'ras'], temp: [15, 23], days: 12, w0: 3, tw: 90, seed: 30, feed: 'fishpellet', need: 'fish', out: 'ayu', unit: '尾', breed: 1, price: 260, note: '清流の香り。酸素を多く必要とする', o2need: 1.2 },
@@ -149,7 +149,7 @@ const AQF = {
   net: { name: '海苔網（支柱式）', price: 30000, cap: 20, water: 'sea', note: '海苔（網の枚数）' }
 };
 const AQ_UP = { heater: { name: '水温調整装置', price: 35000, note: '適温に近づける' }, filter: { name: 'ろ過装置', price: 30000, note: '水質悪化を防ぐ' }, aerator: { name: '酸素供給装置', price: 18000, note: '溶存酸素を保つ' }, autofeed: { name: '自動給餌機', price: 45000, note: '在庫の餌で毎日自動給餌' }, monitor: { name: '水質監視センサー', price: 25000, note: '異常を早期に通知・水換えの効果アップ' }, expand: { name: '容量拡張', price: 50000, note: '飼育可能数 +50%' } };
-const AQ_EXTRA = { hatchery: { name: '種苗生産施設（ふ化場）', price: 250000, note: '対応する魚介を自家繁殖できる（うなぎ・ブリ・サーモン・ガザミは不可）' } };
+const AQ_EXTRA = { hatchery: { name: '種苗生産施設（ふ化場）', price: 250000, note: '魚介を自分のところで卵から増やせます（うなぎ・ブリ・サーモン・ガザミはできません）' } };
 
 /* ---------- state ---------- */
 function ranchState() { if (!S.ranch) S.ranch = { fac: {}, animals: [], feed: {}, log: [], day: 0, pend: { milk: {}, egg: {} } }; return S.ranch; }
@@ -426,7 +426,7 @@ function staffPanel(kind) {
 }
 function prodHistHTML(kinds) {
   const H = prodState().hist.filter(h => kinds.includes(h.kind)).slice(0, 15);
-  return `<div class="section"><h3>生産記録</h3>${H.length ? `<div class="tw"><table class="t"><thead><tr style="white-space:nowrap"><th>日</th><th>生産物</th><th>数量</th><th>品質</th><th>原価/単位</th><th>餌・条件</th></tr></thead><tbody>${H.map(h => `<tr><td>${h.day}</td><td>${esc(h.name)}</td><td class="num">${esc(h.qty || '')}</td><td class="stars">${h.q ? '★'.repeat(h.q) : ''}</td><td class="num">${h.cost != null ? yen(h.cost) : '—'}</td><td style="font-size:11px">${esc([h.feed, h.info].filter(Boolean).join('・'))}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:12px;margin:4px 0 0">餌や環境を変えたロット同士を比べ、料理（研究ノート「料理×部位」）の結果と照らし合わせよう。</p>` : '<div class="muted">まだ記録がありません</div>'}</div>`;
+  return `<div class="section"><h3>生産記録</h3>${H.length ? `<div class="tw"><table class="t"><thead><tr style="white-space:nowrap"><th>日</th><th>生産物</th><th>数量</th><th>品質</th><th>原価/単位</th><th>餌・条件</th></tr></thead><tbody>${H.map(h => `<tr><td>${h.day}</td><td>${esc(h.name)}</td><td class="num">${esc(h.qty || '')}</td><td class="stars">${h.q ? '★'.repeat(h.q) : ''}</td><td class="num">${h.cost != null ? yen(h.cost) : '—'}</td><td style="font-size:11px">${esc([h.feed, h.info].filter(Boolean).join('・'))}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:12px;margin:4px 0 0">エサや育て方を変えたグループどうしを比べて、料理の結果（研究ノートの「料理×部位」）と見くらべてみよう。</p>` : '<div class="muted">まだ記録がありません</div>'}</div>`;
 }
 function buyFeedModal(kind) {
   const store = kind === 'ranch' ? ranchState().feed : aquaState().feed; const cap = kind === 'ranch' ? feedCap() : 600;
@@ -468,7 +468,7 @@ function ranchAct(a, id) {
   if (a === 'feed') { if (feedAnimal(an)) { S.min += 3; addSpec('ranch', 1); } }
   if (a === 'water') { an.waterDay = S.day; S.min += 2; }
   if (a === 'clean') { R.fac[id].clean = S.day; R.fac[id].dirt = Math.max(0, (R.fac[id].dirt || 0) - 40); S.min += 20; addSpec('ranch', 2); toast('畜舎を掃除した'); }
-  if (a === 'careall') { let f = 0, miss = 0; for (const x of R.animals) { if (x.fedDay !== S.day) { if (feedAnimal(x, true)) f++; else miss++; } x.waterDay = S.day; } for (const h in R.fac) if (RFAC[h].cap) { R.fac[h].clean = S.day; R.fac[h].dirt = Math.max(0, (R.fac[h].dirt || 0) - 40); } S.min += 20 + R.animals.length * 2; addSpec('ranch', 2 + Math.min(8, f)); toast(`まとめて世話をした（給餌${f}${miss ? `・飼料不足${miss}` : ''}）`); }
+  if (a === 'careall') { let f = 0, miss = 0; for (const x of R.animals) { if (x.fedDay !== S.day) { if (feedAnimal(x, true)) f++; else miss++; } x.waterDay = S.day; } for (const h in R.fac) if (RFAC[h].cap) { R.fac[h].clean = S.day; R.fac[h].dirt = Math.max(0, (R.fac[h].dirt || 0) - 40); } S.min += 20 + R.animals.length * 2; addSpec('ranch', 2 + Math.min(8, f)); toast(`まとめて世話をした（エサやり${f}${miss ? `・飼料不足${miss}` : ''}）`); }
   if (a === 'grazeall') { if (S.weather === '雨') toast('雨なので放牧は控えめに（効果が薄い）'); for (const x of R.animals) if (['cattle', 'sheep', 'goat', 'pig', 'chicken', 'duck'].includes(x.sp)) x.grazeDay = S.day; for (const x of R.animals) if (x.lastFeed === 'grass' && x.grazeDay === S.day) x.fedDay = S.day; S.min += 15; toast('放牧に出した（牧草を食べる動物はそのまま給餌完了）'); }
   if (a === 'milk') collectMilk(false);
   if (a === 'egg') collectEggs(false);
@@ -589,7 +589,7 @@ function renderAqua(el) {
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">${season()}・海水温${SEA_T[season()]}℃・淡水${POND_T[season()]}℃・養殖Lv${specLv('aqua')}</div><h2 class="mk-h" style="margin:0">養殖場 <span class="pill">施設レベル${lv}：${['', '小規模養殖場', '中規模養殖場', '大規模養殖場', '総合養殖施設'][lv]}</span></h2></div><div class="row"><button class="btn sm" data-q="feedbuy">餌を買う</button><button class="btn sm pri" data-q="shop">設備ショップ</button></div></div>
   <div class="rscene aq"><canvas id="aCv"></canvas></div>
   <div class="row" style="margin-top:8px"><button class="btn pri" data-q="feedall">🐟 まとめて給餌</button><button class="btn" data-q="waterall">💧 まとめて水換え・点検</button></div>
-  <p class="muted" style="font-size:12px;margin:6px 0">餌在庫：${Object.entries(A.feed).filter(([, v]) => v > .05).map(([k, v]) => `${FEEDS[k].name} ${r1(v)}kg`).join('・') || 'なし'}。設備は購入すると自動で配置されます。成長はゲーム内日数で進み、餌・水温・水質・酸素・密度で変化します。</p>
+  <p class="muted" style="font-size:12px;margin:6px 0">餌在庫：${Object.entries(A.feed).filter(([, v]) => v > .05).map(([k, v]) => `${FEEDS[k].name} ${r1(v)}kg`).join('・') || 'なし'}。設備は買うと自動で置かれます。日がたつと育ちます。エサ・水温・水のきれいさ・酸素・入れる数で、育ち方が変わります。</p>
   ${A.facs.length ? A.facs.map((f, i) => facCard(f, i)).join('') : '<div class="section"><p>まだ設備がありません。「設備ショップ」で淡水池や生け簀を購入すると養殖を始められます。</p></div>'}
   ${staffPanel('aqua')}${prodHistHTML(['aqua'])}`;
   el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => aquaAct(b.dataset.q, b.dataset.i != null ? +b.dataset.i : null, b.dataset.v));
@@ -608,7 +608,7 @@ function facCard(f, i) {
   <span>健康</span><b>${bar(l.health, 100, hCol(l.health))} ${Math.round(l.health)}${l.dead ? `<span class="muted">（死亡累計${l.dead}）</span>` : ''}</b>
   <span>水温</span><b style="color:${f.T == null || tf > .7 ? 'inherit' : tf > .4 ? '#e8b04a' : 'var(--hot)'}">${f.T ?? '—'}℃ <span class="muted">適温${S0.temp[0]}〜${S0.temp[1]}℃</span></b>
   <span>水質</span><b>${bar(f.wq, 100, hCol(f.wq))} ${Math.round(f.wq)}</b><span>酸素</span><b>${bar(f.o2, 100, '#8bf')} ${Math.round(f.o2)}</b>
-  <span>餌</span><b>${S0.feed ? `${FEEDS[l.lastFeed || S0.feed].name}${l.fedDay === S.day ? '（今日済）' : '<span style="color:#e8b04a">（未給餌）</span>'}` : S0.type === 'weed' ? '不要（光・栄養塩）' : '不要（プランクトン）'}</b>
+  <span>餌</span><b>${S0.feed ? `${FEEDS[l.lastFeed || S0.feed].name}${l.fedDay === S.day ? '（今日済）' : '<span style="color:#e8b04a">（未給餌）</span>'}` : S0.type === 'weed' ? 'エサはいりません（光と海の栄養で育ちます）' : 'エサはいりません（海の小さな生き物を食べて育ちます）'}</b>
   <span>原価</span><b>${yen(Math.round(l.cost))}（1${u}あたり ${yen(Math.round(l.cost / Math.max(1, l.count + (l.sold || 0))))}）</b></div>
   <div class="row" style="margin-top:6px">${S0.feed ? `<button class="btn sm" data-q="feed" data-i="${i}" ${l.fedDay === S.day ? 'disabled' : ''}>給餌</button><button class="btn sm" data-q="feedsel" data-i="${i}">餌を変える</button>` : ''}<button class="btn sm" data-q="water" data-i="${i}" ${f.wqDay === S.day ? 'disabled' : ''}>水換え・点検</button><button class="btn sm" data-q="up" data-i="${i}">設備強化</button><button class="btn sm" data-q="detail" data-i="${i}">履歴</button>${aquaState().extra.hatchery && S0.breed && hv >= 10 ? `<button class="btn sm" data-q="breed" data-i="${i}">採卵・種苗生産</button>` : ''}<button class="btn sm pri" data-q="harvest" data-i="${i}" ${hv ? '' : 'disabled'}>収穫 ${hv ? hv + u : ''}</button></div></div>`;
 }

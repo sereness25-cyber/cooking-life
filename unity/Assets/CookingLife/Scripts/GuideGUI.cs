@@ -32,7 +32,7 @@ namespace CookingLife
                         ok = free || n.ids.Any(id => GuideHave(S, id) >= need * .999)
                     };
                 }).ToList();
-                return (S.discovered.ContainsKey(r.id) ? r.name : "？？？（未発見の料理）", r.steps, ings);
+                return (S.discovered.ContainsKey(r.id) ? r.name : "？？？（まだ作っていない料理）", r.steps, ings);
             }
             var m = S.recipes.FirstOrDefault(x => x.uid == g.id); if (m == null) { S.guide = null; return ("", new List<string>(), new List<GuideIng>()); }
             return (m.name, m.steps.Take(14).ToList(), m.ings.Where(i => !(Db.I(i.id)?.free ?? false)).Select(i => new GuideIng

@@ -24,9 +24,9 @@ namespace CookingLife
         public class Bank { public string k, name, desc; public double @base, max, strict; }
         public static readonly List<Bank> Banks = new List<Bank>
         {
-            new Bank { k = "cho", name = "ちょうりょう信用金庫", @base = .022, max = 3000000, strict = .35, desc = "地元密着。審査はやさしめ、上限は小さい" },
-            new Bank { k = "megumi", name = "めぐみ銀行", @base = .016, max = 30000000, strict = .55, desc = "金利が低い。審査は標準" },
-            new Bank { k = "sakura", name = "さくらフードファイナンス", @base = .03, max = 100000000, strict = .45, desc = "食品業界に強い。大口融資OK、金利は高め" },
+            new Bank { k = "cho", name = "ちょうりょう信用金庫", @base = .022, max = 3000000, strict = .35, desc = "地元の銀行。審査はやさしめですが、借りられる額は少なめです" },
+            new Bank { k = "megumi", name = "めぐみ銀行", @base = .016, max = 30000000, strict = .55, desc = "利息が安く、審査はふつうです" },
+            new Bank { k = "sakura", name = "さくらフードファイナンス", @base = .03, max = 100000000, strict = .45, desc = "食品のお店にくわしい会社。たくさん借りられますが、利息は高めです" },
         };
         public static Bank BankOf(string k) => Banks.First(b => b.k == k);
         public static readonly string[] Divs = { "レストラン事業部", "食品製造事業部", "農業・畜産事業部", "水産・養殖事業部", "小売・販売事業部", "ブランド事業部" };
@@ -105,7 +105,7 @@ namespace CookingLife
                 case "lendToOwner": if (S.money < amt) return "会社の資金が足りません"; S.money -= amt; P.money += amt; C.loanToOwner += amt; return null;
                 case "dividend":
                     {
-                        double ret = C.retained; if (amt > ret) return $"配当できるのは利益剰余金（{State.Yen((int)Math.Max(0, ret))}）まで"; if (S.money < amt) return "会社の資金が足りません";
+                        double ret = C.retained; if (amt > ret) return $"配当できるのは、これまでの利益の残り（{State.Yen((int)Math.Max(0, ret))}）まで"; if (S.money < amt) return "会社の資金が足りません";
                         S.money -= amt; C.retained -= amt; double mine = C.shares.Where(s => s.you).Sum(s => s.pct) / 100; int net = Rnd(amt * mine * (1 - .2)); P.money += net; P.taxPaid += Rnd(amt * mine * .2); return null;
                     }
                 case "sellAsset": if (S.money < amt) return "会社の資金が足りません"; S.money -= amt; P.money += amt; return null;
@@ -115,7 +115,7 @@ namespace CookingLife
         static readonly string[] Investors = { "エンジェル投資家 高橋", "フードベンチャーズ", "地域ファンド" };
         public static string OutsideInvest(State S, double pct, double amt)
         {
-            var C = S.corp; var me = C.shares.First(s => s.you); if (me.pct - pct < 51) return "経営権を保つため、あなたの持株比率は51%以上が必要です";
+            var C = S.corp; var me = C.shares.First(s => s.you); if (me.pct - pct < 51) return "会社をあなたが動かすため、株は51%以上持っている必要があります";
             me.pct -= pct; C.shares.Add(new CShare { name = Investors[(int)(Rest.Random01() * 3)], pct = pct }); S.money += (int)amt; C.cap += amt; return null;
         }
 
@@ -150,8 +150,8 @@ namespace CookingLife
             else
             {
                 L.late++; L.bal += Rnd(L.bal * .015); var B = BZ(S); B.credit = Clamp(B.credit.Value - 12, 0, 100);
-                msgs.Add($"注意：{BankOf(L.bank).name}への返済が遅れた（延滞{L.late}回・延滞金が加算）");
-                if (L.late >= 3) msgs.Add("返済の延滞が続いています。資金繰りを改善しないと倒産の危険があります");
+                msgs.Add($"注意：{BankOf(L.bank).name}への返済が遅れた（遅れ{L.late}回・遅れた分のお金が上乗せされます）");
+                if (L.late >= 3) msgs.Add("返済の遅れが続いています。お金のやりくりを直さないと、会社がつぶれてしまいます");
             }
             return L.late != 0 ? 0 : interest;
         }
@@ -170,7 +170,7 @@ namespace CookingLife
             double ability = avgNet > 0 ? monthly / avgNet : 9; double lev = (B.loans.Sum(l => l.bal) + o.amt) / Math.Max(1, avgRev * 12);
             double score = B.credit.Value / 100 * .35 + Clamp(1.2 - ability, 0, 1) * .3 + Clamp(1 - lev, 0, 1) * .15 + (o.plan == "good" ? .15 : o.plan == "ok" ? .08 : 0) + (o.collateral ? .1 : 0) + (o.guarantee ? .05 : 0) + (IsCorp(S) == (o.who == "corp") ? 0 : -.1);
             bool ok = o.amt <= K.max && score >= K.strict;
-            string why = !ok ? (o.amt > K.max ? $"上限は{State.Yen((int)K.max)}です" : ability > 1.2 ? "毎月の返済額に対して利益が足りないと判断されました" : B.credit < 40 ? "信用度が低いと判断されました" : "事業計画・実績が不足していると判断されました") : "";
+            string why = !ok ? (o.amt > K.max ? $"上限は{State.Yen((int)K.max)}です" : ability > 1.2 ? "毎月返すお金に対して、利益が足りないと言われました" : B.credit < 40 ? "まだ信用が足りないと言われました" : "これまでの実績がまだ足りないと言われました") : "";
             return new Screened { ok = ok, rate = rate, monthly = monthly, score = Rnd(score * 100), why = why, need = Rnd(K.strict * 100) };
         }
         public static Screened Borrow(State S, string bankId, LoanReq o)
@@ -188,7 +188,7 @@ namespace CookingLife
         public static string Refinance(State S, CLoan L, string bankId)
         {
             var s = Screen(S, bankId, new LoanReq { amt = L.bal, months = Math.Max(6, L.months - L.paid), type = "fixed", who = L.who, purpose = L.purpose, collateral = L.collateral, guarantee = L.guarantee, plan = "ok" });
-            if (!s.ok) return s.why; if (s.rate >= L.rate) return $"今より金利が下がりません（{s.rate * 100:0.0}%）";
+            if (!s.ok) return s.why; if (s.rate >= L.rate) return $"今より利息が安くなりません（{s.rate * 100:0.0}%）";
             L.bank = bankId; L.rate = s.rate; L.monthly = s.monthly; L.months = Math.Max(6, L.months - L.paid); L.paid = 0; return null;
         }
 

@@ -194,7 +194,7 @@ namespace CookingLife
             if (pieces.Any(p => p.ing == "shrimp")) n.Add("エビの背わたが残っている");
             if (pieces.Any(p => IsDough(p) && p.proof > 1.7)) n.Add("過発酵");
             if (pieces.Any(p => IsDough(p) && G(p.comp, "yeast") != 0 && p.proof < .4 && G(p.hist, "oven") != 0)) n.Add("発酵不足で生地が詰まっている");
-            if (pieces.Any(p => Cook.IsChoco(p) && p.tState != 3 && p.core < 28)) n.Add("チョコにブルーム（テンパリング失敗）");
+            if (pieces.Any(p => Cook.IsChoco(p) && p.tState != 3 && p.core < 28)) n.Add("チョコの表面が白くなった（温度の調整に失敗）");
             if (pieces.Any(p => p.sushi != null && p.sushi.dens > .95)) n.Add("シャリを握りすぎて潰れている");
             if (pieces.Any(p => p.sushi != null && p.sushi.stage == "nigiri" && p.sushi.dens < .25)) n.Add("握りが弱くシャリが崩れる");
             if (pieces.Any(p => p.ing == "kome")) n.Add("米に芯が残っている");
@@ -306,29 +306,29 @@ namespace CookingLife
             foreach (var kv in p.comp)
             {
                 var I = Db.I(kv.Key); var pr = ProfOf(kv.Key);
-                if (I != null && pr.meat && pr.safe > 0 && kv.Value > 1 && p.maxCore < pr.safe) iss.Add($"{I.name}の加熱不足（中心{Math.Round(p.maxCore, MidpointRounding.AwayFromZero)}℃ / 基準{pr.safe}℃）");
+                if (I != null && pr.meat && pr.safe > 0 && kv.Value > 1 && p.maxCore < pr.safe) iss.Add($"{I.name}に火が通りきっていません（中が{Math.Round(p.maxCore, MidpointRounding.AwayFromZero)}℃。{pr.safe}℃以上まで焼きましょう）");
             }
-            if (p.contam && p.maxCore < 75) iss.Add($"{Kitchen.PieceName(p)}に生肉からの交差汚染");
+            if (p.contam && p.maxCore < 75) iss.Add($"{Kitchen.PieceName(p)}に、生肉をさわった包丁やまな板の菌がついています");
             if (p.fresh < 12) iss.Add($"{Kitchen.PieceName(p)}が傷んでいる");
-            if (G(p.comp, "egg") > 0 && p.form == "liquid" && p.maxCore < 60 && p.fresh < 60) iss.Add("古い卵の生食");
+            if (G(p.comp, "egg") > 0 && p.form == "liquid" && p.maxCore < 60 && p.fresh < 60) iss.Add("古い卵を生で使っています");
             // 生の魚・貝
             var Ii = p.I; var pi = ProfOf(p.ing);
             if (p.dump == null && Ii != null && Ii.raw && pi.meat && pi.safe == 0 && p.maxCore < 45 && (Ii.prof == "fish" || Ii.prof == "shell"))
-            { if (!(Ii.sashimi || p.q >= 3)) iss.Add($"{Ii.name}は刺身用ではない（生食不可）"); else if (p.fresh < 70) iss.Add($"{Ii.name}の鮮度が刺身に不十分"); }
+            { if (!(Ii.sashimi || p.q >= 3)) iss.Add($"{Ii.name}は刺身用ではありません（生では食べられません）"); else if (p.fresh < 70) iss.Add($"{Ii.name}の鮮度が刺身に不十分"); }
             }
             // 部位
             foreach (var kv in p.comp)
             {
                 var pd = Db.I(kv.Key)?.part; if (pd == null) continue;
                 if (pd.toxic) iss.Add("ふぐの有毒部位（テトロドトキシン）が含まれている");
-                if (pd.sp == "fugu" && !State.S.tools.Contains("license_fugu")) iss.Add("ふぐの調理・提供には免許が必要");
+                if (pd.sp == "fugu" && !State.S.tools.Contains("license_fugu")) iss.Add("ふぐを料理してお客さんに出すには、免許が必要です");
                 var nm = Db.I(kv.Key).name;
-                if (pd.sp != null && pd.sp.EndsWith("O") && p.maxCore < 75 && !iss.Any(x => x.Contains(nm))) iss.Add($"{nm}（内臓）の生食・加熱不足");
+                if (pd.sp != null && pd.sp.EndsWith("O") && p.maxCore < 75 && !iss.Any(x => x.Contains(nm))) iss.Add($"{nm}（内臓）が生か、火が通りきっていません");
             }
             iss = iss.Distinct().ToList();
-            if ((G(p.comp, "unagi_mi") > 0 || G(p.comp, "unagi_kimo") > 0) && p.maxCore < 70) iss.Add("うなぎは生食不可（血液に毒性たんぱく）・中心70℃以上に");
-            if (G(p.comp, "koi") > 0 && p.maxCore < 63) iss.Add("川魚（コイ）の加熱不足");
-            if (G(p.comp, "eggyolk") + G(p.comp, "eggwhite") > 0 && p.form == "liquid" && p.maxCore < 60 && p.fresh < 60 && !iss.Contains("古い卵の生食")) iss.Add("古い卵の生食");
+            if ((G(p.comp, "unagi_mi") > 0 || G(p.comp, "unagi_kimo") > 0) && p.maxCore < 70) iss.Add("うなぎは生では食べられません。中まで70℃以上に火を通しましょう");
+            if (G(p.comp, "koi") > 0 && p.maxCore < 63) iss.Add("川魚（コイ）に火が通りきっていません");
+            if (G(p.comp, "eggyolk") + G(p.comp, "eggwhite") > 0 && p.form == "liquid" && p.maxCore < 60 && p.fresh < 60 && !iss.Contains("古い卵を生で使っています")) iss.Add("古い卵を生で使っています");
             return iss;
         }
 
@@ -579,7 +579,7 @@ namespace CookingLife
             { "エビの背わたが残っている", ("エビの背わたが残っています。下ごしらえで取りましょう。", false) },
             { "過発酵", ("生地を発酵させすぎて、風味と食感が落ちています。発酵の時間を短くしましょう。", false) },
             { "発酵不足で生地が詰まっている", ("発酵が足りず、生地が詰まって固くなっています。もう少し長く発酵させましょう。", false) },
-            { "チョコにブルーム（テンパリング失敗）", ("チョコの表面が白くなっています（テンパリングの失敗）。温度を上げ下げして整えましょう。", false) },
+            { "チョコの表面が白くなった（温度の調整に失敗）", ("チョコの表面が白くなっています（テンパリングの失敗）。温度を上げ下げして整えましょう。", false) },
             { "握りがゆるく、おにぎりが崩れる", ("握りがゆるく、おにぎりが崩れてしまいます。もう少ししっかり握りましょう。", false) },
             { "握りすぎて固いおにぎり", ("強く握りすぎて固くなっています。ふんわり握りましょう。", false) },
             { "形が整っていない", ("形が整っていません。何回か握って形をととのえましょう。", false) },

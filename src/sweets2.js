@@ -69,7 +69,7 @@ function caseSheet() {
     const L = caseList();
     body.innerHTML = L.length ? `<div class="list">${L.map((it, i) => `<div class="item"><div class="grow"><div class="t">${esc(it.name)}</div><div class="s">${yen(it.price)}・${it.score}点・${it.day}日目に並べた</div></div><button class="btn sm" data-cd="${i}">下げる</button></div>`).join('')}</div>` : '<p class="muted">ショーケースは空です</p>';
     body.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { const it = L.splice(+b.dataset.cd, 1)[0]; save(); toast(`「${it.name}」を下げた`); caseSheet(); if (UI.screen === 'cafe') render(); });
-  }, { sub: '下げたスイーツは片付けます（値段は仮）' });
+  }, { sub: '下げたスイーツは片付けます' });
 }
 const _renderCafeSW2 = renderCafe;
 renderCafe = function (el) {
@@ -113,9 +113,9 @@ finishDish = function () {
 /* ---------- ③ 大会 ---------- */
 (() => {
   const sw = CONTESTS.find(c => c.id === 'sweets');
-  if (sw) Object.assign(sw, { name: '洋菓子大会', desc: '見た目の配点が高い。デザート台の飾りで加点', req: d => d.c[0] >= 1.2 && !isWagashi(d.match), reqText: '甘いもの（和菓子以外）' });
+  if (sw) Object.assign(sw, { name: '洋菓子大会', desc: '見た目が重く見られます。デザート台で飾ると点が上がります', req: d => d.c[0] >= 1.2 && !isWagashi(d.match), reqText: '甘いもの（和菓子以外）' });
   const i = CONTESTS.indexOf(sw);
-  CONTESTS.splice(i + 1, 0, { id: 'wagashi', name: '和菓子大会', fee: 2000, prize: [40000, 15000, 5000], w: { taste: 1.3, texture: 1.5, aroma: 1, look: 1.3, tech: 1.2, creat: .8 }, desc: '食感と味の完成度重視。デザート台の飾りで加点', req: d => isWagashi(d.match) && d.cls !== '調理失敗', reqText: '和菓子（みたらし団子・どら焼きなど）', need: 2 });
+  CONTESTS.splice(i + 1, 0, { id: 'wagashi', name: '和菓子大会', fee: 2000, prize: [40000, 15000, 5000], w: { taste: 1.3, texture: 1.5, aroma: 1, look: 1.3, tech: 1.2, creat: .8 }, desc: '食感と味の出来が大事です。デザート台で飾ると点が上がります', req: d => isWagashi(d.match) && d.cls !== '調理失敗', reqText: '和菓子（みたらし団子・どら焼きなど）', need: 2 });
 })();
 const CT_DECO = ['sweets', 'wagashi'];
 /** デザート台の飾り：種類ごとに見た目 +1（最大 15） */

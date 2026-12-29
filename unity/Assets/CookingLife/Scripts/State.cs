@@ -130,7 +130,7 @@ namespace CookingLife
             int before = Db.Lvl(Skill(k)), cb = ChefPts.Lv(this); skills[k] = Skill(k) + n; int after = Db.Lvl(skills[k]), ca = ChefPts.Lv(this);
             string cm = ca > cb ? $"料理人レベルが Lv{ca} に上がった！　能力ポイント +{(ca - cb) * ChefPts.PerLv}（料理人ステータスで振り分けよう）" : null;
             if (after <= before) return cm;
-            string u = Db.Unlocks.TryGetValue(k, out var m) && m.TryGetValue(after, out var x) ? "　解放：" + x : "";
+            string u = Db.Unlocks.TryGetValue(k, out var m) && m.TryGetValue(after, out var x) ? "　使えるようになった：" + x : "";
             return $"{(Db.SkillName.TryGetValue(k, out var nm) ? nm : k)}が Lv{after} に上がった！{u}" + (cm != null ? "\n" + cm : "");
         }
 
@@ -210,7 +210,7 @@ namespace CookingLife
         }
 
         // ================= はじめる・セーブ =================
-        // セーブスロット（3つ・仮）。スロット1は前からのセーブと同じ場所
+        // セーブスロット（3つ）。スロット1は前からのセーブと同じ場所
         public const int SlotN = 3; public static int Slot = 1;
         const string SlotPref = "cookinglife.unity.slot";
         public static string SlotKey(int n) => n == 1 ? SaveKey : SaveKey + ".s" + n;

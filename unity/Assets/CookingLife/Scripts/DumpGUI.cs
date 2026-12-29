@@ -46,7 +46,7 @@ namespace CookingLife
                 dumpFill = Mathf.Round(GUI.HorizontalSlider(new Rect(x + 140, y + 12, w - 220, 30), dumpFill, 4, 45));
                 Ui.Text(new Rect(x + w - 76, y, 76, 40), $"{dumpFill}g", 20, Ui.Gold2, TextAnchor.MiddleRight); y += 46;
                 int n = Math.Min(wraps.Count, (int)Math.Floor(fillW / dumpFill));
-                Ui.Text(new Rect(x, y, w, 40), $"{n}個できます。具が多すぎたり、ひだが少なすぎると加熱中に破れる。", 13, Ui.Muted); y += 44;
+                Ui.Text(new Rect(x, y, w, 40), $"{n}個できます。具が多すぎたり、ひだが少なすぎると、加熱中に破れます。", 13, Ui.Muted); y += 44;
                 float b2 = (w - 8) / 2;
                 if (Ui.Button(new Rect(x, y, b2, 48), "やめる", 15)) CloseSheet();
                 if (Ui.Button(new Rect(x + b2 + 8, y, b2, 48), "包む", 16, true, n > 0))

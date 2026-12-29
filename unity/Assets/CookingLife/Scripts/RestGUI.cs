@@ -57,7 +57,7 @@ namespace CookingLife
                 float x = a.x, w = a.width, y = 0;
                 Ui.Text(new Rect(x, y, w, 30), $"{r.name}「{r.words}」", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 32;
                 if (r.why != "") { Ui.Text(new Rect(x, y, w, 22), r.why, 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24; }
-                var rows = new (string n, double v, string t)[] { ("料理の完成度", r.total / 100.0, r.total.ToString()), ("注文への適合", r.fit, Math.Round(r.fit * 100).ToString()), ("好み", r.pf, Math.Round(r.pf * 100).ToString()), ("温度", r.tf, Math.Round(r.temp) + "℃"), ("満足度", r.sat, Math.Round(r.sat * 100).ToString()) };
+                var rows = new (string n, double v, string t)[] { ("料理の完成度", r.total / 100.0, r.total.ToString()), ("注文に合っているか", r.fit, Math.Round(r.fit * 100).ToString()), ("好み", r.pf, Math.Round(r.pf * 100).ToString()), ("温度", r.tf, Math.Round(r.temp) + "℃"), ("満足度", r.sat, Math.Round(r.sat * 100).ToString()) };
                 foreach (var (n, v, t) in rows)
                 {
                     Ui.Text(new Rect(x, y, 110, 24), n, 14, Ui.Ink, TextAnchor.MiddleLeft, false);
@@ -82,7 +82,7 @@ namespace CookingLife
                 float x = 10, w = Ui.W - 20, y = 8;
                 if (!S.restOwned)
                 {
-                    string t = "まだ店舗を持っていません。小さなレストラン（客席4席・コンロ1台）を開業できます。経営は任意で、料理研究だけを続けても構いません。";
+                    string t = "まだ店舗を持っていません。小さなレストラン（客席4席・コンロ1台）を開業できます。お店を開かずに、料理だけを楽しんでもかまいません。";
                     float th = Ui.TextH(t, w, 14) + 6; Ui.Text(new Rect(x, y, w, th), t, 14, Ui.Muted); y += th + 8;
                     if (Ui.Button(new Rect(x, y, w, 50), $"{State.Yen(120000)}で開業する", 16, true))
                     {
@@ -123,7 +123,7 @@ namespace CookingLife
                 }
                 // メニュー
                 Ui.Text(new Rect(x, y, w, 28), "メニュー", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
-                string note = "保存したレシピを価格付きで登録します。お客さんはメニュー・リクエスト（「辛くない料理」など）・食材指定で注文します。料理の完成度とお客さんの好みは別々に評価されます。";
+                string note = "保存したレシピに値段をつけて、メニューに入れます。お客さんは、メニューから選んだり、「辛くない料理」のようなお願いや、使ってほしい食材を言ったりして注文します。料理の出来と、お客さんの好みに合うかは、別々に見られます。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
                 if (R.menu.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "未登録（下のボタンでレシピから登録）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 28; }
                 foreach (var m in R.menu.ToList())
@@ -170,7 +170,7 @@ namespace CookingLife
                         y += hh + 8;
                     }
                 }
-                y += ItemRow(x, y, w, "客席を2席増やす", $"現在{R.seats}席。大型店への移転は必須ではありません。", br => Ui.Button(br, R.seats >= 12 ? "満席" : State.Yen(cost), 13, false, R.seats < 12) && Do(() =>
+                y += ItemRow(x, y, w, "客席を2席増やす", $"現在{R.seats}席です。大きなお店に移らなくても、ずっと遊べます。", br => Ui.Button(br, R.seats >= 12 ? "満席" : State.Yen(cost), 13, false, R.seats < 12) && Do(() =>
                 {
                     if (S.money < cost) Toast("所持金が足りません"); else { S.money -= cost; R.seats += 2; State.Save(); Toast($"客席が{R.seats}席になった"); }
                 }));

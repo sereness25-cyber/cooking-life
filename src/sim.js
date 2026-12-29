@@ -273,7 +273,7 @@ function potStep(dt) {
     for (const p of Q.pieces) load += (Q.T - p.core) * p.w * .00004 * (p.moist > .5 ? 1.4 : 1);
     Q.T += (Q.heat * .11 / m - (Q.T - 22) * .0015 - load / m) * dt;
     Q.T = Math.min(Q.T, 290);
-    if (Q.T > 230) toastOnce('smoke' + Math.floor(K().t / 120), '⚠ 揚げ油が発煙している！火を弱めて');
+    if (Q.T > 230) toastOnce('smoke' + Math.floor(K().t / 120), '⚠ 揚げ油から煙が出ています！火を弱めましょう');
     for (const p of Q.pieces) {
       heatPiece(p, Q.T * .97, Q.T * .97, 'fry', dt);
       const a = Math.min(Q.oil * .2, p.w * .0006 * dt * (p.coat > 0 ? 1.6 : 1) * (Q.T < 150 ? 1.8 : 1));
@@ -440,11 +440,11 @@ function pieceSafe(p) {
   const issues = [];
   for (const k in p.comp) {
     const pr = PROF[(ING[k] || {}).prof];
-    if (pr && pr.meat && pr.safe > 0 && p.comp[k] > 1 && p.maxCore < pr.safe) issues.push(`${ING[k].name}の加熱不足（中心${Math.round(p.maxCore)}℃ / 基準${pr.safe}℃）`);
+    if (pr && pr.meat && pr.safe > 0 && p.comp[k] > 1 && p.maxCore < pr.safe) issues.push(`${ING[k].name}に火が通りきっていません（中が${Math.round(p.maxCore)}℃。${pr.safe}℃以上まで焼きましょう）`);
   }
-  if (p.contam && p.maxCore < 75) issues.push(`${pieceName(p)}に生肉からの交差汚染`);
+  if (p.contam && p.maxCore < 75) issues.push(`${pieceName(p)}に、生肉をさわった包丁やまな板の菌がついています`);
   if (p.fresh < 12) issues.push(`${pieceName(p)}が傷んでいる`);
-  if ((p.comp.egg || 0) > 0 && p.form === 'liquid' && p.maxCore < 60 && p.fresh < 60) issues.push('古い卵の生食');
+  if ((p.comp.egg || 0) > 0 && p.form === 'liquid' && p.maxCore < 60 && p.fresh < 60) issues.push('古い卵を生で使っています');
   return issues;
 }
 
@@ -735,10 +735,10 @@ function tasteComments(c) {
 function tasteHints(c, W) {
   const h = [];
   if (c[1] < .8) h.push(`塩をあと約${r1((.95 - c[1]) * W / 100)}g（または醤油 約${r1((.95 - c[1]) * W / 16)}ml）`);
-  if (c[1] > 1.35) h.push(`塩分過多。無塩の食材や水を約${Math.round(W * (c[1] / 1.05 - 1))}g足すと薄まる`);
-  if (c[4] < .5) h.push('うま味を足す：醤油・味噌・コンソメ、または肉や焼き色');
-  if (c[7] < .2) h.push('香りを足す：にんにく・こしょう・ハーブ・焼き色');
-  if (c[3] > .3) h.push('苦味は戻せない。火を弱めるか、焦げた部分を取り除く');
+  if (c[1] > 1.35) h.push(`しょっぱすぎます。塩の入っていない食材か水を約${Math.round(W * (c[1] / 1.05 - 1))}g足すと、ちょうどよくなります`);
+  if (c[4] < .5) h.push('うま味を足すなら、醤油・味噌・コンソメを入れるか、肉や焼き色を足しましょう');
+  if (c[7] < .2) h.push('香りを足すなら、にんにく・こしょう・ハーブを入れるか、焼き色をつけましょう');
+  if (c[3] > .3) h.push('苦味は消せません。次は火を弱めるか、焦げたところを取りのぞきましょう');
   return h;
 }
 

@@ -83,7 +83,7 @@ namespace CookingLife
                 Ui.Text(new Rect(x + w - 40, y, 40, 20), v.ToString(), 12, wk ? Ui.Hex("#ff9a88") : Ui.Muted, TextAnchor.MiddleRight, false);
                 y += 22;
             }
-            Ui.Text(new Rect(x, y, w, 18), "★はこの大会で配点が高いところ", 10, Ui.Muted, TextAnchor.MiddleLeft, false); y += 22;
+            Ui.Text(new Rect(x, y, w, 18), "★は、この大会で重く見られるところ", 10, Ui.Muted, TextAnchor.MiddleLeft, false); y += 22;
             string tip = $"次は<color=#f2b552>{SubName[weak]}</color>を上げよう：{Ct3Tip[weak]}"; float th = Ui.TextH(tip, w - 20, 13) + 10;
             var tr = new Rect(x, y, w, th); Ui.Box(tr, new Color(.95f, .71f, .32f, .12f), new Color(.95f, .71f, .32f, .4f), 1);
             Ui.Text(new Rect(x + 10, y + 5, w - 20, th - 10), tip, 13, Ui.Ink); y += th + 8;

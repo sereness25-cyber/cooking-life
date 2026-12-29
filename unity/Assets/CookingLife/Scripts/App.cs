@@ -349,7 +349,7 @@ namespace CookingLife
                 if (Ui.Hit(r)) SlotPickSheet(e.id);
             }
             y += ((k + 1) / 2) * (th + 12);
-            Ui.Text(new Rect(x, y + 4, w, 50), "どの環境から始めても、すべての遊び方に後から手が届きます。\nセーブはこの端末に自動保存されます。", 12, Ui.Muted, TextAnchor.UpperCenter);
+            Ui.Text(new Rect(x, y + 4, w, 50), "どこから始めても、あとからすべての遊び方ができます。\nセーブはこの端末に自動保存されます。", 12, Ui.Muted, TextAnchor.UpperCenter);
             Ui.Text(new Rect(x, y + 50, w, 20), "Unity版 " + Version, 11, Ui.Muted, TextAnchor.UpperCenter);
             return y + 90;
         }
@@ -363,7 +363,7 @@ namespace CookingLife
         static readonly (string id, string name, string desc)[] HubMain =
         {
             ("kitchen", "キッチン", "自由に料理を作る・研究する"), ("cafe", "カフェ・バー", "コーヒー焙煎・紅茶・カクテル"),
-            ("rest", "レストラン", "開業すると営業できる"), ("shop", "食材ショップ", "食材を買う"),
+            ("rest", "レストラン", "お店を開くと営業できます"), ("shop", "食材ショップ", "食材を買う"),
             ("inv", "冷蔵庫・在庫", "保存・冷凍・加工"), ("recipes", "レシピ図鑑", "マイレシピ・定番料理"),
         };
         static readonly (string id, string name, string desc)[] HubProd =
@@ -375,7 +375,7 @@ namespace CookingLife
         {
             ("staff", "スタッフ", "採用・育成"), ("tools", "調理器具・設備", "包丁・フライパン・設備の拡張"),
             ("status", "料理人ステータス", "包丁・火・味"), ("research", "部位研究・解体", "部位比較・熟成"), ("dex", "食材図鑑", "発見した食材"),
-            ("contest", "料理コンテスト", "任意参加・賞金あり"),
+            ("contest", "料理コンテスト", "出るのは自由・賞金がもらえる"),
         };
 
         float HubGUI()
@@ -540,7 +540,7 @@ namespace CookingLife
         {
             TutMark("card:" + c.id, r);
             var S = State.S;
-            if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店舗を利用可能";
+            if (c.id == "shop") c.desc = $"{Db.Shops.Count(x => S.ShopOpen(x))}店で買い物できます";
             if (c.id == "inv") c.desc = $"保存・冷凍（{S.inv.Count}品）";
             if (c.id == "kitchen") c.desc = S.board.Count > 0 ? "まな板に食材があります" : "まな板で食材を切る";
             if (c.id == "contest" && S.contest != null) c.desc = "出場中";
@@ -568,12 +568,12 @@ namespace CookingLife
         {
             var S = State.S; var F = Factory.F(S); if (F.size != null && facTick++ % 60 == 0) Factory.Tick(S, false);
             var conds = Factory.UnlockConds(S);
-            string sub = !F.unlocked ? $"解放条件 {conds.Count(c => c.v >= c.need)}/{conds.Length}" : F.size == null ? "解放済み・建設できます" : $"{F.lines.Count(L => L.batch != null)}/{F.lines.Count}ライン稼働・注文{F.orders.Count(o => o.status == "offer" || o.status == "accepted")}";
+            string sub = !F.unlocked ? $"建てる条件 {conds.Count(c => c.v >= c.need)}/{conds.Length}" : F.size == null ? "建てられます" : $"{F.lines.Count(L => L.batch != null)}/{F.lines.Count}ライン稼働・注文{F.orders.Count(o => o.status == "offer" || o.status == "accepted")}";
             if (!F.unlocked)
             {
                 // まだ使えないときは小さい1行
                 var lr = new Rect(x, y, w, 40); Ui.Box(lr, new Color(.12f, .08f, .05f, .7f), Ui.Hex("#6b5230"), 1f);
-                Ui.Text(new Rect(lr.x + 14, lr.y, lr.width * .6f, lr.height), "食品工場（未解放）", 14, Ui.Muted, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(lr.x + 14, lr.y, lr.width * .6f, lr.height), "食品工場（まだ建てられません）", 14, Ui.Muted, TextAnchor.MiddleLeft, false);
                 Ui.Text(new Rect(lr.x, lr.y, lr.width - 14, lr.height), sub, 12, Ui.Muted, TextAnchor.MiddleRight, false);
                 if (Ui.Hit(lr)) Go("factory");
                 return y + 48;
@@ -582,7 +582,7 @@ namespace CookingLife
             var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3); Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));
             var hd = Img.Get("factory", "head"); if (hd != null) { Ui.Cover(new Rect(ir.xMax - ir.width * .4f, ir.y, ir.width * .4f, ir.height), hd); Ui.Grad(new Rect(ir.xMax - ir.width * .4f, ir.y, ir.width * .2f, ir.height), Ui.Hex("#2c1d12"), new Color(.17f, .11f, .07f, 0)); }
             var ic = Img.Get("factory", "fac"); if (ic != null) Ui.Fit(new Rect(ir.x + 8, ir.y + 10, 46, 46), ic);
-            Ui.Text(new Rect(ir.x + 62, ir.y + 6, ir.width * .55f, 30), "食品工場" + (F.unlocked ? "" : "  <size=11>（未解放）</size>"), 17, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(ir.x + 62, ir.y + 6, ir.width * .55f, 30), "食品工場" + (F.unlocked ? "" : "  <size=11>（まだ建てられません）</size>"), 17, Ui.Gold2, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(ir.x + 62, ir.y + 36, ir.width * .55f, 24), sub, 12, Ui.Ink, TextAnchor.MiddleLeft, false);
             if (Ui.Hit(r)) Go("factory");
             return y + 78;
@@ -631,7 +631,7 @@ namespace CookingLife
             var top = new Rect(0, 0, Ui.W, Ui.W * 0.6f);
             if (ph != null) { Ui.Cover(top, ph); Ui.Grad(new Rect(0, top.height * 0.4f, Ui.W, top.height * 0.6f + 1), new Color(0.13f, 0.08f, 0.05f, 0), Ui.Bg); }
             Ui.Text(new Rect(x, top.yMax - 20, w, 50), name, 30, Ui.Gold2, TextAnchor.MiddleCenter, false);
-            Ui.Text(new Rect(x, top.yMax + 40, w, 80), "この画面は Unity 版ではまだ準備中です。\nブラウザ版では遊べます。順番に作っていきます。", 16, Ui.Ink, TextAnchor.UpperCenter);
+            Ui.Text(new Rect(x, top.yMax + 40, w, 80), "この画面はまだ準備中です。もうしばらくお待ちください。", 16, Ui.Ink, TextAnchor.UpperCenter);
             if (Ui.Button(new Rect(x + 60, top.yMax + 140, w - 120, 54), "もどる", 18, true)) Go("hub");
         }
     }

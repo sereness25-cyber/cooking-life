@@ -59,7 +59,7 @@ namespace CookingLife
             if (B.pieces.Any(p => p.ing == "rice"))
             {
                 if (shari != null) Ui.Text(new Rect(x, y, w - 170, 40), $"シャリ {Math.Round(shari.core)}℃" + (State.S.SpecLv("shari") >= 2 ? $"・酢 {shari.comp["vinegar"] / shari.w * 100:0.0}%（適正5〜13%）" : "") + (shari.mash > 1 ? "・混ぜすぎ" : ""), 12, Ui.Muted, TextAnchor.MiddleLeft, false);
-                if (Ui.Button(new Rect(x + w - 164, y, 164, 40), "うちわであおぐ", 13)) { SushiCook.Fan(); State.Save(); SuNote("うちわであおいだ（シャリが冷めてツヤが出る）"); }
+                if (Ui.Button(new Rect(x + w - 164, y, 164, 40), "うちわであおぐ", 13)) { SushiCook.Fan(); State.Save(); SuNote("うちわであおいだ（シャリが冷めて、ツヤが出ます）"); }
                 y += 46;
             }
             if (yeast || moldOk)
@@ -68,7 +68,7 @@ namespace CookingLife
                 if (yeast && Ui.Button(new Rect(x, y, b2, 40), "発酵を待つ（30分）", 13)) FastForward(1800);
                 if (yeast && Tab(new Rect(x + b2 + 6, y, b2, 40), B.proofer ? "発酵器から出す" : "発酵器に入れる", B.proofer, 13))
                 {
-                    if (!State.S.layoutOwned.Contains("proofer")) Toast("発酵器がありません（設備の拡張で購入）");
+                    if (!State.S.layoutOwned.Contains("proofer")) Toast("発酵器がありません（「設備の拡張」で買えます）");
                     else { B.proofer = !B.proofer; State.Save(); Toast(B.proofer ? "発酵器に入れた（35℃）" : "発酵器から出した"); }
                 }
                 if (yeast) y += 46;
@@ -159,7 +159,7 @@ namespace CookingLife
                 Ui.Text(new Rect(x, y, w, 24), $"{Math.Round(m.w, 1)}g を何個に分けますか？", 14, Ui.Muted); y += 30;
                 n = Mathf.Round(GUI.HorizontalSlider(new Rect(x, y + 10, w, 30), n, 1, 8)); y += 40;
                 Ui.Text(new Rect(x, y, w, 40), $"{n}個（各{Math.Round(m.w / n)}g）", 24, Ui.Gold2, TextAnchor.MiddleCenter, false); y += 46;
-                if (Tab(new Rect(x, y, w, 40), dent ? "中央をくぼませる（火の通りが均一に）：する" : "中央をくぼませる：しない", dent, 13)) dent = !dent;
+                if (Tab(new Rect(x, y, w, 40), dent ? "真ん中をくぼませる（中まで均一に火が通ります）：する" : "中央をくぼませる：しない", dent, 13)) dent = !dent;
                 y += 50;
                 if (Ui.Button(new Rect(x, y, w, 52), "成形する", 18, true)) { Cook.Shape(m, (int)n, dent); sel.Clear(); State.Save(); CloseSheet(); Toast($"{(int)n}個に成形した"); }
                 return y + 58;
@@ -287,7 +287,7 @@ namespace CookingLife
                     {
                         var r = Cook.CrackEgg(ptrHit, sp);
                         if (r == "weak") Toast("力が弱くてヒビが入らない。もう少し速くなぞる");
-                        else { Snd.P("crack"); Toast(r == "shell" ? "強すぎて殻が混じった！" : "きれいに割れた"); S.AddXP("knife", 1); }
+                        else { Snd.P("crack"); Toast(r == "shell" ? "強すぎて、殻が入ってしまいました！" : "きれいに割れた"); S.AddXP("knife", 1); }
                     }
                 }
                 State.Save(); e.Use();

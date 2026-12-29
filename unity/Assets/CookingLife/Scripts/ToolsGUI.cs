@@ -72,7 +72,7 @@ namespace CookingLife
                 y += FaHeading(x, y, w, "フライパン");
                 foreach (var p in Db.Pans)
                 {
-                    string sub = $"{p.note}・熱応答{(p.resp > .05 ? "速い" : p.resp > .03 ? "普通" : "遅い")}・蓄熱{(p.cap > 2 ? "高" : p.cap > 1.2 ? "中" : "低")}";
+                    string sub = $"{p.note}。火加減の伝わり方：{(p.resp > .05 ? "速い" : p.resp > .03 ? "ふつう" : "ゆっくり")}・熱のたまりやすさ：{(p.cap > 2 ? "高い" : p.cap > 1.2 ? "ふつう" : "低い")}";
                     var pid = p.id;
                     y += ItemRowPop(x, y, w, p.name, sub, br => S.pans.Contains(pid)
                         ? (S.panTool == pid ? FaDone(br, "使用中") : Tab(br, "使う", false, 14)) && Do(() => { S.panTool = pid; State.Save(); Toast($"{p.name}を使う"); })
@@ -88,7 +88,7 @@ namespace CookingLife
                         : FaBuyBtn(br, k.price) && Do(() => Buy(k.name, k.price, () => { S.knives.Add(kid); S.knife = kid; S.sharp = 100; })), true);
                 }
                 {
-                    string sub = $"使うほど落ちる。砥石で研ぐ（手動）か、研ぎ屋に出す（{State.Yen(1200)}・すぐ）";
+                    string sub = $"使うほど切れ味が落ちます。砥石で自分で研ぐか、研ぎ屋さんに頼むとすぐもどります（{State.Yen(1200)}）";
                     float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 84 + sh);
                     Ui.Box(r, Ui.Hex("#33200f"), Ui.Hex("#c99a4a"), 2);
                     Ui.Text(new Rect(r.x + 10, r.y + 6, w - 20, 26), $"切れ味 {Math.Round(S.sharp)}%", 16, Ui.Ink, TextAnchor.MiddleLeft, false);
@@ -105,7 +105,7 @@ namespace CookingLife
                     var gid = g.id;
                     y += ItemRowPop(x, y, w, g.name, g.note ?? "", br => S.tools.Contains(gid)
                         ? FaDone(br, "所有")
-                        : FaBuyBtn(br, g.price) && Do(() => { if (gid == "license_fugu" && S.SpecLv("washoku") < 2) { Toast("受験資格：和食・魚の下処理 Lv2 以上"); return; } Buy(g.name, g.price, () => S.tools.Add(gid)); if (gid == "license_fugu" && S.tools.Contains(gid)) Toast("ふぐ処理師免許を取得した！ふぐの仕入れ・解体・提供が可能に"); }), true);
+                        : FaBuyBtn(br, g.price) && Do(() => { if (gid == "license_fugu" && S.SpecLv("washoku") < 2) { Toast("受けられる条件：和食・魚の下処理が Lv2 以上"); return; } Buy(g.name, g.price, () => S.tools.Add(gid)); if (gid == "license_fugu" && S.tools.Contains(gid)) Toast("ふぐ処理師免許を取得した！ふぐを仕入れて、さばいて、お客さんに出せるようになりました"); }), true);
                 }
                 return y + 20;
             });
@@ -119,19 +119,19 @@ namespace CookingLife
             ("stove", "コンロの火力を上げる", 2, new[] { 20000, 50000 }) };
         static readonly (string id, string name, int price, string eff)[] FacBuy = {
             ("dishwasher", "食洗機", 15000, "スタッフが料理を作ったときの疲れ −40%"),
-            ("proofer", "発酵器", 8000, "ボウルでパン生地を35℃で発酵できる"),
-            ("smoker", "燻製器", 12000, "冷蔵庫の「加工」で燻製ができる"),
-            ("sousvide", "低温調理器", 25000, "鍋に「低温調理 63℃」ボタン。お湯を63℃に保ち、肉をしっとり仕上げる"),
-            ("chiller", "ブラストチラー", 30000, "作った料理（作り置き）の鮮度の落ち方が半分になる"),
-            ("icemaker", "製氷機", 10000, "透明な氷：冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点 +3"),
-            ("pizzaoven", "ピザ窯", 40000, "オーブンの設定温度が450℃まで上がる（ふつうは250℃まで）"),
-            ("ricecooker", "業務用炊飯器", 18000, "鍋でご飯が1.6倍の速さで炊ける"),
+            ("proofer", "発酵器", 8000, "ボウルでパン生地を35℃で発酵させられます"),
+            ("smoker", "燻製器", 12000, "冷蔵庫の「加工」で燻製が作れます"),
+            ("sousvide", "低温調理器", 25000, "鍋に「低温調理 63℃」ボタンがつきます。お湯を63℃に保って、お肉をしっとり仕上げます"),
+            ("chiller", "ブラストチラー", 30000, "作り置きの料理の鮮度が、半分の速さでしか落ちなくなります"),
+            ("icemaker", "製氷機", 10000, "透明な氷が作れます。冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点が +3 になります"),
+            ("pizzaoven", "ピザ窯", 40000, "オーブンを450℃まで上げられます（ふつうは250℃まで）"),
+            ("ricecooker", "業務用炊飯器", 18000, "鍋でご飯が1.6倍の速さで炊けます"),
             ("vacuum", "真空包装機", 22000, "冷蔵庫・冷凍庫の食材の鮮度の落ち方 −40%"),
-            ("fproc", "フードプロセッサー", 28000, "まな板で選んだ食材を、ボタン1つでみじん切り（野菜）・角切り（肉・魚など）・薄切りにする（包丁は減らない）"),
-            ("peeler", "皮むき機", 32000, "まな板で選んだ野菜の皮を、ボタン1つでむく"),
-            ("heatlamp", "保温ランプ", 15000, "皿に盛った料理が冷めにくい（冷める速さ 1/3）"),
-            ("stove2", "コンロを増やす（2台目）", 45000, "フライパンと鍋をもう1つずつ使える（フライパン・鍋の画面の「コンロ1｜コンロ2」で切りかえ。見ていない方も火は進む）"),
-            ("dessert", "デザート台", 35000, "皿の画面で、生クリームなどを指で「絞る」・果物を「のせる」・粉砂糖などを「ふる」飾りつけができる（見た目の点が上がる）") };
+            ("fproc", "フードプロセッサー", 28000, "まな板で選んだ食材を、ボタン1つでみじん切り（野菜）・角切り（肉・魚など）・薄切りにできます（包丁の切れ味は落ちません）"),
+            ("peeler", "皮むき機", 32000, "まな板で選んだ野菜の皮を、ボタン1つでむけます"),
+            ("heatlamp", "保温ランプ", 15000, "お皿に盛った料理が冷めにくくなります（冷める速さが3分の1）"),
+            ("stove2", "コンロを増やす（2台目）", 45000, "フライパンと鍋をもう1つずつ使えます（フライパン・鍋の画面の「コンロ1｜コンロ2」で切りかえます。見ていない方も、火は通り続けます）"),
+            ("dessert", "デザート台", 35000, "皿の画面で、生クリームなどを指で「絞る」・果物を「のせる」・粉砂糖などを「ふる」飾りつけができます（見た目の点が上がります）") };
         static string FacEff(string id, int lv) => id == "stove" ? $"フライパン・鍋の温まる速さ {100 + lv * 30}%" : id == "storage" ? $"冷蔵庫・冷凍庫・常温棚に入る量 ×{1 + lv * .5:0.0}" : id == "counter" ? $"スタッフが同時に作れる料理 {2 + lv * 2}品" : $"スタッフの調理の速さ {100 + lv * 10}%";
         static int FacLv(State S, string id) => id == "stove" ? S.facStove : id == "storage" ? S.facStorage : id == "counter" ? S.facCounter : S.facFlow;
         void LayoutGUI()
@@ -142,7 +142,7 @@ namespace CookingLife
             {
                 float x = 10, w = Ui.W - 20, y = 0;
                 y = ToolTabs(x, y, w, "layout");
-                string exp = "お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。";
+                string exp = "お金を払って設備をよくします。よくするほど、たくさんしまえるようになり、スタッフの料理も上手になります。";
                 float eh = Ui.TextH(exp, w, 12) + 4; Ui.Text(new Rect(x, y, w, eh), exp, 12, Ui.Muted); y += eh + 8;
                 y += FaHeading(x, y, w, "レベルアップ");
                 foreach (var f in FacUp)

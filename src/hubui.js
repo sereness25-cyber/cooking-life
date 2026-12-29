@@ -8,8 +8,8 @@ renderHub = function () {
   const D = {
     kitchen: ['キッチン', cooking ? '調理途中の食材があります' : '自由に料理を作る・研究する'],
     cafe: ['カフェ・バー', 'コーヒー焙煎・紅茶・カクテル'],
-    rest: ['レストラン', S.rest.owned ? (S.rest.open ? '営業中' : `客席${S.rest.seats}席・メニュー${S.rest.menu.length}品`) : '開業すると営業できる'],
-    shop: ['食材ショップ', `${Object.keys(SHOPS).filter(s => shopOpen(s)).length}店舗を利用可能`],
+    rest: ['レストラン', S.rest.owned ? (S.rest.open ? '営業中' : `客席${S.rest.seats}席・メニュー${S.rest.menu.length}品`) : 'お店を開くと営業できます'],
+    shop: ['食材ショップ', `${Object.keys(SHOPS).filter(s => shopOpen(s)).length}店で買い物できます`],
     inv: ['冷蔵庫・在庫', `保存・冷凍・加工${S.processing.length ? `（加工中${S.processing.length}）` : ''}`],
     recipes: ['レシピ図鑑', `マイレシピ${S.recipes.length}・定番${Object.keys(S.discovered).filter(x => RECIPE[x]).length}/${RECIPES.length}`],
     farm: ['農場', `${farmState().plots.filter(p => p.crop).length}/${farmState().plots.length}区画で栽培中`],
@@ -23,7 +23,7 @@ renderHub = function () {
     status: ['料理人ステータス', `包丁Lv${lvl(S.skills.knife)}・火Lv${lvl(S.skills.heat)}・味Lv${lvl(S.skills.taste)}`],
     research: ['部位研究・解体', nBt ? `解体待ち${nBt}件・部位比較・熟成` : '部位比較・熟成・目利き'],
     dex: ['食材図鑑', `${Object.keys(S.seen).length}種を発見`],
-    contest: ['料理コンテスト', S.contest ? '出場中' : '任意参加・賞金あり']
+    contest: ['料理コンテスト', S.contest ? '出場中' : '出るのは自由・賞金がもらえる']
   };
   const I = HUB2_IMG;
   const big = id => `<button class="hb-m" data-go="${id}"><img class="hb-ph" src="${I['p_' + id]}" alt=""><img class="hb-ic" src="${I['i_' + id]}" alt=""><span class="hb-tx"><b>${D[id][0]}</b><small>${esc(D[id][1])}</small></span></button>`;

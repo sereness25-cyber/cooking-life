@@ -52,7 +52,7 @@ for (const id of ['macaron', 'choux', 'rollcake', 'muffin', 'fruittart', 'montbl
 }
 
 /* ---- デザート台（設備の拡張で買う）：皿の画面で「絞る」「のせる」「ふる」 ---- */
-FACIL_BUY.dessert = { name: 'デザート台', ic: '🍰', price: 35000, eff: '皿の画面で、生クリームなどを指で「絞る」・果物を「のせる」・粉砂糖などを「ふる」飾りつけができる（見た目の点が上がる）' };
+FACIL_BUY.dessert = { name: 'デザート台', ic: '🍰', price: 35000, eff: '皿の画面で、生クリームなどを指で「絞る」・果物を「のせる」・粉砂糖などを「ふる」飾りつけができます（見た目の点が上がります）' };
 const DZ_PIPE = ['cream', 'chocolate', 'anko', 'tsubuan', 'kuromitsu', 'honey'];
 const DZ_DUST = [['sugar', '粉砂糖', '#fbfaf6'], ['cocoa', 'ココア', '#5a3220'], ['matcha', '抹茶', '#6a9a3a'], ['kinako', 'きな粉', '#d9b36a']];
 const dzOn = () => facHas('dessert');

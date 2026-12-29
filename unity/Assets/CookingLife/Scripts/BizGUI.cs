@@ -28,7 +28,7 @@ namespace CookingLife
             Scroll(new Rect(0, top, Ui.W, Ui.H - top), () =>
             {
                 float x = 10, w = Ui.W - 20, y = 8;
-                Ui.Text(new Rect(x, y, w, 20), "委託販売・NPCが買うと売上になります", 12, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 24;
+                Ui.Text(new Rect(x, y, w, 20), "市場にあずけて売ってもらいます。お客さんが買うと売上になります", 12, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 24;
                 { float bw = (w - 12) / 3;
                   if (Ui.Button(new Rect(x, y, bw, 42), "市場のしくみ ？", 13)) MkHelpSheet();
                   if (Ui.Button(new Rect(x + bw + 6, y, bw, 42), "おまかせ出品", 14)) MkAutoSheet();
@@ -40,7 +40,7 @@ namespace CookingLife
                     M.contracts.TryGetValue(R.k, out var c); var rk = c != null ? Market.Ranks[c.rank] : null; int wk = Rest.Weekday(S); bool open = R.days.Contains(wk) && S.min >= R.open && S.min < R.close; var k = R.k;
                     string title = $"{R.name}  <size=11><color={(open ? "#7cc47c" : "#b9a88f")}>{(R.days.Length < 7 ? "土日のみ " : "")}{HM(R.open)}〜{HM(R.close)}{(open ? " 営業中" : "")}</color>  " + (c != null ? $"<color=#ffe2a6>{rk.name}・出品枠{M.list.Count(l => l.mk == k && l.qty > 0)}/{rk.slots}</color>" : "<color=#e45a3d>未契約</color>") + "</size>";
                     var btns = new List<(string, bool, bool, Action)>();
-                    btns.Add(Market.Visited(S, k) ? B("今日訪問済み", () => { mkTab = "info"; mkInfo = k; }, true) : B("行く（30分）", () => { Market.Visit(S, k); S.min += 30; mkTab = "info"; mkInfo = k; BDone($"{R.name}を見に来た。最新の売れ筋が分かります"); }));
+                    btns.Add(Market.Visited(S, k) ? B("今日はもう行った", () => { mkTab = "info"; mkInfo = k; }, true) : B("行く（30分）", () => { Market.Visit(S, k); S.min += 30; mkTab = "info"; mkInfo = k; BDone($"{R.name}を見に来た。最新の売れ筋が分かります"); }));
                     if (c != null) { if (c.rank < 3) btns.Add(B($"ランクアップ {State.Yen(Market.Ranks[c.rank + 1].fee)}", () => { var e = Market.RankUp(S, k); if (e != null) Toast(e); else BDone($"{Market.Ranks[c.rank].name}ランクになった（出品枠{Market.Ranks[c.rank].slots}）"); })); }
                     else btns.Add(B($"出品契約 {State.Yen(Market.Ranks[1].fee)}", () => { var e = Market.Contract(S, k); if (e != null) Toast(e); else BDone($"{R.name}と出品契約を結んだ"); }, true, true));
                     y = FRow(x, y, w, title, R.desc + (c != null ? $"・手数料{Math.Round(rk.comm * 100)}%・月額{State.Yen(rk.monthly)}" : ""), btns.ToArray());
@@ -73,7 +73,7 @@ namespace CookingLife
                               : FRow(x, y, w, L.name + "  <color=#7cc47c>売り切れ！</color>", $"{Market.Mk(L.mk).name}・{L.sold}個売れた（在庫なし）");
             }
             if (L0.Count == 0 && outs.Count > 0) return y;
-            if (L0.Count == 0) return FNote(x, y, w, "出品している商品はありません。「出品する」から、作った料理・自社製品・収穫物を市場に預けよう。NPCが買うと売上になります。", 13, Ui.Ink);
+            if (L0.Count == 0) return FNote(x, y, w, "出品している商品はありません。「出品する」から、作った料理・自社製品・収穫物を市場に預けよう。お客さんが買うと売上になります。", 13, Ui.Ink);
             foreach (var L in L0)
             {
                 var f = Market.Forecast(S, L); double pr = Market.EffPrice(S, L); var LL = L; var rv = Market.RevOf(S, L.key);
@@ -107,7 +107,7 @@ namespace CookingLife
             var S0 = State.S; var M0 = Market.MK(S0); var mks = M0.contracts.Keys.ToList();
             if (mks.Count == 0) { Toast("まず市場と出品契約を結んでください"); return; }
             var lots0 = S0.inv.Where(Market.Listable).ToList();
-            if (lots0.Count == 0) { Toast("出品できるものがありません（料理を作って「冷蔵庫で保存」・自社製品・収穫物）"); return; }
+            if (lots0.Count == 0) { Toast("出品できるものがありません（作った料理を「冷蔵庫で保存」するか、工場の製品・とれた作物を用意しましょう）"); return; }
             Market.EnsureBrand(S0);
             string mk = mks[0], brand = Market.Brands(S0)[0].id, policy = "keep", deliv = "carry"; int uid = lots0[0].uid, qty = 1; double price = -1;
             Sheet("市場に出品する", r =>
@@ -125,7 +125,7 @@ namespace CookingLife
                 y = Chooser(x, y, w, "納品方法", new List<(string, string)> { ("carry", $"直接持ち込み（{Market.CarryMin}分・最新情報も見られる）"), ("ship", $"配送サービス（{State.Yen(Market.Ship)}）") }, deliv, v => deliv = v);
                 var L = Market.Draft(S, l, mk, qty, price, brand); var f = Market.Forecast(S, L); var rk = Market.Ranks[Market.MK(S).contracts[mk].rank];
                 y = FNote(x, y, w, $"{L.genre}・品質{L.q}・原価{YenD(L.cost)}/個・推奨{YenD(L.@ref)}・在庫{L.qty}\n予想販売 {f.lo}〜{f.hi}個/日・予想売上{YenD(f.rev)}・予想利益{YenD(f.profit)}・売れ残り{f.left}\n手数料{Math.Round(rk.comm * 100)}%・枠{Market.MK(S).list.Count(z => z.mk == mk && z.qty > 0)}/{rk.slots}", 13, Ui.Ink);
-                y = FNote(x, y, w, "納品は24時間いつでも可能。販売は市場の営業時間内に行われます。", 11) + 6;
+                y = FNote(x, y, w, "品物はいつでもあずけられます。売れるのは、市場が開いている時間だけです。", 11) + 6;
                 if (Ui.Button(new Rect(x, y, hw, 44), "やめる", 15)) CloseSheet();
                 if (Ui.Button(new Rect(x + hw + 6, y, hw, 44), "出品", 15, true))
                 {
@@ -181,7 +181,7 @@ namespace CookingLife
         float MkRevT(State S, float x, float y, float w)
         {
             var M = Market.MK(S); var keys = M.rev.Where(kv => kv.Value.n > 0).ToList();
-            if (keys.Count == 0) return FNote(x, y, w, "口コミはまだありません。購入したお客さんの一部が評価を書きます。", 13);
+            if (keys.Count == 0) return FNote(x, y, w, "口コミはまだありません。買ったお客さんの何人かが感想を書いてくれます。", 13);
             foreach (var kv in keys)
             {
                 var r = kv.Value; var L = M.list.FirstOrDefault(l => l.key == kv.Key); string nm = L != null ? L.name : (kv.Key.Contains(":") ? kv.Key.Substring(kv.Key.IndexOf(':') + 1) : kv.Key);
@@ -277,12 +277,12 @@ namespace CookingLife
             if (!Corp.IsCorp(S))
             {
                 var f = Corp.FoundCheck(S);
-                y = FHead(x, y, w, "会社を設立する（任意）");
-                y = FNote(x, y, w, "個人事業のままでも遊べます。会社にすると個人と会社のお金が分かれ、法人向けの融資・企業取引・事業部経営ができます。会社化後も自分で料理できます。") + 4;
+                y = FHead(x, y, w, "会社を作る（作らなくても遊べます）");
+                y = FNote(x, y, w, "会社を作らなくても遊べます。会社にすると、自分のお金と会社のお金が分かれ、会社向けの借り入れや、会社どうしの取引、事業部の経営ができるようになります。会社にしたあとも、自分で料理できます。") + 4;
                 foreach (var (n, v, need) in f.c) y = Pair(x, y, w, n, $"{YenD(v)} / {YenD(need)}{(v >= need ? "  <color=#7cc47c>達成</color>" : "")}");
-                y = Pair(x, y, w, "設立費用", $"{YenD(Corp.FoundFee)}（仮）") + 6;
+                y = Pair(x, y, w, "設立費用", $"{YenD(Corp.FoundFee)}") + 6;
                 if (coCap < 0) coCap = Math.Max(Corp.MinCap, Math.Round(S.money * .5 / 10000, MidpointRounding.AwayFromZero) * 10000);
-                foreach (var (lab, get, set) in new (string, Func<string>, Action<string>)[] { ("会社名", () => coName, v => coName = v), ("ロゴ（文字）", () => coLogo, v => coLogo = v.Length > 4 ? v.Substring(0, 4) : v), ("本社所在地", () => coHq, v => coHq = v), ("代表者", () => coRep, v => coRep = v), ("役員（読点区切り）", () => coOff, v => coOff = v) })
+                foreach (var (lab, get, set) in new (string, Func<string>, Action<string>)[] { ("会社名", () => coName, v => coName = v), ("ロゴ（文字）", () => coLogo, v => coLogo = v.Length > 4 ? v.Substring(0, 4) : v), ("本社所在地", () => coHq, v => coHq = v), ("代表者", () => coRep, v => coRep = v), ("役員（「、」で区切って入力）", () => coOff, v => coOff = v) })
                 { Ui.Text(new Rect(x, y, 120, 36), lab, 12, Ui.Muted, TextAnchor.MiddleLeft, false); set(Field(new Rect(x + 120, y, w - 120, 36), get(), lab)); y += 42; }
                 y = Chooser(x, y, w, "会社形態", new List<(string, string)> { ("株式会社", "株式会社"), ("合同会社", "合同会社") }, coForm, v => coForm = v);
                 Stepper(x, y, hw, "資本金", YenD(coCap), d => coCap = Math.Max(Corp.MinCap, coCap + Math.Sign(d) * (Math.Abs(d) >= 100 ? 100000 : 10000)));
@@ -299,7 +299,7 @@ namespace CookingLife
             y = Pair(x, y, w, "役員", C.officers.Count > 0 ? string.Join("・", C.officers) : "なし"); y = Pair(x, y, w, "資本金", YenD(C.cap)); y = Pair(x, y, w, "利益剰余金", YenD(C.retained));
             y = Pair(x, y, w, "役員報酬", YenD(C.salary) + "/月"); y = Pair(x, y, w, "会社への貸付", YenD(C.ownerLoan)); y = Pair(x, y, w, "会社からの借入", YenD(C.loanToOwner));
             y = FHead(x, y + 8, w, "個人 ↔ 会社のお金");
-            y = FNote(x, y, w, "会社のお金を個人が自由に使うことはできません。下の取引で移動します。", 11);
+            y = FNote(x, y, w, "会社のお金を、自分のお金として自由には使えません。下のボタンで移します。", 11);
             y = Stepper(x, y, w, "金額", YenD(trAmt), d => trAmt = Math.Max(10000, trAmt + Math.Sign(d) * (Math.Abs(d) >= 100 ? 100000 : 10000)));
             var trs = new[] { ("invest", "出資（個人→会社）"), ("lendToCorp", "会社に貸す"), ("repayOwner", "貸付を返してもらう"), ("lendToOwner", "会社から借りる"), ("dividend", "配当を受け取る"), ("sellAsset", "個人設備を会社に売る") };
             for (int i = 0; i < trs.Length; i++) { var t = trs[i]; if (Ui.Button(new Rect(x + (i % 2) * (hw + 6), y + (i / 2) * 44, hw, 38), t.Item2, FitFont(t.Item2, hw, 13))) { var e = Corp.Transfer(S, t.Item1, trAmt); if (e != null) Toast(e); else BDone("取引を記録した"); } }
@@ -316,10 +316,10 @@ namespace CookingLife
             y = Pair(x, y, w, "販売費", YenD(cur["sell"])); y = Pair(x, y, w, "その他経費", YenD(cur["cost"])); y = Pair(x, y, w, "営業利益", YenD(pl.op), pl.op >= 0 ? Ui.Ok : Ui.Hot);
             y = FHead(x, y + 8, w, "資産・負債");
             bool corp = Corp.IsCorp(S);
-            y = Pair(x, y, w, $"現金（{(corp ? "会社" : "個人")}）", State.Yen(S.money)); y = Pair(x, y, w, "売掛金（未入金）", YenD(ar)); y = Pair(x, y, w, "買掛金（未払い）", YenD(ap)); y = Pair(x, y, w, "借入金", YenD(debt));
+            y = Pair(x, y, w, $"現金（{(corp ? "会社" : "個人")}）", State.Yen(S.money)); y = Pair(x, y, w, "まだ受け取っていないお金", YenD(ar)); y = Pair(x, y, w, "まだ払っていないお金", YenD(ap)); y = Pair(x, y, w, "借入金", YenD(debt));
             y = Pair(x, y, w, "累計の税金", YenD(B.taxPaid) + (corp ? $"（個人 {YenD(S.personal.taxPaid)}）" : ""));
-            y = Pair(x, y, w, "税率（仮）", corp ? $"法人{Corp.TaxCorp * 100}%・役員報酬{Corp.TaxSalary * 100}%" : $"事業所得{Corp.TaxPersonal * 100}%");
-            y = FNote(x, y + 4, w, "売上と入金は別です。工場の納品などは売掛金として14日後に入金されます。月末（30日ごと）に決算して税金・返済・役員報酬を処理します。", 11) + 4;
+            y = Pair(x, y, w, "税率", corp ? $"法人{Corp.TaxCorp * 100}%・役員報酬{Corp.TaxSalary * 100}%" : $"事業所得{Corp.TaxPersonal * 100}%");
+            y = FNote(x, y + 4, w, "売れた日と、お金が入る日はちがいます。工場の納品などは、14日後にお金が入ります。30日ごとに月末のしめがあり、税金・借りたお金の返済・役員のお給料が払われます。", 11) + 4;
             y = FHead(x, y, w, "月次決算の履歴");
             if (B.months.Count == 0) y = FNote(x, y, w, "まだありません", 12);
             foreach (var m in B.months) y = FRow(x, y, w, $"{m.day}日目の締め", $"売上{YenD(m.rev)}・営業利益{YenD(m.op)}・利息{YenD(m.interest)}・税金{YenD(m.tax)}・純利益{YenD(m.net)}");
@@ -398,7 +398,7 @@ namespace CookingLife
         {
             double wage = S.staff.Sum(s => s.wage);
             y = Pair(x, y, w, "スタッフ", $"{S.staff.Count}人"); y = Pair(x, y, w, "昨日の人件費", YenD(wage));
-            y = FRow(x, y + 4, w, "福利厚生", S.welfare ? "導入済み（人件費+15%・意欲アップ）" : "なし", B(S.welfare ? "やめる" : "導入する", () => { S.welfare = !S.welfare; BDone(S.welfare ? "福利厚生（社会保険・有給休暇）を導入" : "福利厚生をやめた"); }));
+            y = FRow(x, y + 4, w, "福利厚生", S.welfare ? "導入しています（人件費 +15%・やる気が上がります）" : "なし", B(S.welfare ? "やめる" : "導入する", () => { S.welfare = !S.welfare; BDone(S.welfare ? "福利厚生（社会保険・有給休暇）を導入" : "福利厚生をやめた"); }));
             y = FHead(x, y, w, "部門別の人件費（1日）");
             var by = new Dictionary<string, double>();
             foreach (var s in S.staff) { string k = s.assign == "ranch" ? "農業・畜産" : s.assign == "aqua" ? "水産・養殖" : s.assign == "factory" ? "食品製造" : StaffSys.StoreName(S, s.store); by[k] = (by.TryGetValue(k, out var v) ? v : 0) + s.wage; }
@@ -432,10 +432,10 @@ namespace CookingLife
                     if (dd.Contains("ブランド")) foreach (var b in Market.Brands(S)) b.aware = Math.Max(0, Math.Min(100, b.aware + v / 1e5));
                     BDone("投資した");
                 });
-                if (Ui.Button(new Rect(x + (pw + 6) * 2, y, pw, 38), D.closed ? "再開" : "撤退", 13, !D.closed)) { D.closed = !D.closed; BDone(D.closed ? "部門を撤退（記録は残ります）" : "部門を再開"); }
+                if (Ui.Button(new Rect(x + (pw + 6) * 2, y, pw, 38), D.closed ? "再開" : "撤退", 13, !D.closed)) { D.closed = !D.closed; BDone(D.closed ? "この部門をやめる（記録は残ります）" : "部門を再開"); }
                 y += 48;
             }
-            return FNote(x, y, w, "部門間の連携：自社農場・牧場・養殖場の食材は在庫からレストランや工場（在庫管理→冷蔵庫から搬入）に回せます。工場の製品は「レストランへ回す」や市場に出品できます。", 11);
+            return FNote(x, y, w, "自分の農場・牧場・養殖場でとれた食材は、冷蔵庫からレストランや工場（工場の「在庫管理」→「冷蔵庫から搬入」）に回せます。工場の製品は「レストランへ回す」でお店に出したり、市場に出品したりできます。", 11);
         }
         void MoneySheet(string title, double v0, double min, Action<double> ok)
         {
@@ -463,8 +463,8 @@ namespace CookingLife
                     B("営業時間", () => HoursSheet(b)),
                     B("シフト自動作成", () => { StaffSys.AutoShift(S, b.id); if (!S.autoShiftStores.Contains(b.id)) S.autoShiftStores.Add(b.id); BDone("シフトを自動作成（以後毎日）"); }));
             }
-            if (Ui.Button(new Rect(x, y + 4, w, 44), $"支店を出す（{State.Yen(StaffSys.BranchPrice)}・仮）", 15, true)) NewBranchSheet();
-            return FNote(x, y + 54, w, $"支店はスタッフによる自動営業です。スタッフ画面で「勤務店舗」を支店にすると配置・応援できます。家賃・光熱費 {State.Yen(StaffSys.BranchUpkeep)}/日（仮）。", 11);
+            if (Ui.Button(new Rect(x, y + 4, w, 44), $"支店を出す（{State.Yen(StaffSys.BranchPrice)}）", 15, true)) NewBranchSheet();
+            return FNote(x, y + 54, w, $"支店は、スタッフだけで営業します。スタッフ画面で「勤務店舗」を支店にすると、そこで働いてもらえます。家賃・光熱費 {State.Yen(StaffSys.BranchUpkeep)}/日。", 11);
         }
         void NewBranchSheet()
         {
@@ -507,7 +507,7 @@ namespace CookingLife
             y = FHead(x, y, w, "株式（持株比率）");
             foreach (var s in C.shares) { Ui.Text(new Rect(x, y, w * .45f, 22), s.name + (s.you ? "（あなた）" : ""), 12, Ui.Ink, TextAnchor.MiddleLeft, false); FBar(new Rect(x + w * .46f, y + 8, w * .38f, 7), s.pct, 100, Ui.Gold2); Ui.Text(new Rect(x + w * .86f, y, w * .14f, 22), $"{s.pct}%", 12, Ui.Ink, TextAnchor.MiddleRight, false); y += 24; }
             if (Ui.Button(new Rect(x, y + 4, w, 40), "外部から出資を受ける", 14)) InvestSheet();
-            y = FNote(x, y + 50, w, "株式は会社の所有割合として扱います（株価・上場・株主総会はありません）。", 11) + 4;
+            y = FNote(x, y + 50, w, "株は「会社のどれだけを持っているか」を表します（株価や上場はありません）。", 11) + 4;
             y = FHead(x, y, w, "子会社");
             if (C.subs.Count == 0) y = FNote(x, y, w, "子会社はありません", 13);
             foreach (var sb in C.subs) { var ss = sb; y = FRow(x, y, w, sb.name, $"資本金{YenD(sb.cap)}・持株{sb.pct}%・資金{YenD(sb.cash)}・事業：{sb.div}", B("資金を移す", () => SubMoveSheet(ss))); }
@@ -571,7 +571,7 @@ namespace CookingLife
         float BizCards(float x, float y, float w)
         {
             var S = State.S; var M = S.mkt; int nList = M != null ? M.list.Count(l => l.qty > 0) : 0; double today = M != null && M.stats.TryGetValue(S.day.ToString(), out var st) ? st.Values.Sum(s => s.rev) : 0;
-            var cards = new[] { ("market", "市場", "shop", M != null && M.contracts.Count > 0 ? $"出品{nList}点・本日の売上{YenD(today)}" : "料理を出品してNPCに売る"), ("hq", "本社・経営", "secMng", (Corp.IsCorp(S) ? S.corp.name : "個人事業") + "・財務・融資・人事・事業部") };
+            var cards = new[] { ("market", "市場", "shop", M != null && M.contracts.Count > 0 ? $"出品{nList}点・本日の売上{YenD(today)}" : "料理を出品して、市場のお客さんに売る"), ("hq", "本社・経営", "secMng", (Corp.IsCorp(S) ? S.corp.name : "個人事業") + "・財務・融資・人事・事業部") };
             foreach (var (id, name, icon, sub) in cards)
             {
                 var r = new Rect(x, y, w, 64); Ui.Fill(r, Ui.Gold); var ir = new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3); Ui.Grad(ir, Ui.Hex("#4a321f"), Ui.Hex("#22160e"));

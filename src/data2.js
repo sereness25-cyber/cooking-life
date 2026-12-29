@@ -76,7 +76,7 @@ RECIPES.push(
   { id: 'sponge', name: 'スポンジケーキ', genre: '製菓', spec: 'pastry', need: [{ i: 'egg', m: 'oven', g: 80 }, { i: 'flour', g: 40 }, { i: 'sugar', g: 40 }], opt: ['butter', 'milk', 'vanilla'], chk: f => f.airMax > .5 ? 1 : .4,
     steps: ['卵と砂糖をボウルで速く回して泡立てる（空気を含ませる）', '小麦粉を入れ、混ぜすぎないように少しだけ混ぜる', 'オーブンへ移し170℃で焼く', '中心まで焼けたら取り出す'] },
   { id: 'shortcake', name: 'いちごのショートケーキ', genre: '製菓', spec: 'pastry', need: [{ i: 'egg', m: 'oven', g: 60 }, { i: 'flour', g: 30 }, { i: 'cream', g: 30 }, { i: 'strawberry', g: 20 }], opt: ['sugar', 'butter', 'vanilla'],
-    steps: ['スポンジケーキを焼く', '生クリームと砂糖を泡立ててホイップに', 'スポンジを皿に置き、ソースモードでホイップを絞る', 'いちごを飾る'] },
+    steps: ['スポンジケーキを焼く', '生クリームと砂糖を泡立ててホイップに', 'スポンジを皿に置き、「ソース」でホイップを絞る', 'いちごを飾る'] },
   { id: 'pudding', name: 'カスタードプリン', genre: '製菓', spec: 'pastry', need: [{ i: 'egg', m: 'oven|boil', g: 40 }, { i: 'milk', g: 60 }, { i: 'sugar', g: 10 }], opt: ['vanilla', 'cream'],
     steps: ['卵・牛乳・砂糖をよく混ぜる', 'オーブン150℃（または湯せん）で加熱', '中心が75〜85℃でなめらかに固まる', '冷まして盛る'] },
   { id: 'tempered', name: 'テンパリングチョコレート', genre: '製菓', spec: 'pastry', need: [{ i: 'chocolate', g: 40 }], opt: ['strawberry', 'cream'], chk: f => f.tempered ? 1 : .35,
@@ -86,7 +86,7 @@ RECIPES.push(
   { id: 'gapao', name: 'ガパオライス', genre: 'エスニック', spec: 'world', need: [{ i: 'mince|chicken', m: 'pan', g: 60 }, { i: 'basil', g: 1 }, { i: 'nampla', g: 3 }, { i: 'rice', g: 100 }], opt: ['egg', 'chili', 'garlic', 'onion', 'sugar', 'oil'],
     steps: ['にんにく・唐辛子を油で炒める', 'ひき肉を炒め、ナンプラー・砂糖で味付け', '最後にバジルを加える', 'ご飯と目玉焼きを添えて盛る'] },
   { id: 'ebichili', name: 'エビチリ', genre: '中華', spec: 'world', need: [{ i: 'shrimp', m: 'pan', g: 60 }, { i: 'ketchup', g: 10 }, { i: 'chili|garlic|ginger', g: .2 }], opt: ['negi', 'katakuri', 'sugar', 'soy', 'oil', 'sesameoil'],
-    steps: ['エビの殻をむき（皮むきモード）、背わたを取る', 'にんにく・生姜・唐辛子を炒める', 'エビを炒め、ケチャップ・砂糖で煮絡める', '長ねぎを散らす'] },
+    steps: ['エビの殻をむき（「皮をむく」で）、背わたを取る', 'にんにく・生姜・唐辛子を炒める', 'エビを炒め、ケチャップ・砂糖で煮絡める', '長ねぎを散らす'] },
   { id: 'bibimbap', name: 'ビビンバ', genre: '韓国料理', spec: 'world', need: [{ i: 'rice', g: 100 }, { i: 'gochujang', g: 5 }, { i: 'mince|carrot|cabbage', g: 30 }], opt: ['sesameoil', 'egg', 'negi', 'soy', 'garlic'],
     steps: ['ひき肉と野菜をそれぞれ炒めて味付け', 'ご飯を茶碗（丼）に盛る', '具を彩りよく並べ、卵をのせる', 'コチュジャンとごま油を添える'] },
   { id: 'thaicurry', name: 'タイ風ココナッツカレー', genre: 'エスニック', spec: 'world', need: [{ i: 'coconut', g: 60 }, { i: 'chicken|shrimp', m: 'boil', g: 50 }, { i: 'nampla|curry', g: 3 }], opt: ['basil', 'chili', 'rice', 'onion', 'sugar', 'pakuchi'],
@@ -94,7 +94,7 @@ RECIPES.push(
   { id: 'garlicshrimp', name: 'ガーリックシュリンプ', genre: 'ハワイアン', spec: 'world', need: [{ i: 'shrimp', m: 'pan', g: 60 }, { i: 'garlic', g: 3 }, { i: 'butter|oliveoil', g: 5 }], opt: ['rice', 'lemon', 'parsley', 'salt', 'pepper'],
     steps: ['エビに塩こしょう', 'たっぷりのバター（油）でにんにくを香りよく炒める', 'エビを焼いて絡める', 'ご飯とレモンを添える'] },
   { id: 'sashimi', name: '刺身', genre: '和食', spec: 'washoku', need: [{ i: 'aji|tai|saba|salmon', m: 'raw', g: 50 }], opt: ['soy', 'ginger', 'negi', 'pakuchi'], chk: f => f.filleted ? 1 : .4,
-    steps: ['ウロコを取る（皮むきモードでこする）', '内臓を取る', '包丁を横に引いて三枚におろす', '身を薄く切り、皿に美しく並べる'] },
+    steps: ['ウロコを取る（「皮をむく」にしてこする）', '内臓を取る', '包丁を横に引いて三枚におろす', '身を薄く切り、皿に美しく並べる'] },
   { id: 'shioyaki', name: '魚の塩焼き', genre: '和食', spec: 'washoku', need: [{ i: 'aji|saba|ayu|tai', m: 'pan|oven', g: 60 }, { i: 'salt', g: .5 }], opt: ['lemon', 'soy'],
     steps: ['ウロコと内臓を取る', '塩をふって少しおく', 'フライパン（またはオーブン）で両面を焼く', '皿に盛り、レモンを添える'] },
   { id: 'ajifry', name: 'アジフライ', genre: '和食', spec: 'washoku', need: [{ i: 'aji', m: 'fry', g: 50 }, { i: 'panko', g: 3 }], opt: ['flour', 'egg', 'cabbage', 'salt'],
@@ -143,7 +143,7 @@ const CROPS = {
 // fishing
 const SPOTS = {
   pier: { name: '堤防', fish: [['aji', .55], ['saba', .35], ['tai', .1]], desc: '足元を回遊するアジ・サバ' },
-  rocks: { name: '磯', fish: [['tai', .35], ['saba', .4], ['aji', .25]], desc: '大物の真鯛が狙える。引きが強い', need: 1 },
+  rocks: { name: '磯', fish: [['tai', .35], ['saba', .4], ['aji', .25]], desc: '大きな真鯛が釣れるかも。引きが強いです', need: 1 },
   river: { name: '清流', fish: [['ayu', 1]], desc: '香りのよい鮎（夏〜秋）' }
 };
 const FISHSTAT = { aji: { pull: .5, size: [100, 220] }, saba: { pull: .75, size: [250, 500] }, tai: { pull: 1.05, size: [500, 1400] }, ayu: { pull: .45, size: [60, 120] } };

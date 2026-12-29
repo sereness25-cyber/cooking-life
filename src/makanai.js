@@ -60,8 +60,8 @@ function mkSheet() {
     ${dishes.length ? `<div class="mk-list">${dishes.map(l => { const fr = Math.round(l.fresh ?? 100), g = mkGenre(l), bad = fr < 25; return `<div class="mk-d"><div class="mk-dt"><b>${esc(l.dish.name)}</b><small>${mkScore(l)}点${g ? '・' + g : ''}・鮮度${fr}${bad ? '（傷んでいる）' : fr < 50 ? '　<em>むだを減らせる</em>' : ''}</small></div><div class="mk-db"><button class="btn sm pri" data-me="${l.uid}" ${bad ? 'disabled' : ''}>自分が食べる</button>${staff.length ? `<button class="btn sm" data-st="${l.uid}" ${bad ? 'disabled' : ''}>スタッフに出す</button>` : ''}</div></div>`; }).join('')}</div>`
       : `<div class="mk-empty">冷蔵庫に料理がありません。<br>キッチンで料理を作って「冷蔵庫に保存」すると、まかないにできます。<button class="btn pri" data-go="kitchen">キッチンへ</button></div>`}
     ${staff.length ? `<h4 class="mk-sec">スタッフの好み</h4><div class="mk-staff">${staff.map(s => `<span>${esc(s.name)}<small>好物：${mkLike(s)}・疲れ${Math.round(s.fatigue)}・やる気${Math.round(s.motiv)}${M.staffDay[s.id] === S.day ? '・今日は食べた' : ''}</small></span>`).join('')}</div>` : ''}
-    <h4 class="mk-sec">記録<small>むだを減らした ${M.saved}回</small></h4>
-    ${M.log.length ? `<div class="mk-log">${M.log.slice(0, 12).map(e => `<div>${e.day}日目　${esc(e.who)}：${esc(e.dish)}${e.fav ? '（好物）' : ''}${e.waste ? '　♻' : ''}</div>`).join('')}</div>` : '<p class="muted" style="font-size:12px">まだ記録がありません</p>'}`;
+    <h4 class="mk-sec">記録</h4>
+    ${M.log.length ? `<div class="mk-log">${M.log.slice(0, 12).map(e => `<div>${e.day}日目　${esc(e.who)}：${esc(e.dish)}${e.fav ? '（好物）' : ''}${e.waste ? '（むだを減らした）' : ''}</div>`).join('')}</div>` : '<p class="muted" style="font-size:12px">まだ記録がありません</p>'}`;
     body.querySelectorAll('[data-me]').forEach(b => b.onclick = () => { const l = S.inv.find(x => x.uid == b.dataset.me); if (!l) return; mkEatSelf(l); save(); renderTop(); mkSheet(); });
     body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const l = S.inv.find(x => x.uid == b.dataset.st); if (l) mkPick(l); });
     const g = body.querySelector('[data-go]'); if (g) g.onclick = () => { closeModal(); go('kitchen'); };

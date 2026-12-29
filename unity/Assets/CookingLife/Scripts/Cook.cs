@@ -544,7 +544,7 @@ namespace CookingLife
                     double rate = Clamp((p.core - 8) / 27, 0, 1.25) * (p.core > 45 ? 0 : 1);
                     double yf = Clamp((G(p.comp, "yeast") / p.w) / .012, .3, 1.6);
                     double before = p.proof; p.proof = before + dt * rate * yf / 2400;
-                    if (before < 1 && p.proof >= 1) msg = $"{Kitchen.PieceName(p)}が約2倍に膨らんだ（発酵完了の目安）";
+                    if (before < 1 && p.proof >= 1) msg = $"{Kitchen.PieceName(p)}が約2倍に膨らんだ（発酵できたサインです）";
                     if (before < 1.8 && p.proof >= 1.8) msg = $"{Kitchen.PieceName(p)}が過発酵でしぼみ始めた…";
                 }
             }
@@ -553,7 +553,7 @@ namespace CookingLife
         static string ChocoTrack(Piece p)
         {
             if (!IsChoco(p)) return null; double c = p.core; string msg = null;
-            if (c > 55 && !p.scorch) { p.scorch = true; msg = "チョコが熱すぎて分離した（ザラつく）"; }
+            if (c > 55 && !p.scorch) { p.scorch = true; msg = "チョコが熱すぎて分かれてしまった（ざらざらします）"; }
             if (c > 43) p.tState = 1;
             else if (p.tState == 1 && c < 29.5) p.tState = 2;
             else if (p.tState == 2 && c >= 29.5 && c <= 32.5) { p.tState = 3; msg = "テンパリング成功の温度帯！このまま冷やし固めよう"; }
@@ -575,7 +575,7 @@ namespace CookingLife
             var O = Oven; State.S.LogStep($"{Kitchen.PieceName(p)}をオーブンへ（{Math.Round(O.T, MidpointRounding.AwayFromZero)}℃）");
             State.S.hotLog.Add(new HotLog { T = O.T, protein = Db.ProfOf(p.ing).meat });
             if (p.form == "liquid" && !IsChoco(p)) { p.dims = new double[] { 90, 90, 32 }; p.fw = p.fh = 90; p.ramekin = true; }
-            string msg = !O.on || O.T < O.set - 30 ? "オーブンが予熱されていません。予熱するとふっくら焼ける" : null;
+            string msg = !O.on || O.T < O.set - 30 ? "オーブンがまだ温まっていません。先に温めておくと、ふっくら焼けます" : null;
             double bx = 0, by = 0, bd = -1e9;
             for (int t = 0; t < 40; t++)
             {
@@ -736,7 +736,7 @@ namespace CookingLife
                 double k = mix.form == "paste" ? .45 : 1.1;
                 mix.uni = 1 - (1 - mix.uni) * Math.Exp(-drev * k * 2);
                 if (speed > .35 && mix.form == "liquid") mix.air = Clamp(mix.air + drev * .08, 0, 1);
-                if (mix.form == "paste" && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) msg = "こねすぎて肉が温まってきた"; }
+                if (mix.form == "paste" && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) msg = "こねすぎて、お肉が温まってきました"; }
                 if (G(mix.comp, "flour") + G(mix.comp, "bflour") > 0 && mix.air > 0 && G(mix.comp, "yeast") <= 0) mix.air = Math.Max(0, mix.air - drev * (speed > .35 ? .12 : .045));
                 if (mix.form == "liquid" && G(mix.comp, "cream") > mix.w * .5 && speed > .35) mix.air = Clamp(mix.air + drev * .06, 0, 1);
                 if (IsDough(mix) && kn) { var lu = State.S.AddSpec(G(mix.comp, "yeast") > 0 ? "bread" : "pastry", .3); if (lu != null) msg = lu; }
@@ -795,7 +795,7 @@ namespace CookingLife
             if (p.form == "liquid" && p.mxB < 76) { p.stir += .7; return "まだ固まっていない…崩れた"; }
             if (p.pile) { double a = (p.brB + p.brT) / 2; p.brB = p.brT = a; double m = Math.Max(p.mxB, p.mxT); p.mxB = p.mxT = m; return null; }
             string msg = null;
-            if (p.stick > .5) { p.Scale(.95); p.var += .1; msg = "くっついて表面が剥がれた（油が足りない）"; }
+            if (p.stick > .5) { p.Scale(.95); p.var += .1; msg = "フライパンにくっついて、表面がはがれました。油を多めにひきましょう"; }
             (p.brB, p.brT) = (p.brT, p.brB); (p.dryB, p.dryT) = (p.dryT, p.dryB); (p.mxB, p.mxT) = (p.mxT, p.mxB); p.stick = 0;
             p.flips++;
             return msg;
@@ -908,7 +908,7 @@ namespace CookingLife
                 else if (I.form == "coat" && Q.pool.water < 15 && Q.pieces.Count > 0) DistributeTo(Q.pieces, id, g, Q.pool);
                 else
                 {
-                    if (id == "water" && Q.oil > 50) { if (!I.free) S.InvAdd(id, g, 2, 100); return "高温の油に水は危険！入れるのをやめた"; }
+                    if (id == "water" && Q.oil > 50) { if (!I.free) S.InvAdd(id, g, 2, 100); return "熱い油に水を入れると危ないので、やめておきました"; }
                     AddPool(Q.pool, new Pool { comp = { [id] = g }, w = g, water = wpart, T = 22 });
                     if (id == "water") { double m = Q.pool.w; Q.T = (Q.T * (m - g) + 18 * g) / m; }
                 }
@@ -926,7 +926,7 @@ namespace CookingLife
             else
             {
                 if (boardTargets.Count == 0) return "まな板に食材がありません";
-                if (I.form == "liquid" && id == "water") return "水はボウルか鍋へ";
+                if (I.form == "liquid" && id == "water") return "水はボウルか鍋に入れましょう";
                 DistributeTo(boardTargets, id, g, null);
             }
             string stn = st == "pan" ? "フライパン" : st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : st == "plate" ? "皿" : "まな板";

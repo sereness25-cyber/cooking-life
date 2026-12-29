@@ -32,7 +32,7 @@ namespace CookingLife
                 foreach (var c in Db.Contests)
                 {
                     bool ok = c.need <= 0 || S.dishes >= c.need;
-                    var lines = new List<string> { c.desc + (c.reqText != null ? "・条件：" + c.reqText : "") + (c.qual ? "・食材の品質も審査" : ""), $"参加費 {State.Yen(c.fee)}・優勝 {State.Yen(c.prize.Count > 0 ? c.prize[0] : 0)}" + Ct3Medal(c.id), "<color=#f2b552>重視：" + string.Join("・", Ct3Top(c)) + "</color>" + (c.reqText != null ? "　条件：" + c.reqText : ""), Ct3Prizes(c), "配点：" + string.Join(" ", c.w.Select(kv => $"{(SubName.TryGetValue(kv.Key, out var n) ? n : kv.Key)}×{kv.Value}")) };
+                    var lines = new List<string> { c.desc + (c.reqText != null ? "・条件：" + c.reqText : "") + (c.qual ? "・食材の品質も見られます" : ""), $"参加費 {State.Yen(c.fee)}・優勝 {State.Yen(c.prize.Count > 0 ? c.prize[0] : 0)}" + Ct3Medal(c.id), "<color=#f2b552>重視：" + string.Join("・", Ct3Top(c)) + "</color>" + (c.reqText != null ? "　条件：" + c.reqText : ""), Ct3Prizes(c), "配点：" + string.Join(" ", c.w.Select(kv => $"{(SubName.TryGetValue(kv.Key, out var n) ? n : kv.Key)}×{kv.Value}")) };
                     string sub = string.Join("\n", lines);
                     // 一覧は名前・参加費・エントリーの1行。行を押すと、くわしい中身がポップアップで出る（compact.js）
                     var r = new Rect(x, y, w, 58); Ui.Box(r, Ui.Hex("#2a1c12"), CardLine, 1.2f);
@@ -48,7 +48,7 @@ namespace CookingLife
                             float hh = Ui.TextH(subc, rr.width, 13) + 4;
                             Ui.Text(new Rect(rr.x, rr.y, rr.width, hh), subc, 13, Ui.Ink);
                             bool can = okc && State.S.contest == null;
-                            if (Ui.Button(new Rect(rr.x, rr.y + hh + 10, rr.width, 44), State.S.contest == cc.id ? "出場中" : okc ? "エントリー" : $"料理{cc.need}品で解放", 15, okc, can)) { CloseSheet(); Ct3Entry(cc); }
+                            if (Ui.Button(new Rect(rr.x, rr.y + hh + 10, rr.width, 44), State.S.contest == cc.id ? "出場中" : okc ? "エントリー" : $"料理{cc.need}品作ると出られます", 15, okc, can)) { CloseSheet(); Ct3Entry(cc); }
                             return hh + 64;
                         });
                     y += r.height + 8;
@@ -126,7 +126,7 @@ namespace CookingLife
                     Ui.Text(new Rect(x + w - 150, y, 146, 34), v, 15, Ui.Gold2, TextAnchor.MiddleRight, false); y += 34;
                 }
                 y += 14; Ui.Text(new Rect(x, y, w, 30), "専門技術", 18, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 32;
-                string sd = "ジャンルごとの熟練度。上がるほど仕上がりや判定の精度が良くなります。すべての分野を習得できます。";
+                string sd = "料理のジャンルごとの腕前です。上がるほど、仕上がりがよくなります。どの分野も覚えられます。";
                 float sdh = Ui.TextH(sd, w, 12) + 4; Ui.Text(new Rect(x, y, w, sdh), sd, 12, Ui.Muted); y += sdh + 6;
                 float cw = (w - 8) / 2; int i = 0;
                 foreach (var k in State.SpecKeys)
@@ -142,7 +142,7 @@ namespace CookingLife
                     i++;
                 }
                 y += (i + 1) / 2 * 58 + 6;
-                string note = "補助機能は成長で解放されますが、すべて手動で調理することもできます。";
+                string note = "腕前が上がると、料理を助けてくれる機能が使えるようになります。使わずに、自分の手だけで料理してもかまいません。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh;
                 return y + 20;
             });
@@ -159,7 +159,7 @@ namespace CookingLife
             {
                 float x = 10, w = Ui.W - 20, y = 8;
                 int seenN = all.Count(I => S.seen.Contains(I.id));
-                string intro = $"入手した食材が登録されます（{seenN}/{all.Count}）。グラフは味の傾向、下に原産地・旬・入手方法・保存方法。";
+                string intro = $"買ったり手に入れたりした食材がここに並びます（{seenN}/{all.Count}）。グラフは味の特ちょうです。下に、産地・旬・手に入れ方・しまい方が出ます。";
                 float ih = Ui.TextH(intro, w, 13) + 4; Ui.Text(new Rect(x, y, w, ih), intro, 13, Ui.Muted); y += ih + 6;
                 // 分類のボタン（折り返し）
                 float bx = x; var tabs = new List<string> { "all" }; tabs.AddRange(cats);

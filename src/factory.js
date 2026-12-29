@@ -29,7 +29,7 @@ const FEQ = {
   ager: { name: '熟成設備', zone: '保存・加工', price: 1500000, speed: 120, power: 1000, upkeep: 2500, em: '🧀' },
   packer: { name: '包装設備', zone: '保存・加工', price: 1500000, speed: 350, power: 1200, upkeep: 2500, em: '📦' },
   qc: { name: '品質管理設備（検査室）', zone: '管理', price: 2000000, speed: 999, power: 800, upkeep: 3000, em: '🔬', note: '不良品の見逃しと品質のばらつきを減らす' },
-  hygiene: { name: '衛生管理設備', zone: '管理', price: 1500000, speed: 999, power: 600, upkeep: 2500, em: '🧼', note: '異物混入・汚染のリスクを下げる' },
+  hygiene: { name: '衛生管理設備', zone: '管理', price: 1500000, speed: 999, power: 600, upkeep: 2500, em: '🧼', note: 'ゴミが混ざったり、菌がついたりしにくくなります' },
   wh_room: { name: '常温倉庫', zone: '倉庫', price: 1000000, cap: 3000, upkeep: 2000, em: '🏬', wh: 'room' },
   wh_fridge: { name: '冷蔵倉庫', zone: '倉庫', price: 2500000, cap: 2000, upkeep: 5000, em: '🧊', wh: 'fridge' },
   wh_freezer: { name: '冷凍倉庫', zone: '倉庫', price: 3500000, cap: 2000, upkeep: 7000, em: '❄️', wh: 'freezer' },
@@ -54,7 +54,7 @@ const FTPL = {
     ings: [{ k: 'fruit', ids: ['orange', 'strawberry', 'banana', 'lemon', 'kiwi', 'mango'], def: 450, ideal: [400, 520], ax: ['taste', 'aroma', 'volume'] }, { k: 'sugar', ids: ['sugar', 'honey'], def: 8, ideal: [0, 15], ax: ['taste'] }, { k: 'water', ids: ['water'], def: 30, ideal: [0, 60], ax: ['volume'] }],
     steps: [{ n: '原材料受け入れ', eq: null, qc: 'raw' }, { n: '洗浄', eq: 'washer' }, { n: '搾汁', eq: 'crusher' }, { n: '加熱殺菌', eq: 'kettle', p: { key: 'past', label: '殺菌温度', unit: '℃', min: 60, max: 100, def: 90, ideal: [85, 93], ax: ['aroma', 'taste'], safe: 85 } }, { n: '充填・密封', eq: 'filler', qc: 'pack' }, { n: '冷却', eq: 'cooler' }] }
 };
-const FTPL_LOCKED = ['食肉加工（ハム・ソーセージ）', '水産加工（干物・練り物・缶詰）', '製菓（クッキー・チョコ）', '製麺（ラーメン・うどん）', '調味料（味噌・醤油）', '酒類（要・酒類製造免許）'];
+const FTPL_LOCKED = ['食肉加工（ハム・ソーセージ）', '水産加工（干物・練り物・缶詰）', '製菓（クッキー・チョコ）', '製麺（ラーメン・うどん）', '調味料（味噌・醤油）', 'お酒（お酒を作る免許が必要）'];
 /* ---------- packaging master ---------- */
 const FPACK = {
   bag: { name: '袋', cost: 8, vol: 1, break: .002, keep: .9 }, box: { name: '箱', cost: 25, vol: 1.4, break: .001, keep: 1 }, can: { name: '缶', cost: 35, vol: 1.1, break: .0005, keep: 1.5, filler: 1 },
@@ -92,7 +92,7 @@ endDay = function () {
   S.biz = S.biz || { sales: 0, profit: 0 }; S.biz.profit += S.money - m0;
   if (F.size) factoryDay();
   S.biz.m0 = S.money;
-  if (!F.unlocked && unlockState().ok) { F.unlocked = true; setTimeout(() => toast('🏭 食品工場モードが解放された！行き先画面から工場を建設できます', 5000), 600); }
+  if (!F.unlocked && unlockState().ok) { F.unlocked = true; setTimeout(() => toast('🏭 食品工場を建てられるようになりました！ ホームの「食品工場」から建てられます', 5000), 600); }
   save();
 };
 
@@ -119,7 +119,7 @@ function evalVer(p, ver, ctx = {}) {
     if (s.meat) { const pd = PARTS[vi.id]; const fat = pd ? pd.fat : (ING[vi.id] || {}).fat || .2; const fs = scoreRange(fat, T.fatIdeal || (p.tpl === 'curry' ? [.15, .45] : [.15, .3])); ax.taste.push(fs); ax.texture.push(fs); if (fs < .6) notes.push(fat < .15 ? '肉の脂が少なくパサつく' : '肉の脂が多すぎる'); }
     if (s.milk) { const mf = (ING[vi.id] || {}).milkFat || 3.6; ax.taste.push(clamp(.7 + (mf - 3.5) * .12, .5, 1.1)); }
   });
-  for (const s of T.steps) if (s.p) { const v = ver.params[s.p.key]; const sc = scoreRange(v, s.p.ideal); for (const a of s.p.ax) ax[a].push(sc); if (sc < .6) notes.push(`${s.p.label}が${v < s.p.ideal[0] ? '低い・短い' : '高い・長い'}`); if (s.p.safe != null && (s.p.key === 'freeze' ? v > s.p.safe : v < s.p.safe)) { safe = false; notes.push(`⚠ ${s.n}が安全基準未満（${s.p.safe}${s.p.unit}以上）`); } }
+  for (const s of T.steps) if (s.p) { const v = ver.params[s.p.key]; const sc = scoreRange(v, s.p.ideal); for (const a of s.p.ax) ax[a].push(sc); if (sc < .6) notes.push(`${s.p.label}が${v < s.p.ideal[0] ? '低い・短い' : '高い・長い'}`); if (s.p.safe != null && (s.p.key === 'freeze' ? v > s.p.safe : v < s.p.safe)) { safe = false; notes.push(`⚠ ${s.n}が安全の基準に届いていません（${s.p.safe}${s.p.unit}以上）`); } }
   if (T.needSeal && !T.needSeal.includes(ver.pack.seal)) { safe = false; notes.push(`⚠ ${FSEAL[T.needSeal[0]][0]}が必要`); }
   if (!T.packs.includes(ver.pack.type)) notes.push(`${FPACK[ver.pack.type].name}は${T.name}にあまり向かない`);
   const q = ctx.q || 3, eq = ctx.eq != null ? ctx.eq : 1, sk = ctx.skill || 0;
@@ -141,7 +141,7 @@ function rawAdd(id, amt, q, src, fresh = 100) { const F = FS2(); (F.raw[id] = F.
 function rawTake(id, amt) { const F = FS2(); const L = (F.raw[id] || []).sort((a, b) => a.day - b.day); let need = amt, qs = 0, got = 0; const lots = []; for (const l of L) { if (need <= 1e-6) break; const t = Math.min(l.amt, need); l.amt -= t; need -= t; got += t; qs += l.q * t; lots.push({ lot: l.lot, id, amt: t, src: l.src }); } F.raw[id] = L.filter(l => l.amt > 1e-6); return { got, q: got ? qs / got : 3, lots }; }
 function batchNeeds(p, ver, qty) { const out = {}; for (const vi of ver.ings) { if (ING[vi.id] && ING[vi.id].free) continue; out[vi.id] = (out[vi.id] || 0) + needAmt(vi.id, vi.g) * qty; } return out; }
 function shortages(p, ver, qty) { return Object.entries(batchNeeds(p, ver, qty)).filter(([id, a]) => rawAmt(id) < a - 1e-6).map(([id, a]) => [id, a - rawAmt(id)]); }
-function supplyHint(id) { const h = []; const inv = invAmt(id); if (inv > 0) h.push(`冷蔵庫・在庫に${r1(inv)}${ING[id].unit}（搬入可）`); if (CROPS[id]) h.push('農場で栽培できる'); if (/^rm_/.test(id) || id === 'milk') h.push('牧場で搾乳できる'); if (Object.values(AQS || {}).some(a => a.out === id)) h.push('養殖場で育てられる'); if (PARTS[id]) h.push('丸ごと・ブロックを自動解体で取得できる'); return h.join('・') || 'ショップから発注'; }
+function supplyHint(id) { const h = []; const inv = invAmt(id); if (inv > 0) h.push(`冷蔵庫・在庫に${r1(inv)}${ING[id].unit}（工場に運べます）`); if (CROPS[id]) h.push('農場で栽培できる'); if (/^rm_/.test(id) || id === 'milk') h.push('牧場で搾乳できる'); if (Object.values(AQS || {}).some(a => a.out === id)) h.push('養殖場で育てられる'); if (PARTS[id]) h.push('丸ごと・ブロックを自動解体で取得できる'); return h.join('・') || 'ショップから発注'; }
 
 /* ---------- production engine ---------- */
 function lineCount() { return FS2().size ? FCFG.sizes[FS2().size].lines : 0; }
@@ -159,12 +159,12 @@ function tryStartBatch(F, L) {
     const why = (() => {
       const me = missingEq(p); if (me.length) return ['設備異常', `設備がない：${me.map(k => FEQ[k].name).join('・')}`];
       const busy = eqBusy(F, L); const conflict = prodEqs(p).find(k => (busy[k] || 0) >= feqLv(k)); if (conflict) return ['待機中', `${FEQ[conflict].name}を他のラインが使用中`];
-      const broken = prodEqs(p).find(k => F.eq[k].broken); if (broken) return ['設備異常', `${FEQ[broken].name}が故障中（設備管理で修理）`];
-      const need = F.lines.filter(x => x.batch).reduce((a2, x) => a2 + FTPL[F.products.find(q => q.id === x.batch.pid).tpl].staff, 0) + FTPL[p.tpl].staff; if (F.workers < need) return ['一時停止', `工場作業員が不足（${need}人必要・在籍${F.workers}人）`];
+      const broken = prodEqs(p).find(k => F.eq[k].broken); if (broken) return ['設備異常', `${FEQ[broken].name}がこわれています（「設備管理」で直せます）`];
+      const need = F.lines.filter(x => x.batch).reduce((a2, x) => a2 + FTPL[F.products.find(q => q.id === x.batch.pid).tpl].staff, 0) + FTPL[p.tpl].staff; if (F.workers < need) return ['一時停止', `工場で働く人が足りません（${need}人必要・在籍${F.workers}人）`];
       const sh = shortages(p, ver, qty); if (sh.length) return ['原材料不足', `原材料不足：${sh.map(([id, a]) => `${ING[id].name} ${r1(a)}${ING[id].unit}`).join('、')}`];
       const st = FTPL[p.tpl].store; if (whUse(st) + qty * FPACK[ver.pack.type].vol > whCap(st)) return ['一時停止', `${STORE_N[st]}倉庫の容量不足`];
       const pc = packCost(ver) * qty; if (S.money < pc) return ['一時停止', '包装資材を買う資金が不足'];
-      const ev = evalVer(p, ver); if (!ev.safe) return ['品質異常', '安全基準を満たさないレシピ（商品開発で修正）'];
+      const ev = evalVer(p, ver); if (!ev.safe) return ['品質異常', '安全の基準に届いていないレシピです（「商品開発」で直しましょう）'];
       return null;
     })();
     if (why) { j.block = why[1]; if (j === cands[0]) { L.status = why[0]; L.msg = why[1]; } continue; }
@@ -186,14 +186,14 @@ function finishBatch(F, L) {
   for (const s of T.steps) {
     let ok = '良好', bad = false;
     if (s.qc === 'raw' && b.q < 2.2) { ok = '原材料の品質が低い'; defect += .04; bad = true; }
-    if (s.eq) { const e = F.eq[s.eq]; e.cond = Math.max(.05, e.cond - .006 * b.qty / FCFG.batch); if (Math.random() < Math.max(0, .55 - e.cond) * .25 + .004) { e.broken = true; ok = '設備故障（ラインに影響）'; bad = true; flog(`${FEQ[s.eq].name}が故障`); } }
+    if (s.eq) { const e = F.eq[s.eq]; e.cond = Math.max(.05, e.cond - .006 * b.qty / FCFG.batch); if (Math.random() < Math.max(0, .55 - e.cond) * .25 + .004) { e.broken = true; ok = '設備がこわれています（製造に影響します）'; bad = true; flog(`${FEQ[s.eq].name}が故障`); } }
     if (s.p && s.p.safe != null && s.eq && F.eq[s.eq].cond < .35 && Math.random() < .3) { ok = `温度が安定せず${s.n}が不十分`; safe = false; bad = true; }
     if (s.n.includes('混合') && sk < 2 && Math.random() < .08) { ok = '配合ミス'; defect += .08; bad = true; }
     if (s.n.includes('冷却') && F.eq[s.eq] && F.eq[s.eq].cond < .4 && Math.random() < .2) { ok = '冷却不良'; defect += .05; bad = true; }
-    if (s.qc === 'pack' && Math.random() < .12) { const r = Math.round(b.qty * (.02 + Math.random() * .04)); rework += r; ok = `包装不良 ${r}${T.unit}（再加工可）`; bad = true; }
+    if (s.qc === 'pack' && Math.random() < .12) { const r = Math.round(b.qty * (.02 + Math.random() * .04)); rework += r; ok = `包装不良 ${r}${T.unit}（作りなおせます）`; bad = true; }
     recs.push({ step: s.n, eq: s.eq ? FEQ[s.eq].name : '—', ok, bad, temp: s.p ? `${ver.params[s.p.key]}${s.p.unit}` : '' });
   }
-  if (!hy && Math.random() < .06) { recs.push({ step: '異物検査', eq: '—', ok: '異物混入リスクあり（衛生設備なし）→隔離', bad: true }); safe = false; }
+  if (!hy && Math.random() < .06) { recs.push({ step: '異物検査', eq: '—', ok: 'ゴミが混ざるおそれがあります（衛生設備がないため）→ 売らずに分けておきます', bad: true }); safe = false; }
   const rejected = Math.min(b.qty - rework, Math.round(b.qty * defect * (qc ? .7 : 1.2)));
   const accepted = safe ? b.qty - rejected - rework : 0; const rank = safe ? rankOf(ev.score * (1 - defect * .5)) : '不合格';
   const lot = { id: b.id, pid: p.id, ver: b.ver, made: S.day, produced: b.qty, accepted, rejected: safe ? rejected : b.qty - rework, rework: safe ? rework : 0, rank, score: ev.score, safe, recs, lots: b.lots, line: L.id, staff: S.staff.filter(s => s.assign === 'factory').map(s => s.name).join('・') || '作業員', q: r1(b.q), cost: Math.round(fUnitCost(p, ver) * b.qty) };
@@ -204,7 +204,7 @@ function finishBatch(F, L) {
   F.fin.cogs += lot.cost; p.made += b.qty;
   const j = F.jobs.find(x => x.id === b.job); if (j) { j.done += accepted && rank !== '不合格' ? accepted : 0; j.made = (j.made || 0) + b.qty; if (j.mode !== 'continuous' && j.done >= j.qty) { j.status = 'done'; flog(`製造完了：${p.name} ${j.done}${T.unit}`); } }
   for (const s of S.staff.filter(x => x.assign === 'factory')) { s.fsk = Math.min(10, (s.fsk || 3) + .05); s.fatigue = Math.min(100, s.fatigue + 2); }
-  if (!safe) flog(`⚠ ロット${b.id}は安全基準不適合のため隔離（${p.name}）`);
+  if (!safe) flog(`⚠ ロット${b.id}は安全の基準に届かなかったので、売らずに分けておきます（${p.name}）`);
   L.batch = null; L.job = null;
 }
 function advanceLines(mins) {
@@ -235,10 +235,10 @@ function vehFree(v) { return !FS2().deliveries.some(d => d.veh === v.id && d.sta
 function shipOrder(o, vehIds) {
   const F = FS2(); const p = F.products.find(x => x.id === o.pid); const c = F.customers.find(x => x.id === o.cust); const T = FTPL[p.tpl];
   const minR = rankVal(FCTYPE[c.type].rank); const lots = F.wh.filter(l => l.pid === p.id && rankVal(l.rank) >= minR).sort((a, b) => a.made - b.made);
-  const avail = lots.reduce((a, l) => a + l.qty, 0); if (avail < o.qty) return `出荷できる在庫が不足（${avail}/${o.qty}・${FCTYPE[c.type].rank}ランク以上）`;
+  const avail = lots.reduce((a, l) => a + l.qty, 0); if (avail < o.qty) return `出荷できる在庫が足りません（${avail}/${o.qty}・${FCTYPE[c.type].rank}ランク以上）`;
   const vs = vehIds.map(id => F.vehicles.find(v => v.id === id)).filter(Boolean); if (!vs.length) return '車両を選んでください';
   for (const v of vs) { if (!vehFree(v)) return `${FVEH[v.type].name}は配送中`; if (!TEMP_OK[T.store].includes(FVEH[v.type].temp)) return `${FVEH[v.type].name}は${STORE_N[T.store]}の温度管理ができません`; }
-  const cap = vs.reduce((a, v) => a + FVEH[v.type].cap, 0); const vol = o.qty * FPACK[curVer(p).pack.type].vol; if (cap < vol) return `積載量オーバー（${Math.round(vol)}/${cap}）`;
+  const cap = vs.reduce((a, v) => a + FVEH[v.type].cap, 0); const vol = o.qty * FPACK[curVer(p).pack.type].vol; if (cap < vol) return `車に積みきれません（${Math.round(vol)}/${cap}）`;
   let need = o.qty; const taken = []; for (const l of lots) { if (!need) break; const t = Math.min(l.qty, need); l.qty -= t; need -= t; taken.push({ lot: l.lot, qty: t, rank: l.rank, fresh: l.fresh }); } F.wh = F.wh.filter(l => l.qty > 0);
   const spd = Math.min(...vs.map(v => FVEH[v.type].speed)) * (feqLv('shipping') ? 1.15 : 1); const mins = Math.round(c.dist / spd * 60 + 60);
   let cost = vs.reduce((a, v) => a + FVEH[v.type].fuel * c.dist * 2 + (FVEH[v.type].temp !== 'room' ? 2000 : 0), 0); fspend('logistics', Math.round(cost));
@@ -275,7 +275,7 @@ function factoryDay() {
   for (const id in F.raw) for (const l of F.raw[id]) l.fresh = Math.max(0, (l.fresh || 100) - 3);
   // warehouse temperature trouble (未確定：賞味期限の詳細計算はしない。鮮度低下のみ)
   if (Object.keys(F.eq).some(k => FEQ[k].wh && FEQ[k].wh !== 'room' && F.eq[k].cond < .3) && Math.random() < .2) { const l = F.wh.find(x => x.store !== 'room'); if (l) { l.fresh -= 25; notes.push('保管温度の異常で一部商品の鮮度が低下'); } }
-  for (const l of F.wh) if (l.fresh < 40 && l.rank !== '不合格') { F.quarantine.push({ lot: l.lot, pid: l.pid, ver: l.ver, rej: l.qty, rework: 0, unsafe: true, rank: '不合格', why: '鮮度低下' }); l.qty = 0; notes.push('鮮度の落ちたロットを隔離'); } F.wh = F.wh.filter(l => l.qty > 0);
+  for (const l of F.wh) if (l.fresh < 40 && l.rank !== '不合格') { F.quarantine.push({ lot: l.lot, pid: l.pid, ver: l.ver, rej: l.qty, rework: 0, unsafe: true, rank: '不合格', why: '鮮度低下' }); l.qty = 0; notes.push('鮮度の落ちたものを、売らずに分けました'); } F.wh = F.wh.filter(l => l.qty > 0);
   // contracts → orders
   for (const k of F.contracts.filter(k => k.status === 'active')) {
     if (S.day > k.end) { k.status = 'ended'; notes.push(`契約満了：${custName(k.cust)}`); continue; }
@@ -288,7 +288,7 @@ function factoryDay() {
     const season = { juice: { 夏: 1.5, 冬: .7 }, curry: { 冬: 1.3, 夏: .8 }, beer: { 夏: 1.7, 冬: .6 }, choco: { 冬: 1.5, 夏: .5 }, gyoza: { 冬: 1.2 }, himono: { 秋: 1.2 }, udon: { 冬: 1.3 }, ramen: { 冬: 1.3, 夏: .8 } }[p.tpl] || {}; const dem = (.12 + B.aware / 300 + p.pop / 400 + c.trust / 500) * (season[season2()] || 1);
     if (Math.random() < dem) { const qty = Math.max(10, Math.round((40 + Math.random() * 160) * FCTYPE[c.type].size * (1 + B.aware / 100) / 10) * 10); F.orders.push({ id: fNewId('O'), cust: c.id, pid: p.id, qty, price: Math.round(p.price * FCFG.wholesale * FCTYPE[c.type].price * (.92 + Math.random() * .12)), due: S.day + 2 + ((Math.random() * 5) | 0), status: 'offer', day: S.day }); notes.push(`注文の打診：${c.name}（${p.name} ${qty}）`); }
   }
-  for (const o of F.orders) { if (o.status === 'offer' && S.day > o.day + 2) o.status = 'expired'; if (o.status === 'accepted' && S.day > o.due + 3) { o.status = 'cancel'; const c = F.customers.find(x => x.id === o.cust); c.trust = clamp(c.trust - 15, 0, 100); const k = F.contracts.find(x => x.id === o.contract); if (k) { k.violations = (k.violations || 0) + 1; if (k.violations >= 3) { k.status = 'terminated'; notes.push(`契約違反が続き、${c.name}との契約が解除された`); } } notes.push(`欠品で注文キャンセル：${c.name}（信頼度ダウン）`); } }
+  for (const o of F.orders) { if (o.status === 'offer' && S.day > o.day + 2) o.status = 'expired'; if (o.status === 'accepted' && S.day > o.due + 3) { o.status = 'cancel'; const c = F.customers.find(x => x.id === o.cust); c.trust = clamp(c.trust - 15, 0, 100); const k = F.contracts.find(x => x.id === o.contract); if (k) { k.violations = (k.violations || 0) + 1; if (k.violations >= 3) { k.status = 'terminated'; notes.push(`契約違反が続き、${c.name}との契約が解除された`); } } notes.push(`在庫がなくて注文がキャンセルされました：${c.name}（信頼が下がりました）`); } }
   F.orders = F.orders.filter(o => !['expired', 'cancel'].includes(o.status) || o.day > S.day - 10);
   for (const s of S.staff.filter(x => x.assign === 'factory')) s.fatigue = Math.max(0, s.fatigue - 10);
   const t = F.today || {}; F.daily.push({ day: S.day - 1, sales: t.sales || 0, cost: Object.entries(t).filter(([k]) => k !== 'sales').reduce((a, [, v]) => a + v, 0) }); if (F.daily.length > 60) F.daily.shift(); F.today = {};

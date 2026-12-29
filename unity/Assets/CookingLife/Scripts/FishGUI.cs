@@ -31,14 +31,14 @@ namespace CookingLife
                 if (Tab(new Rect(x + i * (tw + 6), y, tw, 40), sp.name, F.spot == sp.id, 15, ok) && (F.state == "idle" || F.state == "done")) { F.spot = sp.id; F.state = "idle"; }
             }
             y += 48;
-            string desc = Fish.SpotOf(F.spot).desc + "。キャストしてウキが沈んだら素早くタップ。巻き上げは「押している間リール」。テンションが限界を超えると糸が切れます。";
+            string desc = Fish.SpotOf(F.spot).desc + "。仕掛けを投げて、ウキが沈んだらすぐタップ。押している間、リールを巻きます。糸を引っぱりすぎると切れるので気をつけましょう。";
             float dh = Ui.TextH(desc, w, 12) + 4; Ui.Text(new Rect(x, y, w, dh), desc, 12, Ui.Muted); y += dh + 6;
             float sh = Mathf.Min(w * .62f, Ui.H - y - 150); var sc = new Rect(x, y, w, sh);
             FishDraw(S, F, sc);
             y += sh + 8;
-            string msg = F.state == "reel" ? $"巻き上げ {Math.Round(F.prog * 100)}%・テンション {Math.Round(F.tension * 100)}%" : F.state == "wait" ? "ウキを見て待つ…" : "";
+            string msg = F.state == "reel" ? $"巻き上げ {Math.Round(F.prog * 100)}%・糸の張り {Math.Round(F.tension * 100)}%" : F.state == "wait" ? "ウキを見て待つ…" : "";
             Ui.Text(new Rect(x, y, w, 24), msg, 14, Ui.Ink, TextAnchor.MiddleCenter, false); y += 30;
-            string lbl = F.state == "idle" ? "キャスト（釣り開始）" : F.state == "wait" ? "待つ…（早すぎ注意）" : F.state == "bite" ? "今だ！アワセる" : F.state == "reel" ? "押してリールを巻く" : "もう一度キャスト";
+            string lbl = F.state == "idle" ? "仕掛けを投げる" : F.state == "wait" ? "待つ…（早すぎると逃げられます）" : F.state == "bite" ? "今だ！アワセる" : F.state == "reel" ? "押してリールを巻く" : "もう一度投げる";
             var br = new Rect(x, y, w, 70);
             bool hot = F.state == "bite", held = F.reel;
             Ui.Box(br, hot ? Ui.Hot : held ? Ui.Accent : Ui.Btn, Ui.Gold, 2);

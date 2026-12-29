@@ -18,11 +18,11 @@ namespace CookingLife
             var bad = S.inv.Where(l => l.fresh < 25).ToList(); if (bad.Count > 0) n.Add("<color=#ff7a6b>傷みかけの食材：</color>" + string.Join("、", bad.Select(l => l.Name)));
             if (S.processing.Any(p => p.ready <= S.day)) n.Add("加工品が完成しています（冷蔵庫・在庫）");
             if (S.wasteDay > 0) n.Add($"今日の食品ロス：{State.Yen(S.wasteDay)}（累計 {S.waste}品）");
-            if (S.recipes.Count == 0) n.Add("まずはキッチンで何か作ってみよう。卵1個と塩だけでも料理になる。");
+            if (S.recipes.Count == 0) n.Add("まずはキッチンで何か作ってみよう。卵1個と塩だけでも料理になります。");
             if (S.restOwned && S.rest.menu.Count == 0) n.Add("レストランのメニューが空です。レシピを保存してメニューに登録しよう。");
             int wk = Rest.Weekday(S); var today = Rest.Chars.Where(c => c.days.Contains(wk)).ToList();
             if (S.restOwned && today.Count > 0) n.Add("今日来店しやすいお客さん：" + string.Join("、", today.Select(c => c.name)));
-            n.Add($"{S.Season}・{S.Weather}。{(S.Weather == "雨" ? "雨の日は客足が鈍い。" : S.WeekDay == "土" || S.WeekDay == "日" ? "週末は客足が多い。" : "")}食材の価格は日によって変わる。");
+            n.Add($"{S.Season}・{S.Weather}。{(S.Weather == "雨" ? "雨の日は客足が鈍い。" : S.WeekDay == "土" || S.WeekDay == "日" ? "週末は客足が多い。" : "")}食材の値段は日によって変わります。");
             return n;
         }
         /// <summary>ホームの下に「今日のメモ（n）」。押すと開く・閉じる</summary>

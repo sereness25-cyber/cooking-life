@@ -134,7 +134,7 @@ namespace CookingLife
                 y += 42;
                 if (more)
                 {
-                    y = Chooser(x, y, w, "届け方", new List<(string, string)> { ("carry", $"持ちこむ（{Market.CarryMin}分・無料）"), ("ship", $"配送（{State.Yen(Market.Ship)}・時間なし）") }, deliv, v => deliv = v);
+                    y = Chooser(x, y, w, "届け方", new List<(string, string)> { ("carry", $"持ちこむ（{Market.CarryMin}分・無料）"), ("ship", $"配送（{State.Yen(Market.Ship)}・時間はかかりません）") }, deliv, v => deliv = v);
                     y = Chooser(x, y, w, "売れ残り", new List<(string, string)> { ("keep", "次の日も売る"), ("return", "冷蔵庫へもどす"), ("discard", "捨てる") }, policy, v => policy = v);
                     if (Market.Brands(S).Count > 1) y = Chooser(x, y, w, "ブランド", Market.Brands(S).Select(b => (b.id, b.name)).ToList(), brand, v => brand = v);
                 }

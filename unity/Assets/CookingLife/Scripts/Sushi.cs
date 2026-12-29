@@ -149,7 +149,7 @@ namespace CookingLife
             {
                 s.stage = "log"; s.futo = s.fillN >= 3 || s.shariG >= 150; p.fw = s.futo ? 200 : 180; p.fh = s.futo ? 55 : 32;
                 State.S.LogStep("巻きすで巻く");
-                return $"巻き上がった（締め具合 {(s.tight < .45 ? "ゆるい" : s.tight > .8 ? "きつい" : "ちょうどいい")}）。「切り分ける」で切ろう";
+                return $"巻き上がった（巻きのかたさ {(s.tight < .45 ? "ゆるい" : s.tight > .8 ? "きつい" : "ちょうどいい")}）。「切り分ける」で切ろう";
             }
             return $"巻き {Math.Round(s.roll * 100)}%";
         }

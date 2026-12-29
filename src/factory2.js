@@ -10,9 +10,9 @@ Object.assign(FEQ, {
   dryer: { name: '乾燥設備', zone: '保存・加工', price: 1400000, speed: 180, power: 2500, upkeep: 2500, em: '🌬️' },
   steamer: { name: '蒸し器（スチーマー）', zone: '製造', price: 1500000, speed: 200, power: 3000, upkeep: 2500, em: '♨' },
   noodler: { name: '製麺機', zone: '製造', price: 2000000, speed: 300, power: 1800, upkeep: 3000, em: '🍜' },
-  brewtank: { name: '醸造・発酵タンク', zone: '製造', price: 4000000, speed: 120, power: 1500, upkeep: 4000, em: '🛢️', license: 'alcohol', note: '味噌・醤油の長期発酵、ビール・リキュールの醸造（酒類は免許が必要）' }
+  brewtank: { name: '醸造・発酵タンク', zone: '製造', price: 4000000, speed: 120, power: 1500, upkeep: 4000, em: '🛢️', license: 'alcohol', note: '味噌・醤油の長期発酵、ビール・リキュールの醸造（お酒を作るには免許が必要です）' }
 });
-const FLIC = { alcohol: { name: '酒類製造免許', price: 3000000, note: '酒類（ビール・リキュール）の製造に必要。取得には工場の衛生管理設備が必要' } };
+const FLIC = { alcohol: { name: '酒類製造免許', price: 3000000, note: 'ビールやリキュールを作るのに必要です。とるには、工場に衛生管理設備がいります' } };
 const ST = (n, eq, p, extra) => Object.assign({ n, eq }, p ? { p } : {}, extra || {});
 const PRM = (key, label, unit, min, max, def, ideal, ax, safe) => ({ key, label, unit, min, max, def, ideal, ax, ...(safe != null ? { safe } : {}) });
 const RAW = ST('原材料受け入れ', null, null, { qc: 'raw' }), PACK = ST('包装', 'packer', null, { qc: 'pack' }), FILL = ST('充填・密封', 'filler', null, { qc: 'pack' });
@@ -74,7 +74,7 @@ FTPL.liqueur.ings[0].ids = FTPL.liqueur.ings[0].ids.filter(id => ING[id]);
 // licences
 function hasLic(k) { return !!(FS2().lic || {})[k]; }
 const _newProductF2 = newProduct;
-newProduct = function (tpl, name, brandId) { const T = FTPL[tpl]; if (T.license && !hasLic(T.license)) { toast(`${FLIC[T.license].name}が必要です（設備管理で取得）`); return null; } return _newProductF2(tpl, name, brandId); };
+newProduct = function (tpl, name, brandId) { const T = FTPL[tpl]; if (T.license && !hasLic(T.license)) { toast(`${FLIC[T.license].name}が必要です（「設備管理」でとれます）`); return null; } return _newProductF2(tpl, name, brandId); };
 const _missingEqF2 = missingEq;
 missingEq = function (p) { return _missingEqF2(p); };
 const _fEqF2 = fEq;

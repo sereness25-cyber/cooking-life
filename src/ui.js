@@ -29,7 +29,7 @@ const NOTE_SAY = {
   "エビの背わたが残っている": ["エビの背わたが残っています。下ごしらえで取りましょう。", 0],
   "過発酵": ["生地を発酵させすぎて、風味と食感が落ちています。発酵の時間を短くしましょう。", 0],
   "発酵不足で生地が詰まっている": ["発酵が足りず、生地が詰まって固くなっています。もう少し長く発酵させましょう。", 0],
-  "チョコにブルーム（テンパリング失敗）": ["チョコの表面が白くなっています（テンパリングの失敗）。温度を上げ下げして整えましょう。", 0],
+  "チョコの表面が白くなった（温度の調整に失敗）": ["チョコの表面が白くなっています（テンパリングの失敗）。温度を上げ下げして整えましょう。", 0],
   "握りがゆるく、おにぎりが崩れる": ["握りがゆるく、おにぎりが崩れてしまいます。もう少ししっかり握りましょう。", 0],
   "握りすぎて固いおにぎり": ["強く握りすぎて固くなっています。ふんわり握りましょう。", 0],
   "形が整っていない": ["形が整っていません。何回か握って形をととのえましょう。", 0],
@@ -59,7 +59,7 @@ function noteSayHTML(notes) {
 }
 function addXP(sk, n) {
   const before = lvl(S.skills[sk]); S.skills[sk] += n; const after = lvl(S.skills[sk]);
-  if (after > before) { const u = SKILLS[sk].unlocks[after]; toast(`${SKILLS[sk].name}が Lv${after} に上がった！${u ? '　解放：' + u : ''}`, 4200); }
+  if (after > before) { const u = SKILLS[sk].unlocks[after]; toast(`${SKILLS[sk].name}が Lv${after} に上がった！${u ? '　使えるようになった：' + u : ''}`, 4200); }
 }
 const heatName = h => h === 0 ? '消火' : h <= 2 ? 'とろ火' : h <= 4 ? '弱火' : h <= 6 ? '中火' : h <= 8 ? '中強火' : '強火';
 
@@ -169,7 +169,7 @@ function refreshTickets() { const t = $('#kTickets'); if (t) t.innerHTML = ticke
 function clockStr() { return `${String(Math.floor(S.min / 60) % 24).padStart(2, '0')}:${String(Math.floor(S.min % 60)).padStart(2, '0')}`; }
 function hudChips(st) {
   const k = K(); let h = '';
-  if (st === 'board') h += `<div class="chip">${UI.boardMode === 'knife' ? 'スワイプで切る（端から端まで）・タップで選択' : UI.boardMode === 'peel' ? '食材の上をこすって皮をむく' : 'ドラッグで移動'}</div><div class="chip">${esc(KNIVES[S.tools.knife].name)} 切れ味 <span class="num">${Math.round(S.tools.sharp)}%</span>${k.board.dirty ? '　<span style="color:var(--hot)">まな板に生肉汚れ</span>' : ''}</div>`;
+  if (st === 'board') h += `<div class="chip">${UI.boardMode === 'knife' ? '食材をタップして選ぶと、下に切り方が出ます' : UI.boardMode === 'peel' ? '食材の上をこすって皮をむく' : 'ドラッグで移動'}</div><div class="chip">${esc(KNIVES[S.tools.knife].name)} 切れ味 <span class="num">${Math.round(S.tools.sharp)}%</span>${k.board.dirty ? '　<span style="color:var(--hot)">まな板に生肉汚れ</span>' : ''}</div>`;
   if (st === 'oven') h += ovenChips();
   h += extraChips(st);
   if (st === 'bowl' && K().bowl.pieces.some(p => p.comp.yeast && isDough(p))) { const d = K().bowl.pieces.find(p => p.comp.yeast && isDough(p)); h += `<div class="chip">発酵 ${Math.round((d.proof || 0) * 100)}%・グルテン ${Math.round(Math.min(2, d.elastic) * 50)}%${K().bowl.proofer ? '・発酵器35℃' : ''}</div>`; }
@@ -232,7 +232,7 @@ function updateActions() {
     h += actBtn('pm_move', '配置', { cls: UI.plateMode === 'move' ? 'on' : '' }) + actBtn('pm_sauce', 'ソース', { cls: UI.plateMode === 'sauce' ? 'on' : '' });
     h += actBtn('dish_flat', '平皿', { cls: L.type === 'flat' ? 'on' : '' }) + actBtn('dish_deep', '深皿', { cls: L.type === 'deep' ? 'on' : '' }) + actBtn('dish_bowl', '茶碗', { cls: L.type === 'bowl' ? 'on' : '' });
     h += actBtn('finish', '完成！', { cls: 'pri' }) + actBtn('taste', '味見');
-    if (lvl(S.skills.plate) >= 3) h += actBtn('tpl', 'テンプレート');
+    if (lvl(S.skills.plate) >= 3) h += actBtn('tpl', 'お手本');
     h += actBtn('cleanplate', '皿を空にする');
   }
   const X2 = k[st]; const hasStuff = X2.pieces.length || (X2.pool && X2.pool.w > .5);
@@ -424,18 +424,18 @@ function addPieceTo(st, p) {
     if (p.form === 'liquid') { const th = p.comp.egg ? (p.look === 'mix' ? 7 : 9) : 6; const d = clamp(Math.sqrt(4 * p.w * 1000 / th / Math.PI), 60, 225); p.fw = p.fh = d; p.dims = [d, d, th]; }
     const pr = PROF[(ING[p.ing] || {}).prof] || {};
     K().log.push({ k: 'addHot', T: T0, protein: !!(pr.meat || pr.egg), t: Math.round(K().t), text: `${pieceName(p)}をフライパンへ（${Math.round(T0)}℃）` });
-    if (T0 < 60 && pr.meat) toastOnce('cold' + p.id, 'フライパンが冷たいまま。予熱すると焼き色が付きやすい');
+    if (T0 < 60 && pr.meat) toastOnce('cold' + p.id, 'フライパンがまだ冷たいです。先に温めておくと、焼き色がつきやすくなります');
   }
   if (st === 'pot') {
     const Q = X;
     if (Q.pool.water > 15) { const m = Q.pool.w + 400; Q.T = (Q.T * m + p.core * p.w * .8) / (m + p.w * .8); }
     else if (Q.oil > 120) { Q.T -= p.w * Math.max(0, Q.T - p.core) / (Q.oil * 2.2); }
-    logStep(`${pieceName(p)}を鍋へ（${Math.round(Q.T)}℃）`);
+    logStep(`${pieceName(p)}を鍋へ（${Math.round(Q.T)}℃以上まで焼きましょう）`);
   }
   if (st === 'oven') {
     const O = X; K().log.push({ k: 'addHot', T: O.T, protein: !!(PROF[(ING[p.ing] || {}).prof] || {}).meat, t: Math.round(K().t), text: `${pieceName(p)}をオーブンへ（${Math.round(O.T)}℃）` });
     if (p.form === 'liquid' && !isChoco(p)) { p.dims = [90, 90, 32]; p.fw = p.fh = 90; p.ramekin = true; }
-    if (!O.on || O.T < O.set - 30) toastOnce('preheat' + Math.floor(K().t / 300), 'オーブンが予熱されていません。予熱するとふっくら焼ける');
+    if (!O.on || O.T < O.set - 30) toastOnce('preheat' + Math.floor(K().t / 300), 'オーブンがまだ温まっていません。先に温めておくと、ふっくら焼けます');
   }
   if (st === 'board' && p.form === 'liquid') { toast('液体はまな板に置けません。ボウルへ移しました'); st = 'bowl'; }
   if (st === 'bowl' && p.form === 'liquid' && !p.cracked && p.look !== 'mix') { p.fw = Math.min(180, p.fw); p.fh = Math.min(170, p.fh); }
@@ -473,14 +473,14 @@ function addSeasoning(id, g, st, announce) {
   } else if (st === 'pot') {
     if (isFat && k.pot.pool.water < 15) { k.pot.oil += g; k.pot.oilType = id === 'butter' ? 'oil' : id; if (id === 'butter') { k.pot.oil -= g; addPool(k.pot.pool, { comp: { butter: g }, ext: V0(), w: g, water: 0, T: 22 }); } }
     else if (I.form === 'coat' && k.pot.pool.water < 15 && k.pot.pieces.length) distributeTo(k.pot.pieces, id, g, k.pot.pool);
-    else { if (id === 'water' && k.pot.oil > 50) { toast('高温の油に水は危険！入れるのをやめた'); return; } addPool(k.pot.pool, { comp: { [id]: g }, ext: V0(), w: g, water: wpart, T: 22 }); if (id === 'water') { const m = k.pot.pool.w; k.pot.T = (k.pot.T * (m - g) + 18 * g) / m; } }
+    else { if (id === 'water' && k.pot.oil > 50) { toast('熱い油に水を入れると危ないので、やめておきました'); return; } addPool(k.pot.pool, { comp: { [id]: g }, ext: V0(), w: g, water: wpart, T: 22 }); if (id === 'water') { const m = k.pot.pool.w; k.pot.T = (k.pot.T * (m - g) + 18 * g) / m; } }
   } else if (st === 'bowl') {
     addPool(k.bowl.pool, { comp: { [id]: g }, ext: V0(), w: g, water: wpart, T: 22 });
   } else if (st === 'oven') { toast('オーブンの中には調味料を入れられません'); return;
   } else if (st === 'board' || st === 'sushi') {
     const tg = UI.sel.size ? selected() : k[st].pieces;
     if (!tg.length) return toast('まな板に食材がありません');
-    if (I.form === 'liquid' && id === 'water') return toast('水はボウルか鍋へ');
+    if (I.form === 'liquid' && id === 'water') return toast('水はボウルか鍋に入れましょう');
     distributeTo(tg, id, g, null);
   } else if (st === 'plate') {
     const L = k.plate;
@@ -588,7 +588,7 @@ function splitModal(p) {
 }
 function shapeModal() {
   const B = K().bowl; const m = B.pieces.find(p => p.look === 'mix' && p.form === 'paste'); if (!m) return;
-  const b = modal(`<h3>${esc(pieceName(m))}を成形</h3><p class="muted" style="margin:0">${r1(m.w)}g を何個に分けますか？</p><input type="range" id="nn" min="1" max="8" value="2"><b class="num" id="nv">2個（各${Math.round(m.w / 2)}g）</b><label class="row muted"><input type="checkbox" id="flat" checked> 中央をくぼませる（火の通りが均一に）</label><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button><button class="btn pri" data-x="ok">成形する</button></div>`);
+  const b = modal(`<h3>${esc(pieceName(m))}を成形</h3><p class="muted" style="margin:0">${r1(m.w)}g を何個に分けますか？</p><input type="range" id="nn" min="1" max="8" value="2"><b class="num" id="nv">2個（各${Math.round(m.w / 2)}g）</b><label class="row muted"><input type="checkbox" id="flat" checked> 真ん中をくぼませる（中まで均一に火が通ります）</label><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button><button class="btn pri" data-x="ok">成形する</button></div>`);
   const r = b.querySelector('#nn'); r.oninput = () => b.querySelector('#nv').textContent = `${r.value}個（各${Math.round(m.w / r.value)}g）`;
   b.querySelector('[data-x=no]').onclick = closeModal;
   b.querySelector('[data-x=ok]').onclick = () => {
@@ -647,7 +647,7 @@ function afterCutHygiene(parts) {
 function flipPiece(p) {
   if (p.form === 'liquid' && p.mxB < 76) { p.stir += .7; toast('まだ固まっていない…崩れた'); return; }
   if (p.pile) { const a = (p.brB + p.brT) / 2; p.brB = p.brT = a; const m = Math.max(p.mxB, p.mxT); p.mxB = p.mxT = m; return; }
-  if (p.stick > .5) { scalePiece(p, .95); p.var += .1; toastOnce('stick' + p.id, 'くっついて表面が剥がれた（油が足りない）'); }
+  if (p.stick > .5) { scalePiece(p, .95); p.var += .1; toastOnce('stick' + p.id, 'フライパンにくっついて、表面がはがれました。油を多めにひきましょう'); }
   [p.brB, p.brT] = [p.brT, p.brB]; [p.dryB, p.dryT] = [p.dryT, p.dryB]; [p.mxB, p.mxT] = [p.mxT, p.mxB]; p.stick = 0;
   p.flips = (p.flips || 0) + 1;
 }
@@ -715,7 +715,7 @@ function doTaste(st) {
   if (!all.length && !pools.some(p => p && p.w > 1)) return toast('味見するものがありません');
   const raw = all.filter(p => { for (const k in p.comp) { const pr = PROF[(ING[k] || {}).prof]; if (pr && pr.meat && pr.safe > 0 && p.maxCore < pr.safe) return true; } return false; });
   const edible = all.filter(p => !raw.includes(p));
-  if (raw.length && !edible.length && !pools.some(p => p && p.w > 1)) return toast('生の肉は味見できません（食中毒の危険）');
+  if (raw.length && !edible.length && !pools.some(p => p && p.w > 1)) return toast('生の肉は味見できません（おなかをこわします）');
   const tv = tasteOf(edible, pools.map(p => p && p.w > 1 ? p : null).filter(Boolean));
   K().tastes++; addXP('taste', 4);
   const n = tasteNoise(); const R = mulberry((Math.random() * 1e9) | 0);
@@ -724,7 +724,7 @@ function doTaste(st) {
   const L = lvl(S.skills.taste); const graph = L >= 2 || S.tools.analyzer;
   const ideal = [.6, 1, .35, .1, 1, .2, .9, .6];
   let h = `<h3>味見 — ${ST_NAME[st]}</h3>${raw.length ? '<p class="muted" style="margin:0">※生の肉は避けて味見した</p>' : ''}<p style="margin:0;font-size:16px;line-height:1.7">「${cm.map(esc).join('。')}。」</p>`;
-  if (graph) { h += `<div class="tgraph">${TK.map((t, i) => `<span>${t}</span><div class="tr"><i style="width:${clamp(per[i] / 2.4, 0, 1) * 100}%"></i><u style="left:${ideal[i] / 2.4 * 100}%"></u></div>`).join('')}</div><p class="muted" style="margin:0;font-size:12px">青＝推定値（誤差 ±${Math.round(n * 100)}%${S.tools.analyzer ? '・分析機' : ''}）　緑線＝一般的な目安</p>`; }
+  if (graph) { h += `<div class="tgraph">${TK.map((t, i) => `<span>${t}</span><div class="tr"><i style="width:${clamp(per[i] / 2.4, 0, 1) * 100}%"></i><u style="left:${ideal[i] / 2.4 * 100}%"></u></div>`).join('')}</div><p class="muted" style="margin:0;font-size:12px">青は見立ての値（ずれ ±${Math.round(n * 100)}%${S.tools.analyzer ? '・分析機' : ''}）　緑の線はふつうの目安</p>`; }
   if (L >= 3 || S.tools.analyzer) { const hn = tasteHints(per, tv.W); if (hn.length) h += `<ul style="margin:0;padding-left:20px;line-height:1.7">${hn.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; }
   if (L >= 7) h += `<p class="muted" style="margin:0">相性分析：${pairNote(edible, pools)}</p>`;
   h += `<div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="ok">閉じる</button></div>`;
@@ -737,7 +737,7 @@ function pairNote(pieces, pools) {
   const ing = new Set(); for (const p of pieces) for (const k in p.comp) ing.add(k); for (const pl of pools) if (pl) for (const k in pl.comp) ing.add(k);
   const pairs = [['tomato', 'basil'], ['tomato', 'oliveoil'], ['soy', 'butter'], ['garlic', 'oliveoil'], ['ginger', 'pork'], ['egg', 'negi'], ['salmon', 'butter'], ['beef', 'pepper'], ['onion', 'mince'], ['miso', 'negi'], ['curry', 'onion']];
   const hit = pairs.filter(([a, b]) => ing.has(a) && ing.has(b)).map(([a, b]) => `${ING[a].name}×${ING[b].name}`);
-  return hit.length ? hit.join('、') + ' は好相性' : '目立った相性の組み合わせはない';
+  return hit.length ? hit.join('、') + ' は好相性' : '特に相性のいい組み合わせはありません';
 }
 
 /* ---------- pointer input ---------- */
@@ -778,7 +778,7 @@ function onMove(e) {
     if (!(dt < 350 && tdy < -20)) { const [mx, my] = toMM(st, x, y); const p = pt.hit; p.x = mx + pt.off[0]; p.y = my + pt.off[1]; const r = Math.hypot(p.x, p.y), R = 118 - Math.min(p.fw, p.fh) / 3; if (r > R) { p.x *= R / r; p.y *= R / r; } }
   } else if (pt.kind === 'peel' && pt.hit) {
     const p = pt.hit; const I = ING[p.ing];
-    if (p.peel == null) { toastOnce('nopeel' + p.ing, `${I.name}は皮むき不要`); pt.kind = 'none'; return; }
+    if (p.peel == null) { toastOnce('nopeel' + p.ing, `${I.name}は皮をむかなくても大丈夫です`); pt.kind = 'none'; return; }
     const G = geo(st); const d = Math.hypot(dx, dy) / G.s;
     const perim = Math.PI * (p.fw + p.fh) / 2;
     const before = p.peel; p.peel = clamp(p.peel + d / (perim * 1.6) * KNIVES[S.tools.knife].peel, 0, 1);
@@ -820,8 +820,8 @@ function onUp(e) {
     const G = geo(st); const dy = (last[1] - pt.y) / G.s; const sp = dy / Math.max(1, dt);
     if (dy > 15) {
       const r = crackEgg(pt.hit, sp);
-      if (r === 'weak') toast('力が弱くてヒビが入らない。もう少し速くスワイプ');
-      else { sfx('crack'); toast(r === 'shell' ? '強すぎて殻が混じった！' : 'きれいに割れた'); logStep(`卵を割る（${ST_NAME[st]}）`); if (st === 'pan') { const p = pt.hit; const d = 100; p.fw = d; p.fh = d * .92; p.dims = [d, d * .92, 9]; } addXP('knife', 1); }
+      if (r === 'weak') toast('力が弱くて、ひびが入りませんでした。もう少し速くなぞりましょう');
+      else { sfx('crack'); toast(r === 'shell' ? '強すぎて、殻が入ってしまいました！' : 'きれいに割れた'); logStep(`卵を割る（${ST_NAME[st]}）`); if (st === 'pan') { const p = pt.hit; const d = 100; p.fw = d; p.fh = d * .92; p.dims = [d, d * .92, 9]; } addXP('knife', 1); }
     }
   } else if (pt.kind === 'panpiece') {
     const dy = last[1] - pt.y;
@@ -843,7 +843,7 @@ function boardCut(pt) {
     if ((ING[p.ing] || {}).wholeFish && !p.filleted && !p.pile) {
       const inX = Math.max(x0, x1) > p.x - p.fw / 2 && Math.min(x0, x1) < p.x + p.fw / 2 && Math.max(y0, y1) > p.y - p.fh / 2 && Math.min(y0, y1) < p.y + p.fh / 2;
       if (!inX) continue;
-      if (!p.gutted) { toast('先に内臓を取りましょう（食材を選択→「内臓を取る」）'); continue; }
+      if (!p.gutted) { toast('先に内臓を取りましょう（食材をタップして「内臓を取る」を押します）'); continue; }
       if (!vertical) { filletFish(p); n++; continue; }
     }
     const L = p.x - p.fw / 2, R = p.x + p.fw / 2, T = p.y - p.fh / 2, Bo = p.y + p.fh / 2;
@@ -874,8 +874,8 @@ function boardCut(pt) {
   sfx('chop');
   const kn = KNIVES[S.tools.knife];
   S.tools.sharp = Math.max(5, S.tools.sharp - .12 * n * kn.wear * (parts[0] ? (ING[parts[0].ing].hard || 1) : 1));
-  if (S.tools.sharp < 35) { for (const q of parts) { q.var = clamp(q.var + .08, 0, 1); if ((ING[q.ing] || {}).water > .85) { q.moist = Math.max(.6, q.moist - .02); } } toastOnce('dull' + Math.floor(S.tools.sharp / 10), '切れ味が悪く断面がつぶれる。包丁を研ごう'); }
-  if (speed > 2.2 && lvl(S.skills.knife) < 4 && Math.random() < .15) toast('勢いが良すぎて危ない！');
+  if (S.tools.sharp < 35) { for (const q of parts) { q.var = clamp(q.var + .08, 0, 1); if ((ING[q.ing] || {}).water > .85) { q.moist = Math.max(.6, q.moist - .02); } } toastOnce('dull' + Math.floor(S.tools.sharp / 10), '包丁の切れ味が落ちて、切り口がつぶれています。包丁を研ぎましょう'); }
+  if (speed > 2.2 && lvl(S.skills.knife) < 4 && Math.random() < .15) toast('勢いがよすぎて危ないです！');
   afterCutHygiene(parts);
   addXP('knife', n);
   if (parts[0]) logStep(`${ING[parts[0].ing].name}を切る`, { k: 'cut' });
@@ -918,7 +918,7 @@ function bowlMix(drev, speed, kn, dist) {
     const k = mix.form === 'paste' ? .45 : 1.1;
     mix.uni = 1 - (1 - mix.uni) * Math.exp(-drev * k * 2);
     if (speed > .35 && mix.form === 'liquid') { mix.air = clamp(mix.air + drev * .08, 0, 1); }
-    if (mix.form === 'paste' && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) toastOnce('overknead', 'こねすぎて肉が温まってきた'); }
+    if (mix.form === 'paste' && kn) { mix.elastic += .06; mix.core += .15; if (mix.elastic > 2.2) toastOnce('overknead', 'こねすぎて、お肉が温まってきました'); }
     if (((mix.comp.flour || 0) + (mix.comp.bflour || 0)) > 0 && mix.air > 0 && !mix.comp.yeast) mix.air = Math.max(0, mix.air - drev * (speed > .35 ? .12 : .045));
     if (mix.form === 'liquid' && (mix.comp.cream || 0) > mix.w * .5 && speed > .35) mix.air = clamp(mix.air + drev * .06, 0, 1);
     if (isDough(mix) && kn) addSpec(mix.comp.yeast ? 'bread' : 'pastry', .3);
@@ -955,7 +955,7 @@ function sauceSources() {
 }
 function startSauce(pt) {
   const srcs = sauceSources(); const src = srcs.find(s => s.id === UI.sauceSrc) || srcs[0];
-  if (!src) { toast('ソースになるもの（煮汁・ケチャップ等）がありません'); pt.kind = 'none'; return; }
+  if (!src) { toast('ソースにできるもの（煮汁やケチャップなど）がありません'); pt.kind = 'none'; return; }
   UI.sauceSrc = src.id; pt.src = src;
   const col = src.inv ? hx(ING[src.inv].liq || ING[src.inv].col) : src.piece ? compCol(src.piece.comp) : compCol(src.pool().comp);
   const [mx, my] = toMM('plate', pt.x, pt.y);
@@ -974,10 +974,10 @@ function moveSauce(pt, x, y) {
 function endSauce(pt) { if (pt.stroke && pt.stroke.pts.length < 2) { const L = K().plate; L.sauces.splice(L.sauces.indexOf(pt.stroke), 1); } else if (pt.used) logStep(`ソースをかける（${r1(pt.used)}g）`); }
 function templateModal() {
   const L = K().plate;
-  const b = modal(`<h3>盛り付けテンプレート</h3><p class="muted" style="margin:0">今の配置を保存、または保存済みの配置を適用します（同じ種類の食材を同じ位置へ）。</p><div class="list">${S.templates.map((t, i) => `<div class="item"><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${t.items.length}要素・${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[t.type]}</div></div><button class="btn sm" data-ap="${i}">適用</button></div>`).join('') || '<div class="muted">まだありません</div>'}</div><div class="row"><input type="text" id="tn" maxlength="16" value="配置${S.templates.length + 1}" style="flex:1"><button class="btn pri" data-x="save">今の配置を保存</button></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button></div>`);
+  const b = modal(`<h3>盛り付けのお手本</h3><p class="muted" style="margin:0">今の盛り付けをお手本として保存できます。保存したお手本を使うと、同じ食材を同じ場所に並べなおします。</p><div class="list">${S.templates.map((t, i) => `<div class="item"><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${t.items.length}品・${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[t.type]}</div></div><button class="btn sm" data-ap="${i}">使う</button></div>`).join('') || '<div class="muted">まだありません</div>'}</div><div class="row"><input type="text" id="tn" maxlength="16" value="お手本${S.templates.length + 1}" style="flex:1"><button class="btn pri" data-x="save">今の並べ方を保存</button></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">閉じる</button></div>`);
   b.querySelector('[data-x=no]').onclick = closeModal;
-  b.querySelector('[data-x=save]').onclick = () => { S.templates.push({ name: b.querySelector('#tn').value || '配置', type: L.type, items: L.pieces.map(p => ({ ing: p.ing, x: p.x, y: p.y, rot: p.rot })), sauces: L.sauces.map(s => ({ w: s.w, pts: s.pts })) }); closeModal(); toast('テンプレートを保存した'); };
-  b.querySelectorAll('[data-ap]').forEach(x => x.onclick = () => { const t = S.templates[+x.dataset.ap]; L.type = t.type; const used = new Set(); for (const it of t.items) { const p = L.pieces.find(q => q.ing === it.ing && !used.has(q.id)); if (p) { used.add(p.id); p.x = it.x; p.y = it.y; p.rot = it.rot; } } closeModal(); toast('配置を適用した'); updateKitchen(); });
+  b.querySelector('[data-x=save]').onclick = () => { S.templates.push({ name: b.querySelector('#tn').value || '配置', type: L.type, items: L.pieces.map(p => ({ ing: p.ing, x: p.x, y: p.y, rot: p.rot })), sauces: L.sauces.map(s => ({ w: s.w, pts: s.pts })) }); closeModal(); toast('お手本を保存した'); };
+  b.querySelectorAll('[data-ap]').forEach(x => x.onclick = () => { const t = S.templates[+x.dataset.ap]; L.type = t.type; const used = new Set(); for (const it of t.items) { const p = L.pieces.find(q => q.ing === it.ing && !used.has(q.id)); if (p) { used.add(p.id); p.x = it.x; p.y = it.y; p.rot = it.rot; } } closeModal(); toast('お手本どおりに並べなおしました'); updateKitchen(); });
 }
 
 /* ---------- staff in kitchen ---------- */
@@ -988,7 +988,7 @@ function staffJob(sid, job) {
   if (job === 'prep') {
     let n = 0;
     for (const p of k.board.pieces) { const I = ING[p.ing]; if (['野菜', '香味野菜', 'ハーブ'].includes(I.cat) && !p.washed) { p.washed = true; n++; } if (p.peel != null && p.peel < 1) { const loss = (I.peel || .05) * (1 - p.peel) * (1.4 - s.sk.knife * .06); scalePiece(p, 1 - loss); p.peel = 1; n++; } }
-    if (!n) return toast('まな板に下処理が必要な食材がありません');
+    if (!n) return toast('まな板に、洗ったり皮をむいたりする食材がありません');
     toast(`${s.name}が下処理をした（洗う・皮むき ${n}件）`); s.xp.knife += n * 4; logStep(`${s.name}が下処理`);
   } else if (job === 'clean') { k.board.dirty = 0; if (!k.pan.pieces.length) { k.pan.fats = {}; k.pan.pool = newPool(); } toast(`${s.name}がまな板・器具を洗った`); }
   else if (job === 'taste') {
@@ -1009,7 +1009,7 @@ function guideData() {
   if (g.type === 'builtin') {
     const r = RECIPE[g.id];
     const ings = r.need.map(n => { const ids = n.i.split('|'); const ok = ids.some(id => ING[id].free || invAmt(id) > 0 || K().board.pieces.concat(K().bowl.pieces, K().pan.pieces, K().pot.pieces).some(p => p.comp[id])); return { label: ids.map(id => ING[id].name).join('か') + (n.g >= 5 ? ` ${n.g}g〜` : ''), ok, ids }; });
-    return { name: S.discovered[r.id] == null ? '？？？（未発見の料理）' : r.name, steps: r.steps, ings };
+    return { name: S.discovered[r.id] == null ? '？？？（まだ作っていない料理）' : r.name, steps: r.steps, ings };
   }
   const r = S.recipes.find(x => x.uid === g.id); if (!r) { S.guide = null; return { name: '', steps: [], ings: [] }; }
   return { name: r.name, steps: r.steps.slice(0, 14), ings: r.ings.filter(i => !(ING[i.id] || {}).free).map(i => ({ label: `${ING[i.id] ? ING[i.id].name : i.id} ${r1(i.g)}g`, ok: invAmt(i.id) > 0 || (ING[i.id] || {}).free, ids: [i.id] })) };
@@ -1059,7 +1059,7 @@ function finishDish() {
     <div class="score">${sub.map(([n, v, m]) => `<span>${n}</span><div class="tr"><i style="width:${v / m * 100}%"></i></div><span class="num">${r1(v)}/${m}</span>`).join('')}</div>
     <p style="margin:0;line-height:1.7">「${cm.map(esc).join('。')}」　<span class="muted">${Math.round(ev.W)}g・提供温度 ${Math.round(ev.temp)}℃・原価 ${yen(ev.cost)}</span></p>
     ${noteSayHTML(ev.notes)}
-    ${ev.unsafe.length ? `<p style="margin:0;color:var(--hot)">⚠ 安全基準：${ev.unsafe.map(esc).join('／')}（提供・出品できません）</p>` : '<p class="muted" style="margin:0">安全性：問題なし</p>'}
+    ${ev.unsafe.length ? `<p style="margin:0;color:var(--hot)">⚠ 安全基準：${ev.unsafe.map(esc).join('／')}（提供・出品できません）</p>` : '<p class="muted" style="margin:0">安全性：問題ありません</p>'}
     <div class="row">
       <button class="btn" data-x="save">レシピとして保存</button>
       ${canServe ? S.rest.cust.map((c, i) => `<button class="btn pri" data-serve="${i}" ${ev.unsafe.length ? 'disabled' : ''}>${esc(c.name)}に提供</button>`).join('') : ''}

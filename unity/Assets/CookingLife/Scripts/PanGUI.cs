@@ -43,7 +43,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + w - 108, y + 2, 50, 30), cookPaused ? "再開" : "停止", 12)) cookPaused = !cookPaused;
             if (Ui.Button(new Rect(x + w - 54, y + 2, 54, 30), "x" + cookSpeed, 13)) cookSpeed = cookSpeed == 1 ? 2 : cookSpeed == 2 ? 4 : 1;
             y += 36;
-            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空いた所を上へ素早くなぞる＝鍋振り{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるなぞると炒める・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空いた所を上へすばやくなぞると、鍋をふれます{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるなぞると炒める・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             // フライパン（絵 524×328、1mm = 1.955px、中心は絵の (263,123)）
             float areaH = Ui.H * .30f;
@@ -387,7 +387,7 @@ namespace CookingLife
                     {
                         var r = Cook.CrackEgg(ptrHit, sp);
                         if (r == "weak") Toast("力が弱くてヒビが入らない。もう少し速くなぞる");
-                        else { Snd.P("crack"); Toast(r == "shell" ? "強すぎて殻が混じった！" : "きれいに割れた"); var p = ptrHit; p.fw = 100; p.fh = 92; p.dims = new double[] { 100, 92, 9 }; S.AddXP("knife", 1); }
+                        else { Snd.P("crack"); Toast(r == "shell" ? "強すぎて、殻が入ってしまいました！" : "きれいに割れた"); var p = ptrHit; p.fw = 100; p.fh = 92; p.dims = new double[] { 100, 92, 9 }; S.AddXP("knife", 1); }
                     }
                 }
                 else if (ptrKind == "panpiece")

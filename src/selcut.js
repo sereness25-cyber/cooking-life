@@ -46,7 +46,7 @@ boardCut = function (pt) {
   return _boardCutSC.apply(this, arguments);
 };
 const _hudChipsSC = hudChips;
-hudChips = function (st) { const h = _hudChipsSC.apply(this, arguments); return st === 'board' ? h.replace('切り方を選んで、食材をなぞると切れる', '食材をタップ → 下の「切り方」を押すと切れる') : h; };
+hudChips = function (st) { const h = _hudChipsSC.apply(this, arguments); return st === 'board' ? h.replace('食材をタップして、下の「切り方」を押すと切れる', '食材をタップ → 下の「切り方」を押すと切れる') : h; };
 document.head.insertAdjacentHTML('beforeend', `<style>
 .ez-sty .sc-note{font-size:12px;color:#d8bf8f;padding:4px 2px;white-space:normal;line-height:1.4}
 .ez-sty .sc-who{font-size:12.5px;color:#ffd98a;font-weight:700;white-space:nowrap;align-self:center;flex:none}

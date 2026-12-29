@@ -39,9 +39,9 @@ namespace CookingLife
         { { "b_fillet", new[] { ("b_chateau", .22) } }, { "b_ribloin", new[] { ("b_ribcap", .25) } }, { "t_otoro", new[] { ("t_jabara", .4) } } };
         public static readonly Dictionary<string, AgeT> AgeTs = new Dictionary<string, AgeT>
         {
-            { "dry", new AgeT { id = "dry", name = "ドライエイジング", days = new[] { 14, 21, 28, 40 }, need = "agingfridge", sp = new[] { "beef", "pork", "game" }, loss = .007, trim = .15, umami = .028, aroma = .05, tender = .009, note = "乾燥で水分が抜け、うま味と熟成香が凝縮。表面はトリミングが必要" } },
-            { "wet", new AgeT { id = "wet", name = "ウェットエイジング", days = new[] { 7, 14, 21 }, sp = new[] { "beef", "pork", "game" }, loss = .001, trim = .02, umami = .016, aroma = .01, tender = .008, note = "真空パックで冷蔵。目減りが少なく柔らかくなる" } },
-            { "fish", new AgeT { id = "fish", name = "魚の熟成（寝かせ）", days = new[] { 2, 3, 5 }, sp = new[] { "tuna", "fish", "salmon" }, loss = .01, trim = .03, umami = .09, aroma = 0, tender = .02, note = "イノシン酸が増えてうま味が出る。寝かせすぎると劣化", peak = 3 } },
+            { "dry", new AgeT { id = "dry", name = "ドライエイジング", days = new[] { 14, 21, 28, 40 }, need = "agingfridge", sp = new[] { "beef", "pork", "game" }, loss = .007, trim = .15, umami = .028, aroma = .05, tender = .009, note = "乾かして水分を抜くので、うま味と熟成の香りがぎゅっと増えます。表面は削り取る必要があります" } },
+            { "wet", new AgeT { id = "wet", name = "ウェットエイジング", days = new[] { 7, 14, 21 }, sp = new[] { "beef", "pork", "game" }, loss = .001, trim = .02, umami = .016, aroma = .01, tender = .008, note = "真空パックで冷蔵します。量があまり減らず、やわらかくなります" } },
+            { "fish", new AgeT { id = "fish", name = "魚の熟成（寝かせ）", days = new[] { 2, 3, 5 }, sp = new[] { "tuna", "fish", "salmon" }, loss = .01, trim = .03, umami = .09, aroma = 0, tender = .02, note = "寝かせるとうま味が増えます。寝かせすぎると傷みます", peak = 3 } },
         };
         public static readonly (string k, string n)[] RsSp = { ("beef", "牛"), ("beefO", "牛ホルモン"), ("pork", "豚"), ("porkO", "豚ホルモン"), ("chicken", "鶏"), ("chickenO", "鶏ホルモン"), ("game", "ジビエ"), ("tuna", "マグロ"), ("salmon", "鮭"), ("fish", "魚"), ("fugu", "ふぐ"), ("crab", "カニ"), ("squid", "イカ"), ("scallop", "ホタテ"), ("byp", "副産物") };
         static readonly Dictionary<string, (string n, string g, double f, double t)[]> Breeds = new Dictionary<string, (string, string, double, double)[]>
@@ -119,7 +119,7 @@ namespace CookingLife
         public static string SpName(string sp) => sp switch { "beef" => "牛", "pork" => "豚", "chicken" => "鶏", "tuna" => "マグロ", "salmon" => "鮭", "fugu" => "ふぐ", "crab" => "カニ", "squid" => "イカ", "scallop" => "ホタテ", _ => sp };
         public static string SuitOf(Part pd)
         {
-            if (pd.toxic) return "食用不可（猛毒）"; if (pd.byp) return "だし・スープ・脂"; if (pd.crunchy != 0) return "炒め・焼き・和え物（コリコリ）"; if (pd.coll > .55) return "煮込み・スープ";
+            if (pd.toxic) return "食べられません（猛毒）"; if (pd.byp) return "だし・スープ・脂"; if (pd.crunchy != 0) return "炒め・焼き・和え物（コリコリ）"; if (pd.coll > .55) return "煮込み・スープ";
             if (new[] { "tuna", "fish", "salmon", "fugu", "squid", "scallop" }.Contains(pd.sp) && pd.tender > .7) return "刺身・寿司・焼き";
             if (pd.tender > .78 && pd.fat > .2) return "ステーキ・焼肉"; if (pd.tender > .75) return "ロースト・カツ・低温調理"; if (pd.fat > .35) return "角煮・焼肉・炒め"; return "薄切り・炒め・ひき肉";
         }
@@ -205,8 +205,8 @@ namespace CookingLife
             var msgs = new List<string>();
             var l = S.inv.FirstOrDefault(x => x.uid == uid); if (l == null || Db.I(l.id)?.anat == null) return ("元の食材が見つかりません", null, msgs);
             var I = Db.I(l.id); if (I.license != null && !S.tools.Contains(I.license)) return ("免許が必要です", null, msgs);
-            var st = Copy(LotState(l)); var keys = keys0.Distinct().ToList(); if (keys.Count == 0) return ("部位が選択されていません", null, msgs);
-            foreach (var k in keys) { if (IsWasteKey(k)) return ("廃棄部位は選べません", null, msgs); if (!(st.parts.TryGetValue(k, out var v) && v > 0)) return ($"{PartLabel(k)}はすでに取得済みです", null, msgs); }
+            var st = Copy(LotState(l)); var keys = keys0.Distinct().ToList(); if (keys.Count == 0) return ("部位が選ばれていません", null, msgs);
+            foreach (var k in keys) { if (IsWasteKey(k)) return ("廃棄部位は選べません", null, msgs); if (!(st.parts.TryGetValue(k, out var v) && v > 0)) return ($"{PartLabel(k)}はもう持っています", null, msgs); }
             var sk = skIn ?? Skill(S);
             double before = RemWeight(st), loss = LossRate(sk), waste = 0, toxic = 0, meat = 0, target = 0; var outs = new List<(string k, double g, string t)>();
             if (!st.clean) { foreach (var k in st.parts.Keys.ToList()) if (IsWasteKey(k)) { if (k == "WASTE") waste += st.parts[k]; else toxic += st.parts[k]; st.parts.Remove(k); } st.clean = true; }
@@ -284,7 +284,7 @@ namespace CookingLife
             var rec = new AgeRec { day = S.day, name = Db.I(id).name, type = T.name, days = d, start = (int)Rd(l.age.startAmt), outG = (int)Rd(outG), lost = (int)Rd(l.age.lost), trim = (int)Rd(trim), spoiled = l.age.spoiled };
             S.research.aging.Insert(0, rec); if (S.research.aging.Count > 40) S.research.aging.RemoveRange(40, S.research.aging.Count - 40);
             S.inv.Remove(l);
-            if (l.age.spoiled) { msgs.Add($"熟成失敗：カビ・腐敗が進んでいた（{rec.name}を廃棄）"); return (rec, msgs); }
+            if (l.age.spoiled) { msgs.Add($"熟成に失敗しました。カビが生えて傷んでいました（{rec.name}を捨てました）"); return (rec, msgs); }
             NextInd = l.ind; S.InvAdd(id, Rd(outG), l.q, Math.Max(40, l.fresh), "fridge"); NextInd = null;
             var m = S.AddSpec("kaitai", 4 + Rd(d / 4.0)); if (m != null) msgs.Add(m); S.seen.Add(id);
             msgs.Insert(0, $"{rec.name} {rec.outG}g（トリミング {rec.trim}g）");
@@ -324,7 +324,7 @@ namespace CookingLife
         /// <summary>科学分析（ブラウザ版 analyzeModal の計算部分）</summary>
         public static (string err, Lab res, string msg) Analyze(State S, Lot l)
         {
-            if (!S.tools.Contains("analyzer")) return ("味覚分析機が必要です（調理器具・設備）", null, null);
+            if (!S.tools.Contains("analyzer")) return ("味覚分析機が必要です（「調理器具・設備」で買えます）", null, null);
             if (S.money < 500) return ("所持金が足りません", null, null);
             S.money -= 500; S.min += 15;
             var I = Db.I(l.id); var t = TrueProps(l); bool fish = new[] { "tuna", "salmon", "fish", "fugu", "squid", "scallop", "crab" }.Contains(t.sp);

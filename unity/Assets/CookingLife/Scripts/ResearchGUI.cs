@@ -48,7 +48,7 @@ namespace CookingLife
             var I = Db.I(l.id);
             if (I.license != null && !S.tools.Contains(I.license))
             {
-                Ui.Text(new Rect(16, top + 20, Ui.W - 32, 80), $"{I.name}\nふぐの解体には「ふぐ処理師免許」が必要です（調理器具・設備で取得）。", 14, Ui.Hot);
+                Ui.Text(new Rect(16, top + 20, Ui.W - 32, 80), $"{I.name}\nふぐをさばくには「ふぐ処理師免許」が必要です（「調理器具・設備」でとれます）。", 14, Ui.Hot);
                 if (Ui.Button(new Rect(16, top + 110, Ui.W - 32, 48), "戻る", 15)) Go(btFrom);
                 return;
             }
@@ -89,7 +89,7 @@ namespace CookingLife
                     if (Ui.Hit(r)) { if (on) btSel.Remove(k); else btSel.Add(k); }
                     y += 62;
                 }
-                Ui.Text(new Rect(x, y, w, 26), "取得する部位", 16, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
+                Ui.Text(new Rect(x, y, w, 26), "取り出す部位", 16, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
                 if (meatK.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "取れる部位は残っていません", 13, Ui.Muted); y += 28; }
                 foreach (var k in meatK) Row(k);
                 if (bypK.Count > 0) { Ui.Text(new Rect(x, y, w, 26), "副産物（だし・脂など）", 16, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30; foreach (var k in bypK) Row(k); }
@@ -98,7 +98,7 @@ namespace CookingLife
             });
             // 下の帯
             var fr = new Rect(0, Ui.H - footH, Ui.W, footH); Ui.Fill(fr, Ui.Bg2); Ui.Fill(new Rect(0, fr.y, Ui.W, 1), Ui.Gold);
-            Ui.Text(new Rect(10, fr.y + 4, Ui.W - 20, 20), $"選択 {btSel.Count}部位・予想時間 約{mins}分・端材ロス約{Math.Round(loss * 100)}%", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(10, fr.y + 4, Ui.W - 20, 20), $"選択 {btSel.Count}部位・かかる時間 約{mins}分・むだになる量 約{Math.Round(loss * 100)}%", 12, Ui.Muted, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(10, fr.y + 22, Ui.W - 20, 26), $"取得予定 {selG:N0}g", 17, Ui.Gold2, TextAnchor.MiddleLeft, false);
             float bw2 = S.staff.Count > 0 ? (Ui.W - 30) / 2 : Ui.W - 20;
             if (S.staff.Count > 0 && Ui.Button(new Rect(10, fr.y + 54, bw2, 50), "スタッフに任せる", 15)) StaffButcherSheet(l, btSel.Count > 0 ? btSel.ToList() : meatK.Concat(bypK).ToList());
@@ -133,7 +133,7 @@ namespace CookingLife
                     Ui.Fill(new Rect(x, y + 24, w, 1), new Color(1, 1, 1, .08f)); y += 26;
                 }
                 y += 6;
-                string note = "冷蔵庫へ自動で収納しました（個体番号・部位情報つき）。" + (rec.remain > 0 ? "残りは「未解体の残り」として保存しています。" : "");
+                string note = "冷蔵庫に自動でしまいました（どの個体のどの部位かもわかります）。" + (rec.remain > 0 ? "残りは「未解体の残り」として保存しています。" : "");
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 8;
                 if (Ui.Button(new Rect(x, y, w, 48), rec.remain > 0 ? "続けて解体" : "OK", 16, true))
                 { CloseSheet(); if (rec.remUid != 0) { btUid = rec.remUid; btSel.Clear(); btSelUid = rec.remUid; } else Go(btFrom); }
@@ -146,7 +146,7 @@ namespace CookingLife
             Sheet("スタッフに解体を任せる", a =>
             {
                 var S = State.S; float x = a.x, w = a.width, y = 0;
-                string t = $"{keys.Count}部位を自動解体します。腕前で作業時間と端材ロスが変わり、疲労がたまります。";
+                string t = $"{keys.Count}部位を自動でさばきます。腕前によって、かかる時間とむだになる量が変わります。スタッフは疲れがたまります。";
                 float th = Ui.TextH(t, w, 13) + 4; Ui.Text(new Rect(x, y, w, th), t, 13, Ui.Muted); y += th + 6;
                 foreach (var s in S.staff.ToList())
                 {
@@ -186,7 +186,7 @@ namespace CookingLife
             Sheet($"{I.name}を熟成させる", a =>
             {
                 float x = a.x, w = a.width, y = 0;
-                string t = $"{Math.Round(l.amt)}g を冷蔵で熟成。一日を終えるごとに進みます。予定日数の1.5倍を超えると傷むリスク。";
+                string t = $"{Math.Round(l.amt)}g を冷蔵で熟成させます。一日を終えるたびに進みます。予定の1.5倍より長く置くと、傷むことがあります。";
                 float th = Ui.TextH(t, w, 13) + 4; Ui.Text(new Rect(x, y, w, th), t, 13, Ui.Muted); y += th + 8;
                 foreach (var k in opts)
                 {
@@ -222,7 +222,7 @@ namespace CookingLife
                     Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 22), n, 14, Ui.Gold2, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 26, w - 20, vh), v, 13, Ui.Ink); y += r.height + 6;
                 }
-                string est = $"推定：脂肪 約{Math.Round(ap.fat * 100)}%・柔らかさ {Stars((int)Math.Max(1, Math.Min(5, Math.Round(ap.ten * 5, MidpointRounding.AwayFromZero))))}・鮮度 約{Math.Round(ap.fr)}（誤差 ±{Math.Round(err * 50)}%）";
+                string est = $"見立て：脂肪 約{Math.Round(ap.fat * 100)}%・柔らかさ {Stars((int)Math.Max(1, Math.Min(5, Math.Round(ap.ten * 5, MidpointRounding.AwayFromZero))))}・鮮度 約{Math.Round(ap.fr)}（ずれ ±{Math.Round(err * 50)}%）";
                 float eh = Ui.TextH(est, w, 12) + 4; Ui.Text(new Rect(x, y, w, eh), est, 12, Ui.Muted); y += eh + 8;
                 float bw = (w - 8) / 2;
                 if (Ui.Button(new Rect(x, y, bw, 48), $"科学分析へ（{State.Yen(500)}）", 14, false, S.tools.Contains("analyzer"))) AnalyzeSheet(l);
@@ -235,8 +235,8 @@ namespace CookingLife
         {
             var S = State.S; var I = Db.I(l.id); var (err, res, m) = Parts.Analyze(S, l); if (err != null) { Toast(err); return; }
             State.Save(); if (m != null) Toast(m);
-            var rows = new List<(string, string)> { ("脂肪", res.fat + "%"), ("水分", res.water + "%"), ("たんぱく質", res.protein + "%"), ("コラーゲン", res.coll + "%"), ("せん断力（硬さ）", res.shear + " N"), ("グルタミン酸", res.glu + " mg/100g"), ("イノシン酸", res.imp + " mg/100g"), ("pH", res.ph.ToString()) };
-            if (res.kval.HasValue) rows.Add(("K値（鮮度・低いほど新鮮）", res.kval + "%")); rows.Add(("繊維の強さ", Math.Round(res.grain * 100) + "%"));
+            var rows = new List<(string, string)> { ("脂肪", res.fat + "%"), ("水分", res.water + "%"), ("たんぱく質", res.protein + "%"), ("コラーゲン", res.coll + "%"), ("硬さ", res.shear + " N"), ("グルタミン酸", res.glu + " mg/100g"), ("イノシン酸", res.imp + " mg/100g"), ("pH", res.ph.ToString()) };
+            if (res.kval.HasValue) rows.Add(("鮮度の数値（低いほど新鮮）", res.kval + "%")); rows.Add(("繊維の強さ", Math.Round(res.grain * 100) + "%"));
             Sheet("科学分析レポート", a =>
             {
                 float x = a.x, w = a.width, y = 0;
@@ -266,7 +266,7 @@ namespace CookingLife
                     float bx = x;
                     foreach (var (k, n) in Parts.RsSp) { float bw = Mathf.Max(52, n.Length * 13 + 18); if (bx + bw > x + w) { bx = x; y += 40; } if (Tab(new Rect(bx, y, bw, 34), n, rsSp == k, 12)) { rsSp = k; cmpA = 0; cmpB = 1; } bx += bw + 5; }
                     y += 42;
-                    Para("在庫の部位を「鑑定」すると推定値、「科学分析」すると実測値がここに記録されます。部位ごとの違いを比べて料理に活かそう。");
+                    Para("冷蔵庫の部位を「鑑定」するとおおよその値が、「科学分析」すると正確な値がここに残ります。部位ごとのちがいを比べて、料理に活かそう。");
                     var list = Parts.Order.Where(id => Parts.Def[id].sp == rsSp).ToList();
                     foreach (var id in list)
                     {
@@ -318,7 +318,7 @@ namespace CookingLife
                 }
                 else if (rsTab == "butcher")
                 {
-                    Para("丸ごと・ブロックで仕入れて自分で解体すると、部位単品で買うより安く、骨や脂も手に入ります。精肉店・鮮魚店で購入できます。", 13);
+                    Para("丸ごとやブロックで買って自分でさばくと、部位ごとに買うより安く、骨や脂も手に入ります。精肉店や鮮魚店で買えます。", 13);
                     var lots = S.inv.Where(l => Db.I(l.id)?.anat != null).ToList();
                     if (lots.Count == 0) Para("解体できる食材がありません", 13);
                     foreach (var l in lots)

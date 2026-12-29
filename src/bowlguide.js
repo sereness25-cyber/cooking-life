@@ -65,7 +65,7 @@ function bowlStatus() {
   const fl = (c.flour || 0) + (c.bflour || 0); if (fl > 0 && fl / W <= .22) nx.push('粉をもっと入れると、生地になるよ');
   if (nm === 'パン生地') nx.push('こねられた！ このまま置いておくと発酵するよ');
   if (/のミックス$/.test(nm)) nx.push('「できること」で、何を入れると何になるか見られるよ');
-  return [line, how || nx[0] || '選んで「移す」からフライパン・オーブンなどへ'];
+  return [line, how || nx[0] || '食材をタップして「移す」から、フライパンやオーブンなどへ移そう'];
 }
 // 今の様子を、ボウルの画面に出す
 const _hudChipsB = hudChips;

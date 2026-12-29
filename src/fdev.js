@@ -21,7 +21,7 @@ function fdGains(p, ver) {
     const v2 = JSON.parse(JSON.stringify(ver)); v2.params[s.p.key] = Math.round((s.p.ideal[0] + s.p.ideal[1]) / 2);
     const g = evalVer(p, v2).score - base; if (g > 0) out.push({ t: `${s.p.label}を${v < s.p.ideal[0] ? (s.p.unit === '℃' ? '上げる' : '長くする') : (s.p.unit === '℃' ? '下げる' : '短くする')}`, sub: `ちょうどいい：${s.p.ideal[0]}〜${s.p.ideal[1]}${s.p.unit}`, g });
   }
-  if (!T.packs.includes(ver.pack.type)) out.push({ t: `包装を${T.packs.map(x => FPACK[x].name).join('・')}にする`, sub: 'パッケージ画面で。見た目が上がる', g: null });
+  if (!T.packs.includes(ver.pack.type)) out.push({ t: `包装を${T.packs.map(x => FPACK[x].name).join('・')}にする`, sub: 'パッケージ画面で決めます。見た目の点が上がります', g: null });
   return out.sort((a, b) => (b.g || 0) - (a.g || 0));
 }
 /** スライダーの下の「ちょうどいい範囲」の帯 */
@@ -39,12 +39,12 @@ function fdTopHTML(p, ver, F, openHow) {
     <div class="fd-axs">${axBar}</div>
     <div class="fd-gain"><h4>${G.length ? '点を上げるには' : 'レシピはちょうどいい範囲に入っています'}</h4>${G.length ? G.slice(0, 4).map(g => `<div class="fd-gi"><b>${esc(g.t)}</b>${g.g ? `<em>+${g.g}点</em>` : ''}<small>${esc(g.sub)}</small></div>`).join('') : '<p>このあとは、作るときに<b>原材料の品質（★）</b>・<b>設備のレベル</b>・<b>工場スタッフの腕</b>で点が上がります。</p>'}</div>
     <details class="fd-how"${(openHow != null ? openHow : (F.products.length <= 1 && p.versions.length <= 1)) ? ' open' : ''}><summary>いい商品を作るコツ</summary><ol>
-      <li><b>材料の量</b>と<b>工程（時間・温度）</b>を、スライダーの下の<span class="fd-g">緑の範囲</span>に入れる。外れるほど、その項目が効く評価（味・食感など）が下がる</li>
-      <li>評価の重さは <b>味35%・食感25%・香り15%・見た目15%・量10%</b>。効きの大きい「味」「食感」から合わせる</li>
-      <li><b>安全基準</b>（加熱温度など）を満たさないと製品にできない</li>
+      <li><b>材料の量</b>と<b>工程（時間・温度）</b>を、スライダーの下の<span class="fd-g">緑の範囲</span>に合わせます。外れるほど、その工程に関係する点（味・食感など）が下がります</li>
+      <li>評価の重さは <b>味35%・食感25%・香り15%・見た目15%・量10%</b>。点への影響が大きい「味」「食感」から合わせましょう</li>
+      <li><b>安全基準</b>（加熱の温度など）を満たさないと、製品にできません</li>
       <li>包装を商品に合ったものにする・ブランドのロゴをつけると<b>見た目</b>が上がる</li>
-      <li>決めたら「製品版として確定」→<b>試食会</b>で本当の評判を確かめる。直したいときは「改良版」を作って比べる</li>
-      <li>実際に作るときは、<b>原材料の品質（★）・設備のレベル・工場スタッフの腕</b>でさらに上がる（予測は★3・設備Lv1のとき）</li></ol></details>
+      <li>決めたら「製品版として確定」→<b>試食会</b>で本当の評判を確かめます。直したいときは「改良版」を作って比べましょう</li>
+      <li>実際に作るときは、<b>原材料の品質（★）・設備のレベル・工場スタッフの腕</b>でさらに上がります（予想は★3・設備Lv1のときの数字です）</li></ol></details>
   </div>`;
 }
 /** スライダーを動かしているあいだ、数字をその場で変える（離したら今までどおり全体を描きなおす） */

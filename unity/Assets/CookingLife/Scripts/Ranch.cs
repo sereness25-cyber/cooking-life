@@ -294,7 +294,7 @@ namespace CookingLife
         {
             int f = 0, miss = 0; foreach (var x in S.ranch.animals) { if (x.fedDay != S.day) { if (FeedAnimal(S, x, true)) f++; else miss++; } x.waterDay = S.day; }
             CleanAll(S); S.min += 20 + S.ranch.animals.Count * 2; S.AddSpec("ranch", 2 + Math.Min(8, f));
-            return $"まとめて世話をした（給餌{f}{(miss > 0 ? $"・飼料不足{miss}" : "")}）";
+            return $"まとめて世話をした（エサやり{f}{(miss > 0 ? $"・飼料不足{miss}" : "")}）";
         }
         public static string GrazeAll(State S)
         {

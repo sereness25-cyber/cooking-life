@@ -67,7 +67,7 @@ render = function () {
   if (keep != null) { const n = document.querySelector('#main .scroll') || document.querySelector('#hub'); if (n) { const inner = n.firstElementChild; if (inner) inner.style.minHeight = (keep + n.clientHeight) + 'px'; n.scrollTop = keep; const fix = () => { if (n.isConnected && Math.abs(n.scrollTop - keep) > 2 && n.scrollTop < keep) n.scrollTop = keep; }; requestAnimationFrame(fix); setTimeout(fix, 120); setTimeout(() => { fix(); if (inner) inner.style.minHeight = ''; }, 400); } }
   return r;
 };
-function milkWhy(a) { const T = RSP[a.sp], B = T.breeds[a.breed]; if (!T.milk || !B.milk || a.sex !== '♀') return null; const st = stageOf(a); if (st < 3) return `搾乳は生産期から（あと${T.stages[3] - a.age}日）`; if (!(a.milkPend > 0)) return '今日の乳は搾り済み（1日を終えるとまた溜まる）'; return ''; }
+function milkWhy(a) { const T = RSP[a.sp], B = T.breeds[a.breed]; if (!T.milk || !B.milk || a.sex !== '♀') return null; const st = stageOf(a); if (st < 3) return `搾乳は生産期から（あと${T.stages[3] - a.age}日）`; if (!(a.milkPend > 0)) return '今日の乳はもう搾りました（1日を終えると、またたまります）'; return ''; }
 function eggWhy(a) { const T = RSP[a.sp]; if (!T.egg || a.sex !== '♀') return null; if (stageOf(a) < 2) return `産卵は成熟期から（あと${T.stages[2] - a.age}日）`; if (!(a.eggPend > 0)) return 'まだ卵を産んでいない（1日を終えると産む）'; return ''; }
 function meatWhy(a) { const T = RSP[a.sp]; if (T.quail) return null; if (stageOf(a) < (T.meatStage || 2)) return `食肉加工は成熟期から（あと${T.stages[T.meatStage || 2] - a.age}日）`; return ''; }
 function onlyOne(a, fn) { const R = ranchState(); const keep = R.animals.map(x => [x, x.milkPend, x.eggPend]); for (const [x] of keep) if (x !== a) { x.milkPend = 0; x.eggPend = 0; } fn(); for (const [x, m, e] of keep) if (x !== a) { x.milkPend = m; x.eggPend = e; } }

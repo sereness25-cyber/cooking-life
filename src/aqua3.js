@@ -7,11 +7,11 @@ function aq3Step() {
   const A = aquaState(); const F = A.facs.map((f, i) => [f, i]);
   if (!F.length) return { n: 1, t: '設備を買おう', d: 'まずは育てる場所から。淡水池（¥60,000）ならニジマス・コイ・鮎、海藻ロープ棚（¥30,000）なら餌のいらないワカメ・昆布が育てられます。', b: '設備ショップ', act: 'shop' };
   const lots = F.filter(([f]) => f.lot), empty = F.filter(([f]) => !f.lot);
-  if (!lots.length) return { n: 2, t: '種苗を入れよう', d: `${AQF[empty[0][0].type].name.replace(/（.*）/, '')}が空いています。稚魚や種（種苗）を入れると育ち始めます。`, b: '種苗を入れる', act: 'stock:' + empty[0][1] };
+  if (!lots.length) return { n: 2, t: '種苗を入れよう', d: `${AQF[empty[0][0].type].name.replace(/（.*）/, '')}が空いています。稚魚や海藻の種（種苗）を入れると、育ちはじめます。`, b: '種苗を入れる', act: 'stock:' + empty[0][1] };
   const nf = lots.map(([f]) => aq3NeedFeed(f)).filter(Boolean);
   if (nf.length) return { n: 3, t: '餌を買おう', d: `${FEEDS[nf[0]].name}が足りません。魚は毎日餌を食べます。`, b: '餌を買う', act: 'feedbuy' };
   const hungry = lots.filter(([f]) => AQS[f.lot.sp].feed && f.lot.fedDay !== S.day).length, dirty = F.filter(([f]) => f.wqDay !== S.day).length;
-  if (hungry || dirty) return { n: 4, t: '今日の世話をしよう', d: [hungry ? `餌がまだの設備 ${hungry}` : '', dirty ? `水換え・点検がまだの設備 ${dirty}` : ''].filter(Boolean).join('・') + '。ボタン1つで、給餌と水換え・点検をまとめてします。', b: 'まとめて世話する', act: 'careall' };
+  if (hungry || dirty) return { n: 4, t: '今日の世話をしよう', d: [hungry ? `エサをまだあげていない設備 ${hungry}` : '', dirty ? `水換え・点検をまだしていない設備 ${dirty}` : ''].filter(Boolean).join('・') + '。ボタン1つで、エサやりと水換え・点検をまとめてできます。', b: 'まとめて世話する', act: 'careall' };
   const hv = lots.filter(([f]) => harvestable(f.lot) > 0);
   if (hv.length) { const [f, i] = hv[0]; return { n: 5, t: '収穫しよう', d: `${AQS[f.lot.sp].name}が ${harvestable(f.lot)}${AQS[f.lot.sp].unit === 'g' ? '' : AQS[f.lot.sp].unit} 出荷できる大きさです${hv.length > 1 ? `（ほか${hv.length - 1}設備）` : ''}。`, b: '収穫する', act: 'harvest:' + i }; }
   if (empty.length) return { n: 2, t: '空いている設備がある', d: `${AQF[empty[0][0].type].name.replace(/（.*）/, '')}が空いています。種苗を入れると、そのぶん多く育てられます。`, b: '種苗を入れる', act: 'stock:' + empty[0][1] };
@@ -20,13 +20,13 @@ function aq3Step() {
 function aq3Act(k) {
   const [a, i] = k.split(':');
   if (a === 'endday') return confirmBox(`${S.day}日目を終えて翌日へ進みますか？`, '翌日へ', endDay);
-  if (a === 'careall') { const A = aquaState(); let n = 0; for (const x of A.facs) if (x.lot && AQS[x.lot.sp].feed && x.lot.fedDay !== S.day && aqFeed(x, true)) n++; for (const x of A.facs) if (x.wqDay !== S.day) aqWater(x); S.min += 5 + n * 3; addSpec('aqua', n); toast(`まとめて世話をした（給餌${n}・水換え）`); save(); renderTop(); return render(); }
+  if (a === 'careall') { const A = aquaState(); let n = 0; for (const x of A.facs) if (x.lot && AQS[x.lot.sp].feed && x.lot.fedDay !== S.day && aqFeed(x, true)) n++; for (const x of A.facs) if (x.wqDay !== S.day) aqWater(x); S.min += 5 + n * 3; addSpec('aqua', n); toast(`まとめて世話をした（エサやり${n}・水換え）`); save(); renderTop(); return render(); }
   return aquaAct(a, i != null ? +i : null);
 }
 function aq3Why(k) {
   const A = aquaState();
-  if (k === 'feedall') return !A.facs.some(f => f.lot && AQS[f.lot.sp].feed) ? '餌のいる魚がいません' : !A.facs.some(f => f.lot && AQS[f.lot.sp].feed && f.lot.fedDay !== S.day) ? '今日は給餌済み' : '';
-  if (k === 'waterall') return !A.facs.length ? '設備がありません' : !A.facs.some(f => f.wqDay !== S.day) ? '今日は点検済み' : '';
+  if (k === 'feedall') return !A.facs.some(f => f.lot && AQS[f.lot.sp].feed) ? '餌のいる魚がいません' : !A.facs.some(f => f.lot && AQS[f.lot.sp].feed && f.lot.fedDay !== S.day) ? '今日はもうエサをあげました' : '';
+  if (k === 'waterall') return !A.facs.length ? '設備がありません' : !A.facs.some(f => f.wqDay !== S.day) ? '今日はもう点検しました' : '';
   return '';
 }
 const _renderAquaA3 = renderAqua;
@@ -48,7 +48,7 @@ renderAqua = function (el) {
     if (!f.lot) h = `<div class="aq3-st"><span class="r3-tag warn">空いています</span><button class="r3-mini" data-a3="stock:${i}">種苗を入れる</button></div>`;
     else {
       const S0 = AQS[f.lot.sp]; const fed = !S0.feed || f.lot.fedDay === S.day, wq = f.wqDay === S.day; const hv = harvestable(f.lot);
-      h = `<div class="aq3-st"><span class="r3-tag ${fed ? 'ok' : 'warn'}">${S0.feed ? (fed ? '給餌 済み' : '給餌 まだ') : '給餌 いらない'}</span><span class="r3-tag ${wq ? 'ok' : 'warn'}">${wq ? '水換え 済み' : '水換え まだ'}</span>${hv ? `<button class="r3-mini" data-a3="harvest:${i}">収穫する</button>` : ''}${f.lot.health < 50 ? '<span class="r3-tag warn">弱っています</span>' : ''}</div>`;
+      h = `<div class="aq3-st"><span class="r3-tag ${fed ? 'ok' : 'warn'}">${S0.feed ? (fed ? 'エサ あげた' : 'エサ まだ') : 'エサ いらない'}</span><span class="r3-tag ${wq ? 'ok' : 'warn'}">${wq ? '水換え 済み' : '水換え まだ'}</span>${hv ? `<button class="r3-mini" data-a3="harvest:${i}">収穫する</button>` : ''}${f.lot.health < 50 ? '<span class="r3-tag warn">弱っています</span>' : ''}</div>`;
     }
     row.insertAdjacentHTML('afterend', h);
   });

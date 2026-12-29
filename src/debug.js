@@ -270,7 +270,7 @@ specialAction = function (a) {
 const _bowlMixEG = bowlMix;
 bowlMix = function () { const r = _bowlMixEG.apply(this, arguments); const m = K().bowl.pieces.find(q => q.look === 'mix'); if (m && (m.comp.eggwhite || 0) > m.w * .4 && (m.comp.eggyolk || 0) > m.comp.eggwhite * .03 && !(m.comp.egg)) m.air = Math.min(m.air, .35); return r; };
 const _pieceSafeEG = pieceSafe;
-pieceSafe = function (p) { const iss = _pieceSafeEG(p); if (((p.comp.eggyolk || 0) + (p.comp.eggwhite || 0)) > 0 && p.form === 'liquid' && p.maxCore < 60 && p.fresh < 60 && !iss.includes('古い卵の生食')) iss.push('古い卵の生食'); return iss; };
+pieceSafe = function (p) { const iss = _pieceSafeEG(p); if (((p.comp.eggyolk || 0) + (p.comp.eggwhite || 0)) > 0 && p.form === 'liquid' && p.maxCore < 60 && p.fresh < 60 && !iss.includes('古い卵を生で使っています')) iss.push('古い卵を生で使っています'); return iss; };
 // recipes that need yolk or white specifically
 PR('meringue', 'メレンゲクッキー', '製菓', [N('eggwhite', 30, 'oven'), N('sugar', 15)], ['vanilla', 'lemon', 'cocoa'], ['卵白を泡立てる（速く回す）', '砂糖を数回に分けて加え、角が立つまで泡立てる', '絞り出して低温のオーブン（100〜120℃）で乾燥焼き'], { chk: f => clamp((f.raw ? f.raw.airMax : f.airMax) / .6, .3, 1) });
 PR('yolksoy', '卵黄の醤油漬け', '和食', [N('eggyolk', 15, 'raw'), N('soy', 8)], ['mirin', 'rice'], ['黄身を白身から分ける', '醤油（とみりん）に漬けて冷蔵庫で寝かせる', 'ご飯にのせる']);
@@ -359,7 +359,7 @@ const _specialNotesON = specialNotes;
 specialNotes = function (pieces) { const n = _specialNotesON(pieces); const os = pieces.filter(p => p.oni); if (os.some(p => p.oni.dens < .25)) n.push('握りがゆるく、おにぎりが崩れる'); if (os.some(p => p.oni.dens > .8)) n.push('握りすぎて固いおにぎり'); if (os.some(p => p.oni.taps < 3)) n.push('形が整っていない'); return n; };
 const _featuresON = features;
 features = function (pieces, pool, extraPool) { const f = _featuresON(pieces, pool, extraPool); const os = pieces.filter(p => p.oni); f.oni = os.length ? os.reduce((a, p) => a + oniScore(p.oni), 0) / os.length : 0; f.oniN = os.length; if (f.raw && f.raw !== f) { f.raw.oni = f.oni; f.raw.oniN = f.oniN; } return f; };
-for (const id of ['shionigiri', 'shakenigiri', 'tunamayonigiri', 'umenigiri', 'konbunigiri']) { const r = RECIPE[id]; if (!r) continue; const old = r.chk; r.chk = f => (old ? old(f) : 1) * (f.oniN ? .6 + f.oni * .4 : .3); r.steps = ['寿司台にご飯を出し（具も一緒に選ぶ）、「おにぎりを作る」', '「握る」モードで押し続けて握る（ふんわり）', 'タップして三角に形を整える', 'のりを一緒に選んで「のりを巻く」', '皿に盛る']; }
+for (const id of ['shionigiri', 'shakenigiri', 'tunamayonigiri', 'umenigiri', 'konbunigiri']) { const r = RECIPE[id]; if (!r) continue; const old = r.chk; r.chk = f => (old ? old(f) : 1) * (f.oniN ? .6 + f.oni * .4 : .3); r.steps = ['寿司台にご飯を出し（具も一緒に選ぶ）、「おにぎりを作る」', '「握る」にして押し続けて握る（ふんわり）', 'タップして三角に形を整える', 'のりを一緒に選んで「のりを巻く」', '皿に盛る']; }
 // drawing
 const _spriteDrawON = spriteDraw;
 spriteDraw = function (g, p, s, w, h, view, br) {

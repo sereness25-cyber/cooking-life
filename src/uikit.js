@@ -118,7 +118,7 @@ function uxDex(scr) {
 function uxContest(scr) {
   scr.querySelectorAll('.section .grid > .card').forEach(c => {
     c.classList.add('ux-clamp'); [...c.querySelectorAll('.k')].forEach(k => { if (/参加費/.test(k.textContent)) k.classList.add('ux-keep'); });
-    const h = c.querySelector('h3'); const b = document.createElement('button'); b.className = 'btn sm ux-more'; b.textContent = '詳細・配点を見る';
+    const h = c.querySelector('h3'); const b = document.createElement('button'); b.className = 'btn sm ux-more'; b.textContent = 'くわしく見る（点のつけ方）';
     b.onclick = () => cloneSheet(h ? h.textContent : '大会', c, { icon: '🏆' }); c.appendChild(b);
   });
 }
@@ -175,7 +175,7 @@ const MK_TABS = [['info', '📊', '市場情報', '客層・需要・競合・�
 renderMarket = function (el) {
   const M = MK(); marketTick(false); const visited = M.visited[S.day] || {};
   const live = M.list.filter(l => l.qty > 0); const today = Object.values(M.stats[S.day] || {}).reduce((a, s) => a + s.rev, 0);
-  el.innerHTML = `<div class="ux-head"><div><div class="eyebrow">委託販売・NPCが買うと売上になります</div><h2 class="mk-h">🏪 市場</h2></div><button class="btn pri" id="mkNew2">＋ 出品する</button></div>
+  el.innerHTML = `<div class="ux-head"><div><div class="eyebrow">市場にあずけて売ってもらいます。お客さんが買うと売上になります</div><h2 class="mk-h">🏪 市場</h2></div><button class="btn pri" id="mkNew2">＋ 出品する</button></div>
   ${uxKpi([['本日の売上', yen(today), today ? '#7cc47c' : ''], ['出品中', live.length + '点'], ['契約', Object.keys(M.contracts).length + '/' + Object.keys(MCFG.markets).length + '市場']])}
   <h3 class="ux-sh">市場 <small>タップで契約・訪問</small></h3>
   <div class="ux-mkts">${Object.entries(MCFG.markets).map(([k, R]) => { const c = M.contracts[k]; const open = R.days.includes(weekday()) && S.min >= R.open && S.min < R.close; return `<button class="ux-mkt ${c ? 'ct' : ''}" data-um="${k}"><b>${R.name}</b><small>${R.days.length < 7 ? '土日 ' : ''}${minHM(R.open)}〜${minHM(R.close)}</small><span class="row" style="gap:4px">${open ? '<span class="pill ok">営業中</span>' : ''}${c ? `<span class="pill">${MCFG.ranks[c.rank].name}</span>` : '<span class="pill bad">未契約</span>'}${visited[k] ? '<span class="pill ok">訪問済</span>' : ''}</span></button>`; }).join('')}</div>
@@ -198,7 +198,7 @@ function mkSheet() {
   }
   const k = id, R = MCFG.markets[k], c = M.contracts[k], rk = c ? MCFG.ranks[c.rank] : null; const visited = (M.visited[S.day] || {})[k];
   openSheet('mk', R.name, b => {
-    b.innerHTML = `<p style="margin:0">${R.desc}</p><div class="aqgrid"><span>営業</span><b>${R.days.length < 7 ? '土日のみ ' : '毎日 '}${minHM(R.open)}〜${minHM(R.close)}</b><span>契約</span><b>${c ? `${rk.name}ランク・出品枠${M.list.filter(l => l.mk === k && l.qty > 0).length}/${rk.slots}・手数料${Math.round(rk.comm * 100)}%・月額${yen(rk.monthly)}` : '未契約（出品には契約が必要）'}</b><span>今日</span><b>${visited ? '訪問済み（最新情報が見られます）' : '未訪問'}</b></div>
+    b.innerHTML = `<p style="margin:0">${R.desc}</p><div class="aqgrid"><span>営業</span><b>${R.days.length < 7 ? '土日のみ ' : '毎日 '}${minHM(R.open)}〜${minHM(R.close)}</b><span>契約</span><b>${c ? `${rk.name}ランク・出品枠${M.list.filter(l => l.mk === k && l.qty > 0).length}/${rk.slots}・手数料${Math.round(rk.comm * 100)}%・月額${yen(rk.monthly)}` : 'まだ契約していません（出品するには契約が必要です）'}</b><span>今日</span><b>${visited ? '訪問済み（最新情報が見られます）' : '未訪問'}</b></div>
     <div class="ux-acts">${visited ? `<button class="btn" data-x="info">📊 最新の売れ筋を見る</button>` : `<button class="btn" data-x="go">🚶 行く（30分）</button>`}${c ? (c.rank < 3 ? `<button class="btn" data-x="up">ランクアップ ${yen(MCFG.ranks[c.rank + 1].fee)}</button>` : '') : `<button class="btn pri" data-x="ct">出品契約 ${yen(MCFG.ranks[1].fee)}</button>`}</div>`;
     const q = s => b.querySelector(`[data-x=${s}]`);
     if (q('info')) q('info').onclick = () => { UI.mkInfo = k; UI.mkSheet = 't:info'; render(); };
@@ -217,8 +217,8 @@ renderHQ = function (el) {
   const sub = { co: isCorp() ? `資本金 ${yen(C.cap)}` : '会社の設立はここから', fin: `今月の営業利益 ${yen(Math.round(pl.op))}`, bank: debt ? `借入残高 ${yen(debt)}` : '借入なし', hr: `${S.staff.length}人在籍`, div: '部門ごとの損益', store: `本店＋支店${HR().stores.length}`, sub: '出資・持株' };
   el.innerHTML = `<div class="ux-head"><div><div class="eyebrow">${isCorp() ? `${esc(C.form)}・代表 ${esc(C.rep)}` : '個人事業'}</div><h2 class="mk-h">${isCorp() ? esc(C.logo + ' ' + C.name) : '🏢 本社・経営'}</h2></div></div>
   ${uxKpi([[isCorp() ? '会社の資金' : '所持金', yen(S.money)], ...(isCorp() ? [['個人資産', yen(S.personal.money)]] : []), ['今月の売上', yen(Math.round(pl.rev))], ['信用度', Math.round(B.credit)]])}
-  ${isCorp() ? '' : `<button class="ux-cta" data-uh="co"><span>🏢</span><span><b>会社を設立する（任意）</b><small>個人と会社のお金を分け、法人融資・企業取引ができます</small></span><span class="ux-chev">›</span></button>`}
-  ${ar || debt ? `<div class="ux-note">${ar ? `💡 未入金の売掛金 ${yen(ar)}（14日後に入金）` : ''}${ar && debt ? '<br>' : ''}${debt ? `🏦 月末に借入の返済があります` : ''}</div>` : ''}
+  ${isCorp() ? '' : `<button class="ux-cta" data-uh="co"><span>🏢</span><span><b>会社を作る（作らなくても遊べます）</b><small>個人と会社のお金を分け、法人融資・企業取引ができます</small></span><span class="ux-chev">›</span></button>`}
+  ${ar || debt ? `<div class="ux-note">${ar ? `💡 まだ受け取っていない売上 ${yen(ar)}（14日後に入ります）` : ''}${ar && debt ? '<br>' : ''}${debt ? `🏦 月末に借入の返済があります` : ''}</div>` : ''}
   <h3 class="ux-sh">経営メニュー <small>タップで開く</small></h3>
   <div class="ux-tiles2">${HQ_TABS.map(([k, ic, n]) => uxTile(`data-uh="${k}"`, ic, n, sub[k])).join('')}</div>`;
   el.querySelectorAll('[data-uh]').forEach(b => b.onclick = () => { UI.hqSheet = b.dataset.uh; render(); });

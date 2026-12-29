@@ -180,7 +180,7 @@ namespace CookingLife
             if (items.Any()) Quest.Ev(S, "buy", items.Count());   // 今日の依頼   // はじめての案内
             var over = State.Locs.Where(l => S.StorageUse(l.id) > State.Cap(l.id)).Select(l => l.name).ToList();
             S.money -= sum; S.min += 20; cart.Clear(); State.Save();
-            Toast($"{State.Yen(sum)}分を購入。自動で保管場所に収納しました" + (over.Count > 0 ? "（" + string.Join("・", over) + "が容量オーバー）" : ""));
+            Toast($"{State.Yen(sum)}分を買いました。合う場所に自動でしまいました" + (over.Count > 0 ? "（" + string.Join("・", over) + "が容量オーバー）" : ""));
         }
     }
 }

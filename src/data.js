@@ -87,54 +87,54 @@ const MEATY = p => !!PROF[(ING[p] || {}).prof]?.meat;
 
 /* ---- shops ---- */
 const SHOPS = {
-  super: { name: 'スーパー', desc: '一通り揃う。品質は普通', mul: 1, q: [2, 2], fresh: [82, 100] },
-  butcher: { name: '精肉店', desc: '肉の品質が高い', mul: 1.3, q: [3, 4], fresh: [92, 100] },
-  fishmonger: { name: '鮮魚店', desc: '鮮度抜群の魚介', mul: 1.2, q: [3, 4], fresh: [95, 100], need: 2 },
-  greengrocer: { name: '八百屋', desc: '野菜が安くて新鮮', mul: .85, q: [3, 3], fresh: [92, 100] },
-  spice: { name: 'スパイス専門店', desc: '香辛料・ハーブ・ルー', mul: 1.3, q: [4, 4], fresh: [95, 100], need: 1 },
-  luxury: { name: '高級食材店', desc: '最高品質の食材', mul: 2.4, q: [5, 5], fresh: [98, 100], need: 5 }
+  super: { name: 'スーパー', desc: 'ひととおりの食材がそろいます。品質はふつうです', mul: 1, q: [2, 2], fresh: [82, 100] },
+  butcher: { name: '精肉店', desc: 'お肉の品質が高いお店です', mul: 1.3, q: [3, 4], fresh: [92, 100] },
+  fishmonger: { name: '鮮魚店', desc: 'とれたての新鮮な魚介が買えます', mul: 1.2, q: [3, 4], fresh: [95, 100], need: 2 },
+  greengrocer: { name: '八百屋', desc: '野菜が安くて新鮮です', mul: .85, q: [3, 3], fresh: [92, 100] },
+  spice: { name: 'スパイス専門店', desc: 'スパイス・ハーブ・カレールウなどが買えます', mul: 1.3, q: [4, 4], fresh: [95, 100], need: 1 },
+  luxury: { name: '高級食材店', desc: '最高品質の食材がそろいます', mul: 2.4, q: [5, 5], fresh: [98, 100], need: 5 }
 };
 
 /* ---- tools ---- */
 const PANS = {
-  nonstick: { name: 'フッ素加工フライパン', resp: .035, cap: .9, stick: 0, col: '#26282b', rim: '#3a3d41', price: 3000, note: 'くっつかない。高温はやや苦手' },
-  iron: { name: '鉄フライパン', resp: .022, cap: 2.2, stick: 1, col: '#3b3f44', rim: '#50565c', price: 6500, note: '蓄熱が高く焼き色が付きやすい。油必須' },
-  copper: { name: '銅フライパン', resp: .065, cap: 1.4, stick: .6, col: '#7a4a2c', rim: '#b8774a', price: 18000, note: '熱伝導が速く火加減が素直' }
+  nonstick: { name: 'フッ素加工フライパン', resp: .035, cap: .9, stick: 0, col: '#26282b', rim: '#3a3d41', price: 3000, note: '食材がくっつきにくいフライパン。強火は少し苦手です' },
+  iron: { name: '鉄フライパン', resp: .022, cap: 2.2, stick: 1, col: '#3b3f44', rim: '#50565c', price: 6500, note: '熱をためこむので、おいしそうな焼き色がつきます。油をひいて使いましょう' },
+  copper: { name: '銅フライパン', resp: .065, cap: 1.4, stick: .6, col: '#7a4a2c', rim: '#b8774a', price: 18000, note: '熱がすぐに伝わるので、火加減を変えるとすぐ反応します' }
 };
 const KNIVES = {
   santoku: { name: '三徳包丁', wear: 1, peel: 1, price: 4000, note: '万能' },
-  gyuto: { name: '牛刀', wear: .6, peel: 1, price: 12000, note: '切れ味が長持ち' },
-  petty: { name: 'ペティナイフ', wear: 1.1, peel: 1.6, price: 3500, note: '皮むきが速い' }
+  gyuto: { name: '牛刀', wear: .6, peel: 1, price: 12000, note: '切れ味が長く続きます' },
+  petty: { name: 'ペティナイフ', wear: 1.1, peel: 1.6, price: 3500, note: '皮むきがすばやくできます' }
 };
 const GEAR = {
-  thermo: { name: '芯温計', price: 2500, note: '食材の中心温度を正確に測れる' },
-  scale: { name: 'デジタルスケール', price: 2000, note: '投入量を0.1g単位で表示' },
-  whetstone: { name: '砥石', price: 3000, note: '包丁を研いで切れ味を回復' },
-  analyzer: { name: '味覚分析機', price: 30000, note: '味見時に正確な味グラフを表示' }
+  thermo: { name: '芯温計', price: 2500, note: '食材の中まで何℃か、正確に測れます' },
+  scale: { name: 'デジタルスケール', price: 2000, note: '入れた量が 0.1g 単位でわかります' },
+  whetstone: { name: '砥石', price: 3000, note: '包丁を研いで、切れ味をもどせます' },
+  analyzer: { name: '味覚分析機', price: 30000, note: '味見のとき、味のグラフが正確に出ます' }
 };
 
 /* ---- start environments ---- */
 const ENVS = {
-  home: { name: '自宅キッチン', tag: 'A', desc: '基本の器具で、気ままに料理研究。維持費なし。', money: 30000, upkeep: 0,
+  home: { name: '自宅キッチン', tag: 'A', desc: '基本の道具で、のんびり料理を楽しめます。お金はかかりません。', money: 30000, upkeep: 0,
     tools: { pans: ['nonstick'], pan: 'nonstick', knives: ['santoku'], knife: 'santoku', sharp: 80, scale: true },
     pantry: [['salt', 1000], ['pepper', 50], ['sugar', 1000], ['soy', 500], ['oil', 1000], ['egg', 6], ['onion', 2], ['potato', 2], ['rice', 400]] },
-  rest: { name: '小さなレストラン', tag: 'B', desc: '客席4席・コンロ1台。最初から営業できる。維持費 ¥2,500/日。', money: 20000, upkeep: 2500, rest: true,
+  rest: { name: '小さなレストラン', tag: 'B', desc: '客席4席・コンロ1台のお店。最初から営業できます。1日 ¥2,500 かかります。', money: 20000, upkeep: 2500, rest: true,
     tools: { pans: ['iron', 'nonstick'], pan: 'iron', knives: ['santoku'], knife: 'santoku', sharp: 90, scale: true },
     pantry: [['salt', 1000], ['pepper', 50], ['sugar', 1000], ['soy', 500], ['mirin', 500], ['oil', 1000], ['butter', 200], ['egg', 6], ['onion', 3], ['potato', 3], ['carrot', 2], ['cabbage', 300], ['rice', 800], ['pork', 200]] },
-  rental: { name: 'レンタルキッチン', tag: 'C', desc: '高価な設備を借りて研究。使った日だけ ¥1,500。', money: 42000, upkeep: 0, rentFee: 1500,
+  rental: { name: 'レンタルキッチン', tag: 'C', desc: 'いい設備を借りて料理できます。使った日だけ ¥1,500 かかります。', money: 42000, upkeep: 0, rentFee: 1500,
     tools: { pans: ['copper', 'iron'], pan: 'copper', knives: ['gyuto'], knife: 'gyuto', sharp: 100, scale: true, thermo: true },
     pantry: [['salt', 1000], ['pepper', 50], ['oil', 1000]] },
-  lab: { name: '料理研究室', tag: 'D', desc: '高性能器具と味覚分析機。研究向け。維持費 ¥1,000/日。', money: 15000, upkeep: 1000,
+  lab: { name: '料理研究室', tag: 'D', desc: 'いい道具と味を調べる機械がそろっています。料理の研究にぴったり。1日 ¥1,000 かかります。', money: 15000, upkeep: 1000,
     tools: { pans: ['copper', 'iron', 'nonstick'], pan: 'copper', knives: ['gyuto', 'petty'], knife: 'gyuto', sharp: 100, scale: true, thermo: true, whetstone: true, analyzer: true },
     pantry: [['salt', 1000], ['pepper', 50], ['sugar', 1000], ['soy', 500], ['oliveoil', 500], ['oil', 1000], ['egg', 6], ['onion', 1], ['garlic', 2]] }
 };
 
 /* ---- skills ---- */
 const SKILLS = {
-  knife: { name: '包丁技術', unlocks: { 2: '切断ガイド線', 3: '均等カット補助（自動カット）', 5: 'ラグ（ばらつき）軽減' } },
-  heat: { name: '火加減', unlocks: { 2: '焼き色・中心温度の目安表示', 4: '焦げ警告', 6: '目安温度の精度向上' } },
-  taste: { name: '味覚', unlocks: { 2: '味グラフ（推定・誤差大）', 3: '調味料の過不足の推測', 5: '誤差の小さい味グラフ', 7: '食材の相性分析' } },
-  plate: { name: '盛り付け', unlocks: { 2: '盛り付けガイド', 3: '盛り付けテンプレート保存' } }
+  knife: { name: '包丁技術', unlocks: { 2: '切る位置の線が出る', 3: '同じ大きさに自動で切れる（自動カット）', 5: '切ったものの大きさがそろいやすくなる' } },
+  heat: { name: '火加減', unlocks: { 2: '焼き色と、中の温度の目安が出る', 4: '焦げ警告', 6: '温度の目安がより正確になる' } },
+  taste: { name: '味覚', unlocks: { 2: '味のグラフが出る（まだおおまか）', 3: '調味料が多いか少ないかがわかる', 5: '味のグラフがより正確になる', 7: '食材どうしの相性がわかる' } },
+  plate: { name: '盛り付け', unlocks: { 2: '盛り付けのお手本が出る', 3: '盛り付けをお手本として保存できる' } }
 };
 const XP_T = [0, 60, 180, 400, 800, 1500, 2500, 4000, 6000, 9000];
 const lvl = xp => { let l = 1; for (let i = 1; i < XP_T.length; i++) if (xp >= XP_T[i]) l = i + 1; return l; };
@@ -196,8 +196,8 @@ const CHARS = [
   { id: 'tanaka', name: '田中さん', role: '近所の主婦', age: 46, likes: ['和食'], pref: { salty: -.3, spicy: -.5, sweet: .2 }, hint: '優しい味付けの和食が好き', days: [1, 2, 3] },
   { id: 'yamamoto', name: '山本さん', role: '会社員', age: 34, likes: ['肉'], pref: { rich: .5, portion: 380 }, hint: 'がっつり肉料理を大盛りで', days: [0, 1, 2, 3, 4] },
   { id: 'kenta', name: 'ケンタ', role: '大学生', age: 20, likes: ['中華'], pref: { spicy: .8, portion: 350 }, hint: '辛いものに目がない', days: [4, 5, 6] },
-  { id: 'hana', name: 'ハナばあちゃん', role: '常連候補', age: 81, likes: ['和食', '卵'], pref: { spicy: -1, soft: 1, salty: -.4 }, hint: '辛いものは苦手。柔らかい料理が好き', days: [0, 2, 4, 6] },
-  { id: 'kurokawa', name: '黒川', role: 'グルメ評論家', age: 52, likes: ['洋食'], pref: { strict: 1 }, hint: '完成度に厳しい。評判に大きく影響', days: [5, 6], vip: 1 },
+  { id: 'hana', name: 'ハナばあちゃん', role: '常連候補', age: 81, likes: ['和食', '卵'], pref: { spicy: -1, soft: 1, salty: -.4 }, hint: '辛いものが苦手で、やわらかい料理が好き', days: [0, 2, 4, 6] },
+  { id: 'kurokawa', name: '黒川', role: 'グルメ評論家', age: 52, likes: ['洋食'], pref: { strict: 1 }, hint: '料理の出来にきびしい人。お店の評判を大きく左右します', days: [5, 6], vip: 1 },
   { id: 'mio', name: 'ミオ', role: 'カフェ店員', age: 27, likes: ['野菜', '洋食'], pref: { veg: 1, rich: -.3 }, hint: '野菜たっぷりのさっぱり系', days: [1, 3, 5] }
 ];
 const SURN = ['佐藤', '鈴木', '高橋', '田村', '伊藤', '渡辺', '中村', '小林', '加藤', '吉田', '山田', '松本', '井上', '木村', '林', '清水'];
@@ -213,10 +213,10 @@ const REQS = [
   { t: 'ピリ辛で', f: d => d.c[5] >= .18 }
 ];
 const CONTESTS = [
-  { id: 'home', name: '家庭料理大会', fee: 1000, prize: [20000, 8000, 3000], w: { taste: 1.4, texture: 1.1, aroma: 1, look: .8, tech: .9, creat: .6 }, desc: '毎日食べたい味。味の配点が高い' },
-  { id: 'creative', name: '創作料理大会', fee: 2000, prize: [40000, 15000, 5000], w: { taste: 1, texture: .9, aroma: 1, look: 1.1, tech: .8, creat: 4 }, desc: '独創性の配点が4倍', req: d => d.cls === '創作料理' || d.cls === 'アレンジ料理', reqText: '創作料理・アレンジ料理のみ' },
-  { id: 'egg', name: 'たまご料理グランプリ', fee: 1500, prize: [25000, 10000, 4000], w: { taste: 1.1, texture: 1.3, aroma: .9, look: 1.1, tech: 1, creat: 1 }, desc: '卵を主役に。食感重視', req: d => (d.ingG.egg || 0) >= 50, reqText: '卵50g以上' },
-  { id: 'luxury', name: '高級料理大会', fee: 5000, prize: [100000, 30000, 10000], w: { taste: 1.2, texture: 1.2, aroma: 1.1, look: 1.4, tech: 1.3, creat: 1 }, desc: '食材品質と盛り付けも審査', qual: 1, need: 6 }
+  { id: 'home', name: '家庭料理大会', fee: 1000, prize: [20000, 8000, 3000], w: { taste: 1.4, texture: 1.1, aroma: 1, look: .8, tech: .9, creat: .6 }, desc: '毎日食べたくなる味が大事。「味」の点が重く見られます' },
+  { id: 'creative', name: '創作料理大会', fee: 2000, prize: [40000, 15000, 5000], w: { taste: 1, texture: .9, aroma: 1, look: 1.1, tech: .8, creat: 4 }, desc: '「独創性」の点がふだんの4倍になります', req: d => d.cls === '創作料理' || d.cls === 'アレンジ料理', reqText: '創作料理かアレンジ料理だけで出場できます' },
+  { id: 'egg', name: 'たまご料理グランプリ', fee: 1500, prize: [25000, 10000, 4000], w: { taste: 1.1, texture: 1.3, aroma: .9, look: 1.1, tech: 1, creat: 1 }, desc: '卵が主役の料理で勝負。「食感」が大事です', req: d => (d.ingG.egg || 0) >= 50, reqText: '卵50g以上' },
+  { id: 'luxury', name: '高級料理大会', fee: 5000, prize: [100000, 30000, 10000], w: { taste: 1.2, texture: 1.2, aroma: 1.1, look: 1.4, tech: 1.3, creat: 1 }, desc: '食材の品質と盛り付けも見られます', qual: 1, need: 6 }
 ];
 const JUDGES = [
   { name: '審査員長 大森', bias: { taste: 1.2, tech: 1.1 }, note: '基本に忠実' },

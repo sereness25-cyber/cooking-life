@@ -80,9 +80,9 @@ namespace CookingLife
                 float b4 = (w - 12) / 3;
                 if (Ui.Button(new Rect(x, y + 56, b4, 38), "のせる", 14)) DzTopSheet();
                 if (Ui.Button(new Rect(x + b4 + 6, y + 56, b4, 38), "粉をふる", 14)) DzDustSheet();
-                if (Ui.Button(new Rect(x + (b4 + 6) * 2, y + 56, b4, 38), "テンプレート", 13)) TemplateSheet();
+                if (Ui.Button(new Rect(x + (b4 + 6) * 2, y + 56, b4, 38), "お手本", 13)) TemplateSheet();
             }
-            else if (Ui.Button(new Rect(x, y + 56, w, 38), "盛り付けテンプレート（配置の保存・適用）", 13)) TemplateSheet();
+            else if (Ui.Button(new Rect(x, y + 56, w, 38), "盛り付けのお手本（今の並べ方を保存して、あとで同じに並べられます）", 13)) TemplateSheet();
         }
         /// <summary>デザート台：果物などを1つのせる（ブラウザ版 dzTopSheet）</summary>
         void DzTopSheet()
@@ -122,10 +122,10 @@ namespace CookingLife
         void TemplateSheet()
         {
             string nm = $"配置{State.S.templates.Count + 1}";
-            Sheet("盛り付けテンプレート", a =>
+            Sheet("盛り付けのお手本", a =>
             {
                 var S = State.S; var L = S.plate; float x = a.x, w = a.width, y = 0;
-                string note = "今の配置を保存、または保存済みの配置を適用します（同じ種類の食材を同じ位置へ）。";
+                string note = "今の盛り付けをお手本として保存できます。保存したお手本を使うと、同じ食材を同じ場所に並べなおします。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
                 var TN = new Dictionary<string, string> { { "flat", "平皿" }, { "deep", "深皿" }, { "bowl", "茶碗" } };
                 if (S.templates.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "まだありません", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 30; }
@@ -134,20 +134,20 @@ namespace CookingLife
                     var t = S.templates[i];
                     Ui.Text(new Rect(x, y, w - 170, 22), t.name, 15, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(x, y + 22, w - 170, 18), $"{t.items.Count}要素・{(TN.TryGetValue(t.type ?? "", out var tn) ? tn : t.type)}", 11, Ui.Muted, TextAnchor.MiddleLeft, false);
-                    if (Ui.Button(new Rect(x + w - 164, y + 2, 80, 38), "適用", 13, true))
+                    if (Ui.Button(new Rect(x + w - 164, y + 2, 80, 38), "使う", 13, true))
                     {
                         L.type = t.type; var used = new HashSet<int>();
                         foreach (var it in t.items) { var p = L.pieces.FirstOrDefault(q => q.ing == it.ing && !used.Contains(q.id)); if (p != null) { used.Add(p.id); p.x = it.x; p.y = it.y; p.rot = it.rot; } }
-                        CloseSheet(); State.Save(); Toast("配置を適用した");
+                        CloseSheet(); State.Save(); Toast("お手本どおりに並べなおしました");
                     }
                     var del = t; if (Ui.Button(new Rect(x + w - 80, y + 2, 80, 38), "削除", 13)) { S.templates.Remove(del); State.Save(); }
                     y += 48;
                 }
                 y += 4; nm = Field(new Rect(x, y, w - 128, 42), nm, "名前"); 
-                if (Ui.Button(new Rect(x + w - 120, y, 120, 42), "今の配置を保存", 13, true, L.pieces.Count > 0))
+                if (Ui.Button(new Rect(x + w - 120, y, 120, 42), "今の並べ方を保存", 13, true, L.pieces.Count > 0))
                 {
                     S.templates.Add(new PlateTpl { name = string.IsNullOrEmpty(nm) ? "配置" : nm, type = L.type, items = L.pieces.Select(p => new TplItem { ing = p.ing, x = p.x, y = p.y, rot = p.rot }).ToList(), sauces = L.sauces.Select(sc => new TplSauce { w = sc.w, pts = sc.pts.Select(q => (double[])q.Clone()).ToList() }).ToList() });
-                    CloseSheet(); State.Save(); Toast("テンプレートを保存した");
+                    CloseSheet(); State.Save(); Toast("お手本を保存した");
                 }
                 y += 50; if (Ui.Button(new Rect(x, y, w, 44), "閉じる", 15)) CloseSheet();
                 return y + 52;
@@ -271,7 +271,7 @@ namespace CookingLife
                 {
                     curPipe = false;
                     var srcs = Cook.SauceSources(); curSrc = srcs.FirstOrDefault(q => q.id == sauceSrcId) ?? srcs.FirstOrDefault();
-                    if (curSrc == null) { Toast("ソースになるもの（煮汁・ケチャップ等）がありません"); ptrKind = "none"; }
+                    if (curSrc == null) { Toast("ソースにできるもの（煮汁やケチャップなど）がありません"); ptrKind = "none"; }
                     else { ptrKind = "sauce"; sauceSrcId = curSrc.id; curSauce = Cook.StartSauce(curSrc, mm.x, mm.y); sauceUsed = 0; }
                 }
                 else ptrKind = ptrHit != null ? "drag" : (L.pool.w > 1 && L.type == "flat" ? "pooldrag" : "none");

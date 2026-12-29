@@ -41,7 +41,7 @@ namespace CookingLife
             Sheet("ショーケース", area =>
             {
                 var S = State.S; var L = Showcase.List(S); float x = area.x, w = area.width, y = 0;
-                Ui.Text(new Rect(x, y, w, 22), "下げたスイーツは片付けます（値段は仮）", 12, Ui.Muted); y += 26;
+                Ui.Text(new Rect(x, y, w, 22), "下げたスイーツは片付けます", 12, Ui.Muted); y += 26;
                 if (L.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "ショーケースは空です", 14, Ui.Muted); return y + 30; }
                 foreach (var it in L.ToList())
                 {

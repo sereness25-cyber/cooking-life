@@ -65,9 +65,9 @@ namespace CookingLife
                         Ui.Text(new Rect(x, y + 18, w, 16), $"好物：{Makanai.Like(S, s)}・疲れ{Math.Round(s.fatigue)}・やる気{Math.Round(s.motiv)}{(Makanai.AteToday(S, s) ? "・今日は食べた" : "")}", 11, Ui.Muted, TextAnchor.MiddleLeft, false); y += 40;
                     }
                 }
-                y += 6; Ui.Text(new Rect(x, y, w, 24), $"記録  むだを減らした {M.saved}回", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                y += 6; Ui.Text(new Rect(x, y, w, 24), "記録", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
                 if (M.log.Count == 0) { Ui.Text(new Rect(x, y, w, 18), "まだ記録がありません", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 22; }
-                foreach (var e in M.log.Take(12)) { Ui.Text(new Rect(x, y, w, 18), $"{e.day}日目　{e.who}：{e.dish}{(e.fav ? "（好物）" : "")}{(e.waste ? "　むだを減らした" : "")}", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 20; }
+                foreach (var e in M.log.Take(12)) { Ui.Text(new Rect(x, y, w, 18), $"{e.day}日目　{e.who}：{e.dish}{(e.fav ? "（好物）" : "")}{(e.waste ? "（むだを減らした）" : "")}", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 20; }
                 return y - rr.y + 10;
             });
         }

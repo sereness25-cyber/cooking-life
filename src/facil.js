@@ -14,13 +14,13 @@ const FACIL = {
 };
 const FACIL_BUY = {
   dishwasher: { name: '食洗機', ic: '🫧', price: 15000, eff: 'スタッフが料理を作ったときの疲れ −40%' },
-  proofer: { name: '発酵器', ic: '🍞', price: 8000, eff: 'ボウルでパン生地を35℃で発酵できる' },
-  smoker: { name: '燻製器', ic: '🔥', price: 12000, eff: '冷蔵庫の「加工」で燻製ができる' },
-  sousvide: { name: '低温調理器', ic: '🌡', price: 25000, eff: '鍋に「低温調理 63℃」ボタン。お湯を63℃に保ち、肉をしっとり仕上げる' },
-  chiller: { name: 'ブラストチラー', ic: '❄', price: 30000, eff: '作った料理（作り置き）の鮮度の落ち方が半分になる' },
-  icemaker: { name: '製氷機', ic: '🧊', price: 10000, eff: '透明な氷：冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点 +3' },
-  pizzaoven: { name: 'ピザ窯', ic: '🍕', price: 40000, eff: 'オーブンの設定温度が450℃まで上がる（ふつうは250℃まで）' },
-  ricecooker: { name: '業務用炊飯器', ic: '🍚', price: 18000, eff: '鍋でご飯が1.6倍の速さで炊ける' },
+  proofer: { name: '発酵器', ic: '🍞', price: 8000, eff: 'ボウルでパン生地を35℃で発酵させられます' },
+  smoker: { name: '燻製器', ic: '🔥', price: 12000, eff: '冷蔵庫の「加工」で燻製が作れます' },
+  sousvide: { name: '低温調理器', ic: '🌡', price: 25000, eff: '鍋に「低温調理 63℃」ボタンがつきます。お湯を63℃に保って、お肉をしっとり仕上げます' },
+  chiller: { name: 'ブラストチラー', ic: '❄', price: 30000, eff: '作り置きの料理の鮮度が、半分の速さでしか落ちなくなります' },
+  icemaker: { name: '製氷機', ic: '🧊', price: 10000, eff: '透明な氷が作れます。冷たいドリンク（カクテル・ジュース）の見た目と口当たりの点が +3 になります' },
+  pizzaoven: { name: 'ピザ窯', ic: '🍕', price: 40000, eff: 'オーブンを450℃まで上げられます（ふつうは250℃まで）' },
+  ricecooker: { name: '業務用炊飯器', ic: '🍚', price: 18000, eff: '鍋でご飯が1.6倍の速さで炊けます' },
   vacuum: { name: '真空包装機', ic: '📦', price: 22000, eff: '冷蔵庫・冷凍庫の食材の鮮度の落ち方 −40%' }
 };
 const facHas = id => !!(S && S.layoutOwned && S.layoutOwned[id]);
@@ -76,7 +76,7 @@ renderLayout = function (el) {
   const buy = (id, f) => { const has = S.layoutOwned[id];
     return `<div class="card fcl-card"><div class="fc-ic">${f.ic}</div><div class="grow"><h3>${f.name}</h3><div class="s">${f.eff}</div></div>${has ? '<span class="pill ok">導入済み</span>' : `<button class="btn sm pri" data-fb="${id}">${yen(f.price)}</button>`}</div>`; };
   el.innerHTML = `<div class="eyebrow">厨房・お店の設備</div><h2>設備の拡張</h2>
-  <p class="muted">お金を払って設備をレベルアップします。上げるほど、保管できる量・スタッフの調理が良くなります。</p>
+  <p class="muted">お金を払って設備をよくします。よくするほど、たくさんしまえるようになり、スタッフの料理も上手になります。</p>
   <div class="section"><h3>レベルアップ</h3><div class="list">${Object.entries(FACIL).map(([id, f]) => row(id, f)).join('')}</div></div>
   <div class="section"><h3>設備を買う</h3><div class="list">${Object.entries(FACIL_BUY).map(([id, f]) => buy(id, f)).join('')}</div></div>`;
   el.querySelectorAll('[data-fu]').forEach(b => b.onclick = () => { const id = b.dataset.fu, f = FACIL[id], p = f.price[F[id]]; if (S.money < p) return toast('所持金が足りません'); S.money -= p; F[id]++; facilApply(); toast(`${f.name}：Lv${F[id]}になった`); save(); renderTop(); renderLayout(el); });

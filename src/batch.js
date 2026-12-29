@@ -108,7 +108,7 @@ function batchPanel(box, ev, name, N) {
 }
 function batchReopen(ev, name, N) {
   if (!UI.batch) return;
-  const m = modal(`<div class="eyebrow">まとめて作った料理</div><h3 style="margin:2px 0 6px">${esc(name)}</h3><div class="bt-box"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="later">あとで（皿は盛り付けに残る）</button></div>`, 'wide');
+  const m = modal(`<div class="eyebrow">まとめて作った料理</div><h3 style="margin:2px 0 6px">${esc(name)}</h3><div class="bt-box"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-x="later">あとで（お皿は盛り付けに残ります）</button></div>`, 'wide');
   batchPanel(m.querySelector('.bt-box'), ev, name, N);
   m.querySelector('[data-x=later]').onclick = () => { closeModal(); UI.batch = null; updateKitchen(); toast('残りは盛り付けに残っています。「完成」でもう一度分けられます'); };
 }

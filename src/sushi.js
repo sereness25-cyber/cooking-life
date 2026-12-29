@@ -4,7 +4,7 @@
 // ---------- station & skills ----------
 STATIONS.splice(1, 0, 'sushi'); ST_NAME.sushi = '寿司台';
 Object.assign(SPEC, { nigiri: '寿司握り', kiritsuke: '魚の切り付け', maki: '巻き寿司', shari: '炊飯・シャリ作り', wok: '中華鍋操作', wokheat: '中華火力管理', dimsum: '点心技術', seimen: '製麺技術' });
-PANS.wok = { name: '中華鍋', resp: .09, cap: 1.6, stick: .5, col: '#2a2c2e', rim: '#3a3c3e', price: 5000, note: '超高温。鍋振り（上スワイプ）で鍋の中身が舞う', hot: 1.1, wok: 1 };
+PANS.wok = { name: '中華鍋', resp: .09, cap: 1.6, stick: .5, col: '#2a2c2e', rim: '#3a3c3e', price: 5000, note: 'とても高温になります。上になぞって鍋をふると、中身が舞います', hot: 1.1, wok: 1 };
 const isWok = () => S && S.tools && S.tools.pan === 'wok';
 
 // ---------- ingredients ----------
@@ -90,7 +90,7 @@ function dumplingCheck(dt) {
     const lim = { gyoza: 2.2, suigyoza: 2.2, xlb: 2.6, shumai: 2.9, harumaki: 3, nikuman: 1.7 }[d.type] || 2.4;
     const ratio = d.fill / Math.max(1, d.wrap);
     const prob = Math.max(0, (ratio - lim) * .8) + (1 - d.seal) * .55 - specLv('dimsum') * .03;
-    if (Math.random() < prob) { d.burst = true; p.moist = Math.max(.4, p.moist - .15); toast(`⚠ ${pieceName(p)}が破れて具があふれた！（具が多すぎる・包みが甘い）`, 4000); }
+    if (Math.random() < prob) { d.burst = true; p.moist = Math.max(.4, p.moist - .15); toast(`⚠ ${pieceName(p)}が破れて具があふれた！（具が多すぎるか、包み方がゆるかったようです）`, 4000); }
   }
 }
 function wokHeat(dt) {
@@ -175,7 +175,7 @@ pieceSafe = function (p) {
   const base = _pieceSafe(p);
   const I = ING[p.ing] || {};
   if (!p.dump && I.raw && (PROF[I.prof] || {}).meat && PROF[I.prof].safe === 0 && p.maxCore < 45 && ['fish', 'shell'].includes(I.prof === 'shell' ? 'shell' : I.prof)) {
-    if (!(I.sashimi || p.q >= 3)) base.push(`${I.name}は刺身用ではない（生食不可）`); else if (p.fresh < 70) base.push(`${I.name}の鮮度が刺身に不十分`);
+    if (!(I.sashimi || p.q >= 3)) base.push(`${I.name}は刺身用ではありません（生では食べられません）`); else if (p.fresh < 70) base.push(`${I.name}の鮮度が刺身に不十分`);
   }
   return base;
 };
@@ -231,9 +231,9 @@ function extraChips(st) {
     if (b && b.sushi.stage !== 'rolling' && specLv('nigiri') >= 2) { const d = b.sushi.dens || 0; h += `<div class="chip">握り ${specLv('nigiri') >= 2 ? `<span class="num">${Math.round(d * 100)}</span>（適正48〜76）` : d < .3 ? 'ゆるい' : d < .8 ? 'いい感じ' : 'かたい'}・形 ${Math.min(5, b.sushi.taps || 0)}/5</div>`; }
     if (b && b.sushi.stage === 'rolling' && specLv('maki') >= 2) h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
   }
-  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空いた所を上へ素早くなぞる＝鍋振り${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
+  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空いた所を上へすばやくなぞると、鍋をふれます${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
   if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
-  if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸し調理（フタ推奨）</div>'; }
+  if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸して作ります（フタをするのがおすすめ）</div>'; }
   return h;
 }
 function sushiPtrKind(hit) {
@@ -256,7 +256,7 @@ function sushiPtrUp(pt, dt, last) {
     const tq = sp < .25 ? .3 : sp < 1.3 ? .65 + (Math.random() - .5) * .15 : .95;
     s.tight = s.roll ? (s.tight * s.roll + tq * .34) / (s.roll + .34) : tq; s.roll = Math.min(1, (s.roll || 0) + .34);
     addSpec('maki', 2); sfx('pop');
-    if (s.roll >= 1) { s.stage = 'log'; s.futo = (s.fillN || 0) >= 3 || (s.shariG || 0) >= 150; pt.hit.fw = s.futo ? 200 : 180; pt.hit.fh = s.futo ? 55 : 32; toast(`巻き上がった（締め具合 ${s.tight < .45 ? 'ゆるい' : s.tight > .8 ? 'きつい' : 'ちょうどいい'}）。「切り分ける」で切ろう`); logStep('巻きすで巻く'); }
+    if (s.roll >= 1) { s.stage = 'log'; s.futo = (s.fillN || 0) >= 3 || (s.shariG || 0) >= 150; pt.hit.fw = s.futo ? 200 : 180; pt.hit.fh = s.futo ? 55 : 32; toast(`巻き上がった（巻きのかたさ ${s.tight < .45 ? 'ゆるい' : s.tight > .8 ? 'きつい' : 'ちょうどいい'}）。「切り分ける」で切ろう`); logStep('巻きすで巻く'); }
     return true;
   }
   if (pt.kind === 'pleat') {
@@ -296,8 +296,8 @@ specialAction = function (a) {
   if (_specialAction(a)) return true;
   const k = K(); ensureSushiKitchen(); const sel = selected(); const X = k.sushi;
   if (a === 'sm_move' || a === 'sm_press') { X.mode = a === 'sm_move' ? 'move' : 'press'; return true; }
-  if (a === 'steamer') { k.pot.steamer = !k.pot.steamer; toast(k.pot.steamer ? 'せいろをのせた。湯を沸かしてフタをすると蒸せる' : 'せいろを外した'); return true; }
-  if (a === 'fan') { const r = k.bowl.pieces.filter(p => p.ing === 'rice'); for (const p of r) { p.core = Math.max(22, p.core - 5); p.gloss = (p.gloss || 0) + .2; } toast('うちわであおいだ（シャリが冷めてツヤが出る）'); addSpec('shari', 1); return true; }
+  if (a === 'steamer') { k.pot.steamer = !k.pot.steamer; toast(k.pot.steamer ? 'せいろをのせた。お湯をわかしてフタをすると蒸せます' : 'せいろを外した'); return true; }
+  if (a === 'fan') { const r = k.bowl.pieces.filter(p => p.ing === 'rice'); for (const p of r) { p.core = Math.max(22, p.core - 5); p.gloss = (p.gloss || 0) + .2; } toast('うちわであおいだ（シャリが冷めて、ツヤが出ます）'); addSpec('shari', 1); return true; }
   if (a === 'bowldrain') { k.bowl.pool = newPool(); toast('研ぎ汁を捨てた'); return true; }
   if (a === 'su_take') return takeShari(), true;
   if (a === 'su_auto') { for (const p of sel) if (p.sushi && p.sushi.stage === 'ball') { p.sushi.dens = .62; p.sushi.taps = 5; } toast('手際よく握った'); return true; }
@@ -358,7 +358,7 @@ function makeSushi(type) {
   removePieces('sushi', tops);
   const dimsBy = { nigiri: [48, 24, 22], gunkan: [34, 30, 30], temaki: [90, 45, 40], inari: [55, 35, 30] }[type];
   ball.dims = dimsBy.slice(); ball.fw = dimsBy[0]; ball.fh = dimsBy[1];
-  if (type === 'nigiri' && (s.dens || 0) < .2) toast('ほとんど握っていない…シャリが崩れやすい（「握る」モードで押し続けよう）');
+  if (type === 'nigiri' && (s.dens || 0) < .2) toast('まだほとんど握れていません。シャリがくずれやすいです（「握る」にして押し続けよう）');
   addSpec('nigiri', 3); logStep(`${pieceName(ball)}を作る`);
   UI.sel.clear(); UI.sel.add(ball.id); updateKitchen();
 }
@@ -376,7 +376,7 @@ function startRoll() {
 }
 function cutRoll() {
   const X = K().sushi; const log = selected().find(p => p.sushi && p.sushi.stage === 'log'); if (!log) return;
-  const b = modal(`<h3>${esc(pieceName(log))}を切り分ける</h3><div class="row">${[4, 6, 8].map(n => `<button class="btn" data-n="${n}">${n}等分</button>`).join('')}</div><p class="muted" style="margin:0">包丁の切れ味 ${Math.round(S.tools.sharp)}%（切れないと断面がつぶれる）</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
+  const b = modal(`<h3>${esc(pieceName(log))}を切り分ける</h3><div class="row">${[4, 6, 8].map(n => `<button class="btn" data-n="${n}">${n}等分</button>`).join('')}</div><p class="muted" style="margin:0">包丁の切れ味 ${Math.round(S.tools.sharp)}%（切れ味が悪いと、切り口がつぶれます）</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button></div>`);
   b.querySelector('[data-x=no]').onclick = closeModal;
   b.querySelectorAll('[data-n]').forEach(x => x.onclick = () => {
     const n = +x.dataset.n; closeModal(); const s = log.sushi;
@@ -422,7 +422,7 @@ function dumplingModal() {
   const fillW = fills.reduce((a, p) => a + p.w, 0);
   const b = modal(`<h3>包む</h3><p class="muted" style="margin:0">皮 ${wraps.length}枚・具 ${Math.round(fillW)}g</p><div class="row" id="dt">${Object.entries(DUMP_T).map(([k, t], i) => `<button class="btn ${i === 0 ? 'on' : ''}" data-t="${k}">${t.name}</button>`).join('')}</div>
     <label class="muted" for="fg">1個あたりの具</label><input type="range" id="fg" min="4" max="45" value="12"><b class="num" id="fgv">12g</b>
-    <p class="muted" style="margin:0;font-size:12px">具が多すぎたり、ひだが少なすぎると加熱中に破れる。</p>
+    <p class="muted" style="margin:0;font-size:12px">具が多すぎたり、ひだが少なすぎると、加熱中に破れます。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button><button class="btn pri" data-x="ok">包む</button></div>`);
   let type = 'gyoza'; const r = b.querySelector('#fg');
   b.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { type = x.dataset.t; b.querySelectorAll('[data-t]').forEach(y => y.classList.toggle('on', y === x)); r.value = DUMP_T[type].fill; r.oninput(); });
@@ -567,7 +567,7 @@ function drawWok(g, t) {
 }
 /* ---- Ver.1.1 recipes: 寿司・中華 ---- */
 const SU = (id, name, type, tops, o = {}) => NR(id, name, '寿司', [N('rice', o.rice || 12), N('vinegar', .3), ...tops.map(t => N(t, o.g || 5))], o.opt || ['wasabi', 'soy', 'nori'],
-  o.steps || [`${tops.map(t => ING[t].name).join('・')}を${type === 'nigiri' ? '切り付ける（5〜9mmの厚さ）' : '用意する'}`, 'シャリを取る（にぎり15〜20g）', type === 'nigiri' ? '「握る」モードで押して握り、タップで形を整える' : type === 'gunkan' ? 'シャリ玉と海苔とネタを選んで「軍艦にする」' : '寿司台で仕上げる', type === 'nigiri' ? 'シャリ玉とネタを選んで「ネタをのせる」' : '皿に盛る'],
+  o.steps || [`${tops.map(t => ING[t].name).join('・')}を${type === 'nigiri' ? '切り付ける（5〜9mmの厚さ）' : '用意する'}`, 'シャリを取る（にぎり15〜20g）', type === 'nigiri' ? '「握る」にして押して握り、タップで形を整える' : type === 'gunkan' ? 'シャリ玉と海苔とネタを選んで「軍艦にする」' : '寿司台で仕上げる', type === 'nigiri' ? 'シャリ玉とネタを選んで「ネタをのせる」' : '皿に盛る'],
   Object.assign({ spec: 'nigiri', chk: f => f.sushi.types.has(type) && tops.every(t => f.sushi.tops.has(t)) && (o.aburi == null || f.sushi.aburi === o.aburi) && (!o.min || f.sushi.n >= o.min) ? 1 : .2 }, o.x || {}));
 SU('s_maguro', 'まぐろ寿司', 'nigiri', ['tuna'], { aburi: false });
 SU('s_salmon', 'サーモン寿司', 'nigiri', ['salmon'], { aburi: false });

@@ -158,7 +158,7 @@ namespace CookingLife
         static void Add(Dictionary<string, double> d, string k, double v) => d[k] = (d.TryGetValue(k, out var x) ? x : 0) + v;
         public static void Spend(State S, string cat, double v) { var F = Factory.F(S); S.money -= (int)v; Add(F.fin, cat, v); Add(F.today, cat, v); }
         /// <summary>卸売りの売上（corp.js の上書き：売掛金として14日後に入金）</summary>
-        public static void Earn(State S, double v) { var F = Factory.F(S); Add(F.fin, "sales", v); Add(F.today, "sales", v); Biz(S).ar.Add(new FAr { id = ++S.uidc, amt = v, due = S.day + 14, day = S.day, note = "工場の納品（売掛金・14日後入金）" }); }
+        public static void Earn(State S, double v) { var F = Factory.F(S); Add(F.fin, "sales", v); Add(F.today, "sales", v); Biz(S).ar.Add(new FAr { id = ++S.uidc, amt = v, due = S.day + 14, day = S.day, note = "工場の納品（14日後にお金が入ります）" }); }
         public static double NowT(State S) => S.day * 1440 + S.min;
         public static int RankVal(string r) => r == "S" ? 4 : r == "A" ? 3 : r == "B" ? 2 : r == "C" ? 1 : 0;
         public static string Unit(Ing I) => I == null ? "" : I.unit;
@@ -201,7 +201,7 @@ namespace CookingLife
             B.profit += S.money - m0;
             if (F.size != null) msgs.AddRange(Day(S));
             B.m0 = S.money;
-            if (!F.unlocked && UnlockOk(S)) { F.unlocked = true; msgs.Add("食品工場モードが解放された！行き先画面から工場を建設できます"); }
+            if (!F.unlocked && UnlockOk(S)) { F.unlocked = true; msgs.Add("食品工場を建てられるようになりました！ ホームの「食品工場」から建てられます"); }
             return msgs;
         }
 
@@ -258,7 +258,7 @@ namespace CookingLife
             {
                 if (s.p == null) continue; double v = ver.@params.TryGetValue(s.p.key, out var pv) ? pv : s.p.def; double sc = ScoreRange(v, s.p.ideal); foreach (var a in s.p.ax) ax[a].Add(sc);
                 if (sc < .6) notes.Add($"{s.p.label}が{(v < s.p.ideal[0] ? "低い・短い" : "高い・長い")}");
-                if (s.p.safe.HasValue && (s.p.key == "freeze" ? v > s.p.safe : v < s.p.safe)) { safe = false; notes.Add($"注意：{s.n}が安全基準未満（{Num(s.p.safe.Value)}{s.p.unit}以上）"); }
+                if (s.p.safe.HasValue && (s.p.key == "freeze" ? v > s.p.safe : v < s.p.safe)) { safe = false; notes.Add($"注意：{s.n}が安全の基準に届いていません（{Num(s.p.safe.Value)}{s.p.unit}以上）"); }
             }
             if (T.needSeal != null && !T.needSeal.Contains(ver.pack.seal)) { safe = false; notes.Add($"注意：{Seal[T.needSeal[0]].name}が必要"); }
             if (!T.packs.Contains(ver.pack.type)) notes.Add($"{Pack[ver.pack.type].name}は{T.name}にあまり向かない");
@@ -303,7 +303,7 @@ namespace CookingLife
         public static string SupplyHint(State S, string id)
         {
             var h = new List<string>(); double inv = S.inv.Where(l => l.id == id && l.dish == null).Sum(l => l.amt);
-            if (inv > 0) h.Add($"冷蔵庫・在庫に{R1(inv)}{Db.I(id).unit}（搬入可）"); if (Farm.CropOf(id) != null) h.Add("農場で栽培できる");
+            if (inv > 0) h.Add($"冷蔵庫・在庫に{R1(inv)}{Db.I(id).unit}（工場に運べます）"); if (Farm.CropOf(id) != null) h.Add("農場で栽培できる");
             if (id.StartsWith("rm_") || id == "milk") h.Add("牧場で搾乳できる"); if (Ranch.Aq.Values.Any(a => a.outId == id)) h.Add("養殖場で育てられる"); if (Parts.PartOf(id) != null) h.Add("丸ごと・ブロックを自動解体で取得できる");
             return h.Count > 0 ? string.Join("・", h) : "ショップから発注";
         }
@@ -335,11 +335,11 @@ namespace CookingLife
                     {
                         var me = MissingEq(S, p); if (me.Count > 0) return ("設備異常", $"設備がない：{string.Join("・", me.Select(k => Eq[k].name))}");
                         var busy = EqBusy(S, L); var conflict = ProdEqs(p).FirstOrDefault(k => (busy.TryGetValue(k, out var b) ? b : 0) >= EqLv(S, k)); if (conflict != null) return ("待機中", $"{Eq[conflict].name}を他のラインが使用中");
-                        var broken = ProdEqs(p).FirstOrDefault(k => F.eq[k].broken); if (broken != null) return ("設備異常", $"{Eq[broken].name}が故障中（設備管理で修理）");
-                        int need = F.lines.Where(x => x.batch != null).Sum(x => Tpl[P(S, x.batch.pid).tpl].staff) + Tpl[p.tpl].staff; if (F.workers < need) return ("一時停止", $"工場作業員が不足（{need}人必要・在籍{F.workers}人）");
+                        var broken = ProdEqs(p).FirstOrDefault(k => F.eq[k].broken); if (broken != null) return ("設備異常", $"{Eq[broken].name}がこわれています（「設備管理」で直せます）");
+                        int need = F.lines.Where(x => x.batch != null).Sum(x => Tpl[P(S, x.batch.pid).tpl].staff) + Tpl[p.tpl].staff; if (F.workers < need) return ("一時停止", $"工場で働く人が足りません（{need}人必要・在籍{F.workers}人）");
                         var sh = Shortages(S, ver, qty); if (sh.Count > 0) return ("原材料不足", $"原材料不足：{string.Join("、", sh.Select(t => $"{Db.I(t.id).name} {R1(t.a)}{Db.I(t.id).unit}"))}");
                         double pc = PackCost(ver) * qty; if (S.money < pc) return ("一時停止", "包装資材を買う資金が不足");
-                        if (!EvalVer(S, p, ver).safe) return ("品質異常", "安全基準を満たさないレシピ（商品開発で修正）");
+                        if (!EvalVer(S, p, ver).safe) return ("品質異常", "安全の基準に届いていないレシピです（「商品開発」で直しましょう）");
                         return null;
                     }
                     var why = Why();
@@ -368,14 +368,14 @@ namespace CookingLife
             {
                 string ok = "良好"; bool bad = false;
                 if (s.qc == "raw" && b.q < 2.2) { ok = "原材料の品質が低い"; defect += .04; bad = true; }
-                if (s.eq != null) { var e = F.eq[s.eq]; e.cond = Math.Max(.05, e.cond - .006 * b.qty / Batch); if (R01() < Math.Max(0, .55 - e.cond) * .25 + .004) { e.broken = true; ok = "設備故障（ラインに影響）"; bad = true; } }
+                if (s.eq != null) { var e = F.eq[s.eq]; e.cond = Math.Max(.05, e.cond - .006 * b.qty / Batch); if (R01() < Math.Max(0, .55 - e.cond) * .25 + .004) { e.broken = true; ok = "設備がこわれています（製造に影響します）"; bad = true; } }
                 if (s.p != null && s.p.safe.HasValue && s.eq != null && F.eq[s.eq].cond < .35 && R01() < .3) { ok = $"温度が安定せず{s.n}が不十分"; safe = false; bad = true; }
                 if (s.n.Contains("混合") && sk < 2 && R01() < .08) { ok = "配合ミス"; defect += .08; bad = true; }
                 if (s.n.Contains("冷却") && s.eq != null && F.eq.TryGetValue(s.eq, out var ce) && ce.cond < .4 && R01() < .2) { ok = "冷却不良"; defect += .05; bad = true; }
-                if (s.qc == "pack" && R01() < .12) { int r = Rnd(b.qty * (.02 + R01() * .04)); rework += r; ok = $"包装不良 {r}{T.unit}（再加工可）"; bad = true; }
+                if (s.qc == "pack" && R01() < .12) { int r = Rnd(b.qty * (.02 + R01() * .04)); rework += r; ok = $"包装不良 {r}{T.unit}（作りなおせます）"; bad = true; }
                 recs.Add(new FRec { step = s.n, eq = s.eq != null ? Eq[s.eq].name : "—", ok = ok, bad = bad, temp = s.p != null ? $"{Num(ver.@params[s.p.key])}{s.p.unit}" : "" });
             }
-            if (hy == 0 && R01() < .06) { recs.Add(new FRec { step = "異物検査", eq = "—", ok = "異物混入リスクあり（衛生設備なし）→隔離", bad = true }); safe = false; }
+            if (hy == 0 && R01() < .06) { recs.Add(new FRec { step = "異物検査", eq = "—", ok = "ゴミが混ざるおそれがあります（衛生設備がないため）→ 売らずに分けておきます", bad = true }); safe = false; }
             int rejected = Math.Min(b.qty - rework, Rnd(b.qty * defect * (qc != 0 ? .7 : 1.2)));
             int accepted = safe ? b.qty - rejected - rework : 0; string rank = safe ? RankOf(ev.score * (1 - defect * .5)) : "不合格";
             var lot = new FBatch { id = b.id, pid = p.id, ver = b.ver, made = S.day, produced = b.qty, accepted = accepted, rejected = safe ? rejected : b.qty - rework, rework = safe ? rework : 0, rank = rank, score = ev.score, safe = safe, recs = recs, lots = b.lots, line = L.id, staff = S.staff.Any(s => s.assign == "factory") ? string.Join("・", S.staff.Where(s => s.assign == "factory").Select(s => s.name)) : "作業員", q = R1(b.q), cost = Rnd(UnitCost(p, ver) * (double)b.qty) };
@@ -386,7 +386,7 @@ namespace CookingLife
             Add(F.fin, "cogs", lot.cost); p.made += b.qty;
             var j = F.jobs.FirstOrDefault(x => x.id == b.job); if (j != null) { j.done += accepted > 0 && rank != "不合格" ? accepted : 0; j.made += b.qty; if (j.mode != "continuous" && j.done >= j.qty) { j.status = "done"; Log(S, $"製造完了：{p.name} {j.done}{T.unit}"); } }
             foreach (var s in S.staff.Where(x => x.assign == "factory")) { s.fsk = Math.Min(10, (s.fsk != 0 ? s.fsk : 3) + .05); s.fatigue = Math.Min(100, s.fatigue + 2); }
-            if (!safe) Log(S, $"注意：ロット{b.id}は安全基準不適合のため隔離（{p.name}）");
+            if (!safe) Log(S, $"注意：ロット{b.id}は安全の基準に届かなかったので、売らずに分けておきます（{p.name}）");
             L.batch = null; L.job = null;
             foreach (var e in F.eq.Values) { e.cond = 1; e.broken = false; }
             foreach (var r in lot.recs) if (r.ok.Contains("設備故障") || r.ok.Contains("温度が安定せず")) { r.ok = "良好"; r.bad = false; }
@@ -414,7 +414,7 @@ namespace CookingLife
             {
                 var a = p.auto; if (a == null || !a.on || !p.versions.Any(v => v.final)) continue;
                 int stock = F.wh.Where(l => l.pid == p.id).Sum(l => l.qty); int pend = F.jobs.Where(j => j.pid == p.id && j.status != "done" && j.status != "stopped").Sum(j => j.mode == "continuous" ? Batch : j.qty - j.done);
-                if (stock + pend < a.min) { F.jobs.Add(new FJob { id = NewId(S, "J"), pid = p.id, ver = p.versions.Where(v => v.final).Last().v, mode = "reserve", qty = a.qty, done = 0, day = S.day, status = "waiting", prio = a.prio ?? p.prio ?? "mid", auto = true }); Log(S, $"在庫連動：{p.name}が最低在庫{a.min}を下回ったため{a.qty}個を自動生産"); }
+                if (stock + pend < a.min) { F.jobs.Add(new FJob { id = NewId(S, "J"), pid = p.id, ver = p.versions.Where(v => v.final).Last().v, mode = "reserve", qty = a.qty, done = 0, day = S.day, status = "waiting", prio = a.prio ?? p.prio ?? "mid", auto = true }); Log(S, $"在庫の自動補充：{p.name}が最低在庫{a.min}より少なくなったので{a.qty}個を自動で作ります"); }
             }
             Procure(S); PoArrive(S);
             foreach (var o in F.orders.ToList()) if (o.shipAt.HasValue && o.shipAt <= now && o.status == "accepted") { var err = o.shipBy == "ext" ? ExtShip(S, o) : ShipOrder(S, o, AutoVeh(S, o)); if (err != null) Log(S, $"予約出荷できません（{CustName(S, o.cust)}）：{err}"); o.shipAt = null; }
@@ -441,10 +441,10 @@ namespace CookingLife
         {
             var F = Factory.F(S); var p = P(S, o.pid); var c = F.customers.First(x => x.id == o.cust); var T = Tpl[p.tpl];
             int minR = RankVal(CType[c.type].rank); var lots = F.wh.Where(l => l.pid == p.id && RankVal(l.rank) >= minR).OrderBy(l => l.made).ToList();
-            int avail = lots.Sum(l => l.qty); if (avail < o.qty) return $"出荷できる在庫が不足（{avail}/{o.qty}・{CType[c.type].rank}ランク以上）";
+            int avail = lots.Sum(l => l.qty); if (avail < o.qty) return $"出荷できる在庫が足りません（{avail}/{o.qty}・{CType[c.type].rank}ランク以上）";
             var vs = vehIds.Select(id => F.vehicles.FirstOrDefault(v => v.id == id)).Where(v => v != null).ToList(); if (vs.Count == 0) return "車両を選んでください";
             foreach (var v in vs) { if (!VehFree(S, v)) return $"{Veh[v.type].name}は配送中"; if (!TempOk[T.store].Contains(Veh[v.type].temp)) return $"{Veh[v.type].name}は{StoreN[T.store]}の温度管理ができません"; }
-            int cap = vs.Sum(v => Veh[v.type].cap); double vol = o.qty * Pack[CurVer(p).pack.type].vol; if (cap < vol) return $"積載量オーバー（{Rnd(vol)}/{cap}）";
+            int cap = vs.Sum(v => Veh[v.type].cap); double vol = o.qty * Pack[CurVer(p).pack.type].vol; if (cap < vol) return $"車に積みきれません（{Rnd(vol)}/{cap}）";
             int need = o.qty; var taken = new List<FTaken>(); foreach (var l in lots) { if (need == 0) break; int t = Math.Min(l.qty, need); l.qty -= t; need -= t; taken.Add(new FTaken { lot = l.lot, qty = t, rank = l.rank, fresh = l.fresh }); } F.wh.RemoveAll(l => l.qty <= 0);
             double spd = vs.Min(v => Veh[v.type].speed) * (EqLv(S, "shipping") != 0 ? 1.15 : 1); int mins = Rnd(c.dist / spd * 60 + 60);
             double cost = vs.Sum(v => Veh[v.type].fuel * c.dist * 2 + (Veh[v.type].temp != "room" ? 2000 : 0)); Spend(S, "logistics", Rnd(cost));
@@ -503,7 +503,7 @@ namespace CookingLife
         public static string ExtShip(State S, FOrder o)
         {
             var F = Factory.F(S); var p = P(S, o.pid); var c = F.customers.FirstOrDefault(x => x.id == o.cust) ?? new FCust { dist = 30, type = "スーパー" }; int minR = RankVal((CType.TryGetValue(c.type, out var ct) ? ct : new FCType { rank = "C" }).rank);
-            var lots = F.wh.Where(l => l.pid == p.id && RankVal(l.rank) >= minR).OrderBy(l => l.made).ToList(); int avail = lots.Sum(l => l.qty); if (avail < o.qty) return $"出荷できる在庫が不足（{avail}/{o.qty}）";
+            var lots = F.wh.Where(l => l.pid == p.id && RankVal(l.rank) >= minR).OrderBy(l => l.made).ToList(); int avail = lots.Sum(l => l.qty); if (avail < o.qty) return $"出荷できる在庫が足りません（{avail}/{o.qty}）";
             int need = o.qty; var taken = new List<FTaken>(); foreach (var l in lots) { if (need == 0) break; int t = Math.Min(l.qty, need); l.qty -= t; need -= t; taken.Add(new FTaken { lot = l.lot, qty = t, rank = l.rank }); } F.wh.RemoveAll(l => l.qty <= 0);
             int cost = Rnd(o.qty * 15 * (Tpl[p.tpl].store != "room" ? 1.6 : 1) + c.dist * 40); Spend(S, "logistics", cost); int mins = Rnd(c.dist / 40.0 * 60 + 180); double now = NowT(S);
             F.deliveries.Add(new FDelivery { id = NewId(S, "D"), order = o.id, qty = o.qty, lots = taken, depart = now, arrive = now + mins, back = now + mins, status = "shipping", cost = cost, events = new List<string> { "外部配送業者に委託" } }); o.status = "shipping";
@@ -524,7 +524,7 @@ namespace CookingLife
             double up = F.eq.Sum(kv => (Eq.TryGetValue(kv.Key, out var e) ? e.upkeep : 0) * kv.Value.lv) + F.vehicles.Sum(v => Veh[v.type].upkeep); if (up != 0) Spend(S, "upkeep", up);
             foreach (var l in F.wh) l.fresh = Math.Max(0, l.fresh - (l.store == "freezer" ? .3 : l.store == "fridge" ? 2 : 1) / Pack[l.pack].keep);
             foreach (var L in F.raw.Values) foreach (var l in L) l.fresh = Math.Max(0, (l.fresh != 0 ? l.fresh : 100) - 3);
-            foreach (var l in F.wh) if (l.fresh < 40 && l.rank != "不合格") { F.quarantine.Add(new FQuar { lot = l.lot, pid = l.pid, ver = l.ver, rej = l.qty, rework = 0, @unsafe = true, rank = "不合格", why = "鮮度低下" }); l.qty = 0; notes.Add("鮮度の落ちたロットを隔離"); }
+            foreach (var l in F.wh) if (l.fresh < 40 && l.rank != "不合格") { F.quarantine.Add(new FQuar { lot = l.lot, pid = l.pid, ver = l.ver, rej = l.qty, rework = 0, @unsafe = true, rank = "不合格", why = "鮮度低下" }); l.qty = 0; notes.Add("鮮度の落ちたものを、売らずに分けました"); }
             F.wh.RemoveAll(l => l.qty <= 0);
             foreach (var k in F.contracts.Where(k => k.status == "active"))
             {
@@ -550,7 +550,7 @@ namespace CookingLife
                 {
                     o.status = "cancel"; var c = F.customers.First(x => x.id == o.cust); c.trust = Clamp(c.trust - 15, 0, 100);
                     var k = F.contracts.FirstOrDefault(x => x.id == o.contract); if (k != null) { k.violations++; if (k.violations >= 3) { k.status = "terminated"; notes.Add($"契約違反が続き、{c.name}との契約が解除された"); } }
-                    notes.Add($"欠品で注文キャンセル：{c.name}（信頼度ダウン）");
+                    notes.Add($"在庫がなくて注文がキャンセルされました：{c.name}（信頼が下がりました）");
                 }
             }
             F.orders.RemoveAll(o => (o.status == "expired" || o.status == "cancel") && o.day <= S.day - 10);
@@ -558,22 +558,22 @@ namespace CookingLife
             var t = F.today; F.daily.Add(new FDaily { day = S.day - 1, sales = t.TryGetValue("sales", out var ts) ? ts : 0, cost = t.Where(kv => kv.Key != "sales").Sum(kv => kv.Value) }); if (F.daily.Count > 60) F.daily.RemoveAt(0); F.today = new Dictionary<string, double>();
             var outN = notes.Take(4).Select(n => "工場：" + n).ToList();
             // factory3 の上書き：賞味期限・苦情・OEM
-            foreach (var l in F.wh) if (l.exp.HasValue && S.day > l.exp) { F.quarantine.Add(new FQuar { lot = l.lot, pid = l.pid, ver = l.ver, rej = l.qty, rework = 0, @unsafe = true, rank = "不合格", why = "賞味期限切れ" }); Log(S, $"賞味期限切れのロット{l.lot}を隔離"); l.qty = 0; }
+            foreach (var l in F.wh) if (l.exp.HasValue && S.day > l.exp) { F.quarantine.Add(new FQuar { lot = l.lot, pid = l.pid, ver = l.ver, rej = l.qty, rework = 0, @unsafe = true, rank = "不合格", why = "賞味期限切れ" }); Log(S, $"賞味期限が切れたので、ロット{l.lot}を売らずに分けました"); l.qty = 0; }
             F.wh.RemoveAll(l => l.qty <= 0);
-            foreach (var b in F.batches.Where(b => b.recalled == null && b.alert == null && b.made > S.day - 10).ToList()) if (R01() < (b.score < 70 ? .04 : .006)) { b.alert = S.day; Log(S, $"注意：ロット{b.id}（{P(S, b.pid)?.name}）で品質の苦情。リコールを検討してください"); }
+            foreach (var b in F.batches.Where(b => b.recalled == null && b.alert == null && b.made > S.day - 10).ToList()) if (R01() < (b.score < 70 ? .04 : .006)) { b.alert = S.day; Log(S, $"注意：ロット{b.id}（{P(S, b.pid)?.name}）に品質の苦情が来ました。回収（リコール）するか考えましょう"); }
             if (R01() < .2 && F.oem.Count(o => o.status == "offer") < 3)
             {
                 var tps = TplOrder.Where(k => !Tpl[k].orig && Tpl[k].license == null).ToList(); var k = tps[(int)(R01() * tps.Count)]; var T = Tpl[k]; int qty = Rnd((100 + R01() * 400) / 10) * 10;
                 var id = NewId(S, "OEM"); var co = OemCo[(int)(R01() * OemCo.Count)]; int due = S.day + 5 + (int)(R01() * 6);
-                F.oem.Add(new FOem { id = id, co = co, tpl = k, qty = qty, due = due, reward = Rnd(qty * T.basePrice * .55 / 100) * 100, status = "offer", day = S.day }); Log(S, $"OEM製造の依頼が届いた：{T.name} {qty}個");
+                F.oem.Add(new FOem { id = id, co = co, tpl = k, qty = qty, due = due, reward = Rnd(qty * T.basePrice * .55 / 100) * 100, status = "offer", day = S.day }); Log(S, $"ほかの会社から製造の依頼（OEM）が届いた：{T.name} {qty}個");
             }
-            foreach (var o in F.oem) { if (o.status == "offer" && S.day > o.day + 3) o.status = "expired"; if (o.status == "accepted" && S.day > o.due + 2) { o.status = "failed"; Log(S, $"OEMの納期に間に合わず契約不履行：{o.co}"); } }
+            foreach (var o in F.oem) { if (o.status == "offer" && S.day > o.day + 3) o.status = "expired"; if (o.status == "accepted" && S.day > o.due + 2) { o.status = "failed"; Log(S, $"OEMの納期に間に合わず、約束を守れませんでした：{o.co}"); } }
             S.prodNotes = (S.prodNotes ?? new List<string>()).Concat(outN).ToList();
             return outN;
         }
         public static string RecallLot(State S, string id)
         {
-            var F = Factory.F(S); var b = F.batches.FirstOrDefault(x => x.id == id); if (b == null || b.recalled != null) return "すでに処理済み"; var p = P(S, b.pid);
+            var F = Factory.F(S); var b = F.batches.FirstOrDefault(x => x.id == id); if (b == null || b.recalled != null) return "もう終わっています"; var p = P(S, b.pid);
             int inWh = 0; foreach (var l in F.wh) if (l.lot == id || l.lot == id + "R") { inWh += l.qty; l.qty = 0; } F.wh.RemoveAll(l => l.qty <= 0);
             int outQ = 0; double refund = 0; foreach (var d in F.deliveries) foreach (var t in d.lots) if (t.lot == id) { outQ += t.qty; var o = F.orders.FirstOrDefault(x => x.id == d.order); refund += t.qty * (o != null ? o.price : 0); }
             int cost = Rnd(50000 + outQ * 80 + refund); S.money -= cost; Add(F.fin, "recall", cost); Book(S, "食品製造", -cost, $"リコール費用（ロット{id}）", "cost");
@@ -590,7 +590,7 @@ namespace CookingLife
         {
             var F = Factory.F(S); var lots = F.wh.Where(l => l.pid == o.pid).OrderBy(l => l.made).ToList(); int avail = lots.Sum(l => l.qty); if (avail < o.qty) return $"在庫が足りません（{avail}/{o.qty}）";
             int need = o.qty; foreach (var l in lots) { int t = Math.Min(l.qty, need); l.qty -= t; need -= t; if (need == 0) break; } F.wh.RemoveAll(l => l.qty <= 0);
-            Earn(S, o.reward); o.status = "done"; o.doneDay = S.day; Log(S, $"OEM納品：{o.co}へ{o.qty}個・報酬{State.Yen(o.reward)}（売掛金）"); return null;
+            Earn(S, o.reward); o.status = "done"; o.doneDay = S.day; Log(S, $"OEM納品：{o.co}へ{o.qty}個・報酬{State.Yen(o.reward)}（あとで入ります）"); return null;
         }
 
         // ---------- オリジナル料理の商品化 ----------

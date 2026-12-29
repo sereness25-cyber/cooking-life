@@ -20,7 +20,7 @@ namespace CookingLife
             Sheet("今日のボーナス", r =>
             {
                 var S = State.S; var l = LoginBonus.L(S); float x = r.x, w = r.width, y = 0;
-                string note = $"1日1回もらえます（本物の日付）。7日でひと回り。休んでも続きからです。これまで{l.total}回";
+                string note = $"1日1回もらえます（ゲームの中ではなく、本当の日付です）。7日でひと回り。休んでも続きからです。これまで{l.total}回";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
                 float cw = (w - 18) / 4, ch = 128;
                 for (int i = 0; i < 7; i++)

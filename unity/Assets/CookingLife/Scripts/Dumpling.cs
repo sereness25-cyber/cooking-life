@@ -123,7 +123,7 @@ namespace CookingLife
                     double lim = d.type == "gyoza" || d.type == "suigyoza" ? 2.2 : d.type == "xlb" ? 2.6 : d.type == "shumai" ? 2.9 : d.type == "harumaki" ? 3 : d.type == "nikuman" ? 1.7 : 2.4;
                     double ratio = d.fill / Math.Max(1, d.wrap);
                     double prob = Math.Max(0, (ratio - lim) * .8) + (1 - d.seal) * .55 - S.SpecLv("dimsum") * .03;
-                    if (prob > 0 && Rand() < prob) { d.burst = true; p.moist = Math.Max(.4, p.moist - .15); msg = $"{Kitchen.PieceName(p)}が破れて具があふれた！（具が多すぎる・包みが甘い）"; }
+                    if (prob > 0 && Rand() < prob) { d.burst = true; p.moist = Math.Max(.4, p.moist - .15); msg = $"{Kitchen.PieceName(p)}が破れて具があふれた！（具が多すぎるか、包み方がゆるかったようです）"; }
                 }
             return msg;
         }
