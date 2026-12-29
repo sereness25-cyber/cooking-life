@@ -358,7 +358,7 @@ namespace CookingLife
                 var (made, m) = EzCutTo(p, st); if (m != null) msg = m; if (made != null) { n++; parts.AddRange(made); }
             }
             if (n == 0) return msg;
-            Snd.P("chop");
+            Makanai.Shaky(parts); Snd.P("chop");
             foreach (var q in parts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
             foreach (var q in parts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
             return msg;
@@ -494,7 +494,7 @@ namespace CookingLife
             }
             if (n == 0 && nEz == 0) return 0;
             Snd.P("chop");
-            if (n == 0) { foreach (var q in ezParts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true; foreach (var q in ezParts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true; return nEz; }
+            if (n == 0) { Makanai.Shaky(ezParts); foreach (var q in ezParts) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true; foreach (var q in ezParts) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true; return nEz; }
             var kn = Db.KnifeOf(S.knife);
             S.sharp = Math.Max(5, S.sharp - .12 * n * kn.wear * (parts.Count > 0 ? (parts[0].I?.hard ?? 1) : 1));
             if (S.sharp < 35)

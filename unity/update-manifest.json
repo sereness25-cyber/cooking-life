@@ -1,12 +1,12 @@
 {
-"version": "0.71.2",
-"note": "料理人レベルと能力ポイント",
+"version": "0.71.3",
+"note": "まかないと空腹度",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "342140e101667fbb568436813e7ecd497ff1ca4b",
 "Assets/CookingLife/Scripts/AchGUI.cs": "98d30fb8599e6c6a340fec080fc80251e7321edc",
-"Assets/CookingLife/Scripts/App.cs": "7c7946ee0b53744c2752a53788f9708d695e8d2f",
+"Assets/CookingLife/Scripts/App.cs": "39263e2ccc766f52f1c171442997be077fd05414",
 "Assets/CookingLife/Scripts/BatchGUI.cs": "0f3c072c1bf745154f5ed2b8f3dde28ac4873941",
 "Assets/CookingLife/Scripts/Bento.cs": "06a696608d6bb86f1a1ab3c4dbaff2d2cbf4583b",
 "Assets/CookingLife/Scripts/BentoGUI.cs": "667dde9a9e386ab7fcc795b1346c6f62f35c134d",
@@ -31,7 +31,7 @@
 "Assets/CookingLife/Scripts/DumpGUI.cs": "0e9a2eb89606919fbae189ee5462786f6fe4c2bd",
 "Assets/CookingLife/Scripts/Dumpling.cs": "b2e3e187db26085008ead3f57c584ea98a399f89",
 "Assets/CookingLife/Scripts/Equip2.cs": "f6c9274f4532cda5dd326a7bb3db47005c65fa65",
-"Assets/CookingLife/Scripts/Eval.cs": "d73e4431d152b4436971b15be746bfd4b0c4953c",
+"Assets/CookingLife/Scripts/Eval.cs": "78c161629467879b14c008c249fcc24c8b0732c6",
 "Assets/CookingLife/Scripts/FacilArtGUI.cs": "6f5b5ff5ca0b72c56efd07a0659431eacdcaf6dd",
 "Assets/CookingLife/Scripts/Factory.cs": "a69180c7b9646bf1e1c769a5f00b4e7282e75175",
 "Assets/CookingLife/Scripts/FactoryGUI.cs": "ef363778b0c91a8c3395905a7200214fefa8b1db",
@@ -49,12 +49,14 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "b6781336a97763d1283a2cef6a8f27295e5eaa14",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "0dd4b22b9e3a7f900ddb4e78876472cb8e4bc9e0",
+"Assets/CookingLife/Scripts/Kitchen.cs": "94f312b0688ebbe186f732d38b715f7e67d4d637",
 "Assets/CookingLife/Scripts/KitchenGUI.cs": "c8000ab366210ee4f54b03854892a9219dc94a92",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
 "Assets/CookingLife/Scripts/LoginBonusGUI.cs": "4964c74c4ceff46b60e1091a222bd2f5d5d9969b",
+"Assets/CookingLife/Scripts/Makanai.cs": "1da2b1bc748f718ca627110464afa77de10c419a",
+"Assets/CookingLife/Scripts/MakanaiGUI.cs": "75a36fcb17e79ffb9d5aba8c0a417255a141aaa0",
 "Assets/CookingLife/Scripts/Market.cs": "7d28668a34eef6cb19c79db6546344368c85b583",
 "Assets/CookingLife/Scripts/MarketGUI2.cs": "af8b16f9fb7a29bfb530d024ab319253319d5c75",
 "Assets/CookingLife/Scripts/MyRecipe.cs": "15277d6057fad3a426d646dda0ad95ab45a1f9ea",
@@ -88,7 +90,7 @@
 "Assets/CookingLife/Scripts/Staff.cs": "0f7eb53b40e2754a6835d996a04ea746fe1a8003",
 "Assets/CookingLife/Scripts/StaffGUI.cs": "ab6565d30dedb1f52781d792c5f5c2b4e57b54c0",
 "Assets/CookingLife/Scripts/StaffNextGUI.cs": "8b752769a1c5b9751df2033814433cc696d141f6",
-"Assets/CookingLife/Scripts/State.cs": "7bad37b78a16cc6a91e40213adadbf99aa7d97b5",
+"Assets/CookingLife/Scripts/State.cs": "f48b3624b0e8738a73252cc13caee759478921b9",
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "584a678caee8b5532ad4fe1801d8fe91ea7f4a16",
 "Assets/CookingLife/Scripts/Sushi.cs": "11816c62eaf2f38ebfe3042a126e397ac2f663b0",
 "Assets/CookingLife/Scripts/SushiGUI.cs": "096f9b33af4611223d908cef2f595bcc59e487cd",
@@ -4538,6 +4540,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "4ea8791db43d8e0872a43d935919e9e8f33b18fd"
+"Assets/Resources/CookingLife/version.txt": "5fe331ef28fa067be9a38bad1b56a4e73da98b35"
 }
 }

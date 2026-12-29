@@ -740,7 +740,7 @@ namespace CookingLife
             ev.cost = f.ingG.Sum(kv => kv.Value * UnitCost(kv.Key));
             ev.avgQ = pieces.Count > 0 ? pieces.Sum(p => p.q * p.w) / pieces.Sum(p => p.w) : 2;
             ev.burntShare = burntShare; ev.soup = f.soup;
-            ChefPts.Apply(ev); return ev;
+            ChefPts.Apply(ev); Makanai.Apply(ev); return ev;
         }
     }
 }

@@ -232,7 +232,7 @@ namespace CookingLife
             bool nav = NavShown; if (nav) Ui.H -= NavH;   // 下のメニューの分だけ画面をせまく
             Ui.Block = askText != null || sheetDraw != null;
             TutTargetUpdate();
-            BentoTick();
+            BentoTick(); { var mkm = Makanai.Tick(State.S); if (mkm != null) Toast(mkm); }
             SwipeBackInput();
             if (screen == "cafe" && Event.current.type == EventType.MouseDown) cafeHold = cafeSceneR.Contains(Event.current.mousePosition);
             if (!Ui.Block && screen != "kitchen" && screen != "fish" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
@@ -417,6 +417,7 @@ namespace CookingLife
             }
             y = TodayChips(x, y, w);   // 目標・依頼・メモは3つのボタン（押すとポップアップ：compact.js）
             y = EventGUI(x, y, w);
+            y = MakanaiHub(x, y, w);   // まかない・空腹度（タブの上：makanai.js）
 
             // メイン｜生産・調達｜育成・管理 をタブで切りかえて、1画面に収める（hubnav.js）
             y = HubTabs(x, y, w);
