@@ -201,3 +201,12 @@ for (const id of ['otoro', 't_otoro']) if (ING[id]) CUT_SPR[id] = Object.assign(
   };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
 }
+
+// タラ・カレイ（ユーザーの絵）
+{
+  const M = {
+    n_tara: { 'ぶつ切り': 'um12_tara_butsu', '角切り': 'um12_tara_kaku', '切り付け': 'um12_tara_kiri' },
+    n_karei: { '角切り': 'um12_karei_kaku' }
+  };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m);
+}
