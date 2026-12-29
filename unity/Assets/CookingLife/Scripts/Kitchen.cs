@@ -403,7 +403,8 @@ namespace CookingLife
         /// <summary>自動で切る（ブラウザ版 autoCut）：slice 薄切り・cube 角切り・jul 千切り・mince みじん切り</summary>
         public static List<Piece> AutoCut(Piece p, string style)
         {
-            var S = State.S; double step = style == "slice" ? 4 : style == "cube" ? 15 : style == "jul" ? 2.5 : 3;
+            var S = State.S; double step = style == "slice" ? 4 : style == "cube" ? Math.Max(15, (p.dims != null && p.dims.Length > 2 ? p.dims[2] : 0) / 1.6) :   // 角切りは厚みに合わせて、さいころの形に
+                 style == "jul" ? 2.5 : 3;
             List<Piece> CutAxis(List<Piece> arr, char axis, double st)
             {
                 var outp = new List<Piece>();

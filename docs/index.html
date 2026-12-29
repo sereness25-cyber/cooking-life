@@ -11053,12 +11053,14 @@ function registerCustom() { for (const id in S.custom) { const c = S.custom[id];
 function autoCut(p, style) {
   if (!p) return; const B = K().board;
   const step = { slice: 4, cube: 15, jul: 2.5, mince: 3 }[style];
+  // 角切りは、厚みのある食材でもさいころの形になるよう、厚みに合わせて大きさを決める
+  const stepC = style === 'cube' ? Math.max(15, (p.dims[2] || 0) / 1.6) : step;
   let list = [p];
   const cutAxis = (arr, axis, st) => { const out = []; for (let q of arr) { let cur = q; let guard = 0; while (cur && (axis === 'x' ? cur.fw : cur.fh) > st * 1.6 && guard++ < 80) { const f = st / (axis === 'x' ? cur.fw : cur.fh); const r = splitPiece('board', cur, axis, f + (Math.random() - .5) * .03 * (1 - lvl(S.skills.knife) / 10)); if (!r) break; out.push(r[0]); cur = r[1]; } if (cur) out.push(cur); } return out; };
   const major = p.fw >= p.fh ? 'x' : 'y', minor = major === 'x' ? 'y' : 'x';
   if (ING[p.ing].leafy || p.ing === 'cabbage') p.dims[2] = Math.min(p.dims[2], 3);
-  list = cutAxis(list, major, step);
-  if (style === 'cube' || style === 'jul' || style === 'mince') list = cutAxis(list, minor, step);
+  list = cutAxis(list, major, stepC);
+  if (style === 'cube' || style === 'jul' || style === 'mince') list = cutAxis(list, minor, stepC);
   S.tools.sharp = Math.max(5, S.tools.sharp - list.length * .05 * KNIVES[S.tools.knife].wear);
   addXP('knife', 1 + list.length * .2);
   if (style === 'mince' || list.length > 30) {

@@ -1,6 +1,6 @@
 {
-"version": "0.71.9",
-"note": "自動の切り方ボタンをなくした",
+"version": "0.72.0",
+"note": "角切りをさいころの形に",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -49,7 +49,7 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "b6781336a97763d1283a2cef6a8f27295e5eaa14",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "b3c70e8277994bbc4ce355b1a4a26c7c934675b3",
+"Assets/CookingLife/Scripts/Kitchen.cs": "503868618f9600dca85b839a212cd3107c867c5c",
 "Assets/CookingLife/Scripts/KitchenGUI.cs": "e6baa70d95821f374a1f39453a36ab5b4d1aa5e2",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
@@ -4540,6 +4540,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "933e5a570db835c4110d4a4583daecb860563d67"
+"Assets/Resources/CookingLife/version.txt": "0a78f177e039e84a852b6698a7c432db8f511b2d"
 }
 }
