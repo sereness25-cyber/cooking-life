@@ -407,3 +407,10 @@ function titleFit() {
 }
 { const _rtFit = renderTitle; renderTitle = function () { const r = _rtFit.apply(this, arguments); requestAnimationFrame(titleFit); return r; }; }
 window.addEventListener('resize', () => { if (document.querySelector('#title')) titleFit(); });
+
+// タイトル画面：指で上下に引っ張っても動かないようにする（1画面に収まっているので、スクロールはいらない）
+document.head.insertAdjacentHTML('beforeend', `<style>
+#title{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
+html:has(#title),body:has(#title),.scroll:has(> #title){overflow:hidden!important;overscroll-behavior:none}
+</style>`);
+document.addEventListener('touchmove', e => { const t = document.querySelector('#title'); if (t && t.contains(e.target)) e.preventDefault(); }, { passive: false });

@@ -240,10 +240,10 @@ namespace CookingLife
             BentoTick(); { var mkm = Makanai.Tick(State.S); if (mkm != null) Toast(mkm); }
             SwipeBackInput();
             if (screen == "cafe" && Event.current.type == EventType.MouseDown) cafeHold = cafeSceneR.Contains(Event.current.mousePosition);
-            if (!Ui.Block && screen != "kitchen" && screen != "fish" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
+            if (!Ui.Block && screen != "kitchen" && screen != "fish" && screen != "title" && !(screen == "cafe" && cafeHold)) DragScroll();   // キッチンは なぞる操作をつかうので画面スクロールしない
             switch (screen)
             {
-                case "title": Scroll(TitleGUI); break;
+                case "title": scroll = Vector2.zero; TitleGUI(); break;   // タイトルは1画面に収めるので、上下に動かさない
                 case "hub": Scroll(HubGUI); break;
                 case "shop": ShopGUI(); break;
                 case "inv": InvGUI(); break;

@@ -1,12 +1,12 @@
 {
-"version": "0.76.6",
-"note": "ふぐのアラ・皮・ひれ・白子、牛レバー・ハツの切ったあとの絵",
+"version": "0.76.7",
+"note": "タイトル画面を上下に引っ張っても動かないように",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "342140e101667fbb568436813e7ecd497ff1ca4b",
 "Assets/CookingLife/Scripts/AchGUI.cs": "5b2b90988108b342fc990d2b0221bf16b44525f3",
-"Assets/CookingLife/Scripts/App.cs": "c5564e8ba9215d78c3da14d6cc3bfe597d3b8002",
+"Assets/CookingLife/Scripts/App.cs": "4d4a44e6b687c152be5c88423e8834ddb64828e5",
 "Assets/CookingLife/Scripts/BatchGUI.cs": "0f3c072c1bf745154f5ed2b8f3dde28ac4873941",
 "Assets/CookingLife/Scripts/Bento.cs": "06a696608d6bb86f1a1ab3c4dbaff2d2cbf4583b",
 "Assets/CookingLife/Scripts/BentoGUI.cs": "667dde9a9e386ab7fcc795b1346c6f62f35c134d",
@@ -4753,6 +4753,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "384ce3a6ec85d2152cbe1dae524238e06b50f55b"
+"Assets/Resources/CookingLife/version.txt": "d2eb5948f0e38144cc7b9d0d9ecb402fabea5b0e"
 }
 }
