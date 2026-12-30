@@ -109,6 +109,7 @@ namespace CookingLife
                 Fill(new Rect(r.x + 1, r.yMax, r.width - 2, 5), SlabSide);
                 Fill(new Rect(r.x + 2, r.yMax + 5, r.width - 4, 1), new Color(0.05f, 0.02f, 0.01f, 1));
             }
+            if (bg.a <= 0.001f) { Fill(new Rect(r.x, r.y, r.width, w), line); Fill(new Rect(r.x, r.yMax - w, r.width, w), line); Fill(new Rect(r.x, r.y + w, w, r.height - 2 * w), line); Fill(new Rect(r.xMax - w, r.y + w, w, r.height - 2 * w), line); return; }   // 中が透明なら枠だけ（中身を枠の色でぬりつぶさない）
             Fill(r, line);
             Fill(new Rect(r.x + w, r.y + w, r.width - w * 2, r.height - w * 2), bg);
             if (slab)

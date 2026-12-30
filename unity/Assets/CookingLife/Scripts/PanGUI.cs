@@ -71,7 +71,7 @@ namespace CookingLife
             y += ss.Count == 0 ? selH + 6 : kmUsedH + 6;
             // ボタン
             float b4 = (w - 18) / 4;
-            if (Ui.Button(new Rect(x, y, b4, 44), "調味料", 15, true)) SeasonSheet("pan");
+            IngSeaBtns(new Rect(x, y, b4, 44), "pan");
             if (Ui.Button(new Rect(x + (b4 + 6), y, b4, 44), "あおる", 15, false, P.pieces.Count > 0)) { Cook.Toss(); State.Save(); }
             if (Tab(new Rect(x + (b4 + 6) * 2, y, b4, 44), P.lid ? "フタを取る" : "フタをする", P.lid, 13)) { P.lid = !P.lid; State.Save(); }
             TutMark("toplate", new Rect(x + (b4 + 6) * 3, y, b4, 44));

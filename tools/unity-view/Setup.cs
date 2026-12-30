@@ -26,6 +26,14 @@ static class Setup
         {
             case "hub": app.Go("hub"); break;
             case "c1title": app.Go("title"); break;
+            case "drawer-board": case "drawer-bowl": case "bowl-move":
+                {
+                    app.Go("title"); C1.Start(); C1.list[0] = "bibimbap"; C1.Begin(); app.Go("kitchen");
+                    string st = scene == "drawer-board" ? "board" : "bowl"; Set("station", st);
+                    if (scene == "bowl-move") { Set("drTo", "bowl"); int b0 = State.S.board.Count; Kitchen.TakeToBoard("rice", 150); Call("DrMove", b0); System.Console.Error.WriteLine("bowl=" + string.Join(",", State.S.bowl.pieces.Select(q => q.ing)) + " board=" + State.S.board.Count); }
+                    else Call("DrawerSheet", st);
+                    break;
+                }
             case "c1intro": app.Go("title"); C1.Start(); break;
             case "c1kit": app.Go("title"); C1.Start(); C1.Begin(); Set("station", "board"); app.Go("kitchen"); break;
             case "c1rev":

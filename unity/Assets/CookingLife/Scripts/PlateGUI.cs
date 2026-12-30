@@ -70,7 +70,7 @@ namespace CookingLife
             else { kmAt = sr; PlateSelPanel(plateR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
             y += ss.Count == 0 ? selH + 8 : kmUsedH + 8;
             float b3 = (w - 12) / 3;
-            if (Ui.Button(new Rect(x, y, b3, 50), "調味料", 16, true)) SeasonSheet("plate");
+            IngSeaBtns(new Rect(x, y, b3, 50), "plate");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
                 Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
             TutMark("finish", new Rect(x + (b3 + 6) * 2, y, b3, 50));
