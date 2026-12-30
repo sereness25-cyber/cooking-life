@@ -127,13 +127,44 @@ namespace CookingLife
         // ---------------- 調味料 ----------------
         void SeasonSheet(string st)
         {
+            if (st == "board" && Selected().Count == 0) { Toast("先にまな板の食材をタップして選ぼう。選んだ食材に調味料をつけます"); return; }   // まな板は、選んでいるときだけ
             string q = "";
             Sheet(st == "pan" ? "調味料（フライパンへ）" : st == "bowl" ? "調味料（ボウルへ）" : st == "pot" ? "調味料・水・油（鍋へ）" : "調味料（まな板の選んだ食材へ）", area =>
             {
                 var S = State.S; float x = area.x, w = area.width, y = 0;
+                if (st == "board") y = SeaInfo(x, y, w);
                 q = Field(new Rect(x, y, w, 40), q, "さがす（しょうゆ・しお…）"); y += 48;
                 return SeasonRows(st, x, y, w, q);
             });
+            // ポップアップは、調理台の絵の下から画面の下までの大きさにする（絵が隠れないように）
+            var ar = st == "board" ? boardR : st == "pan" ? panR : st == "pot" ? potR : st == "bowl" ? bowlR : Rect.zero;
+            if (ar.height > 0) sheetTopY = ar.yMax + 4;
+        }
+
+        /// <summary>まな板で選んだ食材と、ついている調味料・衣。下の端の y を返す</summary>
+        float SeaInfo(float x, float y, float w)
+        {
+            var ps = Selected(); if (ps.Count == 0) return y;
+            var grp = new Dictionary<string, (double w, Dictionary<string, double> sea, double coat)>(); var order = new List<string>();
+            foreach (var p in ps)
+            {
+                string n = Kitchen.PieceName(p);
+                if (!grp.ContainsKey(n)) { grp[n] = (0, new Dictionary<string, double>(), 0); order.Add(n); }
+                var G = grp[n]; G.w += p.w; G.coat += p.coat;
+                foreach (var kv in p.comp) if (kv.Key != p.ing && (Db.I(kv.Key)?.IsSeason ?? false)) G.sea[kv.Key] = (G.sea.TryGetValue(kv.Key, out var o) ? o : 0) + kv.Value;
+                grp[n] = G;
+            }
+            var lines = new List<string>();
+            foreach (var n in order)
+            {
+                var G = grp[n]; var se = G.sea.Where(kv => kv.Value >= .05).Select(kv => $"{Db.I(kv.Key).name} {Math.Round(kv.Value, 1)}{(Db.I(kv.Key).unit == "ml" ? "ml" : "g")}").ToList();
+                lines.Add($"<b>{n} {Math.Round(G.w)}g</b>\n<color=#e8d3ad><size=11>{(se.Count > 0 ? "ついている調味料：" + string.Join("・", se) : "まだ調味料はついていません")}{(G.coat >= .5 ? $"（衣 {Math.Round(G.coat)}g）" : "")}</size></color>");
+            }
+            string txt = $"<color=#f2c063><size=12>選んだ食材（{ps.Count}品）</size></color>\n" + string.Join("\n", lines);
+            float h = Ui.TextH(txt, w - 20, 13) + 16;
+            Ui.Box(new Rect(x, y, w, h), new Color(.95f, .75f, .39f, .08f), new Color(.95f, .75f, .39f, .45f), 1);
+            Ui.Text(new Rect(x + 10, y + 8, w - 20, h - 16), txt, 13, Ui.Ink);
+            return y + h + 8;
         }
 
         /// <summary>調味料の一覧（ポップアップと、まな板の下の欄で使う）。下の端の y を返す</summary>

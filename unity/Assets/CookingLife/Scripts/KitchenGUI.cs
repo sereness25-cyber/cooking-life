@@ -122,7 +122,7 @@ namespace CookingLife
             float b2 = (w - 12) / 4;
             TutMark("drawer", new Rect(x, y, b2, 52));
             if (Ui.Button(new Rect(x, y, b2, 52), "食材を出す", 14, true)) DrawerSheet();
-            if (Ui.Button(new Rect(x + b2 + 4, y, b2, 52), "調味料", 14, true)) SeasonSheet("board");   // 調味料もポップアップで（ユーザーの希望）
+            if (Ui.Button(new Rect(x + b2 + 4, y, b2, 52), "調味料", 14, true, sel.Count > 0)) SeasonSheet("board");   // 食材を選んでいるときだけ   // 調味料もポップアップで（ユーザーの希望）
             if (Ui.Button(new Rect(x + (b2 + 4) * 2, y, b2, 52), S.board.Count > 0 && sel.Count == S.board.Count ? "選択を解除" : "全選択", 13, false, S.board.Count > 0))
             { if (sel.Count == S.board.Count) sel.Clear(); else foreach (var p in S.board) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b2 + 4) * 3, y, b2, 52), "まな板を洗う", 13, S.boardDirty))

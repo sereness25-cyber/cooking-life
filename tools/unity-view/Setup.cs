@@ -113,6 +113,11 @@ static class Setup
                 foreach (var id in new[] { "onion", "carrot", "potato", "beef", "pork", "tomato", "cabbage" }) S.InvAdd(id, 300, 3, 100);
                 { var r = Db.Recipes.FirstOrDefault(x => x.name == "肉じゃが") ?? Db.Recipes.First(); S.guide = new GuideRef { type = "builtin", bid = r.id }; }
                 Call("DrawerSheet", "board"); break;
+            case "sea-board":   // まな板で選んだ食材に調味料（ポップアップは絵の下まで。上に「選んだ食材」）
+                Board("p_loin", "knife", 200); S.InvAdd("salt", 100, 2, 100);
+                Cook.AddSeasoning("salt", 1.2, "board", S.board.ToList());
+                Set("boardR", new UnityEngine.Rect(8, 150, 524, 330));
+                Call("SeasonSheet", "board"); break;
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
             default:
                 if (scene.StartsWith("row:"))

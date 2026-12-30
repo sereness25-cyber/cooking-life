@@ -162,7 +162,9 @@ updateDrawer = function () {
     const top = sh.scrollTop, mini = UI.drawerMini; UI._drIn = true;
     try { UI.drawerMini = false; UI.dtab = UI.drSheetTab; _updateDrawerBar.apply(this, arguments); } finally { UI._drIn = false; UI.drawerMini = mini; }
     const l = document.getElementById('dl'); sh.innerHTML = ''; const box = document.createElement('div'); box.className = 'dl dr-in' + (l.classList.contains('grid') ? ' grid' : '');
-    while (l.firstChild) box.appendChild(l.firstChild); sh.appendChild(box); sh.scrollTop = top;
+    while (l.firstChild) box.appendChild(l.firstChild);
+    if (UI.drSheetTab === 'sea') { const info = drSeaInfo(); if (info) sh.appendChild(info); }
+    sh.appendChild(box); sh.scrollTop = top;
   }
   const egg = drTutEgg(); let r;
   UI._drIn = true;
@@ -170,18 +172,63 @@ updateDrawer = function () {
   const t = document.getElementById('dTabs'); if (!t) return r;
   t.classList.add('dr-bar');
   t.querySelectorAll('[data-dt]').forEach(b => { b.classList.remove('cur'); const k = b.dataset.dt; if (k === 'sea' || k === 'tool') b.onclick = () => drOpen(k); });
+  { const sb = t.querySelector('[data-dt="sea"]'); if (sb) sb.classList.toggle('dr-off', (UI.station === 'board' || UI.station === 'sushi') && !UI.sel.size); }
   if (egg) { const b = t.querySelector('[data-dt="ing"]'); if (b && UI.dtab === 'ing') b.classList.add('cur'); }
   return r;
 };
+// 選んだ食材と、ついている調味料・衣（調味料のポップアップの上に出す）
+function drSeaInfo() {
+  if (UI.station !== 'board' && UI.station !== 'sushi') return null;
+  const ps = selected(); if (!ps.length) return null;
+  const grp = {};
+  for (const p of ps) { const n = pieceName(p) + (p.cut ? '（' + cutStyle(p) + '）' : ''); const G = grp[n] || (grp[n] = { w: 0, sea: {}, coat: 0 }); G.w += p.w; G.coat += p.coat || 0;
+    for (const [k, g] of Object.entries(p.comp || {})) if (k !== p.ing && ING[k] && ING[k].kind === 'season') G.sea[k] = (G.sea[k] || 0) + g; }
+  const d = document.createElement('div'); d.className = 'dr-info';
+  d.innerHTML = `<b>選んだ食材（${ps.length}品）</b>` + Object.entries(grp).map(([n, G]) => {
+    const se = Object.entries(G.sea).filter(([, g]) => g >= .05).map(([k, g]) => `${esc(ING[k].name)} ${S.tools.scale ? r1(g) + (ING[k].unit === 'ml' ? 'ml' : 'g') : approx(ING[k], g)}`);
+    return `<div class="dr-i"><span class="dr-n">${esc(n)} ${Math.round(G.w)}g</span><span class="dr-s">${se.length ? 'ついている調味料：' + se.join('・') : 'まだ調味料はついていません'}${G.coat >= .5 ? `（衣 ${Math.round(G.coat)}g）` : ''}</span></div>`;
+  }).join('');
+  return d;
+}
+// 調味料のポップアップは、まな板などの絵の下から画面の下までの大きさにする（絵が隠れないように）
+function drFitSheet() {
+  const box = document.querySelector('#modal .box.dr-sheet'); if (!box || typeof cv === 'undefined' || !cv) return;
+  const bot = cv.getBoundingClientRect().bottom, h = Math.max(240, window.innerHeight - bot - 4);
+  box.style.height = h + 'px'; box.style.maxHeight = h + 'px';
+}
 function drOpen(k) {
+  if (k === 'sea' && (UI.station === 'board' || UI.station === 'sushi') && !UI.sel.size) return toast(`先に${ST_NAME[UI.station] || 'まな板'}の食材をタップして選ぼう。選んだ食材に調味料をつけます`);
   UI.drSheetTab = k;
-  openSheet('drsheet', k === 'sea' ? '調味料' : '道具', () => { }, { icon: k === 'sea' ? '🧂' : '🔪', sub: k === 'sea' ? `${ST_NAME[UI.station] || 'まな板'}${UI.station === 'board' && UI.sel.size ? 'の選んだ食材' : ''}に入れます` : '', cls: 'wide dr-sheet', onClose: () => { UI.drSheetTab = null; } });
-  updateDrawer(); setTimeout(() => { if (typeof sizeCanvas === 'function') sizeCanvas(); }, 0);
+  openSheet('drsheet', k === 'sea' ? '調味料' : '道具', () => { }, { icon: k === 'sea' ? '🧂' : '🔪', sub: k === 'sea' ? `${ST_NAME[UI.station] || 'まな板'}${UI.station === 'board' && UI.sel.size ? 'の選んだ食材' : ''}に入れます` : '', cls: 'wide dr-sheet' + (k === 'sea' ? ' sea' : ''), onClose: () => { UI.drSheetTab = null; } });
+  updateDrawer(); if (k === 'sea') { drFitSheet(); setTimeout(drFitSheet, 50); } setTimeout(() => { if (typeof sizeCanvas === 'function') sizeCanvas(); }, 0);
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
 #dTabs.dr-bar [data-dsz]{display:none!important}
 body[data-scr=kitchen] .drawer.mini{flex:0 0 auto!important;min-height:0!important}
 #dTabs.dr-bar>button[data-dt]{font-weight:700}
+#dTabs.dr-bar>button.dr-off{opacity:.45}
+#modal:has(.dr-sheet.sea){background:rgba(0,0,0,.15)}
+#modal .dr-sheet .dr-info{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid rgba(242,192,99,.45);border-radius:12px;background:rgba(242,192,99,.08);font-size:12.5px}
+#modal .dr-sheet .dr-info>b{color:#f2c063;font-size:12px}
+#modal .dr-sheet .dr-i{display:flex;flex-direction:column;gap:1px}
+#modal .dr-sheet .dr-n{font-weight:700}
+#modal .dr-sheet .dr-s{color:#e8d3ad;font-size:11.5px}
 #modal .dr-sheet .dr-in{display:flex;flex-direction:column;gap:8px}
 #modal .dr-sheet .dr-in.grid{display:grid;grid-template-columns:repeat(3,1fr)}
 </style>`);
+// 食材を選ぶ・やめるたびに、「調味料」ボタンの明るさと、ポップアップの「選んだ食材」を作りなおす
+{ const _updateSelDR = updateSel; updateSel = function () { const r = _updateSelDR.apply(this, arguments);
+    const sb = document.querySelector('#dTabs.dr-bar [data-dt="sea"]'); if (sb) sb.classList.toggle('dr-off', (UI.station === 'board' || UI.station === 'sushi') && !UI.sel.size);
+    if (UI.drSheetTab === 'sea' && document.querySelector('#modal .dr-sheet')) updateDrawer();
+    return r; }; }
+// 調味料を入れたら、ポップアップの「ついている調味料」を書きかえる
+{ const _addSeaDR = addSeasoning; addSeasoning = function () { const r = _addSeaDR.apply(this, arguments); if (UI.drSheetTab === 'sea' && document.querySelector('#modal .dr-sheet') && !UI.holding) updateDrawer(); return r; }; }
+document.head.insertAdjacentHTML('beforeend', `<style>#modal:has(.dr-sheet.sea){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.12)!important}</style>`);
+
+// まん中に出るポップアップも、外（暗いところ）を押したら閉じる（ユーザーの希望。下から出るポップアップは、もとから閉じる）
+//  ・C-1グランプリの進行と、ログインボーナスの「受け取る」は、ボタンで進めるので閉じない
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id !== 'modal' || UX.sheet) return;
+  const m = e.currentTarget; if (m.hidden || m.querySelector('.c1box, [data-x=get]')) return;
+  closeModal();
+});

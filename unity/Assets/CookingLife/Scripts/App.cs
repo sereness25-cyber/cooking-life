@@ -128,7 +128,8 @@ namespace CookingLife
         /// <summary>下からポップアップを出す。draw は中身の場所を受け取って、使った高さを返す</summary>
         /// <summary>ポップアップの最低の高さ（大きく出したいとき。Sheet を呼ぶと 0 に戻る）</summary>
         float sheetMin;
-        public void Sheet(string title, Func<Rect, float> draw) { sheetTitle = title; sheetDraw = draw; sheetScroll = Vector2.zero; sheetMin = 0; }
+        public void Sheet(string title, Func<Rect, float> draw) { sheetTitle = title; sheetDraw = draw; sheetScroll = Vector2.zero; sheetMin = 0; sheetTopY = 0; }
+        float sheetTopY;   // 0 より大きいとき、ポップアップの上の端（調味料は調理台の絵の下から）
         public void CloseSheet() { sheetDraw = null; }
 
         // ---- 指でなぞってスクロール（なぞったときはボタンを押したことにしない）----
@@ -292,8 +293,9 @@ namespace CookingLife
         void SheetGUI()
         {
             var e = Event.current;
-            Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), new Color(0, 0, 0, .55f));
-            float maxH = Ui.H * .82f, h = Mathf.Max(Mathf.Min(maxH, sheetH + 70), Mathf.Min(maxH, sheetMin));
+            Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), new Color(0, 0, 0, sheetTopY > 0 ? .12f : .55f));
+            if (sheetTopY > 0) sheetMin = Ui.H - sheetTopY;
+            float maxH = sheetTopY > 0 ? Mathf.Max(240, Ui.H - sheetTopY) : Ui.H * .82f, h = Mathf.Max(Mathf.Min(maxH, sheetH + 70), Mathf.Min(maxH, sheetMin));
             var r = new Rect(0, Ui.H - h, Ui.W, h);
             // 外をさわったら閉じる
             if (e.type == EventType.MouseDown && !r.Contains(e.mousePosition) && askText == null) { sheetDraw = null; e.Use(); return; }
@@ -322,6 +324,8 @@ namespace CookingLife
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), new Color(0, 0, 0, 0.6f));
             float w = Mathf.Min(460, Ui.W - 32), th = Ui.TextH(askText, w - 40, 17), h = th + 110;
             var r = new Rect((Ui.W - w) / 2, (Ui.H - h) / 2, w, h);
+            // 外（暗いところ）を押したら「やめる」と同じ（ユーザーの希望）
+            if (Event.current.type == EventType.MouseDown && !r.Contains(Event.current.mousePosition) && !C1.On) { askText = null; Event.current.Use(); return; }
             Ui.Box(r, Ui.Bg2, Ui.Gold, 2);
             Ui.Text(new Rect(r.x + 20, r.y + 20, w - 40, th), askText, 17, Ui.Ink);
             if (Ui.Button(new Rect(r.x + 20, r.yMax - 66, (w - 50) / 2, 46), "やめる", 16)) askText = null;
