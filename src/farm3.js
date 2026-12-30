@@ -15,11 +15,10 @@ function fm3Step() {
   if (empty.length) { const sea = season(); const rec = Object.keys(CROPS).filter(id => CROPS[id].seasons.includes(sea)).slice(0, 3).map(id => ING[id].name); return { n: 1, t: '種をまこう', d: `空いている区画が ${empty.length} あります。今が旬なのは ${rec.join('・')} など。旬の作物はよく育ちます。`, b: '種をえらぶ', act: 'plant:' + empty[0][1] }; }
   const grow = P.filter(([p]) => p.crop).sort((a, b) => fm3Left(a[0]) - fm3Left(b[0]));
   const g = grow[0] && grow[0][0];
-  return { n: 3, t: '今日の作業は完了！', d: g ? `1日を終えると育ちます。いちばん早いのは${ING[g.crop].name}で、あと約${fm3Left(g)}日。毎日水をやりましょう。` : '1日を終えると育ちます。', b: '1日を終える', act: 'endday' };
+  return { n: 3, t: '今日の作業は完了！', d: g ? `次の日になると育ちます。いちばん早いのは${ING[g.crop].name}で、あと約${fm3Left(g)}日。毎日水をやりましょう。` : '次の日になると育ちます。', b: '', act: '' };
 }
 function fm3Act(k, el) {
   const [a, arg, c] = k.split(':'); const F = farmState();
-  if (a === 'endday') return confirmBox(`${S.day}日目を終えて翌日へ進みますか？`, '翌日へ', endDay);
   if (a === 'harvestall') { const L = F.plots.map((p, i) => i).filter(i => F.plots[i].crop && F.plots[i].grow >= CROPS[F.plots[i].crop].days); for (const i of L) farmAct('harvest', i, null, el); return; }
   if (a === 'pestall') { F.plots.forEach((p, i) => { if (p.crop && p.pest) farmAct('pest', i, null, el); }); return; }
   if (a === 'waterall') return farmAct('waterall', 0, null, el);
@@ -35,10 +34,10 @@ renderFarm = function (el) {
   const names = ['種まき', '水やり', '育てる', '収穫'];
   const head = el.querySelector(':scope > .row');
   const card = `<div class="fm3-next"><div class="fm3-steps">${names.map((n, i) => `<span class="${i + 1 === st.n ? 'now' : ''}"><b>${['🌱', '💧', '☀️', '🧺'][i]}</b>${n}</span>`).join('<em>›</em>')}</div>
-    <div class="fm3-body"><div><small>次にやること</small><h4>${st.t}</h4><p>${st.d}</p></div><button class="btn pri" data-f3="${st.act}">${st.b}</button></div></div>`;
+    <div class="fm3-body"><div><small>次にやること</small><h4>${st.t}</h4><p>${st.d}</p></div>${st.b ? `<button class="btn pri" data-f3="${st.act}">${st.b}</button>` : ''}</div></div>`;
   if (head) head.insertAdjacentHTML('afterend', card);
   // 説明の文は「？」に入っているので、短くする
-  const tip = el.querySelector(':scope > p.muted'); if (tip) tip.innerHTML = `毎日水をやって<b>1日を終える</b>と育ちます。旬の作物はよく育ち、水・肥料で手入れするほど品質（★）が上がります。${S.weather === '雨' ? '<br>今日は雨なので水やり不要。' : ''}<br><small>畑の絵をタップすると、その区画を操作できます。</small>`;
+  const tip = el.querySelector(':scope > p.muted'); if (tip) tip.innerHTML = `毎日水をやると、日がたつごとに育ちます。旬の作物はよく育ち、水・肥料で手入れするほど品質（★）が上がります。${S.weather === '雨' ? '<br>今日は雨なので水やり不要。' : ''}<br><small>畑の絵をタップすると、その区画を操作できます。</small>`;
   // 2. 水やりボタンに、水がほしい区画の数
   const wa = el.querySelector('[data-f=waterall]');
   if (wa) { const dry = F.plots.filter(p => p.crop && !fm3Wet(p) && p.grow < CROPS[p.crop].days).length; wa.innerHTML = `💧 全部に水やり${dry ? `（${dry}）` : ''}`; if (!dry) wa.classList.remove('pri'); }

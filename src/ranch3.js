@@ -17,7 +17,7 @@ function rn3Step() {
   const milk = A.reduce((a, x) => a + (x.milkPend || 0), 0), egg = A.reduce((a, x) => a + (x.eggPend || 0), 0);
   if (milk > 0) return { n: 5, t: '乳を搾ろう', d: `搾れる乳が ${r1(milk / 1000)}L あります。`, b: '搾乳する', act: 'milk' };
   if (egg > 0) return { n: 5, t: '卵を集めよう', d: `卵が ${egg}個 あります。`, b: '卵を集める', act: 'egg' };
-  return { n: 6, t: '今日の世話は完了！', d: '1日を終えると、動物が育ち、卵や乳がたまります。明日また世話をしましょう。', b: '1日を終える', act: 'endday' };
+  return { n: 6, t: '今日の世話は完了！', d: '次の日になると、動物が育ち、卵や乳がたまります。明日また世話をしましょう。', b: '', act: '' };
 }
 function rn3Why(k) {
   const R = ranchState(); const A = R.animals;
@@ -42,7 +42,6 @@ function rn3HouseStat(h) {
 }
 function rn3Act(k) {
   const [a, arg] = k.split(':');
-  if (a === 'endday') return confirmBox(`${S.day}日目を終えて翌日へ進みますか？`, '翌日へ', endDay);
   if (a === 'build') return ranchAct('build', arg);
   return r2Act(a);
 }
@@ -50,11 +49,11 @@ const _renderRanchR3 = renderRanch;
 renderRanch = function (el) {
   _renderRanchR3(el);
   const w = el.querySelector('.r2-wrap'); if (!w) return;
-  const st = rn3Step(); const names = ['小屋', '飼料', '動物', '世話', 'とる', '1日'];
+  const st = rn3Step(); const names = ['小屋', '飼料', '動物', '世話', 'とる', '明日'];
   // 1. 次にやること
   const top = w.querySelector('.r2-top');
   const card = `<div class="r3-next" id="r3Next"><div class="r3-steps">${names.map((n, i) => `<span class="${i + 1 < st.n ? 'done' : i + 1 === st.n ? 'now' : ''}"><b>${i + 1 < st.n ? '✓' : i + 1}</b>${n}</span>`).join('')}</div>
-    <div class="r3-body"><div><small>次にやること</small><h4>${st.t}</h4><p>${st.d}</p></div><button class="r2-b gold" data-r3="${st.act}">${st.b}</button></div></div>`;
+    <div class="r3-body"><div><small>次にやること</small><h4>${st.t}</h4><p>${st.d}</p></div>${st.b ? `<button class="r2-b gold" data-r3="${st.act}">${st.b}</button>` : ''}</div></div>`;
   if (top) top.insertAdjacentHTML('afterend', card);
   // 2. できないボタンは薄く＋理由
   w.querySelectorAll('[data-r2=care],[data-r2=graze],[data-r2=milk],[data-r2=egg],[data-r2=meat],[data-r2=dairy]').forEach(b => {

@@ -63,7 +63,9 @@ function hnGo(k) {
 function hnAllSheet() {
   openSheet('hnall', 'ほかの場所へ', body => {
     body.innerHTML = HN_ALL.map(([g, L]) => `<div class="hn-g"><h4>${g}</h4><div class="hn-gg">${L.map(([k, n]) => `<button class="hn-gi${UI.screen === k ? ' on' : ''}" data-hng="${k}">${esc(n)}</button>`).join('')}</div></div>`).join('');
+    body.insertAdjacentHTML('beforeend', `<button class="hn-gi hn-title" data-hntitle="1">タイトルに戻る</button>`);
     body.querySelectorAll('[data-hng]').forEach(b => b.onclick = () => hnGo(b.dataset.hng));
+    body.querySelector('[data-hntitle]').onclick = () => { try { save(); } catch (e) { } closeModal(); UI.screen = 'title'; render(); };
   }, { sub: 'どの画面からでも行けます' });
 }
 function hnNav() {
@@ -183,6 +185,7 @@ body[data-scr=kitchen] #toast>div{font-size:12px!important;padding:6px 12px!impo
 body.hn-hasnav .cartbar{bottom:62px!important}
 /* ほかの場所 */
 .hn-g h4{margin:6px 0 6px;color:#f2c46a;font-size:13px}
+.hn-gi.hn-title{display:block;width:100%;margin:14px 0 4px;padding:12px 4px;font-size:14px}
 .hn-gg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
 .hn-gi{border:1.5px solid #8a6435;border-radius:10px;padding:10px 4px;background:linear-gradient(180deg,#3a2716,#22160e);color:#f6ead6;font-size:12.5px;cursor:pointer;
   box-shadow:inset 0 1px 0 rgba(255,225,170,.25),0 3px 0 #5a3818,0 4px 0 #0c0603}

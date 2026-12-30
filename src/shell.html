@@ -9,7 +9,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="COOKING LIFE">
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script>
+// アプリ版（GitHub Pages）：端末に残った古いページが出たら、新しい版を読みこみ直す
+if (location.protocol === 'https:' && /github\.io$/.test(location.hostname)) {
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
+  const clVerCheck = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+    v = (v || '').trim(); if (!v || typeof CL_VER === 'undefined' || v === CL_VER) return;
+    if (sessionStorage.getItem('clReload') === v) return; sessionStorage.setItem('clReload', v);
+    location.reload();
+  }).catch(() => {});
+  addEventListener('load', clVerCheck);
+  // しばらくしてから戻ってきたとき：タイトル画面のときだけ確かめる（遊んでいる途中では読みこみ直さない）
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && typeof UI !== 'undefined' && UI.screen === 'title') clVerCheck(); });
+}
+</script>
 <title>COOKING LIFE</title>
 <meta name="claude:search" content="COOKING LIFE is a single-page cooking and restaurant business simulation game in Japanese. Players cut, cook and plate dishes in a kitchen, run a restaurant, cafe, farm, ranch and food factory, sell at markets and manage a company. Dark wood-toned screens with illustrated ingredients, designed for phone portrait. A cooking sim and management game.">
 <meta name="claude:viewport-fit-sides" content="cover">

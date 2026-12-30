@@ -144,10 +144,10 @@ namespace CookingLife
             else if (hungry > 0 || thirsty > 0 || dirty > 0) { n = 4; t = "今日の世話をしよう"; d = string.Join("・", new[] { hungry > 0 ? $"おなかがすいている {hungry}匹" : "", thirsty > 0 ? $"水がほしい {thirsty}匹" : "", dirty > 0 ? $"汚れた小屋 {dirty}" : "" }.Where(z => z != "")) + "。ボタン1つで、餌・水・掃除をまとめてします。"; b = "まとめて世話する"; act = () => RDo(Ranch.CareAll(S)); }
             else if (milk > 0) { n = 5; t = "乳を搾ろう"; d = $"搾れる乳が {Ranch.Num(Ranch.R1(milk / 1000))}L あります。"; b = "搾乳する"; act = () => RDo(Ranch.CollectMilk(S, false)); }
             else if (egg > 0) { n = 5; t = "卵を集めよう"; d = $"卵が {egg}個 あります。"; b = "卵を集める"; act = () => RDo(Ranch.CollectEggs(S, false)); }
-            else { n = 6; t = "今日の世話は完了！"; d = "1日を終えると、動物が育ち、卵や乳がたまります。明日また世話をしましょう。"; b = "1日を終える"; act = () => Ask($"{S.day}日目を終えて翌日へ進みますか？", "翌日へ", () => EndDayNow()); }
+            else { n = 6; t = "今日の世話は完了！"; d = "次の日になると、動物が育ち、卵や乳がたまります。明日また世話をしましょう。"; b = null; act = null; }
             float bw = w * .4f, dw = w - bw - 30; float dh = Ui.TextH(d = NextD(d), dw, 12) + 4; float hgt = 46 + 20 + 26 + dh + 12;
             var r = new Rect(x, y, w, hgt); Ui.Box(r, Ui.Hex("#2e2114"), Ui.Gold, 2);
-            string[] names = { "小屋", "飼料", "動物", "世話", "とる", "1日" }; float sw = (w - 20) / 6;
+            string[] names = { "小屋", "飼料", "動物", "世話", "とる", "明日" }; float sw = (w - 20) / 6;
             for (int i = 0; i < 6; i++)
             {
                 float cx = x + 10 + sw * i + sw / 2; var cr = new Rect(cx - 12, y + 8, 24, 24);
@@ -160,7 +160,7 @@ namespace CookingLife
             NextLabel(new Rect(x + 12, ty, dw, 18));
             Ui.Text(new Rect(x + 12, ty + 18, dw, 24), t, 17, Ui.Ink, TextAnchor.MiddleLeft, false);
             Ui.Text(new Rect(x + 12, ty + 44, dw, dh), d, 12, Ui.Muted);
-            if (Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();
+            if (b != null && Ui.Button(new Rect(x + w - bw - 10, ty + 8, bw, 56), b, FitFont(b, bw, 14), true)) act();
             return y + hgt + 8;
         }
         float Rn3HouseStat(State S, string h, RFac F, List<Animal> L, float x, float y, float w)

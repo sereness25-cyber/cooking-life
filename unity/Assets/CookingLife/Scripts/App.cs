@@ -528,6 +528,9 @@ namespace CookingLife
                     }
                     y += (L.Length + 2) / 3 * 52 + 6;
                 }
+                y += 8;
+                if (Ui.Button(new Rect(x, y, w, 46), "タイトルに戻る", 14)) { State.Save(); CloseSheet(); Go("title"); return y - rr.y; }
+                y += 52;
                 return y - rr.y + 6;
             });
         }

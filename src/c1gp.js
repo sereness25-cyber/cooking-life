@@ -384,3 +384,15 @@ noteSay = function (notes) {
   const o = _noteSayBN((notes || []).filter(n => !bn.includes(n)));
   o.good.push(...bn); return o;
 };
+
+// タイトル画面：C-1グランプリのボタンが増えても、スクロールせずに1画面に収める
+// （絵・文はそのまま。画面の高さに合わせて、絵とカードの高さだけを変える）
+document.head.insertAdjacentHTML('beforeend', `<style>
+#title .t-hero{height:clamp(96px,calc(100dvh - 650px),200px)!important}
+#title .t-env{height:clamp(84px,calc((100dvh - 470px) / 2.6),150px)!important}
+#title .t-c1{margin:8px auto 2px!important;padding:6px 14px!important;gap:1px!important}
+#title .t-c1 b{font-size:19px!important}#title .t-c1 small{font-size:11px!important}
+#title .t-foot{margin:6px 0 0!important}
+#title .t-col{padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
+@media (max-height:720px){#title .t-lead{font-size:11px!important;line-height:1.5!important;margin:6px 4px 6px!important}#title .t-cont{height:48px!important}#title .t-div{margin:5px 0!important}#title .t-foot{display:none}#title .t-env .t-badge,#title .t-env .t-txt small{display:none!important}}
+</style>`);
