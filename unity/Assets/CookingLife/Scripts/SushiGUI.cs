@@ -27,6 +27,7 @@ namespace CookingLife
             if (Tab(new Rect(x + b3 + 6, y, b3, 38), "握る", X.mode == "press", 15)) X.mode = "press";
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 38), "シャリを取る", 14, true)) ShariSheet();
             y += 42;
+            y += RcButtons(x, y, w, "sushi");   // 炊飯器から盛る
             string help = X.mode == "press" ? "シャリ玉を押し続けて握る・軽くタップで形を整える・巻物は上になぞる" : "シャリ・ネタ・海苔を選んで操作（なぞって動かす）";
             var b = ssel.FirstOrDefault(p => p.sushi != null && (p.sushi.stage == "ball" || p.sushi.stage == "nigiri" || p.sushi.stage == "rolling"));
             if (b != null && b.sushi.stage != "rolling") { double d = b.sushi.dens; help = $"握り {(S.SpecLv("nigiri") >= 2 ? $"{Math.Round(d * 100)}（適正48〜76）" : d < .3 ? "ゆるい" : d < .8 ? "いい感じ" : "かたい")}・形 {Math.Min(5, b.sushi.taps)}/5"; }

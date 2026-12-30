@@ -70,6 +70,7 @@ namespace CookingLife
                 if (RtCan()) { var rb = new Rect(sr.xMax - 150, sr.y + 8, 140, 40); TutMark("onrice", rb); if (Ui.Button(rb, "ご飯にのせる", 14, true)) RtOnRice(); } }
             else { kmAt = sr; PlateSelPanel(plateR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
             y += ss.Count == 0 ? selH + 8 : kmUsedH + 8;
+            y += RcButtons(x, y, w, "plate");   // 炊飯器から盛る
             float b3 = (w - 12) / 3;
             IngSeaBtns(new Rect(x, y, b3, 50), "plate");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))

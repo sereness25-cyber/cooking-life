@@ -146,6 +146,21 @@ static class Setup
                     System.Console.Error.WriteLine("RT " + string.Join(" ", S.plate.pieces.Select(q => q.ing + ":" + System.Math.Round(q.x) + "," + System.Math.Round(q.y))));
                     break;
                 }
+            case "rc-bowl": case "rc-sheet": case "rc-plate": case "rc-take":   // 炊飯器（ricecooker.js）
+                {
+                    app.Go("kitchen");
+                    if (scene == "rc-bowl" || scene == "rc-sheet")
+                    {
+                        Set("station", "bowl"); foreach (var q in Kitchen.MakePieces("kome", 300, 3, 100)) { q.rinsed = 3; S.bowl.pieces.Add(q); }
+                        if (scene == "rc-sheet") Call("RcPutSheet", "bowl");
+                        break;
+                    }
+                    var L = new List<Piece>(Kitchen.MakePieces("kome", 300, 3, 100)); foreach (var q in L) q.rinsed = 3;
+                    RiceCook.Put(L, null, 2); for (int i = 0; i < 2500; i++) Cook.Simulate(1);
+                    System.Console.Error.WriteLine($"RC done={RiceCook.R.done} w={RiceCook.R.w} qual={RiceCook.R.qual}");
+                    Set("station", "plate"); if (scene == "rc-take") Call("RcTakeSheet", "plate");
+                    break;
+                }
             case "marinate":   // ボウルのタレに豚ロースを30分漬けたあと（漬け込むボタンと、選んだ食材の情報）
             case "marinate-sheet":
                 {

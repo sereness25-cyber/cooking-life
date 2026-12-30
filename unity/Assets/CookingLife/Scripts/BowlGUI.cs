@@ -64,6 +64,7 @@ namespace CookingLife
             }
             if (Soak.CanMarinate(B))   // ボウルのタレに食材を漬ける（ユーザーの希望）
             { if (Ui.Button(new Rect(x, y, w, 40), "漬け込む", 14, true)) MarinateSheet(); y += 46; }
+            y += RcButtons(x, y, w, "bowl");   // 炊飯器へ・炊飯器から盛る
             if (yeast || moldOk)
             {
                 float b2 = (w - 6) / 2;

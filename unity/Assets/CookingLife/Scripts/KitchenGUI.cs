@@ -127,6 +127,7 @@ namespace CookingLife
             { if (sel.Count == S.board.Count) sel.Clear(); else foreach (var p in S.board) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b2 + 4) * 3, y, b2, 52), "まな板を洗う", 13, S.boardDirty))
             { S.boardDirty = false; S.debris.Clear(); State.Save(); Toast("まな板を洗って、皮などのくずを捨てた"); }
+            y += 58; RcButtons(x, y, w, "board");   // まな板の米を炊飯器へ
         }
 
         Rect kmR;
