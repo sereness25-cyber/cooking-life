@@ -15041,8 +15041,7 @@ updateDrawer = function () {
   const st = UI.station; let hid = 0;
   l.querySelectorAll('[data-take]').forEach(b => {
     const x = S.inv.find(q => String(q.uid) === b.dataset.take); if (!x || x.dish) return;
-    // まな板では、切らない食材（ご飯・コチュジャン・卵など）も出す。出したら入れる先を選ぶ（Unity 版と同じ）
-    if (st === 'board' && fitNoBoard(x.id)) { const sr = b.querySelector('.stars'); if (sr) { sr.textContent = '鍋・ボウルへ'; sr.classList.add('fit-to'); } return; }
+    // まな板では、切らない食材（ご飯・卵・ひき肉など）は出さない（ユーザーの希望）
     if (!fitStation(st, x.id)) { b.remove(); hid++; }
   });
   if (hid) {
