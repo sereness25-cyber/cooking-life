@@ -326,6 +326,10 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 { const B = p => ({ 'ぶつ切り': `um46_${p}_butsu`, '角切り': `um46_${p}_butsu`, '大きめの角切り': `um46_${p}_butsu`, '薄切り': `um46_${p}_kiri`, '切り付け': `um46_${p}_kiri` });
   const M = { s_mi: B('smi'), s_head: B('shd') };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um47_：鴨ロースを新しい絵に（ぶつ切り・角切り・薄切り・細切り）、鮭の白子の切り付け
+{ const M = { g_duck: { 'ぶつ切り': 'um47_duck_butsu', '大きめの角切り': 'um47_duck_butsu', '角切り': 'um47_duck_kaku', '薄切り': 'um47_duck_usu', '切り付け': 'um47_duck_usu', '細切り': 'um47_duck_hoso' },
+    s_shirako: { '薄切り': 'um47_sshira_kiri', '切り付け': 'um47_sshira_kiri' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
