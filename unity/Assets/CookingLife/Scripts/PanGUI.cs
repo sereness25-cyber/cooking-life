@@ -167,27 +167,6 @@ namespace CookingLife
             return y;
         }
 
-        // まな板の下の空いたところに、調味料の一覧を出す（ユーザーの希望。ブラウザ版は下の欄の「調味料」）
-        Vector2 seaInScroll, seaDown; float seaInH; bool seaDrag, seaDownIn;
-        void SeasonInline(string st, Rect r)
-        {
-            var e = Event.current;
-            Ui.Text(new Rect(r.x + 2, r.y, r.width, 22), st == "board" ? "調味料（まな板の選んだ食材へ）" : "調味料", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
-            var view = new Rect(r.x, r.y + 26, r.width, r.height - 26);
-            // なぞってスクロール（なぞったときは、指をはなしてもボタンを押したことにしない）
-            if (e.type == EventType.MouseDown) { seaDownIn = view.Contains(e.mousePosition); seaDown = e.mousePosition; seaDrag = false; }
-            if (e.type == EventType.MouseDrag && seaDownIn)
-            {
-                if (!seaDrag && (e.mousePosition - seaDown).sqrMagnitude > 64) seaDrag = true;
-                if (seaDrag) { seaInScroll.y = Mathf.Clamp(seaInScroll.y - e.delta.y, 0, Mathf.Max(0, seaInH - view.height)); e.Use(); }
-            }
-            if (e.type == EventType.MouseUp && seaDrag) { seaDrag = false; seaDownIn = false; GUIUtility.hotControl = 0; e.Use(); }
-            seaInScroll.y = Mathf.Clamp(seaInScroll.y, 0, Mathf.Max(0, seaInH - view.height));
-            seaInScroll = GUI.BeginScrollView(view, seaInScroll, new Rect(0, 0, view.width - 1, Mathf.Max(seaInH, view.height)), false, false, GUIStyle.none, GUIStyle.none);
-            seaInH = SeasonRows(st, 0, 0, view.width - 1, "") + 8;
-            GUI.EndScrollView();
-        }
-
         // ---------------- フライパンを描く ----------------
         void PanDraw()
         {

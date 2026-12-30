@@ -149,3 +149,39 @@ updateDrawer = function () {
   });
   return r;
 };
+
+// 下の欄は「食材を出す・調味料・道具」のボタンだけの細い帯にする（ユーザーの希望。一覧がずっと出ているとじゃまなので）
+//  ・「調味料」「道具」も、押すと「食材を出す」と同じようにポップアップで出す（中身は今までの下の欄と同じ）
+//  ・はじめての案内で卵を出すところだけは、これまでどおり下の欄に卵を出す
+const _updateDrawerBar = updateDrawer;
+function drTutEgg() { return typeof tutEggLot === 'function' && S.tut && S.tut.on ? tutEggLot() : null; }
+updateDrawer = function () {
+  if (!ipOn() || UI.ipCollect || UI._drIn) return _updateDrawerBar.apply(this, arguments);
+  const sh = document.querySelector('#modal .dr-sheet .sh-body'); if (!sh) UI.drSheetTab = null;
+  if (sh && UI.drSheetTab) {   // 開いているポップアップの中身を作りなおす
+    const top = sh.scrollTop, mini = UI.drawerMini; UI._drIn = true;
+    try { UI.drawerMini = false; UI.dtab = UI.drSheetTab; _updateDrawerBar.apply(this, arguments); } finally { UI._drIn = false; UI.drawerMini = mini; }
+    const l = document.getElementById('dl'); sh.innerHTML = ''; const box = document.createElement('div'); box.className = 'dl dr-in' + (l.classList.contains('grid') ? ' grid' : '');
+    while (l.firstChild) box.appendChild(l.firstChild); sh.appendChild(box); sh.scrollTop = top;
+  }
+  const egg = drTutEgg(); let r;
+  UI._drIn = true;
+  try { if (!egg) { UI.drawerMini = true; UI.drawerBig = false; if (UI.dtab === 'ing') UI.dtab = 'sea'; } r = _updateDrawerBar.apply(this, arguments); } finally { UI._drIn = false; }
+  const t = document.getElementById('dTabs'); if (!t) return r;
+  t.classList.add('dr-bar');
+  t.querySelectorAll('[data-dt]').forEach(b => { b.classList.remove('cur'); const k = b.dataset.dt; if (k === 'sea' || k === 'tool') b.onclick = () => drOpen(k); });
+  if (egg) { const b = t.querySelector('[data-dt="ing"]'); if (b && UI.dtab === 'ing') b.classList.add('cur'); }
+  return r;
+};
+function drOpen(k) {
+  UI.drSheetTab = k;
+  openSheet('drsheet', k === 'sea' ? '調味料' : '道具', () => { }, { icon: k === 'sea' ? '🧂' : '🔪', sub: k === 'sea' ? `${ST_NAME[UI.station] || 'まな板'}${UI.station === 'board' && UI.sel.size ? 'の選んだ食材' : ''}に入れます` : '', cls: 'wide dr-sheet', onClose: () => { UI.drSheetTab = null; } });
+  updateDrawer(); setTimeout(() => { if (typeof sizeCanvas === 'function') sizeCanvas(); }, 0);
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#dTabs.dr-bar [data-dsz]{display:none!important}
+body[data-scr=kitchen] .drawer.mini{flex:0 0 auto!important;min-height:0!important}
+#dTabs.dr-bar>button[data-dt]{font-weight:700}
+#modal .dr-sheet .dr-in{display:flex;flex-direction:column;gap:8px}
+#modal .dr-sheet .dr-in.grid{display:grid;grid-template-columns:repeat(3,1fr)}
+</style>`);
