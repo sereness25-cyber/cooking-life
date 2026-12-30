@@ -63,6 +63,12 @@ static class Setup
                 ((HashSet<int>)Get("sel")).Clear(); break;
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
             default:
+                if (scene.StartsWith("row:"))
+                {   // row:食材（まな板で選んだところ。切り方の列を見る）
+                    var I = Db.I(scene.Substring(4)); Board(scene.Substring(4), "knife", I != null && I.unit == "g" ? 200 : 1);
+                    System.Console.Error.WriteLine("styles=" + string.Join(",", Kitchen.ArtStyles(S.board.ToList(), Kitchen.EzSty.ToList()).Select(s => s.k)));
+                    break;
+                }
                 if (scene.StartsWith("cut:"))
                 {   // cut:食材:切り方:0（切る前）/1（切ったあと）
                     var a = scene.Split(':'); var I = Db.I(a[1]);

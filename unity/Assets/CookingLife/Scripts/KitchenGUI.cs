@@ -93,6 +93,7 @@ namespace CookingLife
                     var kinds = new HashSet<string>(cutP.Select(q => q.ezK ?? Kitchen.EzKind(q)));
                     list = Kitchen.EzSty.Where(st => st.k != "half" && st.k != "third" && kinds.All(k => st.kinds.Contains(k))).ToList();   // 半分・3等分は出さない
                     if (list.Count == 0) note = "野菜と、肉・魚などを一緒に選んでいます。1つずつ選んでね";
+                    else { list = Kitchen.ArtStyles(cutP, list); if (list.Count == 0) { var nm0 = cutP.Select(q => q.I?.name).Where(n0 => n0 != null).Distinct().ToList(); note = (nm0.Count > 2 ? $"{nm0[0]}など{nm0.Count}種" : string.Join("・", nm0)) + "は、切ったあとの絵がまだないので、ここでは切れません"; } }   // 絵がない切り方は出さない
                 }
                 if (note != null) { Ui.Text(new Rect(ex, y, ew, 36), note, 12, Ui.Muted, TextAnchor.MiddleLeft, true); y += 42; }
                 else

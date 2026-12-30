@@ -52,7 +52,7 @@ namespace CookingLife
         public void Scale(double f) { w *= f; water0 *= f; coat *= f; foreach (var k in comp.Keys.ToList()) comp[k] *= f; for (int i = 0; i < 8; i++) ext[i] *= f; }
     }
 
-    public static class Kitchen
+    public static partial class Kitchen
     {
         public static readonly Random Rng = new Random();
         public static int NewId() => ++State.S.uidc;
@@ -368,6 +368,7 @@ namespace CookingLife
         internal static (List<Piece>, string) EzCutTo(Piece p, EzStyDef st)
         {
             string kind = p.ezK ?? EzKind(p); if (kind == null) return (null, null);
+            if (!pred && st.kinds.Contains(kind) && !ArtOk(p, st)) return (null, $"{p.I?.name}の「{EzStyName(st, p)}」は、切ったあとの絵がまだないので切れません");   // 絵がない切り方では切らない（cutonlyart.js）
             if (!st.kinds.Contains(kind)) return (null, $"{p.I?.name}は「{st.name}」にできません（{string.Join("・", EzSty.Where(s => s.kinds.Contains(kind)).Select(s => EzStyName(s, p)))}）");
             Piece bas = p, first = null;
             if (p.ezG != null)

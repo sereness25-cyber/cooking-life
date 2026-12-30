@@ -1,6 +1,6 @@
 {
-"version": "0.72.9",
-"note": "ワニ肉の切ったあとの絵",
+"version": "0.72.10",
+"note": "絵がある切り方だけを出す",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -51,8 +51,9 @@
 "Assets/CookingLife/Scripts/InvGUI.cs": "b6781336a97763d1283a2cef6a8f27295e5eaa14",
 "Assets/CookingLife/Scripts/InvNextGUI.cs": "563550066d2637723138528f90c001f4ea6d0a54",
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
-"Assets/CookingLife/Scripts/Kitchen.cs": "fd559bb2b8f7d56413c6e1300cebef55f8f01b1f",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "92d0f81c4ed183d6a549dfc11fee0bb52460f4d4",
+"Assets/CookingLife/Scripts/Kitchen.cs": "02b0ee64364306a472ae91c585aca8b2c226186e",
+"Assets/CookingLife/Scripts/KitchenArt.cs": "9605feb754eaae8eddd47e1b10c9c201ed82b063",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "ef32098b10b83443c7cb7d3daa98a20c01f30b7a",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
@@ -4564,6 +4565,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "6faa8d9b4dfc30d961bd7af53d4c6fcef21c2a2d"
+"Assets/Resources/CookingLife/version.txt": "0b60a240f208629c6cd91e95d89ebb3f8aa86d4f"
 }
 }
