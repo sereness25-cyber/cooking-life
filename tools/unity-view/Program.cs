@@ -19,6 +19,7 @@ static class Program
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../unity/Assets/Resources"));
         Resources.Root = root;
         Screen.width = 1080; Screen.height = 2340;
+        var szv = Environment.GetEnvironmentVariable("UV_SIZE"); if (!string.IsNullOrEmpty(szv)) { var sp = szv.Split('x'); Screen.width = int.Parse(sp[0]); Screen.height = int.Parse(sp[1]); }   // 画面の大きさを変えて見る（例：UV_SIZE=1080x1920）
         string scene = args.Length > 0 ? args[0] : "hub", outp = args.Length > 1 ? args[1] : "/tmp/uv.json";
         app = new GameObject("CookingLife").AddComponent<App>();
         Call("Awake");

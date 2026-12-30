@@ -324,11 +324,17 @@ namespace CookingLife
         float TitleGUI()
         {
             float x = 16, w = Ui.W - 32, y = 18;
+            bool has = State.AnySave;
             var hero = Img.Get("title", "hero");
-            if (hero != null) { float hh = Mathf.Min(w * hero.height / hero.width, 210); Ui.Cover(new Rect(x, y, w, hh), hero, 0f); y += hh + 8; }   // 1画面に収まるよう上を見せて低めに（hubnav.js）
+            // 1画面に収める：画面が低いときは、上の絵とカードを低くする（文と並びはそのまま。ブラウザ版 c1gp.js の titleFit と同じ考え）
+            float heroH = hero != null ? Mathf.Min(w * hero.height / hero.width, 210) : 0, th = 150;
+            float fixedH = 18 + (hero != null ? 8 : 0) + 64 + (has ? 74 : 0) + 36 + 2 * 12 + 80 + 96 + 12;
+            float over = fixedH + heroH + 2 * th - Ui.H;
+            if (over > 0) { float cut = Mathf.Min(over, heroH - 110); heroH -= cut; over -= cut; }
+            if (over > 0) th = Mathf.Max(96, th - over / 2);
+            if (hero != null) { Ui.Cover(new Rect(x, y, w, heroH), hero, 0f); y += heroH + 8; }   // 上を見せて低めに（hubnav.js）
             Ui.Text(new Rect(x, y, w, 80), "食材を買い、洗い、皮をむき、切り、混ぜ、焼き、煮込み、\n味を調えて盛り付ける。あなたの操作で食材の状態が変わり、料理が変わる。", 14, Ui.Muted, TextAnchor.UpperCenter);
             y += 64;
-            bool has = State.AnySave;
             if (has)
             {
                 if (Ui.Button(new Rect(x + 40, y, w - 80, 58), "続きから", 22, true)) SlotPickSheet(null);
@@ -340,7 +346,7 @@ namespace CookingLife
             Ui.Text(new Rect(x, y, w, 24), lab, 14, Ui.Gold2, TextAnchor.MiddleCenter);
             y += 36;
             // 4つの環境は2列×2段のタイル（絵を背景に、名前と説明を下に）
-            float tw = (w - 10) / 2, th = 150; int k = 0;
+            float tw = (w - 10) / 2; int k = 0;
             foreach (var e in Db.Envs)
             {
                 var r = new Rect(x + (k % 2) * (tw + 10), y + (k / 2) * (th + 12), tw, th); k++;
@@ -350,8 +356,9 @@ namespace CookingLife
                 Ui.Grad(new Rect(ir.x, ir.y + ir.height * 0.35f, ir.width, ir.height * 0.65f), new Color(0.1f, 0.06f, 0.03f, 0.1f), new Color(0.1f, 0.06f, 0.03f, 0.95f));
                 Ui.Fill(new Rect(ir.x + 8, ir.y + 8, 26, 26), Ui.Accent);
                 Ui.Text(new Rect(ir.x + 8, ir.y + 8, 26, 26), e.tag, 15, Ui.Hex("#3a1d05"), TextAnchor.MiddleCenter, false, false);
-                Ui.Text(new Rect(ir.x + 10, ir.yMax - 76, ir.width - 20, 26), e.name, FitFont(e.name, ir.width - 20, 17), Ui.Gold2, TextAnchor.MiddleLeft, false);
-                Ui.Text(new Rect(ir.x + 10, ir.yMax - 50, ir.width - 20, 46), e.desc, 11, Ui.Ink);
+                bool tall = th >= 130;   // 低いカードは説明を出さずに名前だけ
+                Ui.Text(new Rect(ir.x + 10, ir.yMax - (tall ? 76 : 36), ir.width - 20, 26), e.name, FitFont(e.name, ir.width - 20, 17), Ui.Gold2, TextAnchor.MiddleLeft, false);
+                if (tall) Ui.Text(new Rect(ir.x + 10, ir.yMax - 50, ir.width - 20, 46), e.desc, 11, Ui.Ink);
                 if (Ui.Hit(r)) SlotPickSheet(e.id);
             }
             y += ((k + 1) / 2) * (th + 12);

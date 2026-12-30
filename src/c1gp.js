@@ -394,5 +394,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #title .t-c1 b{font-size:19px!important}#title .t-c1 small{font-size:11px!important}
 #title .t-foot{margin:6px 0 0!important}
 #title .t-col{padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
+@media (max-height:780px){#title .t-env .t-badge{display:none!important}}
 @media (max-height:720px){#title .t-lead{font-size:11px!important;line-height:1.5!important;margin:6px 4px 6px!important}#title .t-cont{height:48px!important}#title .t-div{margin:5px 0!important}#title .t-foot{display:none}#title .t-env .t-badge,#title .t-env .t-txt small{display:none!important}}
 </style>`);
+
+// タイトル画面：それでも下がはみ出すとき（画面の高さの単位 dvh を知らない古いブラウザなど）は、全体を少し小さくして1画面に入れる
+function titleFit() {
+  const col = document.querySelector('#title .t-col'); if (!col) return;
+  col.style.zoom = '';
+  const top = col.getBoundingClientRect().top + (window.scrollY || 0), need = col.scrollHeight, room = window.innerHeight - Math.max(0, top);
+  if (need > room + 2) col.style.zoom = String(Math.max(.6, room / need));
+}
+{ const _rtFit = renderTitle; renderTitle = function () { const r = _rtFit.apply(this, arguments); requestAnimationFrame(titleFit); return r; }; }
+window.addEventListener('resize', () => { if (document.querySelector('#title')) titleFit(); });
