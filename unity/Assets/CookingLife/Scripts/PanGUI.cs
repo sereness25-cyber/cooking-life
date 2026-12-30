@@ -132,32 +132,60 @@ namespace CookingLife
             {
                 var S = State.S; float x = area.x, w = area.width, y = 0;
                 q = Field(new Rect(x, y, w, 40), q, "さがす（しょうゆ・しお…）"); y += 48;
-                var ids = Db.Ing.Values.Where(I => I.IsSeason && (I.free || S.InvAmt(I.id) > 0) && Match(q, I.name, I.id, I.cat ?? "")).OrderBy(I => I.cat).ThenBy(I => I.id).ToList();
-                if (ids.Count == 0) { Ui.Text(new Rect(x, y, w, 60), "使える調味料がありません。\n食材ショップで買えます。", 14, Ui.Muted, TextAnchor.UpperCenter); return y + 70; }
-                foreach (var I in ids)
-                {
-                    var r = new Rect(x, y, w, 58);
-                    Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1);
-                    IngIcon(new Rect(r.x + 4, r.y + 5, 48, 48), I.id);
-                    string have = I.free ? "使い放題" : $"残り {Math.Round(S.InvAmt(I.id))}{I.unit}";
-                    Ui.Text(new Rect(r.x + 56, r.y + 4, w - 56 - 216, 26), I.name, I.name.Length > 7 ? 12 : 14, Ui.Ink, TextAnchor.MiddleLeft, false);
-                    Ui.Text(new Rect(r.x + 56, r.y + 30, w - 56 - 216, 22), have, 11, Ui.Muted, TextAnchor.MiddleLeft, false);
-                    var amts = new (string l, double g)[] { ("少々", I.tsp * .2), (I.spoonName ?? "小さじ1", I.tsp), (I.spoonName != null ? "x3" : "大さじ1", I.tsp * 3) };
-                    // 水・油は たくさん入れることがあるので、多めのボタン
-                    if (I.id == "water") amts = new[] { ("100ml", 100.0), ("300ml", 300.0), ("1L", 1000.0) };
-                    else if (I.form == "oil" && st != "bowl") amts = new[] { ("大さじ1", I.tsp * 3), ("100ml", 100.0), ("500ml", 500.0) };
-                    for (int k = 0; k < 3; k++)
-                        if (Ui.Button(new Rect(r.xMax - 212 + k * 70, r.y + 9, 66, 40), amts[k].l, amts[k].l.Length > 3 ? 11 : 13))
-                        {
-                            var tg = st == "pan" ? null : Selected();
-                            if (tg != null && tg.Count == 0) tg = State.S.board.ToList();
-                            var m = Cook.AddSeasoning(I.id, amts[k].g, st, tg);
-                            if (m != null) Toast(m); State.Save();
-                        }
-                    y += 64;
-                }
-                return y;
+                return SeasonRows(st, x, y, w, q);
             });
+        }
+
+        /// <summary>調味料の一覧（ポップアップと、まな板の下の欄で使う）。下の端の y を返す</summary>
+        float SeasonRows(string st, float x, float y, float w, string q)
+        {
+            var S = State.S;
+            var ids = Db.Ing.Values.Where(I => I.IsSeason && (I.free || S.InvAmt(I.id) > 0) && Match(q, I.name, I.id, I.cat ?? "")).OrderBy(I => I.cat).ThenBy(I => I.id).ToList();
+            if (ids.Count == 0) { Ui.Text(new Rect(x, y, w, 60), "使える調味料がありません。\n食材ショップで買えます。", 14, Ui.Muted, TextAnchor.UpperCenter); return y + 70; }
+            foreach (var I in ids)
+            {
+                var r = new Rect(x, y, w, 58);
+                Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1);
+                IngIcon(new Rect(r.x + 4, r.y + 5, 48, 48), I.id);
+                string have = I.free ? "使い放題" : $"残り {Math.Round(S.InvAmt(I.id))}{I.unit}";
+                Ui.Text(new Rect(r.x + 56, r.y + 4, w - 56 - 216, 26), I.name, I.name.Length > 7 ? 12 : 14, Ui.Ink, TextAnchor.MiddleLeft, false);
+                Ui.Text(new Rect(r.x + 56, r.y + 30, w - 56 - 216, 22), have, 11, Ui.Muted, TextAnchor.MiddleLeft, false);
+                var amts = new (string l, double g)[] { ("少々", I.tsp * .2), (I.spoonName ?? "小さじ1", I.tsp), (I.spoonName != null ? "x3" : "大さじ1", I.tsp * 3) };
+                // 水・油は たくさん入れることがあるので、多めのボタン
+                if (I.id == "water") amts = new[] { ("100ml", 100.0), ("300ml", 300.0), ("1L", 1000.0) };
+                else if (I.form == "oil" && st != "bowl") amts = new[] { ("大さじ1", I.tsp * 3), ("100ml", 100.0), ("500ml", 500.0) };
+                for (int k = 0; k < 3; k++)
+                    if (Ui.Button(new Rect(r.xMax - 212 + k * 70, r.y + 9, 66, 40), amts[k].l, amts[k].l.Length > 3 ? 11 : 13))
+                    {
+                        var tg = st == "pan" ? null : Selected();
+                        if (tg != null && tg.Count == 0) tg = State.S.board.ToList();
+                        var m = Cook.AddSeasoning(I.id, amts[k].g, st, tg);
+                        if (m != null) Toast(m); State.Save();
+                    }
+                y += 64;
+            }
+            return y;
+        }
+
+        // まな板の下の空いたところに、調味料の一覧を出す（ユーザーの希望。ブラウザ版は下の欄の「調味料」）
+        Vector2 seaInScroll, seaDown; float seaInH; bool seaDrag, seaDownIn;
+        void SeasonInline(string st, Rect r)
+        {
+            var e = Event.current;
+            Ui.Text(new Rect(r.x + 2, r.y, r.width, 22), st == "board" ? "調味料（まな板の選んだ食材へ）" : "調味料", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
+            var view = new Rect(r.x, r.y + 26, r.width, r.height - 26);
+            // なぞってスクロール（なぞったときは、指をはなしてもボタンを押したことにしない）
+            if (e.type == EventType.MouseDown) { seaDownIn = view.Contains(e.mousePosition); seaDown = e.mousePosition; seaDrag = false; }
+            if (e.type == EventType.MouseDrag && seaDownIn)
+            {
+                if (!seaDrag && (e.mousePosition - seaDown).sqrMagnitude > 64) seaDrag = true;
+                if (seaDrag) { seaInScroll.y = Mathf.Clamp(seaInScroll.y - e.delta.y, 0, Mathf.Max(0, seaInH - view.height)); e.Use(); }
+            }
+            if (e.type == EventType.MouseUp && seaDrag) { seaDrag = false; seaDownIn = false; GUIUtility.hotControl = 0; e.Use(); }
+            seaInScroll.y = Mathf.Clamp(seaInScroll.y, 0, Mathf.Max(0, seaInH - view.height));
+            seaInScroll = GUI.BeginScrollView(view, seaInScroll, new Rect(0, 0, view.width - 1, Mathf.Max(seaInH, view.height)), false, false, GUIStyle.none, GUIStyle.none);
+            seaInH = SeasonRows(st, 0, 0, view.width - 1, "") + 8;
+            GUI.EndScrollView();
         }
 
         // ---------------- フライパンを描く ----------------

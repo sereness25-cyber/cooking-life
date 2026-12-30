@@ -126,6 +126,8 @@ namespace CookingLife
             { if (sel.Count == S.board.Count) sel.Clear(); else foreach (var p in S.board) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b2 + 4) * 2, y, b2, 52), "まな板を洗う", 14, S.boardDirty))
             { S.boardDirty = false; S.debris.Clear(); State.Save(); Toast("まな板を洗って、皮などのくずを捨てた"); }
+            y += 60;
+            if (Ui.H - y > 130) SeasonInline("board", new Rect(x, y, w, Ui.H - y - 6));   // 空いたところに調味料（ユーザーの希望）
         }
 
         Rect kmR;
@@ -595,6 +597,7 @@ namespace CookingLife
             return null;
         }
 
+        bool knDrag;
         void BoardInput()
         {
             var e = Event.current; if (Ui.Block) { ptrOn = false; return; }
@@ -604,6 +607,7 @@ namespace CookingLife
             {
                 ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PieceAt(e.mousePosition);
                 ptrKind = boardMode == "knife" ? "knife" : boardMode == "peel" ? (ptrHit != null ? "peel" : "none") : (ptrHit != null ? "drag" : "none");
+                knDrag = ptrKind == "knife" && ptrHit != null && !((ptrHit.I?.wholeFish ?? false) && !ptrHit.filleted); if (knDrag) ptrKind = "drag";   // 「切る」のときも、食材の上からなら動かせる
                 if (ptrKind == "drag") { var mm = ToMM(e.mousePosition); ptrOff = new Vector2((float)ptrHit.x - mm.x, (float)ptrHit.y - mm.y); }
                 e.Use(); return;
             }
@@ -611,7 +615,7 @@ namespace CookingLife
             if (e.type == EventType.MouseDrag)
             {
                 var d = e.mousePosition - ptrLast;
-                if ((e.mousePosition - ptrStart).magnitude > (ptrKind == "knife" ? 24 : 8)) ptrMoved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする
+                if ((e.mousePosition - ptrStart).magnitude > (ptrKind == "knife" || knDrag ? 16 : 8)) ptrMoved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする
                 if (ptrKind == "drag" && ptrMoved)
                 {
                     var mm = ToMM(e.mousePosition); var p = ptrHit;
@@ -627,7 +631,7 @@ namespace CookingLife
             if (e.type == EventType.MouseUp)
             {
                 ptrOn = false; float dt = Now - ptrT0; ptrLast = e.mousePosition;
-                if (!ptrMoved && dt < (ptrKind == "knife" ? 800 : 450))
+                if (!ptrMoved && dt < (ptrKind == "knife" || knDrag ? 800 : 450))
                 {
                     if (ptrHit != null && ptrHit.dump != null && boardMode != "move") { DuNote(DumpCook.Pleat(ptrHit)); sel.Clear(); sel.Add(ptrHit.id); }
                     else if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear();

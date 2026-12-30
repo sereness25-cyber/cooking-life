@@ -750,6 +750,7 @@ function onDown(e) {
   const [x, y] = ptrPos(e); const st = UI.station; const hit = pieceAt(st, x, y);
   const pt = { x, y, t0: performance.now(), path: [[x, y, performance.now()]], hit, moved: false, kind: 'tap', rev: 0, lastAng: null, lastDir: null, knead: 0 };
   if (st === 'board') pt.kind = UI.boardMode === 'knife' ? 'knife' : UI.boardMode === 'peel' ? (hit ? 'peel' : 'none') : (hit ? 'drag' : 'none');
+  if (st === 'board' && pt.kind === 'knife' && hit && !((ING[hit.ing] || {}).wholeFish && !hit.filleted)) { pt.kind = 'drag'; pt.knDrag = true; }   // 「切る」のときも、食材の上からなら動かせる（ユーザーの希望）
   else if (st === 'bowl') pt.kind = hit && hit.form === 'egg' ? 'egg' : 'stir';
   else if (st === 'pan') pt.kind = hit ? (hit.form === 'egg' ? 'egg' : 'panpiece') : 'stir';
   else if (st === 'pot') pt.kind = 'stir';
@@ -766,7 +767,7 @@ function onMove(e) {
   const [x, y] = ptrPos(e); const now = performance.now();
   const last = pt.path[pt.path.length - 1];
   const dx = x - last[0], dy = y - last[1];
-  if (Math.hypot(x - pt.x, y - pt.y) > (pt.kind === 'knife' ? 24 : 8)) pt.moved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする（ユーザーの希望）
+  if (Math.hypot(x - pt.x, y - pt.y) > (pt.kind === 'knife' || pt.knDrag ? 16 : 8)) pt.moved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする（ユーザーの希望）
   pt.path.push([x, y, now]); if (pt.path.length > 400) pt.path.splice(1, 1);
   const st = UI.station;
   if ((pt.kind === 'drag' || pt.kind === 'panpiece') && pt.moved) { const z = trashZone(); UI.overTrash = Math.hypot(x - z.x, y - z.y) < z.r + 14; }
@@ -811,7 +812,7 @@ function onUp(e) {
   const st = UI.station; const now = performance.now(); const dt = now - pt.t0;
   const last = pt.path[pt.path.length - 1];
   if (sushiPtrUp(pt, dt, last)) { updateKitchen(); return; }
-  if (!pt.moved && dt < (pt.kind === 'knife' ? 800 : 450)) { // tap = select
+  if (!pt.moved && dt < (pt.kind === 'knife' || pt.knDrag ? 800 : 450)) { // tap = select
     if (pt.hit) { if (UI.sel.has(pt.hit.id)) UI.sel.delete(pt.hit.id); else UI.sel.add(pt.hit.id); }
     else UI.sel.clear();
     updateSel(); updateActions(); return;

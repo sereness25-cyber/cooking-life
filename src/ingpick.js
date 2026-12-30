@@ -25,19 +25,25 @@ updateDrawer = function () {
   const r = _updateDrawerIP.apply(this, arguments);
   const t = document.getElementById('dTabs'), l = document.getElementById('dl'); if (!t || !l || !ipOn()) return r;
   const tb = t.querySelector('[data-dt="ing"]');
-  if (tb) { tb.textContent = '食材を出す'; tb.onclick = () => { UI.drawerMini = false; UI.dtab = 'ing'; updateDrawer(); setTimeout(sizeCanvas, 0); ipOpen(true); }; }
+  const tl = typeof tutEggLot === 'function' && S.tut && S.tut.on ? tutEggLot() : null;   // はじめての案内で、卵を下の欄から出すところ
+  // 「食材を出す」タブは、押すとポップアップが開くボタンにする。下の欄には調味料を出しておく（ユーザーの希望）
+  if (tb) { tb.textContent = '食材を出す'; tb.classList.add('ip-tab'); tb.onclick = () => { UI.drawerMini = false; if (tl) { UI.dtab = 'ing'; updateDrawer(); setTimeout(sizeCanvas, 0); return; } ipOpen(true); }; }
   if (UI.dtab !== 'ing') return r;
   // 今の機材で出せる食材（ほかのファイルが外したものは出さない）を覚えておく
   UI.ipCards = {}; l.querySelectorAll('[data-take]').forEach(b => { UI.ipCards[b.dataset.take] = b.outerHTML; });
   UI.ipHid = (() => { const f = l.querySelector('.fit-note,.tg-hid'); const m = f && f.textContent.match(/(\d+)品/); return m ? +m[1] : 0; })();
   const keep = [...l.querySelectorAll('.kf-use')];
-  const tl = typeof tutEggLot === 'function' && S.tut && S.tut.on ? tutEggLot() : null;
   if (tl && !keep.some(b => b.dataset.take === String(tl.uid))) { const b = l.querySelector(`[data-take="${tl.uid}"]`); if (b) keep.push(b); }
-  const n = Object.keys(UI.ipCards).length;
-  // 大きな「食材を出す」ボタンはやめて、下の欄は案内だけにする。「このレシピで使う」食材は、ポップアップの一番左のタブに入れる（ユーザーの希望）
+  // 「このレシピで使う」食材は、ポップアップの一番左のタブに入れる
   UI.ipKeep = keep.map(b => +b.dataset.take); keep.forEach(b => { if (!UI.ipCards[b.dataset.take]) UI.ipCards[b.dataset.take] = b.outerHTML; });
-  l.innerHTML = `<div class="ip-hint" data-ipopen>${n ? `上の<b>「食材を出す」</b>を押すと、${keep.length ? 'このレシピで使う食材や、' : ''}冷蔵庫・冷凍庫・常温棚から選べます（${n}品）` : '出せる食材がありません'}</div>`;
-  l.querySelector('[data-ipopen]').onclick = () => ipOpen(true);
+  if (UI.ipCollect) return r;   // ポップアップのために集めただけ
+  if (tl) {   // 案内の途中は、卵を下の欄に出しておく
+    const eb = l.querySelector(`[data-take="${tl.uid}"]`);
+    l.innerHTML = `<div class="ip-hint">光っている「卵」を押そう</div>`;
+    if (eb) { l.appendChild(eb); eb.onclick = () => { UI.lastTake = tl.uid; takeLot(tl.uid); }; }
+    return r;
+  }
+  UI.dtab = 'sea'; updateDrawer();
   return r;
 };
 
@@ -48,7 +54,11 @@ function ipTake(uid) {
   if (typeof undoCommit === 'function') setTimeout(undoCommit, 60);
 }
 function ipOpen(fresh) {
-  if (!UI.ipCards) { UI.dtab = 'ing'; updateDrawer(); }
+  if (fresh || !UI.ipCards) {   // 今の機材で出せる食材を集めなおす（下の欄は調味料のまま）
+    const prev = UI.dtab; UI.ipCollect = true; UI.dtab = 'ing';
+    try { updateDrawer(); } finally { UI.ipCollect = false; }
+    UI.dtab = prev === 'ing' ? 'sea' : prev; updateDrawer();
+  }
   const cards = UI.ipCards || {};
   const lots = S.inv.filter(x => cards[x.uid]);
   const keepSet = new Set((UI.ipKeep || []).filter(u => cards[u]));
@@ -81,6 +91,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #dl .ip-open{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:12px 10px;border-radius:14px;font-size:16px}
 #dl .ip-open small{font-size:11.5px;font-weight:400;opacity:.85}
 .ip-locs.n4{grid-template-columns:1.25fr 1fr 1fr 1fr}.ip-locs.n4 button[data-iploc=recipe] b{font-size:12px;line-height:1.2}
+#dTabs .ip-tab{color:#f2c063;font-weight:700}
 #dl .ip-hint{grid-column:1/-1;padding:14px 10px;text-align:center;font-size:13px;line-height:1.6;color:#e8d3ad;cursor:pointer}
 #dl .ip-hint b{color:#f2c063}
 .ip-locs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:-2px;z-index:2;background:var(--panel,#24170e);padding:2px 0 6px}
