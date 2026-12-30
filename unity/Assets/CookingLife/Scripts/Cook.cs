@@ -801,14 +801,19 @@ namespace CookingLife
             return msg;
         }
 
-        public static void Toss()
+        /// <summary>食材が跳ぶ高さ（絵だけ。指で振る強さで変わる）</summary>
+        public static double TossH = 90;
+        /// <summary>フライパンをあおる。str は振る強さ（ボタンは 1、指で速く引くほど大きい。pantoss.js）</summary>
+        public static void Toss(double str = 1)
         {
-            if (IsWok) { WokToss(); return; }
-            var P = Pan; P.shake = 1; P.T -= 6;
+            if (IsWok) { TossH = 90; WokToss(); return; }
+            str = Math.Max(.2, Math.Min(1.5, str));
+            var P = Pan; P.shake = Math.Min(1.2, .45 + .5 * str); P.T -= 6 * str; TossH = 10 + 30 * str;
             foreach (var p in P.pieces)
             {
-                if (Rand() < .55) Flip(p);
-                p.x += (Rand() - .5) * 30; p.y += (Rand() - .5) * 30;
+                p.jump = 1;
+                if (Rand() < Math.Min(.92, .2 + .5 * str)) Flip(p);
+                p.x += (Rand() - .5) * 30 * str; p.y += (Rand() - .5) * 30 * str;
                 double r = Math.Sqrt(p.x * p.x + p.y * p.y), R = 110 - Math.Max(p.fw, p.fh) / 2;
                 if (r > R && r > 0) { p.x *= R / r; p.y *= R / r; }
                 if (p.form == "liquid") p.stir += .25;

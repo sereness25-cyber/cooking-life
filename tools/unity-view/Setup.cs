@@ -25,6 +25,14 @@ static class Setup
         switch (scene)
         {
             case "hub": app.Go("hub"); break;
+            case "pantoss":
+                {   // フライパンを指で振る（pantoss.js）：跳んでいるところ
+                    app.Go("kitchen"); Set("station", "pan");
+                    foreach (var id in new[] { "carrot", "cabbage" }) { S.InvAdd(id, 2, 3, 100); Kitchen.TakeToBoard(id, 1); }
+                    foreach (var q in S.board.ToList()) { S.board.Remove(q); q.x = 0; q.y = 0; S.pan.pieces.Add(q); }
+                    Cook.Toss(1.2); foreach (var q in S.pan.pieces) q.jump = .5; Set("panPull", 20f);
+                    System.Console.Error.WriteLine("TossH=" + Cook.TossH + " shake=" + S.pan.shake); break;
+                }
             case "staff": case "staff0": case "staff1": case "staff2": case "staff3": case "staffwork":
                 {   // スタッフ（staff4.js）：一覧・くわしく（タブ）・担当の仕事
                     S.money = 500000;
@@ -55,6 +63,13 @@ static class Setup
                     Call("FinishDish"); break;
                 }
             case "c1title": app.Go("title"); break;
+            case "ingpick": case "ingpick-room":
+                {   // 食材を出す：冷蔵庫・冷凍庫・常温棚のタブと種類（ingpick.js）
+                    foreach (var id in new[] { "pork", "chicken", "salmon", "tomato", "kyuri", "cabbage", "onion", "potato", "rice" }) S.InvAdd(id, Db.I(id).ByWeight ? 300 : 2, 3, 100);
+                    var fz = S.inv.FirstOrDefault(l => l.id == "salmon"); if (fz != null) fz.loc = "freezer";
+                    app.Go("kitchen"); Set("station", "board"); if (scene == "ingpick-room") Set("drLoc", "room");
+                    Call("DrawerSheet", "board"); break;
+                }
             case "drawer-board": case "drawer-bowl": case "bowl-move":
                 {
                     app.Go("title"); C1.Start(); C1.list[0] = "bibimbap"; C1.Begin(); app.Go("kitchen");

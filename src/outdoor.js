@@ -96,9 +96,9 @@ function fishPress(down) {
   if (down) {
     if (FS.state === 'idle') {
       if ((S.bait || 0) <= 0) return toast('エサがありません');
-      if (FS.spot === 'river' && !['夏', '秋'].includes(season())) return toast('鮎のシーズンは夏〜秋です');
       S.bait--; FS.state = 'wait'; FS.t = 0; FS.biteAt = 1.5 + Math.random() * (S.weather === 'くもり' ? 3 : S.weather === '雨' ? 2.5 : 4.5); S.min += 10;
-      const r = Math.random(); let acc = 0; for (const [f, p] of SPOTS[FS.spot].fish) { acc += p; if (r <= acc) { FS.fish = f; break; } }
+      const FL = fishList(FS.spot), tot = FL.reduce((a, b) => a + b[1], 0); FS.fish = FL[0][0];
+      const r = Math.random() * tot; let acc = 0; for (const [f, p] of FL) { acc += p; if (r <= acc) { FS.fish = f; break; } }
       const st = FISHSTAT[FS.fish]; FS.w = Math.round(lerp(st.size[0], st.size[1], Math.pow(Math.random(), 1.6)));
       FS.prog = 0; FS.tension = 0; FS.reel = false; FS.pull = st.pull * (FS.w / st.size[1] * .6 + .6);
     } else if (FS.state === 'bite') { FS.state = 'reel'; sfx('crack'); }
@@ -123,7 +123,7 @@ function fishTick(dt) {
     if (FS.prog >= 1) {
       FS.state = 'done'; FS.result = 'catch'; const I = ING[FS.fish];
       const q = clamp(Math.round(3 + (FS.w / FISHSTAT[FS.fish].size[1]) * 1.5 + (1 - FS.tension) * .5), 3, 5);
-      const l = invAdd(FS.fish, 1, q, 100); S.seen[FS.fish] = 1; l.wt = FS.w;
+      const l = invAdd(FS.fish, I.unit === 'g' ? FS.w : 1, q, 100); S.seen[FS.fish] = 1; l.wt = FS.w;   // イカなど g の食材は重さの分
       toast(`${I.name}（${FS.w}g・★${q}）を釣り上げた！`, 3600); addSpec('fishing', 6 + q * 2); sfx('ding'); save(); fishUI();
     }
     if (Math.random() < .3) fishUI();

@@ -29,6 +29,8 @@ namespace CookingLife
             foreach (var x in J.L(J.G(o, "fishStat"))) { var sz = J.L(J.G(x, "size")); Stats[J.S(x, "id")] = new FishStat { id = J.S(x, "id"), pull = J.D(x, "pull"), s0 = (double)sz[0], s1 = (double)sz[1] }; }
         }
         public static FishSpot SpotOf(string id) => Spots.FirstOrDefault(s => s.id == id) ?? Spots[0];
+        /// <summary>釣り場で今釣れる魚（鮎は夏〜秋だけ。data2.js fishList）</summary>
+        public static List<(string id, double p)> FishList(State S, string spot) => SpotOf(spot).fish.Where(t => t.Item1 != "ayu" || S.Season == "夏" || S.Season == "秋").Select(t => (t.Item1, t.Item2)).ToList();
 
         /// <summary>ボタンや絵を押した・はなした（ブラウザ版 fishPress）。メッセージを返す</summary>
         public static string Press(State S, FishState F, bool down)
@@ -38,9 +40,8 @@ namespace CookingLife
             {
                 case "idle":
                     if (S.bait <= 0) return "エサがありません";
-                    if (F.spot == "river" && S.Season != "夏" && S.Season != "秋") return "鮎のシーズンは夏〜秋です";
                     S.bait--; F.state = "wait"; F.t = 0; F.biteAt = 1.5 + R() * (S.Weather == "くもり" ? 3 : S.Weather == "雨" ? 2.5 : 4.5); S.min += 10;
-                    { double r = R(), acc = 0; foreach (var (f, p) in SpotOf(F.spot).fish) { acc += p; if (r <= acc) { F.fish = f; break; } } }
+                    { var FL = FishList(S, F.spot); double tot = FL.Sum(t => t.p), r = R() * tot, acc = 0; F.fish = FL[0].id; foreach (var (f, p) in FL) { acc += p; if (r <= acc) { F.fish = f; break; } } }
                     { var st = Stats[F.fish]; F.w = Math.Round(st.s0 + (st.s1 - st.s0) * Math.Pow(R(), 1.6), MidpointRounding.AwayFromZero);
                       F.prog = 0; F.tension = 0; F.reel = false; F.pull = st.pull * (F.w / st.s1 * .6 + .6); }
                     return null;
@@ -69,7 +70,7 @@ namespace CookingLife
                 {
                     F.state = "done"; F.result = "catch"; var I = Db.I(F.fish);
                     int q = (int)Clamp(Math.Round(3 + (F.w / Stats[F.fish].s1) * 1.5 + (1 - F.tension) * .5, MidpointRounding.AwayFromZero), 3, 5);
-                    S.InvAdd(F.fish, 1, q, 100); S.seen.Add(F.fish);
+                    S.InvAdd(F.fish, Db.I(F.fish)?.unit == "g" ? F.w : 1, q, 100); S.seen.Add(F.fish);   // イカなど g の食材は重さの分
                     msg = $"{I.name}（{F.w}g・★{q}）を釣り上げた！"; Snd.P("ding"); var m = S.AddSpec("fishing", 6 + q * 2); if (m != null) msg += "\n" + m;
                 }
                 R();   // ブラウザ版は表示の更新に Math.random を1回つかう（同じ並びにするため）

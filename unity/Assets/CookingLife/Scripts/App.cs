@@ -126,7 +126,9 @@ namespace CookingLife
             toastMsg = msg; toastUntil = now + 2.8f;
         }
         /// <summary>下からポップアップを出す。draw は中身の場所を受け取って、使った高さを返す</summary>
-        public void Sheet(string title, Func<Rect, float> draw) { sheetTitle = title; sheetDraw = draw; sheetScroll = Vector2.zero; }
+        /// <summary>ポップアップの最低の高さ（大きく出したいとき。Sheet を呼ぶと 0 に戻る）</summary>
+        float sheetMin;
+        public void Sheet(string title, Func<Rect, float> draw) { sheetTitle = title; sheetDraw = draw; sheetScroll = Vector2.zero; sheetMin = 0; }
         public void CloseSheet() { sheetDraw = null; }
 
         // ---- 指でなぞってスクロール（なぞったときはボタンを押したことにしない）----
@@ -290,7 +292,7 @@ namespace CookingLife
         {
             var e = Event.current;
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), new Color(0, 0, 0, .55f));
-            float maxH = Ui.H * .82f, h = Mathf.Min(maxH, sheetH + 70);
+            float maxH = Ui.H * .82f, h = Mathf.Max(Mathf.Min(maxH, sheetH + 70), Mathf.Min(maxH, sheetMin));
             var r = new Rect(0, Ui.H - h, Ui.W, h);
             // 外をさわったら閉じる
             if (e.type == EventType.MouseDown && !r.Contains(e.mousePosition) && askText == null) { sheetDraw = null; e.Use(); return; }

@@ -101,7 +101,7 @@ function stgStatus(st) {
     if (burn) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
     else if (ps.some(p => p.form === 'solid' && p.brB > .45 && p.brT < .15)) { line += '（裏返しどき）'; h.push('下が焼けてきたよ。上になぞると裏返せる'); }
     else if (egg && eggFry(egg) < 1) h.push('白身が固まるまで待とう');
-    if (!h.length) h.push('上になぞると裏返す・空いた所をぐるぐるなぞると炒める');
+    if (!h.length) h.push('上になぞると裏返す・空いた所をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる');
     const done = ps.length && ps.every(p => p.form === 'liquid' && p.ing === 'egg' ? eggFry(p) >= 1 : stgCooked(p));
     return [line, h.slice(0, 2).join('／'), done ? '焼けた！「皿に盛る」を押そう' : null];
   }

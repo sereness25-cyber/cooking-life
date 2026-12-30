@@ -50,13 +50,13 @@ function sf4Work() {
   }
   // 釣り
   for (const s of sf4Workers('fish')) {
-    const lv = sf4Lv(s, 'fish'); const sea = season(); const spots = ['pier'].concat(lv >= 4 ? ['rocks'] : [], sea === '夏' || sea === '秋' ? ['river'] : []);
+    const lv = sf4Lv(s, 'fish'); const sea = season(); const spots = ['pier'].concat(lv >= 4 ? ['rocks'] : [], ['river']);
     const n = 1 + Math.floor(lv / 3) + (Math.random() < (lv % 3) / 3 ? 1 : 0); const got = [];
     for (let i = 0; i < n; i++) {
       if (Math.random() > .55 + lv * .04) continue;
-      const sp = SPOTS[spots[(Math.random() * spots.length) | 0]]; let f = sp.fish[0][0]; const r = Math.random(); let acc = 0; for (const [id, p] of sp.fish) { acc += p; if (r <= acc) { f = id; break; } }
+      const FL = fishList(spots[(Math.random() * spots.length) | 0]), tot = FL.reduce((a, b) => a + b[1], 0); let f = FL[0][0]; const r = Math.random() * tot; let acc = 0; for (const [id, p] of FL) { acc += p; if (r <= acc) { f = id; break; } }
       const st = FISHSTAT[f]; const wt = Math.round(lerp(st.size[0], st.size[1], Math.pow(Math.random(), 1.6 - lv * .05)));
-      const q = clamp(Math.round(2.5 + lv * .2 + Math.random()), 2, 5); const l = invAdd(f, 1, q, 100); l.wt = wt; S.seen[f] = 1; got.push(`${ING[f].name}（${wt}g）`);
+      const q = clamp(Math.round(2.5 + lv * .2 + Math.random()), 2, 5); const l = invAdd(f, ING[f].unit === 'g' ? wt : 1, q, 100); l.wt = wt; S.seen[f] = 1; got.push(`${ING[f].name}（${wt}g）`);
     }
     out.push(`${s.name}（釣り）：` + (got.length ? got.join('・') : '今日は釣れませんでした'));
     s.fatigue = Math.min(100, (s.fatigue || 0) + 10); sf4Add(s, 'fish', .06 * grow(s));

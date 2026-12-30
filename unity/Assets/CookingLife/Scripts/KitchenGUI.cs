@@ -303,6 +303,19 @@ namespace CookingLife
 
         // ---------------- 食材を出す ----------------
         string drQ = "";
+        string drLoc, drCat;   // 食材を出す：冷蔵庫・冷凍庫・常温棚と、肉・魚介・野菜…（ingpick.js）
+        static readonly (string k, string n)[] DrLocs = { ("fridge", "冷蔵庫"), ("freezer", "冷凍庫"), ("room", "常温棚") };
+        static readonly string[] DrCats = { "肉", "魚介", "野菜", "主食", "その他", "料理" };
+        static string DrLocOf(Lot l) { var c = l.loc ?? (l.dish != null ? "fridge" : Db.I(l.id)?.store) ?? "fridge"; return c == "freezer" || c == "room" ? c : "fridge"; }
+        static string DrCatOf(Lot l)
+        {
+            if (l.dish != null) return "料理"; var c = Db.I(l.id)?.cat ?? "";
+            if (System.Text.RegularExpressions.Regex.IsMatch(c, "肉|ホルモン|ジビエ|ブロック")) return "肉";
+            if (System.Text.RegularExpressions.Regex.IsMatch(c, "魚|マグロ|鮭|ふぐ|カニ|イカ|ホタテ|介|海藻")) return "魚介";
+            if (System.Text.RegularExpressions.Regex.IsMatch(c, "野菜|ハーブ|キノコ|果物|フルーツ|豆|種実")) return "野菜";
+            if (System.Text.RegularExpressions.Regex.IsMatch(c, "米|麺|パン|粉|生地|皮")) return "主食";
+            return "その他";
+        }
         static string KfKana(string s) { var sb = new System.Text.StringBuilder(); foreach (var c in (s ?? "").ToLowerInvariant()) sb.Append(c >= 'ァ' && c <= 'ヶ' ? (char)(c - 0x60) : c); return sb.ToString(); }
         /// <summary>食材を出す先（"board" "bowl" "pan" "pot" "plate"）。まな板以外は、まな板を通して移す（ブラウザ版の食材パネル）</summary>
         string drTo = "board";
@@ -331,6 +344,24 @@ namespace CookingLife
                 float x = area.x, w = area.width, y = 0;
                 var lots = S.inv.Where(l => l.dish != null || (Db.I(l.id) != null && !Db.I(l.id).IsSeason && !(drTo == "board" && IngFit.NoBoard(l.id)))).OrderBy(l => l.dish != null ? 1 : 0).ThenBy(l => Db.I(l.id)?.cat).ToList();   // まな板には、切らない食材（ご飯・卵・ひき肉など）は出さない
                 if (lots.Count == 0) { Ui.Text(new Rect(x, 10, w, 60), "出せる食材がありません。\n食材ショップで買ってきましょう。", 15, Ui.Muted, TextAnchor.UpperCenter); return 80; }
+                // 冷蔵庫・冷凍庫・常温棚のタブ（ingpick.js）
+                if (drLoc == null || !lots.Any(l => DrLocOf(l) == drLoc)) drLoc = DrLocs.Select(t => t.k).FirstOrDefault(k => lots.Any(l => DrLocOf(l) == k)) ?? "fridge";
+                { float tw = (w - 12) / 3; int ti = 0;
+                  foreach (var (k, n) in DrLocs) { int c = lots.Count(l => DrLocOf(l) == k); if (Tab(new Rect(x + ti * (tw + 6), y, tw, 46), $"{n}\n<size=11>{c}品</size>", drLoc == k, 15, c > 0)) { drLoc = k; drCat = null; } ti++; }
+                  y += 54; }
+                lots = lots.Where(l => DrLocOf(l) == drLoc).ToList();
+                // 肉・魚介・野菜…
+                { var cats = DrCats.Where(c => lots.Any(l => DrCatOf(l) == c)).ToList(); if (drCat != null && !cats.Contains(drCat)) drCat = null;
+                  var all = new List<string> { "すべて" }; all.AddRange(cats); float cx = x;
+                  foreach (var c in all)
+                  {
+                      string lb = c == "すべて" ? c : $"{c} <size=10>{lots.Count(l => DrCatOf(l) == c)}</size>"; float bw = Math.Max(58, Ui.TextH("あ", 100, 13) * 0 + c.Length * 15 + (c == "すべて" ? 22 : 34));
+                      if (cx + bw > x + w) { cx = x; y += 42; }
+                      if (Tab(new Rect(cx, y, bw, 36), lb, (drCat ?? "すべて") == c, 13)) drCat = c == "すべて" ? null : c;
+                      cx += bw + 6;
+                  }
+                  y += 44; }
+                if (drCat != null) lots = lots.Where(l => DrCatOf(l) == drCat).ToList();
                 // 名前で探す（9品以上のとき）・ガイド中はレシピで使う食材を先頭に（ブラウザ版 kfind.js）
                 if (lots.Count >= 9 || !string.IsNullOrEmpty(drQ))
                 {
@@ -367,6 +398,7 @@ namespace CookingLife
                 }
                 return y;
             });
+            sheetMin = Ui.H * .82f;   // 大きなポップアップで出す（ユーザーの希望）
         }
 
         /// <summary>まな板で切らない食材（卵・麺・米・ひき肉…）は、まな板に置かず、入れる先を選ぶ（ブラウザ版 ingfit.js）</summary>

@@ -142,11 +142,14 @@ const CROPS = {
 };
 // fishing
 const SPOTS = {
-  pier: { name: '堤防', fish: [['aji', .55], ['saba', .35], ['tai', .1]], desc: '足元を回遊するアジ・サバ' },
-  rocks: { name: '磯', fish: [['tai', .35], ['saba', .4], ['aji', .25]], desc: '大きな真鯛が釣れるかも。引きが強いです', need: 1 },
-  river: { name: '清流', fish: [['ayu', 1]], desc: '香りのよい鮎（夏〜秋）' }
+  pier: { name: '堤防', fish: [['aji', .45], ['saba', .3], ['squid', .15], ['tai', .1]], desc: 'アジ・サバのほか、イカや真鯛も釣れます' },
+  rocks: { name: '磯', fish: [['tai', .3], ['saba', .3], ['aji', .2], ['squid', .2]], desc: '大きな真鯛が釣れるかも。イカも寄ってきます。引きが強いです', need: 1 },
+  river: { name: '清流', fish: [['ayu', .5], ['masu', .35], ['koi', .15]], desc: 'ニジマスや大きなコイが釣れます。夏〜秋は香りのよい鮎も' }
 };
-const FISHSTAT = { aji: { pull: .5, size: [100, 220] }, saba: { pull: .75, size: [250, 500] }, tai: { pull: 1.05, size: [500, 1400] }, ayu: { pull: .45, size: [60, 120] } };
+/** 釣り場で今釣れる魚（鮎は夏〜秋だけ） */
+function fishList(spot) { return SPOTS[spot].fish.filter(([f]) => f !== 'ayu' || ['夏', '秋'].includes(season())); }
+const FISHSTAT = { aji: { pull: .5, size: [100, 220] }, saba: { pull: .75, size: [250, 500] }, tai: { pull: 1.05, size: [500, 1400] }, ayu: { pull: .45, size: [60, 120] },
+  squid: { pull: .6, size: [150, 450] }, masu: { pull: .55, size: [150, 400] }, koi: { pull: .9, size: [500, 1500] } };
 // foraging
 const FORAGE = {
   mountain: { name: '里山', items: { 春: ['fukinoto', 'shiitake'], 夏: ['basil', 'mint'], 秋: ['shiitake', 'shiitake', 'mint'], 冬: ['shiitake'] }, bg: ['#3e5a34', '#6b7d3e'] },

@@ -1,0 +1,95 @@
+/* =========================================================
+   COOKING LIFE — キッチンの「食材を出す」を大きなポップアップに（ユーザーの希望）
+   ・下の「食材」タブを押すと、大きなポップアップで食材の一覧が出る
+   ・上のタブで 冷蔵庫／冷凍庫／常温棚 を切りかえ、その中で 肉・魚介・野菜… を切りかえる
+   ・タップした食材は、今の機材に出して、ポップアップは閉じる（卵などは入れる先を選ぶ画面が出るため）
+   ・下の欄には「食材を出す」の大きなボタンと、レシピガイドで使う食材だけを残す
+   ・C-1グランプリ中は、これまでどおり下の欄に並べる
+   ========================================================= */
+const IP_LOCS = [['fridge', '冷蔵庫'], ['freezer', '冷凍庫'], ['room', '常温棚']];
+const IP_CATS = ['肉', '魚介', '野菜', '主食', 'その他', '料理'];
+function ipCat(x) {
+  if (x.dish) return '料理';
+  const c = (ING[x.id] || {}).cat || '';
+  if (/肉|ホルモン|ジビエ|ブロック/.test(c)) return '肉';
+  if (/魚|マグロ|鮭|ふぐ|カニ|イカ|ホタテ|介|海藻/.test(c)) return '魚介';
+  if (/野菜|ハーブ|キノコ|果物|フルーツ|豆|種実/.test(c)) return '野菜';
+  if (/米|麺|パン|粉|生地|皮/.test(c)) return '主食';
+  return 'その他';
+}
+function ipLoc(x) { const l = x.loc || (x.dish ? 'fridge' : (ING[x.id] || {}).store) || 'fridge'; return l === 'freezer' || l === 'room' ? l : 'fridge'; }
+const ipOn = () => !document.body.classList.contains('c1on');
+
+const _updateDrawerIP = updateDrawer;
+updateDrawer = function () {
+  const r = _updateDrawerIP.apply(this, arguments);
+  const t = document.getElementById('dTabs'), l = document.getElementById('dl'); if (!t || !l || !ipOn()) return r;
+  const tb = t.querySelector('[data-dt="ing"]');
+  if (tb) { tb.textContent = '食材を出す'; tb.onclick = () => { UI.drawerMini = false; UI.dtab = 'ing'; updateDrawer(); setTimeout(sizeCanvas, 0); ipOpen(); }; }
+  if (UI.dtab !== 'ing') return r;
+  // 今の機材で出せる食材（ほかのファイルが外したものは出さない）を覚えておく
+  UI.ipCards = {}; l.querySelectorAll('[data-take]').forEach(b => { UI.ipCards[b.dataset.take] = b.outerHTML; });
+  UI.ipHid = (() => { const f = l.querySelector('.fit-note,.tg-hid'); const m = f && f.textContent.match(/(\d+)品/); return m ? +m[1] : 0; })();
+  const keep = [...l.querySelectorAll('.kf-use')];
+  const tl = typeof tutEggLot === 'function' && S.tut && S.tut.on ? tutEggLot() : null;
+  if (tl && !keep.some(b => b.dataset.take === String(tl.uid))) { const b = l.querySelector(`[data-take="${tl.uid}"]`); if (b) keep.push(b); }
+  const n = Object.keys(UI.ipCards).length;
+  l.innerHTML = `<button class="btn pri ip-open" data-ipopen><b>食材を出す</b><small>${n ? `冷蔵庫・冷凍庫・常温棚から選びます（${n}品）` : '出せる食材がありません'}</small></button>`
+    + (keep.length ? `<div class="kf-sec">📖 このレシピで使う（${keep.length}）</div>` : '');
+  keep.forEach(b => l.appendChild(b));
+  l.querySelector('[data-ipopen]').onclick = ipOpen;
+  keep.forEach(b => b.onclick = () => { UI.lastTake = +b.dataset.take; takeLot(+b.dataset.take); });
+  return r;
+};
+
+// ポップアップの中のタップは「元に戻す」が見ていないので、ここで記録する
+function ipTake(uid) {
+  if (typeof undoSnap === 'function') UNDO.pend = { snap: undoSnap(), sig: undoSig(), epoch: UNDO.epoch, log0: (K().log || []).filter(e => e.text).length };
+  closeModal(); UI.lastTake = uid; takeLot(uid);
+  if (typeof undoCommit === 'function') setTimeout(undoCommit, 60);
+}
+function ipOpen() {
+  if (!UI.ipCards) { UI.dtab = 'ing'; updateDrawer(); }
+  const cards = UI.ipCards || {};
+  const lots = S.inv.filter(x => cards[x.uid]);
+  if (!lots.length) return toast(S.inv.length ? `${ST_NAME[UI.station] || 'この機材'}で使える食材がありません。ほかの機材を選ぶと出せます` : '食材がありません。メニューの「食材ショップ」で買いましょう');
+  if (!UI.ipLoc || !lots.some(x => ipLoc(x) === UI.ipLoc)) UI.ipLoc = (IP_LOCS.find(([k]) => lots.some(x => ipLoc(x) === k)) || IP_LOCS[0])[0];
+  openSheet('ingpick', '食材を出す', body => {
+    const inLoc = lots.filter(x => ipLoc(x) === UI.ipLoc);
+    const cats = IP_CATS.filter(c => inLoc.some(x => ipCat(x) === c));
+    if (UI.ipCat && !cats.includes(UI.ipCat)) UI.ipCat = null;
+    const q = (UI.ipQ || '').trim(), qk = typeof kfKana === 'function' ? kfKana(q) : q;
+    const nm = x => x.dish ? x.dish.name : (ING[x.id] || {}).name || '';
+    const show = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk)));
+    body.innerHTML = `<div class="ip-locs">${IP_LOCS.map(([k, n]) => { const c = lots.filter(x => ipLoc(x) === k).length; return `<button class="${UI.ipLoc === k ? 'on' : ''}" data-iploc="${k}" ${c ? '' : 'disabled'}><b>${n}</b><small>${c}品</small></button>`; }).join('')}</div>`
+      + `<div class="ip-cats">${['すべて', ...cats].map(c => `<button class="${(UI.ipCat || 'すべて') === c ? 'on' : ''}" data-ipcat="${c}">${c}${c === 'すべて' ? '' : `<small>${inLoc.filter(x => ipCat(x) === c).length}</small>`}</button>`).join('')}</div>`
+      + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 名前で探す（例：トマト・大根）" value="${esc(q)}" aria-label="食材を名前で探す"></div>` : '')
+      + `<div class="ip-note">タップすると <b>${ST_NAME[UI.station] || 'まな板'}</b> に出します${UI.ipHid ? `。${ST_NAME[UI.station] || 'この機材'}で使わない食材 ${UI.ipHid}品は出していません（ほかの機材を選ぶと出ます）` : ''}</div>`
+      + `<div class="ip-grid">${show.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'}</div>`;
+    body.querySelectorAll('[data-iploc]').forEach(b => b.onclick = () => { UI.ipLoc = b.dataset.iploc; UI.ipCat = null; ipOpen(); });
+    body.querySelectorAll('[data-ipcat]').forEach(b => b.onclick = () => { UI.ipCat = b.dataset.ipcat === 'すべて' ? null : b.dataset.ipcat; ipOpen(); });
+    const inp = body.querySelector('.ip-q input');
+    if (inp) inp.oninput = () => { UI.ipQ = inp.value; const pos = inp.selectionStart; ipOpen(); const i2 = document.querySelector('.ip-q input'); if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) { } } };
+    body.querySelectorAll('.ip-grid [data-take]').forEach(b => b.onclick = () => ipTake(+b.dataset.take));
+  }, { icon: '🧺', cls: 'wide ip-sheet' });
+}
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#dl .ip-open{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:12px 10px;border-radius:14px;font-size:16px}
+#dl .ip-open small{font-size:11.5px;font-weight:400;opacity:.85}
+.ip-locs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:-2px;z-index:2;background:var(--panel,#24170e);padding:2px 0 6px}
+.ip-locs button{display:flex;flex-direction:column;align-items:center;padding:9px 4px;border-radius:12px;border:1.5px solid #6f5222;background:#1e150c;color:#f4e6c8;font-size:15px}
+.ip-locs button small{font-size:11px;color:#d8bf8f}
+.ip-locs button.on{background:linear-gradient(#f2c063,#d99a35);color:#2a1a0c;border-color:#f6d58c}
+.ip-locs button.on small{color:#3a2410}
+.ip-locs button:disabled{opacity:.4}
+.ip-cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.ip-cats button{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1px solid #6f5222;background:#2a1d12;color:#f4e6c8;font-size:13.5px}
+.ip-cats button small{margin-left:4px;font-size:11px;color:#d8bf8f}
+.ip-cats button.on{background:#f2c063;color:#2a1a0c;border-color:#f6d58c}
+.ip-cats button.on small{color:#3a2410}
+.ip-q input{width:100%;box-sizing:border-box;font-size:15px;padding:8px 12px;border-radius:12px;border:1.5px solid #6f5222;background:#1e150c;color:#f4e6c8;margin-bottom:6px}
+.ip-note{font-size:12px;color:#d8bf8f;margin:0 2px 8px}
+.ip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;min-height:40dvh;align-content:start}
+.ip-none{grid-column:1/-1;padding:16px;text-align:center}
+</style>`);

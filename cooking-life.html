@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.75.0';</script>
+<script>var CL_VER='0.75.2';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -1154,11 +1154,14 @@ const CROPS = {
 };
 // fishing
 const SPOTS = {
-  pier: { name: '堤防', fish: [['aji', .55], ['saba', .35], ['tai', .1]], desc: '足元を回遊するアジ・サバ' },
-  rocks: { name: '磯', fish: [['tai', .35], ['saba', .4], ['aji', .25]], desc: '大きな真鯛が釣れるかも。引きが強いです', need: 1 },
-  river: { name: '清流', fish: [['ayu', 1]], desc: '香りのよい鮎（夏〜秋）' }
+  pier: { name: '堤防', fish: [['aji', .45], ['saba', .3], ['squid', .15], ['tai', .1]], desc: 'アジ・サバのほか、イカや真鯛も釣れます' },
+  rocks: { name: '磯', fish: [['tai', .3], ['saba', .3], ['aji', .2], ['squid', .2]], desc: '大きな真鯛が釣れるかも。イカも寄ってきます。引きが強いです', need: 1 },
+  river: { name: '清流', fish: [['ayu', .5], ['masu', .35], ['koi', .15]], desc: 'ニジマスや大きなコイが釣れます。夏〜秋は香りのよい鮎も' }
 };
-const FISHSTAT = { aji: { pull: .5, size: [100, 220] }, saba: { pull: .75, size: [250, 500] }, tai: { pull: 1.05, size: [500, 1400] }, ayu: { pull: .45, size: [60, 120] } };
+/** 釣り場で今釣れる魚（鮎は夏〜秋だけ） */
+function fishList(spot) { return SPOTS[spot].fish.filter(([f]) => f !== 'ayu' || ['夏', '秋'].includes(season())); }
+const FISHSTAT = { aji: { pull: .5, size: [100, 220] }, saba: { pull: .75, size: [250, 500] }, tai: { pull: 1.05, size: [500, 1400] }, ayu: { pull: .45, size: [60, 120] },
+  squid: { pull: .6, size: [150, 450] }, masu: { pull: .55, size: [150, 400] }, koi: { pull: .9, size: [500, 1500] } };
 // foraging
 const FORAGE = {
   mountain: { name: '里山', items: { 春: ['fukinoto', 'shiitake'], 夏: ['basil', 'mint'], 秋: ['shiitake', 'shiitake', 'mint'], 冬: ['shiitake'] }, bg: ['#3e5a34', '#6b7d3e'] },
@@ -5142,9 +5145,9 @@ function fishPress(down) {
   if (down) {
     if (FS.state === 'idle') {
       if ((S.bait || 0) <= 0) return toast('エサがありません');
-      if (FS.spot === 'river' && !['夏', '秋'].includes(season())) return toast('鮎のシーズンは夏〜秋です');
       S.bait--; FS.state = 'wait'; FS.t = 0; FS.biteAt = 1.5 + Math.random() * (S.weather === 'くもり' ? 3 : S.weather === '雨' ? 2.5 : 4.5); S.min += 10;
-      const r = Math.random(); let acc = 0; for (const [f, p] of SPOTS[FS.spot].fish) { acc += p; if (r <= acc) { FS.fish = f; break; } }
+      const FL = fishList(FS.spot), tot = FL.reduce((a, b) => a + b[1], 0); FS.fish = FL[0][0];
+      const r = Math.random() * tot; let acc = 0; for (const [f, p] of FL) { acc += p; if (r <= acc) { FS.fish = f; break; } }
       const st = FISHSTAT[FS.fish]; FS.w = Math.round(lerp(st.size[0], st.size[1], Math.pow(Math.random(), 1.6)));
       FS.prog = 0; FS.tension = 0; FS.reel = false; FS.pull = st.pull * (FS.w / st.size[1] * .6 + .6);
     } else if (FS.state === 'bite') { FS.state = 'reel'; sfx('crack'); }
@@ -5169,7 +5172,7 @@ function fishTick(dt) {
     if (FS.prog >= 1) {
       FS.state = 'done'; FS.result = 'catch'; const I = ING[FS.fish];
       const q = clamp(Math.round(3 + (FS.w / FISHSTAT[FS.fish].size[1]) * 1.5 + (1 - FS.tension) * .5), 3, 5);
-      const l = invAdd(FS.fish, 1, q, 100); S.seen[FS.fish] = 1; l.wt = FS.w;
+      const l = invAdd(FS.fish, I.unit === 'g' ? FS.w : 1, q, 100); S.seen[FS.fish] = 1; l.wt = FS.w;   // イカなど g の食材は重さの分
       toast(`${I.name}（${FS.w}g・★${q}）を釣り上げた！`, 3600); addSpec('fishing', 6 + q * 2); sfx('ding'); save(); fishUI();
     }
     if (Math.random() < .3) fishUI();
@@ -12807,7 +12810,7 @@ function stgStatus(st) {
     if (burn) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
     else if (ps.some(p => p.form === 'solid' && p.brB > .45 && p.brT < .15)) { line += '（裏返しどき）'; h.push('下が焼けてきたよ。上になぞると裏返せる'); }
     else if (egg && eggFry(egg) < 1) h.push('白身が固まるまで待とう');
-    if (!h.length) h.push('上になぞると裏返す・空いた所をぐるぐるなぞると炒める');
+    if (!h.length) h.push('上になぞると裏返す・空いた所をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる');
     const done = ps.length && ps.every(p => p.form === 'liquid' && p.ing === 'egg' ? eggFry(p) >= 1 : stgCooked(p));
     return [line, h.slice(0, 2).join('／'), done ? '焼けた！「皿に盛る」を押そう' : null];
   }
@@ -18361,13 +18364,13 @@ function sf4Work() {
   }
   // 釣り
   for (const s of sf4Workers('fish')) {
-    const lv = sf4Lv(s, 'fish'); const sea = season(); const spots = ['pier'].concat(lv >= 4 ? ['rocks'] : [], sea === '夏' || sea === '秋' ? ['river'] : []);
+    const lv = sf4Lv(s, 'fish'); const sea = season(); const spots = ['pier'].concat(lv >= 4 ? ['rocks'] : [], ['river']);
     const n = 1 + Math.floor(lv / 3) + (Math.random() < (lv % 3) / 3 ? 1 : 0); const got = [];
     for (let i = 0; i < n; i++) {
       if (Math.random() > .55 + lv * .04) continue;
-      const sp = SPOTS[spots[(Math.random() * spots.length) | 0]]; let f = sp.fish[0][0]; const r = Math.random(); let acc = 0; for (const [id, p] of sp.fish) { acc += p; if (r <= acc) { f = id; break; } }
+      const FL = fishList(spots[(Math.random() * spots.length) | 0]), tot = FL.reduce((a, b) => a + b[1], 0); let f = FL[0][0]; const r = Math.random() * tot; let acc = 0; for (const [id, p] of FL) { acc += p; if (r <= acc) { f = id; break; } }
       const st = FISHSTAT[f]; const wt = Math.round(lerp(st.size[0], st.size[1], Math.pow(Math.random(), 1.6 - lv * .05)));
-      const q = clamp(Math.round(2.5 + lv * .2 + Math.random()), 2, 5); const l = invAdd(f, 1, q, 100); l.wt = wt; S.seen[f] = 1; got.push(`${ING[f].name}（${wt}g）`);
+      const q = clamp(Math.round(2.5 + lv * .2 + Math.random()), 2, 5); const l = invAdd(f, ING[f].unit === 'g' ? wt : 1, q, 100); l.wt = wt; S.seen[f] = 1; got.push(`${ING[f].name}（${wt}g）`);
     }
     out.push(`${s.name}（釣り）：` + (got.length ? got.join('・') : '今日は釣れませんでした'));
     s.fatigue = Math.min(100, (s.fatigue || 0) + 10); sf4Add(s, 'fish', .06 * grow(s));
@@ -18589,5 +18592,185 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .sf4-rt i{display:block;height:5px;border-radius:3px;background:#160e09;overflow:hidden}.sf4-rt em{display:block;height:100%;background:#9fd07a}.sf4-rp{font-weight:800;color:#ffd88a;font-size:14px}
 .sf4-fire{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,220,160,.15)}
 .sf4-day{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(159,208,122,.08);border:1px solid rgba(159,208,122,.35)}.sf4-day h4{margin:0 0 4px;color:#b8e090;font-size:13px}.sf4-day p{margin:2px 0;font-size:12px;line-height:1.5}
+</style>`);
+/* =========================================================
+   COOKING LIFE — フライパンを指で振る（あおる）
+   ・フライパンのふち（食材の外側）か、その外を指で押さえて、手前（下）にシュッと引くとあおれる
+   ・速く引くほど食材が高く跳んで、よく返る。ゆっくりだと少しゆれるだけ
+   ・押さえているあいだ、フライパンが指について少し動く。跳んだ食材は宙に浮いてから落ちる
+   ・「あおる」ボタンはそのまま（ふつうの強さ）。数値は仮
+   ========================================================= */
+const PT_RIM = 106;        // これより外（mm）を押さえるとフライパンを持つ
+const PT_WIN = 160;        // この時間（ms）のあいだに
+const PT_MIN = 30;         // これだけ（px）手前に引くと、あおる
+UI.panPull = 0;
+
+const _tossPT = toss;
+toss = function (str) {
+  str = str == null ? 1 : clamp(str, .2, 1.5);
+  if (typeof isWok === 'function' && isWok()) return _tossPT();
+  const P = K().pan; P.shake = Math.min(1.2, .45 + .5 * str); P.T -= 6 * str;
+  for (const p of P.pieces) {
+    p.jump = 1; p.jumpH = 10 + 30 * str; p.jumpR = (Math.random() < .5 ? -1 : 1) * (.4 + Math.random() * .8);
+    if (Math.random() < Math.min(.92, .2 + .5 * str)) flipPiece(p);
+    p.x += (Math.random() - .5) * 30 * str; p.y += (Math.random() - .5) * 30 * str;
+    const r = Math.hypot(p.x, p.y), R = 110 - Math.max(p.fw, p.fh) / 2; if (r > R && r > 0) { p.x *= R / r; p.y *= R / r; }
+  }
+  if (P.T > 200 && str > .8) for (let i = 0; i < 4; i++) addParticle('spit', CW / 2 + (Math.random() - .5) * 120, CH / 2, 1);
+  logStep('フライパンをあおる');
+};
+
+const _onDownPT = onDown;
+onDown = function (e) {
+  _onDownPT(e);
+  const pt = UI.ptr; if (!pt || UI.station !== 'pan' || pt.hit || pt.kind !== 'stir') return;
+  const [mx, my] = toMM('pan', pt.x, pt.y);
+  if (Math.hypot(mx, my) > PT_RIM) { pt.kind = 'pantoss'; pt.coolY = null; }
+};
+const _onMovePT = onMove;
+onMove = function (e) {
+  const pt = UI.ptr; if (!pt || pt.kind !== 'pantoss') return _onMovePT(e);
+  const [x, y] = ptrPos(e); const now = performance.now();
+  if (Math.hypot(x - pt.x, y - pt.y) > 8) pt.moved = true;
+  pt.path.push([x, y, now]); if (pt.path.length > 400) pt.path.splice(1, 1);
+  UI.panPull = clamp(y - pt.y, -24, 44) * .7;
+  // いったんあおったら、指を少し戻すまで次はあおらない
+  if (pt.coolY != null) { if (y < pt.coolY - 18 || now - pt.coolT > 450) pt.coolY = null; else return; }
+  let old = pt.path[0]; for (let i = pt.path.length - 1; i >= 0; i--) { if (now - pt.path[i][2] > PT_WIN) break; old = pt.path[i]; }
+  const pull = y - old[1];
+  if (pull >= PT_MIN) {
+    const sp = pull / Math.max(40, now - old[2]);           // px/ms
+    toss(clamp(sp / 1.4, .25, 1.5)); pt.tossed = (pt.tossed || 0) + 1;
+    pt.coolY = y; pt.coolT = now; pt.path = [[x, y, now]];
+  }
+};
+const _onUpPT = onUp;
+onUp = function (e) {
+  const pt = UI.ptr; if (!pt || pt.kind !== 'pantoss') return _onUpPT(e);
+  UI.ptr = null; UI.panPull = 0;
+  if (!pt.tossed && pt.moved) toast('フライパンのふちを持って、手前にシュッとすばやく引くと、あおれます');
+  updateKitchen();
+};
+
+// フライパンが指について動く／跳んだ食材は宙に浮く
+const _drawPanPT = drawPan;
+drawPan = function (g, t) {
+  const wok = typeof isWok === 'function' && isWok();
+  if (!UI.ptr || UI.ptr.kind !== 'pantoss') UI.panPull *= .7;
+  const P = K().pan;
+  if (!wok) for (const p of P.pieces) if (p.jump > 0) p.jump = Math.max(0, p.jump - .035);
+  g.save(); g.translate(0, UI.panPull || 0);
+  UI.ptJump = !wok;
+  try { _drawPanPT(g, t); } finally { UI.ptJump = false; g.restore(); }
+};
+const _drawPiecesTopPT = drawPiecesTop;
+drawPiecesTop = function (g, list, s, ky, mode) {
+  if (!UI.ptJump || !list.some(p => p.jump > 0)) return _drawPiecesTopPT(g, list, s, ky, mode);
+  const still = list.filter(p => !(p.jump > 0)), fly = list.filter(p => p.jump > 0);
+  if (still.length) _drawPiecesTopPT(g, still, s, ky, mode);
+  for (const p of fly) {
+    const j = 1 - p.jump, h = Math.sin(j * Math.PI) * (p.jumpH || 60) * s;
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(p.x * s, p.y * s * ky, p.fw * s * .4, p.fw * s * .4 * ky, 0, 0, 7); g.fill();
+    const cx = p.x * s, cy = p.y * s * ky - h;
+    g.translate(cx, cy); g.rotate(Math.sin(j * Math.PI) * (p.jumpR || .6)); g.translate(-cx, -p.y * s * ky);
+    _drawPiecesTopPT(g, [p], s, ky, mode);
+    g.restore();
+  }
+};
+/* =========================================================
+   COOKING LIFE — キッチンの「食材を出す」を大きなポップアップに（ユーザーの希望）
+   ・下の「食材」タブを押すと、大きなポップアップで食材の一覧が出る
+   ・上のタブで 冷蔵庫／冷凍庫／常温棚 を切りかえ、その中で 肉・魚介・野菜… を切りかえる
+   ・タップした食材は、今の機材に出して、ポップアップは閉じる（卵などは入れる先を選ぶ画面が出るため）
+   ・下の欄には「食材を出す」の大きなボタンと、レシピガイドで使う食材だけを残す
+   ・C-1グランプリ中は、これまでどおり下の欄に並べる
+   ========================================================= */
+const IP_LOCS = [['fridge', '冷蔵庫'], ['freezer', '冷凍庫'], ['room', '常温棚']];
+const IP_CATS = ['肉', '魚介', '野菜', '主食', 'その他', '料理'];
+function ipCat(x) {
+  if (x.dish) return '料理';
+  const c = (ING[x.id] || {}).cat || '';
+  if (/肉|ホルモン|ジビエ|ブロック/.test(c)) return '肉';
+  if (/魚|マグロ|鮭|ふぐ|カニ|イカ|ホタテ|介|海藻/.test(c)) return '魚介';
+  if (/野菜|ハーブ|キノコ|果物|フルーツ|豆|種実/.test(c)) return '野菜';
+  if (/米|麺|パン|粉|生地|皮/.test(c)) return '主食';
+  return 'その他';
+}
+function ipLoc(x) { const l = x.loc || (x.dish ? 'fridge' : (ING[x.id] || {}).store) || 'fridge'; return l === 'freezer' || l === 'room' ? l : 'fridge'; }
+const ipOn = () => !document.body.classList.contains('c1on');
+
+const _updateDrawerIP = updateDrawer;
+updateDrawer = function () {
+  const r = _updateDrawerIP.apply(this, arguments);
+  const t = document.getElementById('dTabs'), l = document.getElementById('dl'); if (!t || !l || !ipOn()) return r;
+  const tb = t.querySelector('[data-dt="ing"]');
+  if (tb) { tb.textContent = '食材を出す'; tb.onclick = () => { UI.drawerMini = false; UI.dtab = 'ing'; updateDrawer(); setTimeout(sizeCanvas, 0); ipOpen(); }; }
+  if (UI.dtab !== 'ing') return r;
+  // 今の機材で出せる食材（ほかのファイルが外したものは出さない）を覚えておく
+  UI.ipCards = {}; l.querySelectorAll('[data-take]').forEach(b => { UI.ipCards[b.dataset.take] = b.outerHTML; });
+  UI.ipHid = (() => { const f = l.querySelector('.fit-note,.tg-hid'); const m = f && f.textContent.match(/(\d+)品/); return m ? +m[1] : 0; })();
+  const keep = [...l.querySelectorAll('.kf-use')];
+  const tl = typeof tutEggLot === 'function' && S.tut && S.tut.on ? tutEggLot() : null;
+  if (tl && !keep.some(b => b.dataset.take === String(tl.uid))) { const b = l.querySelector(`[data-take="${tl.uid}"]`); if (b) keep.push(b); }
+  const n = Object.keys(UI.ipCards).length;
+  l.innerHTML = `<button class="btn pri ip-open" data-ipopen><b>食材を出す</b><small>${n ? `冷蔵庫・冷凍庫・常温棚から選びます（${n}品）` : '出せる食材がありません'}</small></button>`
+    + (keep.length ? `<div class="kf-sec">📖 このレシピで使う（${keep.length}）</div>` : '');
+  keep.forEach(b => l.appendChild(b));
+  l.querySelector('[data-ipopen]').onclick = ipOpen;
+  keep.forEach(b => b.onclick = () => { UI.lastTake = +b.dataset.take; takeLot(+b.dataset.take); });
+  return r;
+};
+
+// ポップアップの中のタップは「元に戻す」が見ていないので、ここで記録する
+function ipTake(uid) {
+  if (typeof undoSnap === 'function') UNDO.pend = { snap: undoSnap(), sig: undoSig(), epoch: UNDO.epoch, log0: (K().log || []).filter(e => e.text).length };
+  closeModal(); UI.lastTake = uid; takeLot(uid);
+  if (typeof undoCommit === 'function') setTimeout(undoCommit, 60);
+}
+function ipOpen() {
+  if (!UI.ipCards) { UI.dtab = 'ing'; updateDrawer(); }
+  const cards = UI.ipCards || {};
+  const lots = S.inv.filter(x => cards[x.uid]);
+  if (!lots.length) return toast(S.inv.length ? `${ST_NAME[UI.station] || 'この機材'}で使える食材がありません。ほかの機材を選ぶと出せます` : '食材がありません。メニューの「食材ショップ」で買いましょう');
+  if (!UI.ipLoc || !lots.some(x => ipLoc(x) === UI.ipLoc)) UI.ipLoc = (IP_LOCS.find(([k]) => lots.some(x => ipLoc(x) === k)) || IP_LOCS[0])[0];
+  openSheet('ingpick', '食材を出す', body => {
+    const inLoc = lots.filter(x => ipLoc(x) === UI.ipLoc);
+    const cats = IP_CATS.filter(c => inLoc.some(x => ipCat(x) === c));
+    if (UI.ipCat && !cats.includes(UI.ipCat)) UI.ipCat = null;
+    const q = (UI.ipQ || '').trim(), qk = typeof kfKana === 'function' ? kfKana(q) : q;
+    const nm = x => x.dish ? x.dish.name : (ING[x.id] || {}).name || '';
+    const show = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk)));
+    body.innerHTML = `<div class="ip-locs">${IP_LOCS.map(([k, n]) => { const c = lots.filter(x => ipLoc(x) === k).length; return `<button class="${UI.ipLoc === k ? 'on' : ''}" data-iploc="${k}" ${c ? '' : 'disabled'}><b>${n}</b><small>${c}品</small></button>`; }).join('')}</div>`
+      + `<div class="ip-cats">${['すべて', ...cats].map(c => `<button class="${(UI.ipCat || 'すべて') === c ? 'on' : ''}" data-ipcat="${c}">${c}${c === 'すべて' ? '' : `<small>${inLoc.filter(x => ipCat(x) === c).length}</small>`}</button>`).join('')}</div>`
+      + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 名前で探す（例：トマト・大根）" value="${esc(q)}" aria-label="食材を名前で探す"></div>` : '')
+      + `<div class="ip-note">タップすると <b>${ST_NAME[UI.station] || 'まな板'}</b> に出します${UI.ipHid ? `。${ST_NAME[UI.station] || 'この機材'}で使わない食材 ${UI.ipHid}品は出していません（ほかの機材を選ぶと出ます）` : ''}</div>`
+      + `<div class="ip-grid">${show.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'}</div>`;
+    body.querySelectorAll('[data-iploc]').forEach(b => b.onclick = () => { UI.ipLoc = b.dataset.iploc; UI.ipCat = null; ipOpen(); });
+    body.querySelectorAll('[data-ipcat]').forEach(b => b.onclick = () => { UI.ipCat = b.dataset.ipcat === 'すべて' ? null : b.dataset.ipcat; ipOpen(); });
+    const inp = body.querySelector('.ip-q input');
+    if (inp) inp.oninput = () => { UI.ipQ = inp.value; const pos = inp.selectionStart; ipOpen(); const i2 = document.querySelector('.ip-q input'); if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) { } } };
+    body.querySelectorAll('.ip-grid [data-take]').forEach(b => b.onclick = () => ipTake(+b.dataset.take));
+  }, { icon: '🧺', cls: 'wide ip-sheet' });
+}
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#dl .ip-open{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:12px 10px;border-radius:14px;font-size:16px}
+#dl .ip-open small{font-size:11.5px;font-weight:400;opacity:.85}
+.ip-locs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:-2px;z-index:2;background:var(--panel,#24170e);padding:2px 0 6px}
+.ip-locs button{display:flex;flex-direction:column;align-items:center;padding:9px 4px;border-radius:12px;border:1.5px solid #6f5222;background:#1e150c;color:#f4e6c8;font-size:15px}
+.ip-locs button small{font-size:11px;color:#d8bf8f}
+.ip-locs button.on{background:linear-gradient(#f2c063,#d99a35);color:#2a1a0c;border-color:#f6d58c}
+.ip-locs button.on small{color:#3a2410}
+.ip-locs button:disabled{opacity:.4}
+.ip-cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.ip-cats button{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1px solid #6f5222;background:#2a1d12;color:#f4e6c8;font-size:13.5px}
+.ip-cats button small{margin-left:4px;font-size:11px;color:#d8bf8f}
+.ip-cats button.on{background:#f2c063;color:#2a1a0c;border-color:#f6d58c}
+.ip-cats button.on small{color:#3a2410}
+.ip-q input{width:100%;box-sizing:border-box;font-size:15px;padding:8px 12px;border-radius:12px;border:1.5px solid #6f5222;background:#1e150c;color:#f4e6c8;margin-bottom:6px}
+.ip-note{font-size:12px;color:#d8bf8f;margin:0 2px 8px}
+.ip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;min-height:40dvh;align-content:start}
+.ip-none{grid-column:1/-1;padding:16px;text-align:center}
 </style>`);
 </script>

@@ -64,14 +64,14 @@ namespace CookingLife
             }
             foreach (var s in Workers(S, "fish"))
             {
-                double lv = Lv2(s, "fish"); var spots = new List<string> { "pier" }; if (lv >= 4) spots.Add("rocks"); if (S.Season == "夏" || S.Season == "秋") spots.Add("river");
+                double lv = Lv2(s, "fish"); var spots = new List<string> { "pier" }; if (lv >= 4) spots.Add("rocks"); spots.Add("river");
                 int n = 1 + (int)Math.Floor(lv / 3) + (R() < (lv % 3) / 3 ? 1 : 0); var got = new List<string>();
                 for (int i = 0; i < n; i++)
                 {
                     if (R() > .55 + lv * .04) continue;
-                    var sp = Fish.SpotOf(spots[(int)(R() * spots.Count)]); string f = sp.fish[0].id; double r = R(), acc = 0; foreach (var (id, p) in sp.fish) { acc += p; if (r <= acc) { f = id; break; } }
+                    var FL = Fish.FishList(S, spots[(int)(R() * spots.Count)]); string f = FL[0].id; double r = R() * FL.Sum(t => t.p), acc = 0; foreach (var (id, p) in FL) { acc += p; if (r <= acc) { f = id; break; } }
                     double wt = Fish.Stats.TryGetValue(f, out var st) ? Rnd(st.s0 + (st.s1 - st.s0) * Math.Pow(R(), 1.6 - lv * .05)) : 200;
-                    int q = (int)Clamp(Rnd(2.5 + lv * .2 + R()), 2, 5); S.InvAdd(f, 1, q, 100); S.seen.Add(f); got.Add($"{Db.I(f)?.name ?? f}（{wt}g）");
+                    int q = (int)Clamp(Rnd(2.5 + lv * .2 + R()), 2, 5); S.InvAdd(f, Db.I(f)?.unit == "g" ? wt : 1, q, 100); S.seen.Add(f); got.Add($"{Db.I(f)?.name ?? f}（{wt}g）");
                 }
                 o.Add($"{s.name}（釣り）：" + (got.Count > 0 ? string.Join("・", got) : "今日は釣れませんでした"));
                 s.fatigue = Math.Min(100, s.fatigue + 10); Add2(s, "fish", .06 * s.growth);

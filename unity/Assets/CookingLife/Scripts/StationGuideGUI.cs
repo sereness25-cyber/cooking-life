@@ -149,7 +149,7 @@ namespace CookingLife
                 if (burn) h.Add("焦げそう！ 火を弱めるか「皿に盛る」");
                 else if (ps.Any(p => p.form == "solid" && p.brB > .45 && p.brT < .15)) { line += "（裏返しどき）"; h.Add("下が焼けてきたよ。上になぞると裏返せる"); }
                 else if (egg != null && EggFry(egg) < 1) h.Add("白身が固まるまで待とう");
-                if (h.Count == 0) h.Add("上になぞると裏返す・空いた所をぐるぐるなぞると炒める");
+                if (h.Count == 0) h.Add("上になぞると裏返す・空いた所をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる");
                 bool done = ps.Count > 0 && ps.All(p => p.form == "liquid" && p.ing == "egg" ? EggFry(p) >= 1 : StCooked(p));
                 return (line, J2(), done ? "焼けた！「皿に盛る」を押そう" : null);
             }

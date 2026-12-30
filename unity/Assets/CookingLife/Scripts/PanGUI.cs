@@ -14,6 +14,7 @@ namespace CookingLife
         int cookSpeed = 1; bool cookPaused; float saveAcc;
         Rect panR; float ps = 1; const float PanKy = .457f; Vector2 panC;
         float stirLastAng = float.NaN;
+        float panPull; readonly List<(Vector2 p, float t)> tossPath = new List<(Vector2, float)>(); float tossCoolY = float.NaN, tossCoolT; int tossN;   // 指で振る（pantoss.js）
 
         void Update()
         {
@@ -43,7 +44,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + w - 108, y + 2, 50, 30), cookPaused ? "再開" : "停止", 12)) cookPaused = !cookPaused;
             if (Ui.Button(new Rect(x + w - 54, y + 2, 54, 30), "x" + cookSpeed, 13)) cookSpeed = cookSpeed == 1 ? 2 : cookSpeed == 2 ? 4 : 1;
             y += 36;
-            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空いた所を上へすばやくなぞると、鍋をふれます{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるなぞると炒める・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空いた所を上へすばやくなぞると、鍋をふれます{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるで炒める・ふちを手前に引くとあおる・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             // フライパン（絵 524×328、1mm = 1.955px、中心は絵の (263,123)）
             float areaH = Ui.H * .30f;
@@ -168,6 +169,8 @@ namespace CookingLife
             if (wood != null) { var cr = panR; GUI.DrawTextureWithTexCoords(cr, wood, new Rect(0, 0, 1, cr.height / cr.width * wood.width / wood.height)); }
             else Ui.Fill(panR, Ui.Hex("#3a2416"));
             float shake = P.shake > 0 ? -Mathf.Sin((float)P.shake * 12) * 8 * (float)P.shake : 0;
+            if (!(ptrOn && ptrKind == "pantoss")) panPull *= .7f;
+            shake += panPull;
             var c = panC + new Vector2(0, shake);
             // 炎
             if (P.heat > 0)
@@ -204,7 +207,7 @@ namespace CookingLife
             foreach (var p in P.pieces.OrderBy(q => q.y))
             {
                 var pc = PanPx(p.x, p.y) + new Vector2(0, shake);
-                if (p.jump > 0) { pc.y -= Mathf.Sin((float)p.jump * Mathf.PI) * 90 * ps; if (Event.current.type == EventType.Repaint) p.jump = Math.Max(0, p.jump - .04); }
+                if (p.jump > 0) { pc.y -= Mathf.Sin((float)p.jump * Mathf.PI) * (float)Cook.TossH * ps; if (Event.current.type == EventType.Repaint) p.jump = Math.Max(0, p.jump - .04); }
                 GUI.matrix = m0; GUIUtility.ScaleAroundPivot(new Vector2(1, PanKy), pc);
                 DrawCooked(p, pc, ps);
                 if (sel.Contains(p.id))
@@ -345,6 +348,7 @@ namespace CookingLife
             {
                 ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PanPieceAt(e.mousePosition);
                 ptrKind = ptrHit != null ? (ptrHit.form == "egg" ? "egg" : "panpiece") : "stir"; stirLastAng = float.NaN;
+                if (ptrHit == null && PanMM(e.mousePosition).magnitude > 106) { ptrKind = "pantoss"; tossPath.Clear(); tossPath.Add((e.mousePosition, Now)); tossCoolY = float.NaN; tossN = 0; }   // ふちを持つ
                 if (ptrHit != null) { var mm = PanMM(e.mousePosition); ptrOff = new Vector2((float)ptrHit.x - mm.x, (float)ptrHit.y - mm.y); }
                 e.Use(); return;
             }
@@ -360,6 +364,18 @@ namespace CookingLife
                     {
                         var mm = PanMM(e.mousePosition); var p = ptrHit; p.x = mm.x + ptrOff.x; p.y = mm.y + ptrOff.y;
                         double r = Math.Sqrt(p.x * p.x + p.y * p.y), R = 118 - Math.Min(p.fw, p.fh) / 3; if (r > R) { p.x *= R / r; p.y *= R / r; }
+                    }
+                }
+                else if (ptrKind == "pantoss")
+                {
+                    var mp = e.mousePosition; float now = Now; panPull = Mathf.Clamp(mp.y - ptrStart.y, -24, 44) * .7f;
+                    tossPath.Add((mp, now)); if (tossPath.Count > 200) tossPath.RemoveAt(0);
+                    if (!float.IsNaN(tossCoolY) && (mp.y < tossCoolY - 18 || now - tossCoolT > 450)) tossCoolY = float.NaN;
+                    if (float.IsNaN(tossCoolY))
+                    {
+                        var old = tossPath[tossPath.Count - 1]; for (int i = tossPath.Count - 1; i >= 0; i--) { if (now - tossPath[i].t > 160) break; old = tossPath[i]; }
+                        float pull = mp.y - old.p.y;
+                        if (pull >= 30) { Cook.Toss(Cl(pull / Math.Max(40, now - old.t) / 1.4, .25, 1.5)); S.LogStep("フライパンをあおる"); tossN++; tossCoolY = mp.y; tossCoolT = now; tossPath.Clear(); tossPath.Add((mp, now)); }
                     }
                 }
                 else if (ptrKind == "stir")
@@ -378,6 +394,7 @@ namespace CookingLife
             if (e.type == EventType.MouseUp)
             {
                 ptrOn = false; float dt = Now - ptrT0; ptrLast = e.mousePosition;
+                if (ptrKind == "pantoss") { panPull = 0; if (tossN == 0 && ptrMoved) Toast("フライパンのふちを持って、手前にシュッとすばやく引くと、あおれます"); else if (tossN > 0) State.Save(); e.Use(); return; }
                 if (ptrKind == "stir" && Cook.IsWok && dt < 380 && ptrStart.y - ptrLast.y > 40 && Mathf.Abs(ptrLast.x - ptrStart.x) < 80) { Cook.WokToss(); State.Save(); e.Use(); return; }
                 if (!ptrMoved && dt < 450) { if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear(); }
                 else if (ptrKind == "egg")
