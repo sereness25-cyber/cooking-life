@@ -310,6 +310,14 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
     mushroom: { '細切り': 'um42_mush_hoso' },
     fg_mi: { 'ぶつ切り': 'um42_fugu_butsu', '角切り': 'um42_fugu_kaku', '大きめの角切り': 'um42_fugu_kaku', '薄切り': 'um42_fugu_kiri', '切り付け': 'um42_fugu_kiri' } };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um43_：ふぐのアラ・ふぐ皮・ふぐひれのぶつ切り・角切り・切り付け、ふぐ白子の切り付け・細切り
+{ const B = p => ({ 'ぶつ切り': `um43_${p}_butsu`, '角切り': `um43_${p}_kaku`, '大きめの角切り': `um43_${p}_kaku`, '薄切り': `um43_${p}_kiri`, '切り付け': `um43_${p}_kiri` });
+  const M = { fg_ara: B('fara'), fg_skin: B('fskin'), fg_hire: B('hire'), fg_shirako: { '薄切り': 'um43_shira_kiri', '切り付け': 'um43_shira_kiri', '細切り': 'um43_shira_hoso' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um44_：牛レバー・牛ハツの薄切り・細切り
+{ const M = { b_liver: { '薄切り': 'um44_blv_usu', '切り付け': 'um44_blv_usu', '細切り': 'um44_blv_hoso' },
+    b_heart: { '薄切り': 'um44_bht_usu', '切り付け': 'um44_bht_usu', '細切り': 'um44_bht_hoso' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
