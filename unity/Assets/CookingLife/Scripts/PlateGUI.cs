@@ -66,7 +66,8 @@ namespace CookingLife
             var ss = PlateSelected();
             float selH = 100;
             var sr = new Rect(x, y, w, selH);
-            if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(sr, L.pieces.Count == 0 && L.pool.w <= 1 ? "フライパン・鍋の「皿に盛る」や、各場所の「移す」の「皿」で盛り付けます" : "食材をタップすると、回す・まとめるなどができます", 13, Ui.Muted, TextAnchor.MiddleCenter); }
+            if (ss.Count == 0) { Ui.Box(sr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f); Ui.Text(RtCan() ? new Rect(sr.x + 8, sr.y, sr.width - 166, sr.height) : sr, L.pieces.Count == 0 && L.pool.w <= 1 ? "フライパン・鍋の「皿に盛る」や、各場所の「移す」の「皿」で盛り付けます" : "食材をタップすると、回す・まとめるなどができます", 13, Ui.Muted, TextAnchor.MiddleCenter);
+                if (RtCan()) { var rb = new Rect(sr.xMax - 150, sr.y + 8, 140, 40); TutMark("onrice", rb); if (Ui.Button(rb, "ご飯にのせる", 14, true)) RtOnRice(); } }
             else { kmAt = sr; PlateSelPanel(plateR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
             y += ss.Count == 0 ? selH + 8 : kmUsedH + 8;
             float b3 = (w - 12) / 3;
@@ -165,6 +166,7 @@ namespace CookingLife
                 ("右に回す", () => { foreach (var q in ss) q.rot += Math.PI / 12; }),
             };
             if (ss.Count >= 2 && ss.All(q => q.ing == p.ing && q.look != "mix")) acts.Add(("まとめる", () => { var g = Kitchen.Gather(ss, S.plate.pieces); sel.Clear(); if (g != null) sel.Add(g.id); }));
+            if (RtCan() && ss.Any(q => !RtIsRice(q) && q.form != "liquid")) acts.Add(("ご飯にのせる", RtOnRice));
             acts.Add(("→まな板", () => { foreach (var q in ss.Where(q => q.form != "liquid")) { S.plate.pieces.Remove(q); q.rot = 0; q.x = (Kitchen.Rng.NextDouble() - .5) * 200; q.y = (Kitchen.Rng.NextDouble() - .5) * 120; S.board.Add(q); } sel.Clear(); }));
             acts.Add(("捨てる", () => Ask($"{(ss.Count == 1 ? Kitchen.PieceName(p) : ss.Count + "品")}を捨てますか？", "捨てる", () => { foreach (var q in ss) S.plate.pieces.Remove(q); S.waste += ss.Count; sel.Clear(); State.Save(); Toast($"{ss.Count}品を捨てた"); })));
             KmDraw(r, ss.Count, info, KmL(acts));
@@ -226,11 +228,11 @@ namespace CookingLife
                 }
             }
             var m0 = GUI.matrix;
-            foreach (var p in L.pieces)
+            foreach (var p in L.pieces.Where(RtIsRice).Concat(L.pieces.Where(q => !RtIsRice(q))))   // ご飯をいちばん下に描く
             {
                 var pc = PlatePx(p.x, p.y);
-                GUI.matrix = m0; if (Math.Abs(p.rot) > .001) GUIUtility.RotateAroundPivot((float)(p.rot * 180 / Math.PI), pc);
-                DrawCooked(p, pc, ls);
+                GUI.matrix = m0; if (Math.Abs(p.rot) > .001 && !RtIsRice(p)) GUIUtility.RotateAroundPivot((float)(p.rot * 180 / Math.PI), pc);
+                if (!RtDrawRice(p, pc)) DrawCooked(p, pc, ls);
                 if (sel.Contains(p.id))
                 {
                     float w = (float)p.fw * ls + 10, h = (float)p.fh * ls + 10; SelMark(pc, w, h, p);

@@ -136,6 +136,16 @@ static class Setup
                     System.Console.Error.WriteLine("SOAK " + Soak.Line(S.pan.pieces));
                     break;
                 }
+            case "ricetop0": case "ricetop1":   // 皿のご飯（山の絵）と、「ご飯にのせる」のあと
+                {
+                    app.Go("kitchen"); Set("station", "plate");
+                    foreach (var q in Kitchen.MakePieces("rice", 200, 2, 100)) { q.x = -40; q.y = 10; S.plate.pieces.Add(q); }
+                    foreach (var q in Kitchen.MakePieces("beef", 80, 2, 100)) { q.dims = new double[] { 90, 50, 4 }; q.fw = 90; q.fh = 50; q.x = 60; q.y = -40; q.core = q.maxCore = q.mxB = q.mxT = 85; S.plate.pieces.Add(q); }
+                    ((HashSet<int>)Get("sel")).Clear();
+                    if (scene == "ricetop1") Call("RtOnRice");
+                    System.Console.Error.WriteLine("RT " + string.Join(" ", S.plate.pieces.Select(q => q.ing + ":" + System.Math.Round(q.x) + "," + System.Math.Round(q.y))));
+                    break;
+                }
             case "marinate":   // ボウルのタレに豚ロースを30分漬けたあと（漬け込むボタンと、選んだ食材の情報）
             case "marinate-sheet":
                 {

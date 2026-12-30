@@ -1,6 +1,6 @@
 {
-"version": "0.78.2",
-"note": "わかめの千切りの絵",
+"version": "0.79.0",
+"note": "ご飯にのせる",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -70,7 +70,7 @@
 "Assets/CookingLife/Scripts/Parts.cs": "0429e0045ccb82be94c7514c43831e22173cfa24",
 "Assets/CookingLife/Scripts/Plan.cs": "2bf3d83dd02a83af7169df0547a92d37afc2732a",
 "Assets/CookingLife/Scripts/PlanGUI.cs": "b37cc3cc2c711cbd2f86491744ca0e75d551f38a",
-"Assets/CookingLife/Scripts/PlateGUI.cs": "ca07a4bfa33cc1f9187c23081ae6dcf9fb9ee9aa",
+"Assets/CookingLife/Scripts/PlateGUI.cs": "ee447c9262d66ad90826a6c58fc028c1ffc10107",
 "Assets/CookingLife/Scripts/PotGUI.cs": "de389f9d326aabc28cb1b1c75fb2b0b182b1b5f7",
 "Assets/CookingLife/Scripts/Quest.cs": "972755c94e3df8c7046d4f036dee4f9141d6ed6c",
 "Assets/CookingLife/Scripts/QuestGUI.cs": "287f0374fe2c4fddc698146126d4b71a6358727c",
@@ -81,6 +81,7 @@
 "Assets/CookingLife/Scripts/Rest.cs": "5e6151f3887b822eb19cf1c6cdcaf5e12333dc09",
 "Assets/CookingLife/Scripts/RestGUI.cs": "cb3ce74c994e47b608eb3d61ce8fdff51ebd528a",
 "Assets/CookingLife/Scripts/RestSimGUI.cs": "9993b1c5820e8e20a59ce337b2be8f9a1ffd6594",
+"Assets/CookingLife/Scripts/RiceTopGUI.cs": "f7ce74f35a449c26f3af6be915fcacd7d9d002e0",
 "Assets/CookingLife/Scripts/SaveMove.cs": "a2e829897eb70fa9823c477e6bc25a68185dd572",
 "Assets/CookingLife/Scripts/SaveMoveGUI.cs": "9651d76a80412c0b26cade8114320bf916170d99",
 "Assets/CookingLife/Scripts/SeasonEvent.cs": "87d8686eda8e832bd8b3f3777852b6b4bb6bfce4",
@@ -4825,6 +4826,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "4b75b9cc25dbc5869b09d01f572c4f7d869291a6"
+"Assets/Resources/CookingLife/version.txt": "05751faa8de38463385936062259f376bf6c491a"
 }
 }
