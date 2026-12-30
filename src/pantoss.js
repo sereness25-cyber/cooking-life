@@ -28,7 +28,10 @@ toss = function (str) {
 const _onDownPT = onDown;
 onDown = function (e) {
   _onDownPT(e);
-  const pt = UI.ptr; if (!pt || UI.station !== 'pan' || pt.hit || pt.kind !== 'stir') return;
+  const pt = UI.ptr; if (!pt || UI.station !== 'pan') return;
+  // 食材の上からでも、なぞると炒める（中華鍋は振る）。上にすばやくなぞると、その食材を裏返す（ユーザーの希望）
+  if (pt.kind === 'panpiece') { pt.flipHit = pt.hit; pt.kind = 'stir'; return; }
+  if (pt.hit || pt.kind !== 'stir') return;
   const [mx, my] = toMM('pan', pt.x, pt.y);
   if (Math.hypot(mx, my) > PT_RIM) { pt.kind = 'pantoss'; pt.coolY = null; }
 };
@@ -51,7 +54,13 @@ onMove = function (e) {
 };
 const _onUpPT = onUp;
 onUp = function (e) {
-  const pt = UI.ptr; if (!pt || pt.kind !== 'pantoss') return _onUpPT(e);
+  const pt = UI.ptr;
+  if (pt && pt.kind === 'stir' && pt.flipHit && UI.station === 'pan' && !(typeof isWok === 'function' && isWok())) {
+    const last = pt.path[pt.path.length - 1], dt = performance.now() - pt.t0;
+    if (dt < 350 && last[1] - pt.y < -20) { UI.ptr = null; flipPiece(pt.flipHit); logStep(`${pieceName(pt.flipHit)}を裏返す`); updateKitchen(); return; }
+    if (!pt.moved) pt.hit = pt.flipHit;   // タップは今までどおり選ぶ
+  }
+  if (!pt || pt.kind !== 'pantoss') return _onUpPT(e);
   UI.ptr = null; UI.panPull = 0;
   if (!pt.tossed && pt.moved) toast('フライパンのふちを持って、手前にシュッとすばやく引くと、あおれます');
   updateKitchen();

@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.75.3';</script>
+<script>var CL_VER='0.75.4';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -5837,7 +5837,7 @@ function extraChips(st) {
     if (b && b.sushi.stage !== 'rolling' && specLv('nigiri') >= 2) { const d = b.sushi.dens || 0; h += `<div class="chip">握り ${specLv('nigiri') >= 2 ? `<span class="num">${Math.round(d * 100)}</span>（適正48〜76）` : d < .3 ? 'ゆるい' : d < .8 ? 'いい感じ' : 'かたい'}・形 ${Math.min(5, b.sushi.taps || 0)}/5</div>`; }
     if (b && b.sushi.stage === 'rolling' && specLv('maki') >= 2) h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
   }
-  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：空いた所を上へすばやくなぞると、鍋をふれます${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
+  if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：中を上へすばやくなぞると、鍋をふれます${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
   if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
   if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸して作ります（フタをするのがおすすめ）</div>'; }
   return h;
@@ -12725,9 +12725,9 @@ const STG = {
   ] },
   pan: { title: 'フライパンでできること', defs: [
     { name: '目玉焼き', in: '油・卵', how: '火をつけて、卵を焼く（白身が固まるまで）', next: '焼けたら「皿に盛る」→「完成！」', items: [['oil', 5], ['egg', 1]] },
-    { name: 'スクランブルエッグ', in: '油・卵液（ボウルで作る）', how: '空いた所をぐるぐるなぞって炒める', next: 'ふんわり固まったら「皿に盛る」' },
+    { name: 'スクランブルエッグ', in: '油・卵液（ボウルで作る）', how: '中をぐるぐるなぞって炒める', next: 'ふんわり固まったら「皿に盛る」' },
     { name: 'ハンバーグ', in: '成形したハンバーグだね', how: '焼いて、上になぞって裏返す。フタをすると中まで火が通る', next: '両面が焼けて中まで火が通ったら「皿に盛る」' },
-    { name: '野菜炒め', in: '切った野菜・油', how: '強めの火で、空いた所をぐるぐるなぞって炒める／ふちを持って手前に引いてあおる', next: '火が通ったら、調味料で味をつけて「皿に盛る」' },
+    { name: '野菜炒め', in: '切った野菜・油', how: '強めの火で、中をぐるぐるなぞって炒める／ふちを持って手前に引いてあおる', next: '火が通ったら、調味料で味をつけて「皿に盛る」' },
     { name: '肉・魚を焼く', in: '肉や魚の切り身・油', how: '両面を焼く（上になぞって裏返す）', next: '中まで火が通ったら「皿に盛る」' }
   ] },
   pot: { title: '鍋でできること', defs: [
@@ -12810,7 +12810,7 @@ function stgStatus(st) {
     if (burn) h.push('焦げそう！ 火を弱めるか「皿に盛る」');
     else if (ps.some(p => p.form === 'solid' && p.brB > .45 && p.brT < .15)) { line += '（裏返しどき）'; h.push('下が焼けてきたよ。上になぞると裏返せる'); }
     else if (egg && eggFry(egg) < 1) h.push('白身が固まるまで待とう');
-    if (!h.length) h.push('上になぞると裏返す・空いた所をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる');
+    if (!h.length) h.push('上になぞると裏返す・中をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる');
     const done = ps.length && ps.every(p => p.form === 'liquid' && p.ing === 'egg' ? eggFry(p) >= 1 : stgCooked(p));
     return [line, h.slice(0, 2).join('／'), done ? '焼けた！「皿に盛る」を押そう' : null];
   }
@@ -17340,7 +17340,7 @@ const _refreshHudHT = refreshHud; refreshHud = function () { const r = _refreshH
 document.head.insertAdjacentHTML('beforeend', `<style>
 #hud .chip{font-size:11.5px;padding:3px 8px;background:rgba(28,18,10,.72)!important;backdrop-filter:blur(2px)}
 #hud .chip.big{font-size:13px}
-#hud .ht-tip{transition:opacity .5s}
+#hud .ht-tip{transition:opacity .5s;pointer-events:none}
 #hud .ht-tip.ht-off{opacity:0;pointer-events:none;display:none}
 </style>`);
 // 養殖場「種苗を入れる」：説明が細く縦に並ばないよう、説明の下にボタンを並べる
@@ -18623,7 +18623,10 @@ toss = function (str) {
 const _onDownPT = onDown;
 onDown = function (e) {
   _onDownPT(e);
-  const pt = UI.ptr; if (!pt || UI.station !== 'pan' || pt.hit || pt.kind !== 'stir') return;
+  const pt = UI.ptr; if (!pt || UI.station !== 'pan') return;
+  // 食材の上からでも、なぞると炒める（中華鍋は振る）。上にすばやくなぞると、その食材を裏返す（ユーザーの希望）
+  if (pt.kind === 'panpiece') { pt.flipHit = pt.hit; pt.kind = 'stir'; return; }
+  if (pt.hit || pt.kind !== 'stir') return;
   const [mx, my] = toMM('pan', pt.x, pt.y);
   if (Math.hypot(mx, my) > PT_RIM) { pt.kind = 'pantoss'; pt.coolY = null; }
 };
@@ -18646,7 +18649,13 @@ onMove = function (e) {
 };
 const _onUpPT = onUp;
 onUp = function (e) {
-  const pt = UI.ptr; if (!pt || pt.kind !== 'pantoss') return _onUpPT(e);
+  const pt = UI.ptr;
+  if (pt && pt.kind === 'stir' && pt.flipHit && UI.station === 'pan' && !(typeof isWok === 'function' && isWok())) {
+    const last = pt.path[pt.path.length - 1], dt = performance.now() - pt.t0;
+    if (dt < 350 && last[1] - pt.y < -20) { UI.ptr = null; flipPiece(pt.flipHit); logStep(`${pieceName(pt.flipHit)}を裏返す`); updateKitchen(); return; }
+    if (!pt.moved) pt.hit = pt.flipHit;   // タップは今までどおり選ぶ
+  }
+  if (!pt || pt.kind !== 'pantoss') return _onUpPT(e);
   UI.ptr = null; UI.panPull = 0;
   if (!pt.tossed && pt.moved) toast('フライパンのふちを持って、手前にシュッとすばやく引くと、あおれます');
   updateKitchen();

@@ -21,9 +21,9 @@ namespace CookingLife
                 new StDef { name = "魚をおろす", inn = "丸ごとの魚", how = "冷蔵庫から出すと、解体の画面でおろせる", next = "切り身にしたら、焼いたり寿司にしたりできるよ", note = null, items = null } }),
             ["pan"] = ("フライパンでできること", new[] {
                 new StDef { name = "目玉焼き", inn = "油・卵", how = "火をつけて、卵を焼く（白身が固まるまで）", next = "焼けたら「皿に盛る」→「完成！」", note = null, items = new[] { ("oil", 5.0), ("egg", 1.0) } },
-                new StDef { name = "スクランブルエッグ", inn = "油・卵液（ボウルで作る）", how = "空いた所をぐるぐるなぞって炒める", next = "ふんわり固まったら「皿に盛る」", note = null, items = null },
+                new StDef { name = "スクランブルエッグ", inn = "油・卵液（ボウルで作る）", how = "中をぐるぐるなぞって炒める", next = "ふんわり固まったら「皿に盛る」", note = null, items = null },
                 new StDef { name = "ハンバーグ", inn = "成形したハンバーグだね", how = "焼いて、上になぞるで裏返す。フタをすると中まで火が通る", next = "両面が焼けて中まで火が通ったら「皿に盛る」", note = null, items = null },
-                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、空いた所をぐるぐるなぞって炒める／ふちを持って手前に引いてあおる", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
+                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、中をぐるぐるなぞって炒める／ふちを持って手前に引いてあおる", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
                 new StDef { name = "肉・魚を焼く", inn = "肉や魚の切り身・油", how = "両面を焼く（上になぞるで裏返す）", next = "中まで火が通ったら「皿に盛る」", note = null, items = null } }),
             ["pot"] = ("鍋でできること", new[] {
                 new StDef { name = "ゆで卵", inn = "水・卵", how = "火をつけて、沸いたら卵を入れて待つ", next = "ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり", note = "材料を出すと、卵は水から入ります", items = new[] { ("water", 800.0), ("egg", 2.0) } },
@@ -149,7 +149,7 @@ namespace CookingLife
                 if (burn) h.Add("焦げそう！ 火を弱めるか「皿に盛る」");
                 else if (ps.Any(p => p.form == "solid" && p.brB > .45 && p.brT < .15)) { line += "（裏返しどき）"; h.Add("下が焼けてきたよ。上になぞると裏返せる"); }
                 else if (egg != null && EggFry(egg) < 1) h.Add("白身が固まるまで待とう");
-                if (h.Count == 0) h.Add("上になぞると裏返す・空いた所をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる");
+                if (h.Count == 0) h.Add("上になぞると裏返す・中をぐるぐるなぞると炒める・ふちを持って手前にシュッと引くとあおる");
                 bool done = ps.Count > 0 && ps.All(p => p.form == "liquid" && p.ing == "egg" ? EggFry(p) >= 1 : StCooked(p));
                 return (line, J2(), done ? "焼けた！「皿に盛る」を押そう" : null);
             }

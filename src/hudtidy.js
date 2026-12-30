@@ -16,7 +16,7 @@ const _refreshHudHT = refreshHud; refreshHud = function () { const r = _refreshH
 document.head.insertAdjacentHTML('beforeend', `<style>
 #hud .chip{font-size:11.5px;padding:3px 8px;background:rgba(28,18,10,.72)!important;backdrop-filter:blur(2px)}
 #hud .chip.big{font-size:13px}
-#hud .ht-tip{transition:opacity .5s}
+#hud .ht-tip{transition:opacity .5s;pointer-events:none}
 #hud .ht-tip.ht-off{opacity:0;pointer-events:none;display:none}
 </style>`);
 // 養殖場「種苗を入れる」：説明が細く縦に並ばないよう、説明の下にボタンを並べる

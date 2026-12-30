@@ -1,6 +1,6 @@
 {
-"version": "0.75.3",
-"note": "フライパンのあおるボタンを消した",
+"version": "0.75.4",
+"note": "フライパン・中華鍋を食材の上からでもなぞれるように",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -65,7 +65,7 @@
 "Assets/CookingLife/Scripts/MarketGUI2.cs": "78d21318e8be00ab87242c5c12106f4771a8851a",
 "Assets/CookingLife/Scripts/MyRecipe.cs": "15277d6057fad3a426d646dda0ad95ab45a1f9ea",
 "Assets/CookingLife/Scripts/OvenGUI.cs": "75dce43c33b8657d6587ac980f721cdc93f1131c",
-"Assets/CookingLife/Scripts/PanGUI.cs": "dc8c00677c465cd915bcfb08dac025354f061e15",
+"Assets/CookingLife/Scripts/PanGUI.cs": "fa0d096cb4317275eacee482a6f4a9dc1e8d1e26",
 "Assets/CookingLife/Scripts/Parts.cs": "0429e0045ccb82be94c7514c43831e22173cfa24",
 "Assets/CookingLife/Scripts/Plan.cs": "2bf3d83dd02a83af7169df0547a92d37afc2732a",
 "Assets/CookingLife/Scripts/PlanGUI.cs": "b37cc3cc2c711cbd2f86491744ca0e75d551f38a",
@@ -96,7 +96,7 @@
 "Assets/CookingLife/Scripts/StaffGUI.cs": "f406cec67ff94cac923c63d423eed748b18c7d5d",
 "Assets/CookingLife/Scripts/StaffNextGUI.cs": "a666781dbbeaacf5f0c9e4bc5c79406392cd0e17",
 "Assets/CookingLife/Scripts/State.cs": "0f4bdc29ad219600ee32ab51ec3271f29102c69b",
-"Assets/CookingLife/Scripts/StationGuideGUI.cs": "75365abcbd25c0073a32b7f2a9654af67c3d1572",
+"Assets/CookingLife/Scripts/StationGuideGUI.cs": "27e204e3e86ef0341e9c2c2dfbc68c0f7ac7e980",
 "Assets/CookingLife/Scripts/Sushi.cs": "3ae0614ba8d685e9fa1015b5b97e055b31204139",
 "Assets/CookingLife/Scripts/SushiGUI.cs": "a0818c009a53d87c7e28caf6c16529a4047f98c9",
 "Assets/CookingLife/Scripts/ToolsGUI.cs": "f1b6c7ebcce408f95cd90c4b2e9a5ec20ff78c7c",
@@ -4631,6 +4631,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "fec866cd3011561cb102ea48d54b0b3d7451c542"
+"Assets/Resources/CookingLife/version.txt": "75c7cf8fabaf66ab85b48406ae7e2f317016c403"
 }
 }

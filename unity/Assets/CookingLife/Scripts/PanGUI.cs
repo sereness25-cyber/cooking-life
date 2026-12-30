@@ -44,7 +44,7 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + w - 108, y + 2, 50, 30), cookPaused ? "再開" : "停止", 12)) cookPaused = !cookPaused;
             if (Ui.Button(new Rect(x + w - 54, y + 2, 54, 30), "x" + cookSpeed, 13)) cookSpeed = cookSpeed == 1 ? 2 : cookSpeed == 2 ? 4 : 1;
             y += 36;
-            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：空いた所を上へすばやくなぞると、鍋をふれます{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるで炒める・ふちを手前に引くとあおる・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
+            Ui.Text(new Rect(x, y, w, 20), tool.wok ? $"中華鍋：中を上へすばやくなぞると、鍋をふれます{(S.SpecLv("wokheat") >= 2 ? "・適温230〜280℃" : "")}・ぐるぐるなぞると炒める" : "上になぞると裏返す・ぐるぐるで炒める・ふちを手前に引くとあおる・卵は下へなぞって割る", 12, Ui.Gold2, TextAnchor.MiddleCenter, false);
             y += 22;
             // フライパン（絵 524×328、1mm = 1.955px、中心は絵の (263,123)）
             float areaH = Ui.H * .30f;
@@ -346,7 +346,7 @@ namespace CookingLife
             if (e.type == EventType.MouseDown && panR.Contains(e.mousePosition))
             {
                 ptrOn = true; ptrMoved = false; ptrStart = ptrLast = e.mousePosition; ptrT0 = Now; ptrHit = PanPieceAt(e.mousePosition);
-                ptrKind = ptrHit != null ? (ptrHit.form == "egg" ? "egg" : "panpiece") : "stir"; stirLastAng = float.NaN;
+                ptrKind = ptrHit != null && ptrHit.form == "egg" ? "egg" : "stir"; stirLastAng = float.NaN;   // 食材の上からでも、なぞると炒める（中華鍋は振る）。上にすばやくなぞると裏返す（ユーザーの希望）
                 if (ptrHit == null && PanMM(e.mousePosition).magnitude > 106) { ptrKind = "pantoss"; tossPath.Clear(); tossPath.Add((e.mousePosition, Now)); tossCoolY = float.NaN; tossN = 0; }   // ふちを持つ
                 if (ptrHit != null) { var mm = PanMM(e.mousePosition); ptrOff = new Vector2((float)ptrHit.x - mm.x, (float)ptrHit.y - mm.y); }
                 e.Use(); return;
@@ -396,6 +396,7 @@ namespace CookingLife
                 if (ptrKind == "pantoss") { panPull = 0; if (tossN == 0 && ptrMoved) Toast("フライパンのふちを持って、手前にシュッとすばやく引くと、あおれます"); else if (tossN > 0) State.Save(); e.Use(); return; }
                 if (ptrKind == "stir" && Cook.IsWok && dt < 380 && ptrStart.y - ptrLast.y > 40 && Mathf.Abs(ptrLast.x - ptrStart.x) < 80) { Cook.WokToss(); State.Save(); e.Use(); return; }
                 if (!ptrMoved && dt < 450) { if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear(); }
+                else if (ptrKind == "stir" && ptrHit != null && !Cook.IsWok && dt < 350 && ptrLast.y - ptrStart.y < -20) { var m = Cook.Flip(ptrHit); if (m != null) Toast(m); }
                 else if (ptrKind == "egg")
                 {
                     float dy = (ptrLast.y - ptrStart.y) / ps / PanKy; float sp = dy / Math.Max(1, dt);
