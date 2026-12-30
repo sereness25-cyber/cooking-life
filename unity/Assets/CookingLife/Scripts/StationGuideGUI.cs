@@ -23,7 +23,7 @@ namespace CookingLife
                 new StDef { name = "目玉焼き", inn = "油・卵", how = "火をつけて、卵を焼く（白身が固まるまで）", next = "焼けたら「皿に盛る」→「完成！」", note = null, items = new[] { ("oil", 5.0), ("egg", 1.0) } },
                 new StDef { name = "スクランブルエッグ", inn = "油・卵液（ボウルで作る）", how = "空いた所をぐるぐるなぞって炒める", next = "ふんわり固まったら「皿に盛る」", note = null, items = null },
                 new StDef { name = "ハンバーグ", inn = "成形したハンバーグだね", how = "焼いて、上になぞるで裏返す。フタをすると中まで火が通る", next = "両面が焼けて中まで火が通ったら「皿に盛る」", note = null, items = null },
-                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、空いた所をぐるぐるなぞって炒める／「あおる」", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
+                new StDef { name = "野菜炒め", inn = "切った野菜・油", how = "強めの火で、空いた所をぐるぐるなぞって炒める／ふちを持って手前に引いてあおる", next = "火が通ったら、調味料で味をつけて「皿に盛る」", note = null, items = null },
                 new StDef { name = "肉・魚を焼く", inn = "肉や魚の切り身・油", how = "両面を焼く（上になぞるで裏返す）", next = "中まで火が通ったら「皿に盛る」", note = null, items = null } }),
             ["pot"] = ("鍋でできること", new[] {
                 new StDef { name = "ゆで卵", inn = "水・卵", how = "火をつけて、沸いたら卵を入れて待つ", next = "ゆでたら「取り出す」→ まな板で切ったり、皿に盛ったり", note = "材料を出すと、卵は水から入ります", items = new[] { ("water", 800.0), ("egg", 2.0) } },

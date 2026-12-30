@@ -218,7 +218,7 @@ function updateActions() {
     if (mix && Object.keys(mix.comp).every(c => isSeason(c) || ING[c].kind === 'season') && k.bowl.pieces.length === 1) h += actBtn('savesauce', 'オリジナル調味料として保存');
   } else if (st === 'pan') {
     const P = k.pan;
-    h += actBtn('toss', 'あおる') + actBtn('lid', P.lid ? 'フタを取る' : 'フタをする', { cls: P.lid ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('toplate', '皿に盛る', { cls: 'pri' }) + actBtn('flipall', '全部裏返す') + actBtn('selall', '全選択') + actBtn('cleanpan', 'フライパンを洗う');
+    h += actBtn('lid', P.lid ? 'フタを取る' : 'フタをする', { cls: P.lid ? 'on' : '' }) + actBtn('taste', '味見') + actBtn('toplate', '皿に盛る', { cls: 'pri' }) + actBtn('flipall', '全部裏返す') + actBtn('selall', '全選択') + actBtn('cleanpan', 'フライパンを洗う');
   } else if (st === 'pot') {
     const Q = k.pot;
     h += actBtn('lid', Q.lid ? 'フタを取る' : 'フタをする', { cls: Q.lid ? 'on' : '' }) + actBtn('stir', 'かき混ぜる') + actBtn('ladle', '量って盛る', { cls: 'pri' });

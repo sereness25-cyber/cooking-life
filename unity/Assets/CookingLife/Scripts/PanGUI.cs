@@ -71,12 +71,11 @@ namespace CookingLife
             else { kmAt = sr; PanSelPanel(panR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
             y += ss.Count == 0 ? selH + 6 : kmUsedH + 6;
             // ボタン
-            float b4 = (w - 18) / 4;
+            float b4 = (w - 12) / 3;   // 「あおる」ボタンは消した（ふちを持って手前に引いてあおる。ユーザーの希望）
             IngSeaBtns(new Rect(x, y, b4, 44), "pan");
-            if (Ui.Button(new Rect(x + (b4 + 6), y, b4, 44), "あおる", 15, false, P.pieces.Count > 0)) { Cook.Toss(); State.Save(); }
-            if (Tab(new Rect(x + (b4 + 6) * 2, y, b4, 44), P.lid ? "フタを取る" : "フタをする", P.lid, 13)) { P.lid = !P.lid; State.Save(); }
-            TutMark("toplate", new Rect(x + (b4 + 6) * 3, y, b4, 44));
-            if (Ui.Button(new Rect(x + (b4 + 6) * 3, y, b4, 44), sel.Count > 0 ? "選んだのを盛る" : "皿に盛る", sel.Count > 0 ? 12 : 15, true, P.pieces.Count > 0 || P.pool.w > .5))
+            if (Tab(new Rect(x + (b4 + 6), y, b4, 44), P.lid ? "フタを取る" : "フタをする", P.lid, 13)) { P.lid = !P.lid; State.Save(); }
+            TutMark("toplate", new Rect(x + (b4 + 6) * 2, y, b4, 44));
+            if (Ui.Button(new Rect(x + (b4 + 6) * 2, y, b4, 44), sel.Count > 0 ? "選んだのを盛る" : "皿に盛る", sel.Count > 0 ? 12 : 15, true, P.pieces.Count > 0 || P.pool.w > .5))
             { Cook.PanToPlate(PanSelected()); GoPlate("皿に盛った"); return; }
             y += 50;
             float b3 = (w - 12) / 3;
