@@ -322,6 +322,10 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 { const B = p => ({ 'ぶつ切り': `um45_${p}_butsu`, '角切り': `um45_${p}_butsu`, '大きめの角切り': `um45_${p}_butsu`, '薄切り': `um45_${p}_kiri`, '切り付け': `um45_${p}_kiri` });
   const M = { s_harasu: B('shr'), s_kama: B('skm') };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um46_：鮭の背身・鮭の頭（氷頭）のぶつ切り・切り付け（角切りはぶつ切り、薄切りは切り付けの絵）
+{ const B = p => ({ 'ぶつ切り': `um46_${p}_butsu`, '角切り': `um46_${p}_butsu`, '大きめの角切り': `um46_${p}_butsu`, '薄切り': `um46_${p}_kiri`, '切り付け': `um46_${p}_kiri` });
+  const M = { s_mi: B('smi'), s_head: B('shd') };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
