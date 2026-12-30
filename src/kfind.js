@@ -20,7 +20,7 @@ updateTop = function () {
     const ids = i.ids || [], names = ids.map(id => (ING[id] || {}).name || id);
     const amt = (i.label.match(/\s(\d[\d.]*g〜?|×\d+)$/) || [])[1] || '';
     const main = names.length > 2 ? `${names[0]} など${names.length}種のどれか` : names.join(' か ');
-    return `<div class="kg-i ${i.ok ? 'ok' : 'ng'}"><i>${i.ok ? '✓' : '✕'}</i><span><b>${esc(main)}</b>${amt ? `<em>${esc(amt)}</em>` : ''}${names.length > 2 ? `<small>${esc(names.join('・'))}</small>` : ''}</span></div>`;
+    return `<div class="kg-i ${i.ok ? 'ok' : 'ng'}"><i>${i.ok ? '✓' : '✕'}</i><span><b>${esc(main)}${i.cut ? `（${esc(i.cut)}）` : ''}</b>${amt ? `<em>${esc(amt)}</em>` : ''}${names.length > 2 ? `<small>${esc(names.join('・'))}</small>` : ''}</span></div>`;
   };
   g.innerHTML = `<div class="kg-h"><b class="kg-n">📖 ${esc(gd.name)}${(gd.n || 1) > 1 ? `（${gd.n}人分）` : ''}</b>`
     + `<span class="kg-st ${miss ? 'ng' : 'ok'}">材料 ${okN}/${ings.length}</span>`

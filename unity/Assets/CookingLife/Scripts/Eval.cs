@@ -393,6 +393,20 @@ namespace CookingLife
 
         // ---------- レシピの判定 ----------
         static double Bread(Features f) => Clamp((f.proofMax > .6 ? .5 : 0) + (f.glutenMax > .6 ? .5 : 0), 0, 1);   // パン生地の発酵・こね（bakery.js の breadChk）
+        // 料理の材料の切り方（recipecut.js と同じ）：切り方がちがう材料
+        public static List<(string id, string cs, string want)> CutWrong(Recipe r, Features f)
+        {
+            var o = new List<(string, string, string)>(); if (r == null || f == null) return o;
+            foreach (var n in r.need)
+            {
+                if (n.c == null) continue;
+                var ids = n.ids.Where(id => f.G(id) > 0).ToList(); if (ids.Count == 0) continue;
+                var id = ids.OrderByDescending(x => f.G(x)).First(); if (!f.cutOf.TryGetValue(id, out var cs) || string.IsNullOrEmpty(cs)) continue;
+                var ok = n.c.Split('|'); if (!ok.Contains(cs)) o.Add((id, cs, ok[0]));
+            }
+            return o;
+        }
+        static double CutFactor(Recipe r, Features f) { int nc = r.need.Count(n => n.c != null); return nc > 0 ? 1 - .45 * CutWrong(r, f).Count / nc : 1; }
         static readonly Dictionary<string, Func<Features, double>> Chk = BuildChk();
         static Dictionary<string, Func<Features, double>> BuildChk()
         {
@@ -487,7 +501,7 @@ namespace CookingLife
                 else got += w;
             }
             double sc = got / tot;
-            if (Chk.TryGetValue(r.id, out var chk)) sc *= Lerp(.55, 1, chk(f));
+            { bool hc = Chk.TryGetValue(r.id, out var chk); double cf = CutFactor(r, f); if (hc || r.need.Any(n => n.c != null)) sc *= Lerp(.55, 1, (hc ? chk(f) : 1) * cf); }   // 切り方（recipecut.js）
             var allowed = new HashSet<string>(r.need.SelectMany(n => n.ids).Concat(r.opt));
             double extra = 0; foreach (var i in main) if (!allowed.Contains(i)) { double sh = f.ingG[i] / mainW; if (sh > .08) extra += sh > .3 ? .28 : .13; }
             return sc - Math.Min(.5, extra);
@@ -743,7 +757,10 @@ namespace CookingLife
             ev.cost = f.ingG.Sum(kv => kv.Value * UnitCost(kv.Key));
             ev.avgQ = pieces.Count > 0 ? pieces.Sum(p => p.q * p.w) / pieces.Sum(p => p.w) : 2;
             ev.burntShare = burntShare; ev.soup = f.soup;
-            ChefPts.Apply(ev); Makanai.Apply(ev); IngBonus.Apply(ev, pieces0, pool); return ev;
+            ChefPts.Apply(ev); Makanai.Apply(ev); IngBonus.Apply(ev, pieces0, pool);
+            { var rr = ev.match != null && Db.RecipeOf.TryGetValue(ev.match, out var r0) ? r0 : null;
+              if (rr != null && ev.f != null && ev.cls != "調理失敗") foreach (var (id, cs, want) in CutWrong(rr, ev.f)) ev.notes.Add($"{Db.I(id).name}は{want}にすると、{rr.name}らしくなります（今は{cs}）"); }
+            return ev;
         }
     }
 }

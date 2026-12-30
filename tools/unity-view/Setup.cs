@@ -108,6 +108,19 @@ static class Setup
                 Board("p_loin", "knife", 200);
                 Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == "cube"));
                 ((HashSet<int>)Get("sel")).Clear(); break;
+            case "rcut":   // 料理の材料の切り方（recipecut.js）：牛丼を薄切り・ぶつ切り・丸ごとで判定して、レシピの表示も見る
+                {
+                    foreach (var (nm, d) in new[] { ("薄切り", new double[] { 60, 30, 3 }), ("ぶつ切り", new double[] { 40, 25, 18 }), ("丸ごと", null) })
+                    {
+                        var ps = new List<Piece>(); foreach (var (id, g) in new[] { ("beef", 60.0), ("onion", 30.0), ("rice", 100.0), ("soy", 4.0) }) ps.AddRange(Kitchen.MakePieces(id, g, 3, 100));
+                        foreach (var q in ps) { q.hist["boil"] = 30; q.maxCore = 90; q.core = 80; if (q.ing == "beef" && d != null) { q.cut = true; q.dims = (double[])d.Clone(); } if (q.ing == "onion") { q.cut = true; q.dims = new double[] { 60, 30, 4 }; } }
+                        var ev = Eval.Evaluate(ps, null, null);
+                        System.Console.Error.WriteLine($"RCUT {nm}: {ev.cls} {ev.name} {ev.matchScore:0.000} / {ev.notes.LastOrDefault()}");
+                    }
+                    app.Go("kitchen"); Set("station", "board");
+                    var r = Db.RecipeOf["gyudon"]; S.discovered[r.id] = 1; S.guide = new GuideRef { type = "builtin", bid = r.id }; Call("GuideSheet");
+                    break;
+                }
             case "drawer-recipe":   // 食材を出す（レシピを選んでいるとき：「このレシピで使う」のタブ）
                 app.Go("kitchen"); Set("station", "board");
                 foreach (var id in new[] { "onion", "carrot", "potato", "beef", "pork", "tomato", "cabbage" }) S.InvAdd(id, 300, 3, 100);

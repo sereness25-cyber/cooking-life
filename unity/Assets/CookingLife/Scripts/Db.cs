@@ -32,7 +32,7 @@ namespace CookingLife
     /// <summary>肉・魚の部位の性質（ブラウザ版 PARTS）</summary>
     public class Part { public double fat, tender, coll, grain, crunchy, umami; public bool byp, toxic; public string sp, lb; }
 
-    public class Need { public string i, m; public double g; public string[] ids; }
+    public class Need { public string i, m, c; public double g; public string[] ids; }   // c：合う切り方（recipecut.js）
     public class Recipe
     {
         public string id, name, genre, spr, art, spec; public bool partLevel;   // art：その料理の絵（食材の絵ではない）
@@ -158,7 +158,7 @@ namespace CookingLife
             foreach (var x in J.L(J.G(o, "recipes")))
             {
                 var r = new Recipe { id = J.S(x, "id"), name = J.S(x, "name"), genre = J.S(x, "genre"), spr = J.S(x, "spr", null), art = J.S(x, "art", null), spec = J.S(x, "spec", null), partLevel = J.B(x, "partLevel") };
-                foreach (var n in J.L(J.G(x, "need"))) { var nd = new Need { i = J.S(n, "i"), m = J.S(n, "m", null), g = J.D(n, "g") }; nd.ids = nd.i.Split('|'); r.need.Add(nd); }
+                foreach (var n in J.L(J.G(x, "need"))) { var nd = new Need { i = J.S(n, "i"), m = J.S(n, "m", null), c = J.S(n, "c", null), g = J.D(n, "g") }; nd.ids = nd.i.Split('|'); r.need.Add(nd); }
                 foreach (var t in J.L(J.G(x, "opt"))) r.opt.Add(J.Str(t));
                 foreach (var t in J.L(J.G(x, "steps"))) r.steps.Add(J.Str(t));
                 Recipes.Add(r); RecipeOf[r.id] = r;

@@ -190,7 +190,7 @@ namespace CookingLife
                 DishPic(new Rect(x, y, w, Mathf.Min(200, w * .55f)), r, lk); y += Mathf.Min(200, w * .55f) + 4;
                 Line(lk ? "まだ作っていない料理：作ると、名前とできあがりの見本が見られます" : "完成見本", 11, Ui.Muted);
             }
-            Line("必要：" + string.Join("、", r.need.Select(n => string.Join("か", n.ids.Select(IngName)) + (n.m != null && MethName.TryGetValue(n.m, out var mn) ? $"（{mn}）" : ""))), 13);
+            Line("必要：" + string.Join("、", r.need.Select(n => string.Join("か", n.ids.Select(IngName)) + (n.c != null ? $"（{n.c.Split('|')[0]}）" : "") + (n.m != null && MethName.TryGetValue(n.m, out var mn) ? $"（{mn}）" : ""))), 13);
             if (r.opt.Count > 0) Line("あると良い：" + string.Join("、", r.opt.Select(IngName)), 13, Ui.Muted);
             for (int i = 0; i < r.steps.Count; i++) Line($"{i + 1}. {r.steps[i]}", 14);
             Line("作り方は目安です。分量・順序・火加減は自由に変えられます。", 12, Ui.Muted);

@@ -156,7 +156,7 @@ function updateTop() {
   }
   if (S.guide) {
     const gd = guideData();
-    h += `<div class="guide"><div class="row" style="justify-content:space-between"><b>レシピガイド：${esc(gd.name)}</b><span class="row"><button class="btn sm" data-g="buy">不足食材を購入</button><button class="btn sm" data-g="tog">${UI.guideOpen ? '閉じる' : '開く'}</button><button class="btn sm" data-g="end">終了</button></span></div>${UI.guideOpen ? `<div class="muted" style="margin-top:4px">${gd.ings.map(i => `<span class="pill ${i.ok ? 'ok' : 'warn'}" style="margin:2px">${esc(i.label)}</span>`).join('')}</div><ol>${gd.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div>`;
+    h += `<div class="guide"><div class="row" style="justify-content:space-between"><b>レシピガイド：${esc(gd.name)}</b><span class="row"><button class="btn sm" data-g="buy">不足食材を購入</button><button class="btn sm" data-g="tog">${UI.guideOpen ? '閉じる' : '開く'}</button><button class="btn sm" data-g="end">終了</button></span></div>${UI.guideOpen ? `<div class="muted" style="margin-top:4px">${gd.ings.map(i => `<span class="pill ${i.ok ? 'ok' : 'warn'}" style="margin:2px">${esc(i.label)}${i.cut ? `（${esc(i.cut)}）` : ''}</span>`).join('')}</div><ol>${gd.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div>`;
   }
   el.innerHTML = h; el.hidden = !h;
   el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const a = b.dataset.g; if (a === 'tog') UI.guideOpen = !UI.guideOpen; if (a === 'end') S.guide = null; if (a === 'buy') buyMissing(); updateTop(); });

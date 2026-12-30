@@ -8,7 +8,7 @@ namespace CookingLife
 {
     public partial class App
     {
-        class GuideIng { public string label; public bool ok; public string[] ids; public double need; }
+        class GuideIng { public string label, cut; public bool ok; public string[] ids; public double need; }   // cut：合う切り方（recipecut.js）
         static int GuideN(State S) => S.guide != null && S.guide.n > 1 ? S.guide.n : 1;
         /// <summary>今ある量（g）：在庫（傷んだもの以外）＋キッチンの機材にあるもの（batch.js batchHaveG）</summary>
         static double GuideHave(State S, string id)
@@ -29,6 +29,7 @@ namespace CookingLife
                     {
                         ids = n.ids, need = need,
                         label = string.Join("か", n.ids.Select(id => Db.I(id)?.name ?? id)) + (n.g >= 5 ? $" {Math.Round(n.g * N, MidpointRounding.AwayFromZero)}g〜" : N > 1 ? $" ×{N}" : ""),
+                        cut = n.c?.Split('|')[0],
                         ok = free || n.ids.Any(id => GuideHave(S, id) >= need * .999)
                     };
                 }).ToList();
@@ -91,7 +92,7 @@ namespace CookingLife
                     var names = (gi.ids ?? new string[0]).Select(id => Db.I(id) != null ? Db.I(id).name : id).ToList();
                     var am = System.Text.RegularExpressions.Regex.Match(gi.label ?? "", @"\s(\d[\d.]*g〜?|×\d+)$");
                     string main = names.Count > 2 ? $"{names[0]} など{names.Count}種のどれか" : string.Join(" か ", names);
-                    string t = $"<color={(gi.ok ? "#8fd896" : "#ff9a7a")}>{(gi.ok ? "○" : "×")}</color>  <b>{main}</b>" + (am.Success ? $"  <color=#e8cf9a>{am.Groups[1].Value}</color>" : "") + (gi.ok ? "" : "  <size=11><color=#ff9a7a>（ない）</color></size>");
+                    string t = $"<color={(gi.ok ? "#8fd896" : "#ff9a7a")}>{(gi.ok ? "○" : "×")}</color>  <b>{main}{(gi.cut != null ? $"（{gi.cut}）" : "")}</b>" + (am.Success ? $"  <color=#e8cf9a>{am.Groups[1].Value}</color>" : "") + (gi.ok ? "" : "  <size=11><color=#ff9a7a>（ない）</color></size>");
                     float th = Ui.TextH(t, w - 16, 14) + 6;
                     if (names.Count > 2) th += Ui.TextH(string.Join("・", names), w - 30, 11) + 2;
                     Ui.Fill(new Rect(x, y, w, th + 4), new Color(1, 1, 1, .04f));
