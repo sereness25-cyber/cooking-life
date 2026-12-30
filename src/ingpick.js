@@ -93,3 +93,42 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .ip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;min-height:40dvh;align-content:start}
 .ip-none{grid-column:1/-1;padding:16px;text-align:center}
 </style>`);
+
+// 「食材を出す」のポップアップは、冷蔵庫・冷凍庫・常温棚のどれを開いても同じ大きさにする（食材が少ない棚で小さくならないように）
+document.head.insertAdjacentHTML('beforeend', `<style>#modal .box.sheet.ip-sheet{height:min(88vh,100%)}#dl [data-hold]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>`);
+
+// 調味料：スクロールしようとして指がふれただけで、入ってしまわないようにする
+//  ・「長押しで注ぐ」は、指を止めて少し押していたら注ぎはじめる（動かしたら、なにも入れない）
+//  ・量のボタン（少々・小さじ…）は、指を動かしてはなしたときは押したことにしない
+{
+  let tp = null;
+  document.addEventListener('pointerdown', e => { tp = e.target.closest && e.target.closest('#dl') ? { x: e.clientX, y: e.clientY, moved: false } : null; }, true);
+  document.addEventListener('pointermove', e => { if (tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 10) tp.moved = true; }, true);
+  document.addEventListener('pointercancel', () => { if (tp) tp.moved = true; }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#dl [data-sea]'); if (b && tp && tp.moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+const _updateDrawerHold = updateDrawer;
+updateDrawer = function () {
+  const r = _updateDrawerHold.apply(this, arguments);
+  const l = document.getElementById('dl'); if (!l) return r;
+  l.querySelectorAll('[data-hold]').forEach(old => {
+    const b = old.cloneNode(true); old.replaceWith(b);   // 前のしくみ（ふれたらすぐ注ぐ）を外す
+    const id = b.dataset.hold; let wait = null, p0 = null;
+    const stop = () => { clearTimeout(wait); wait = null; p0 = null; };
+    b.addEventListener('pointerdown', e => {
+      p0 = { x: e.clientX, y: e.clientY };
+      wait = setTimeout(() => { wait = null; audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b }; b.classList.add('on'); }, 200);
+    });
+    b.addEventListener('pointermove', e => { if (wait && p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 10) stop(); });
+    const end = cancel => {
+      stop(); if (!UI.holding || UI.holding.el !== b) return;
+      const h2 = UI.holding; UI.holding = null; b.classList.remove('on');
+      if (h2.g > 0 && !cancel) addSeasoning(h2.id, h2.g, UI.station, true);
+      updateDrawer();
+    };
+    b.addEventListener('pointerup', () => end(false)); b.addEventListener('pointerleave', () => end(false));
+    b.addEventListener('pointercancel', () => end(!UI.holding || performance.now() - UI.holding.t0 < 400));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+  return r;
+};

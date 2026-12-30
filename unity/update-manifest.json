@@ -1,12 +1,12 @@
 {
-"version": "0.76.7",
-"note": "タイトル画面を上下に引っ張っても動かないように",
+"version": "0.76.8",
+"note": "食材を出すの大きさ・調味料の押しまちがい・切るを押して選ぶ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "342140e101667fbb568436813e7ecd497ff1ca4b",
 "Assets/CookingLife/Scripts/AchGUI.cs": "5b2b90988108b342fc990d2b0221bf16b44525f3",
-"Assets/CookingLife/Scripts/App.cs": "4d4a44e6b687c152be5c88423e8834ddb64828e5",
+"Assets/CookingLife/Scripts/App.cs": "f1bf9e2a90e5f6c67731e3a1b6552ae76173dc41",
 "Assets/CookingLife/Scripts/BatchGUI.cs": "0f3c072c1bf745154f5ed2b8f3dde28ac4873941",
 "Assets/CookingLife/Scripts/Bento.cs": "06a696608d6bb86f1a1ab3c4dbaff2d2cbf4583b",
 "Assets/CookingLife/Scripts/BentoGUI.cs": "667dde9a9e386ab7fcc795b1346c6f62f35c134d",
@@ -54,7 +54,7 @@
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "1843e65439a32a3644a148e39fdf1018937e6e8e",
 "Assets/CookingLife/Scripts/KitchenArt.cs": "9605feb754eaae8eddd47e1b10c9c201ed82b063",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "b09a031cc7059863d6bacbdbdb82a7e207861f74",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "de677ba789ca997bf1aaeb83295baed9ee30f064",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "520354570f54fd9337f630e10799cd25461bf74a",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
@@ -4753,6 +4753,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "d2eb5948f0e38144cc7b9d0d9ecb402fabea5b0e"
+"Assets/Resources/CookingLife/version.txt": "b8d6c6ad81708622f73b83823a6872015118e8d1"
 }
 }

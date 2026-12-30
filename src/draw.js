@@ -448,6 +448,7 @@ function drawPiecesTop(g, list, s, ky, view) {
   }
 }
 function drawKnifeTrail(g) {
+  return;   // 包丁の絵と線は出さない（ユーザーの希望。切るのは食材を選んで「切り方」を押す）
   const pt = UI.ptr; if (!pt || pt.kind !== 'knife' || pt.path.length < 2) return;
   const a = pt.path[0], b = pt.path[pt.path.length - 1];
   g.save(); g.strokeStyle = 'rgba(230,240,245,.85)'; g.lineWidth = 2.5; g.shadowColor = 'rgba(200,230,255,.9)'; g.shadowBlur = 10;

@@ -766,7 +766,7 @@ function onMove(e) {
   const [x, y] = ptrPos(e); const now = performance.now();
   const last = pt.path[pt.path.length - 1];
   const dx = x - last[0], dy = y - last[1];
-  if (Math.hypot(x - pt.x, y - pt.y) > 8) pt.moved = true;
+  if (Math.hypot(x - pt.x, y - pt.y) > (pt.kind === 'knife' ? 24 : 8)) pt.moved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする（ユーザーの希望）
   pt.path.push([x, y, now]); if (pt.path.length > 400) pt.path.splice(1, 1);
   const st = UI.station;
   if ((pt.kind === 'drag' || pt.kind === 'panpiece') && pt.moved) { const z = trashZone(); UI.overTrash = Math.hypot(x - z.x, y - z.y) < z.r + 14; }
@@ -811,7 +811,7 @@ function onUp(e) {
   const st = UI.station; const now = performance.now(); const dt = now - pt.t0;
   const last = pt.path[pt.path.length - 1];
   if (sushiPtrUp(pt, dt, last)) { updateKitchen(); return; }
-  if (!pt.moved && dt < 450) { // tap = select
+  if (!pt.moved && dt < (pt.kind === 'knife' ? 800 : 450)) { // tap = select
     if (pt.hit) { if (UI.sel.has(pt.hit.id)) UI.sel.delete(pt.hit.id); else UI.sel.add(pt.hit.id); }
     else UI.sel.clear();
     updateSel(); updateActions(); return;

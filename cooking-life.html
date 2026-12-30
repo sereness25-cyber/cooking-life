@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.76.7';</script>
+<script>var CL_VER='0.76.8';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -2469,6 +2469,7 @@ function drawPiecesTop(g, list, s, ky, view) {
   }
 }
 function drawKnifeTrail(g) {
+  return;   // 包丁の絵と線は出さない（ユーザーの希望。切るのは食材を選んで「切り方」を押す）
   const pt = UI.ptr; if (!pt || pt.kind !== 'knife' || pt.path.length < 2) return;
   const a = pt.path[0], b = pt.path[pt.path.length - 1];
   g.save(); g.strokeStyle = 'rgba(230,240,245,.85)'; g.lineWidth = 2.5; g.shadowColor = 'rgba(200,230,255,.9)'; g.shadowBlur = 10;
@@ -11303,7 +11304,7 @@ function onMove(e) {
   const [x, y] = ptrPos(e); const now = performance.now();
   const last = pt.path[pt.path.length - 1];
   const dx = x - last[0], dy = y - last[1];
-  if (Math.hypot(x - pt.x, y - pt.y) > 8) pt.moved = true;
+  if (Math.hypot(x - pt.x, y - pt.y) > (pt.kind === 'knife' ? 24 : 8)) pt.moved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする（ユーザーの希望）
   pt.path.push([x, y, now]); if (pt.path.length > 400) pt.path.splice(1, 1);
   const st = UI.station;
   if ((pt.kind === 'drag' || pt.kind === 'panpiece') && pt.moved) { const z = trashZone(); UI.overTrash = Math.hypot(x - z.x, y - z.y) < z.r + 14; }
@@ -11348,7 +11349,7 @@ function onUp(e) {
   const st = UI.station; const now = performance.now(); const dt = now - pt.t0;
   const last = pt.path[pt.path.length - 1];
   if (sushiPtrUp(pt, dt, last)) { updateKitchen(); return; }
-  if (!pt.moved && dt < 450) { // tap = select
+  if (!pt.moved && dt < (pt.kind === 'knife' ? 800 : 450)) { // tap = select
     if (pt.hit) { if (UI.sel.has(pt.hit.id)) UI.sel.delete(pt.hit.id); else UI.sel.add(pt.hit.id); }
     else UI.sel.clear();
     updateSel(); updateActions(); return;
@@ -18920,4 +18921,43 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .ip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;min-height:40dvh;align-content:start}
 .ip-none{grid-column:1/-1;padding:16px;text-align:center}
 </style>`);
+
+// 「食材を出す」のポップアップは、冷蔵庫・冷凍庫・常温棚のどれを開いても同じ大きさにする（食材が少ない棚で小さくならないように）
+document.head.insertAdjacentHTML('beforeend', `<style>#modal .box.sheet.ip-sheet{height:min(88vh,100%)}#dl [data-hold]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>`);
+
+// 調味料：スクロールしようとして指がふれただけで、入ってしまわないようにする
+//  ・「長押しで注ぐ」は、指を止めて少し押していたら注ぎはじめる（動かしたら、なにも入れない）
+//  ・量のボタン（少々・小さじ…）は、指を動かしてはなしたときは押したことにしない
+{
+  let tp = null;
+  document.addEventListener('pointerdown', e => { tp = e.target.closest && e.target.closest('#dl') ? { x: e.clientX, y: e.clientY, moved: false } : null; }, true);
+  document.addEventListener('pointermove', e => { if (tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 10) tp.moved = true; }, true);
+  document.addEventListener('pointercancel', () => { if (tp) tp.moved = true; }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#dl [data-sea]'); if (b && tp && tp.moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+const _updateDrawerHold = updateDrawer;
+updateDrawer = function () {
+  const r = _updateDrawerHold.apply(this, arguments);
+  const l = document.getElementById('dl'); if (!l) return r;
+  l.querySelectorAll('[data-hold]').forEach(old => {
+    const b = old.cloneNode(true); old.replaceWith(b);   // 前のしくみ（ふれたらすぐ注ぐ）を外す
+    const id = b.dataset.hold; let wait = null, p0 = null;
+    const stop = () => { clearTimeout(wait); wait = null; p0 = null; };
+    b.addEventListener('pointerdown', e => {
+      p0 = { x: e.clientX, y: e.clientY };
+      wait = setTimeout(() => { wait = null; audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b }; b.classList.add('on'); }, 200);
+    });
+    b.addEventListener('pointermove', e => { if (wait && p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 10) stop(); });
+    const end = cancel => {
+      stop(); if (!UI.holding || UI.holding.el !== b) return;
+      const h2 = UI.holding; UI.holding = null; b.classList.remove('on');
+      if (h2.g > 0 && !cancel) addSeasoning(h2.id, h2.g, UI.station, true);
+      updateDrawer();
+    };
+    b.addEventListener('pointerup', () => end(false)); b.addEventListener('pointerleave', () => end(false));
+    b.addEventListener('pointercancel', () => end(!UI.holding || performance.now() - UI.holding.t0 < 400));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+  return r;
+};
 </script>

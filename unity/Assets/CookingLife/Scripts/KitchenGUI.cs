@@ -484,7 +484,7 @@ namespace CookingLife
             // 選んでいるものの印
             foreach (var p in S.board) if (sel.Contains(p.id)) SelMark(ToPx(p.x, p.y), (float)p.fw * bs + 10, (float)p.fh * bs + 10, p);
             // 包丁の線
-            if (ptrOn && ptrKind == "knife" && ptrMoved) Line(ptrStart, ptrLast, 3, new Color(1, 1, 1, .8f));
+            // 包丁の線は出さない（ユーザーの希望）
             if (S.board.Count == 0) Ui.Text(boardR, "下の「食材を出す」で、まな板に食材を置きます", 15, new Color(.2f, .12f, .05f, .8f), TextAnchor.MiddleCenter, true, false);
         }
 
@@ -606,7 +606,7 @@ namespace CookingLife
             if (e.type == EventType.MouseDrag)
             {
                 var d = e.mousePosition - ptrLast;
-                if ((e.mousePosition - ptrStart).magnitude > 8) ptrMoved = true;
+                if ((e.mousePosition - ptrStart).magnitude > (ptrKind == "knife" ? 24 : 8)) ptrMoved = true;   // 包丁のときは、指が少し動いても「選ぶ」にする
                 if (ptrKind == "drag" && ptrMoved)
                 {
                     var mm = ToMM(e.mousePosition); var p = ptrHit;
@@ -622,7 +622,7 @@ namespace CookingLife
             if (e.type == EventType.MouseUp)
             {
                 ptrOn = false; float dt = Now - ptrT0; ptrLast = e.mousePosition;
-                if (!ptrMoved && dt < 450)
+                if (!ptrMoved && dt < (ptrKind == "knife" ? 800 : 450))
                 {
                     if (ptrHit != null && ptrHit.dump != null && boardMode != "move") { DuNote(DumpCook.Pleat(ptrHit)); sel.Clear(); sel.Add(ptrHit.id); }
                     else if (ptrHit != null) { if (!sel.Remove(ptrHit.id)) sel.Add(ptrHit.id); } else sel.Clear();

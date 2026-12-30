@@ -288,6 +288,7 @@ namespace CookingLife
             }
         }
 
+        Vector2 shDown; bool shDrag;
         void SheetGUI()
         {
             var e = Event.current;
@@ -303,7 +304,14 @@ namespace CookingLife
             var view = new Rect(0, r.y + 60, Ui.W, h - 64);
             var draw = sheetDraw;
             // ポップアップの中も指でなぞってスクロール
-            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition) && sheetH > view.height) { sheetScroll.y = Mathf.Clamp(sheetScroll.y - e.delta.y, 0, sheetH - view.height); e.Use(); }
+            // （なぞってスクロールしたときは、指をはなしてもボタンを押したことにしない：調味料などがうっかり入らないように）
+            if (e.type == EventType.MouseDown && view.Contains(e.mousePosition)) { shDown = e.mousePosition; shDrag = false; }
+            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition))
+            {
+                if (!shDrag && (e.mousePosition - shDown).sqrMagnitude > 64) shDrag = true;
+                if (shDrag) { if (sheetH > view.height) sheetScroll.y = Mathf.Clamp(sheetScroll.y - e.delta.y, 0, sheetH - view.height); e.Use(); }
+            }
+            if (e.type == EventType.MouseUp && shDrag) { shDrag = false; GUIUtility.hotControl = 0; e.Use(); }
             sheetScroll = GUI.BeginScrollView(view, sheetScroll, new Rect(0, 0, Ui.W - 1, Mathf.Max(sheetH, view.height)), false, false, GUIStyle.none, GUIStyle.none);
             sheetH = draw(new Rect(16, 0, Ui.W - 32, 0)) + 10;
             GUI.EndScrollView();
