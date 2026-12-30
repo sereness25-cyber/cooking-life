@@ -62,6 +62,8 @@ namespace CookingLife
                 if (Ui.Button(new Rect(x + w - 164, y, 164, 40), "うちわであおぐ", 13)) { SushiCook.Fan(); State.Save(); SuNote("うちわであおいだ（シャリが冷めて、ツヤが出ます）"); }
                 y += 46;
             }
+            if (Soak.CanMarinate(B))   // ボウルのタレに食材を漬ける（ユーザーの希望）
+            { if (Ui.Button(new Rect(x, y, w, 40), "漬け込む", 14, true)) MarinateSheet(); y += 46; }
             if (yeast || moldOk)
             {
                 float b2 = (w - 6) / 2;
@@ -78,6 +80,29 @@ namespace CookingLife
                     mix.name = "型に入れた" + Kitchen.PieceName(mix); State.Save(); Toast("型に流し入れた");
                 }
             }
+        }
+
+        void MarinateSheet()
+        {
+            var B = State.S.bowl; var names = string.Join("・", B.pieces.Where(Soak.Target).Select(Kitchen.PieceName).Distinct());
+            Sheet("漬け込む", r =>
+            {
+                float x = r.x, y = r.y, w = r.width;
+                string t = $"{names}をタレに漬けます。長く漬けるほど、タレがついて味が染みます。薄く切った食材ほど早く染みます。\n選んだ時間だけ、ゲームの時間が進みます。";
+                float th = Ui.TextH(t, w, 13); Ui.Text(new Rect(x, y, w, th), t, 13, Ui.Muted); y += th + 10;
+                var opts = new[] { (600, "10分"), (1800, "30分"), (3600, "1時間"), (10800, "3時間") }; float bw = (w - 8) / 2;
+                for (int i = 0; i < opts.Length; i++)
+                {
+                    var (sec, lab) = opts[i];
+                    if (Ui.Button(new Rect(x + (i % 2) * (bw + 8), y + (i / 2) * 50, bw, 44), lab, 15))
+                    {
+                        CloseSheet(); var tg = Soak.Marinate(State.S.bowl, sec); FastForward(sec);
+                        State.S.LogStep($"{string.Join("・", tg.Select(Kitchen.PieceName).Distinct())}を{(sec >= 3600 ? sec / 3600 + "時間" : sec / 60 + "分")}漬け込む");
+                        sel.Clear(); foreach (var p in tg) sel.Add(p.id); State.Save();
+                    }
+                }
+                return y + 100 - r.y;
+            });
         }
 
         /// <summary>時間を進める（ブラウザ版 fastForward）。火にかけている設備もその分進む</summary>

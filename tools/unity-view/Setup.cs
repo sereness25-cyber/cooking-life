@@ -136,6 +136,18 @@ static class Setup
                     System.Console.Error.WriteLine("SOAK " + Soak.Line(S.pan.pieces));
                     break;
                 }
+            case "marinate":   // ボウルのタレに豚ロースを30分漬けたあと（漬け込むボタンと、選んだ食材の情報）
+            case "marinate-sheet":
+                {
+                    app.Go("kitchen"); Set("station", "bowl"); S.InvAdd("soy", 200, 2, 100); S.InvAdd("mirin", 200, 2, 100);
+                    foreach (var q in Kitchen.MakePieces("p_loin", 200, 2, 100)) { q.dims = new double[] { 200, 60, 4 }; S.bowl.pieces.Add(q); }
+                    Cook.AddSeasoning("soy", 15, "bowl", null); Cook.AddSeasoning("mirin", 10, "bowl", null);
+                    if (scene == "marinate-sheet") { Call("MarinateSheet"); break; }
+                    var tg = Soak.Marinate(S.bowl, 1800); for (int i = 0; i < 900; i++) Cook.Simulate(2);
+                    var sel = (HashSet<int>)Get("sel"); sel.Clear(); foreach (var p in tg) sel.Add(p.id);
+                    System.Console.Error.WriteLine("MARI " + Soak.Line(tg) + " pool " + S.bowl.pool.w);
+                    break;
+                }
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
             default:
                 if (scene.StartsWith("row:"))

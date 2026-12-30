@@ -157,8 +157,8 @@ namespace CookingLife
             var lines = new List<string>();
             foreach (var n in order)
             {
-                var G = grp[n]; var se = G.sea.Where(kv => kv.Value >= .05).Select(kv => $"{Db.I(kv.Key).name} {Math.Round(kv.Value, 1)}{(Db.I(kv.Key).unit == "ml" ? "ml" : "g")}").ToList();
-                lines.Add($"<b>{n} {Math.Round(G.w)}g</b>\n<color=#e8d3ad><size=11>{(se.Count > 0 ? "ついている調味料：" + string.Join("・", se) : "まだ調味料はついていません")}{(G.coat >= .5 ? $"（衣 {Math.Round(G.coat)}g）" : "")}{(se.Count > 0 ? $"\n染み込み：{Soak.Word(G.sk / G.w)}（{Math.Round(G.sk / G.w * 100, MidpointRounding.AwayFromZero)}%）" : "")}</size></color>");
+                var G = grp[n]; var se = G.sea.Where(kv => kv.Value >= .05).ToList();
+                lines.Add($"<b>{n} {Math.Round(G.w)}g</b>\n<color=#e8d3ad><size=11>{Soak.SeaText(se)}{(se.Count > 0 ? Soak.Word(G.sk / G.w) + "。" : "")}{(G.coat >= .5 ? $"（衣 {Math.Round(G.coat)}g）" : "")}</size></color>");
             }
             string txt = $"<color=#f2c063><size=12>選んだ食材（{ps.Count}品）</size></color>\n" + string.Join("\n", lines);
             float h = Ui.TextH(txt, w - 20, 13) + 16;
