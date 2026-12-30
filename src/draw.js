@@ -570,9 +570,9 @@ function drawPot(g, t) {
 function drawPlateScene(g, L, G, opt = {}) {
   const s = G.s, ky = G.ky || 1;
   g.save(); g.translate(G.cx, G.cy); g.scale(1, ky);
-  const type = L.type; const outer = type === 'deep' ? 128 : type === 'bowl' ? 72 : 140; const inner = plateInner(type);
+  const type = L.type; const outer = type === 'deep' ? 128 : type === 'bowl' ? 72 : type === 'don' ? 112 : 140; const inner = plateInner(type);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(5, 9, outer * s, 0, 7); g.fill();
-  if (type === 'bowl') { // rice bowl (chawan) – deep, dark glaze
+  if (type === 'bowl' || type === 'don') { // rice bowl (chawan) – deep, dark glaze
     let gr = g.createRadialGradient(-20 * s, -20 * s, 5, 0, 0, outer * s); gr.addColorStop(0, '#5a4a3e'); gr.addColorStop(.85, '#2c241f'); gr.addColorStop(1, '#4a3d33'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, outer * s, 0, 7); g.fill();
     gr = g.createRadialGradient(10 * s, 15 * s, 5, 0, 0, inner * s); gr.addColorStop(0, '#efe8dc'); gr.addColorStop(1, '#bcb3a5'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, inner * s, 0, 7); g.fill();
   } else {

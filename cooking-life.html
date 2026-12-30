@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.79.1';</script>
+<script>var CL_VER='0.79.2';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -1943,7 +1943,7 @@ function severeAdj(s, qAvg, fAvg, notes) {
   if (qf < .88) notes.push(`食材の品質が低め（★${r1(qAvg)}）なので、味・香り・食感の点が下がりました。★の多い食材を使うと点が上がります。`);
   return o;
 }
-function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : 118; }
+function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : type === 'don' ? 90 : 118; }
 function rgbHue(c) {
   const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; let h = 0, s = 0;
   if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
@@ -2591,9 +2591,9 @@ function drawPot(g, t) {
 function drawPlateScene(g, L, G, opt = {}) {
   const s = G.s, ky = G.ky || 1;
   g.save(); g.translate(G.cx, G.cy); g.scale(1, ky);
-  const type = L.type; const outer = type === 'deep' ? 128 : type === 'bowl' ? 72 : 140; const inner = plateInner(type);
+  const type = L.type; const outer = type === 'deep' ? 128 : type === 'bowl' ? 72 : type === 'don' ? 112 : 140; const inner = plateInner(type);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(5, 9, outer * s, 0, 7); g.fill();
-  if (type === 'bowl') { // rice bowl (chawan) – deep, dark glaze
+  if (type === 'bowl' || type === 'don') { // rice bowl (chawan) – deep, dark glaze
     let gr = g.createRadialGradient(-20 * s, -20 * s, 5, 0, 0, outer * s); gr.addColorStop(0, '#5a4a3e'); gr.addColorStop(.85, '#2c241f'); gr.addColorStop(1, '#4a3d33'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, outer * s, 0, 7); g.fill();
     gr = g.createRadialGradient(10 * s, 15 * s, 5, 0, 0, inner * s); gr.addColorStop(0, '#efe8dc'); gr.addColorStop(1, '#bcb3a5'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, inner * s, 0, 7); g.fill();
   } else {
@@ -5617,7 +5617,7 @@ drawOven = function (g, t) {
   if (O.T > 120 && O.pieces.length && Math.random() < .2) addParticle('steam', G.cx + (Math.random() - .5) * 300 * s, G.cy - 40 * s, s);
 };
 
-const PLATE_IMG = { flat: ['o_plate', 140], deep: ['o_deep', 128], bowl: ['o_chawan', 72] };
+const PLATE_IMG = { flat: ['o_plate', 140], deep: ['o_deep', 128], bowl: ['o_chawan', 72], don: ['o_chawan', 112] };   // どんぶりは、絵がないあいだ茶碗の絵を大きくして使う
 const _drawPlateScene0 = drawPlateScene;
 drawPlateScene = function (g, L, G, opt = {}) {
   const [key, outer] = PLATE_IMG[L.type] || PLATE_IMG.flat;
@@ -10741,7 +10741,7 @@ function hudChips(st) {
   if (st === 'bowl' && K().bowl.pieces.some(p => p.comp.yeast && isDough(p))) { const d = K().bowl.pieces.find(p => p.comp.yeast && isDough(p)); h += `<div class="chip">発酵 ${Math.round((d.proof || 0) * 100)}%・グルテン ${Math.round(Math.min(2, d.elastic) * 50)}%${K().bowl.proofer ? '・発酵器35℃' : ''}</div>`; }
   if (st === 'pan') { const P = k.pan; h += `<div class="chip big" style="color:${P.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(P.T)}℃</div><div class="chip">油 <span class="num">${r1(panOil(P))}g</span>${P.pool.w > .5 ? `・煮汁 <span class="num">${r1(P.pool.w)}g</span>` : ''}${P.lid ? '・フタ' : ''}</div>`; }
   if (st === 'pot') { const Q = k.pot; const m = Q.pool.water > 15 ? `水 ${Math.round(Q.pool.water)}ml` : Q.oil > 120 ? `揚げ油 ${Math.round(Q.oil)}g` : Q.oil > 0 ? `油 ${Math.round(Q.oil)}g` : '空'; h += `<div class="chip big" style="color:${Q.T > 230 ? 'var(--hot)' : 'inherit'}">${Math.round(Q.T)}℃</div><div class="chip">${m}${Q.pool.w - Q.pool.water > 2 ? `・溶け込んだ具材 ${Math.round(Q.pool.w - Q.pool.water)}g` : ''}${Q.lid ? '・フタ' : ''}${Q.scorch > 5 ? '・<span style="color:var(--hot)">焦げ付き</span>' : ''}</div>`; }
-  if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'なぞってソースを描く' : 'なぞって動かす・選んで回す（⟲⟳）'}</div>`; }
+  if (st === 'plate') { const L = k.plate; const W = L.pieces.reduce((a, p) => a + p.w, 0) + L.pool.w + (L.sauceP ? L.sauceP.w : 0); h += `<div class="chip">${{ flat: '平皿', deep: '深皿', bowl: '茶碗', don: 'どんぶり' }[L.type]}・<span class="num">${Math.round(W)}g・${Math.round(dishTemp(L))}℃</span></div><div class="chip">${UI.plateMode === 'sauce' ? 'なぞってソースを描く' : 'なぞって動かす・選んで回す（⟲⟳）'}</div>`; }
   return h;
 }
 function refreshHud() {
@@ -10796,7 +10796,7 @@ function updateActions() {
   } else if (st === 'plate') {
     const L = k.plate;
     h += actBtn('pm_move', '配置', { cls: UI.plateMode === 'move' ? 'on' : '' }) + actBtn('pm_sauce', 'ソース', { cls: UI.plateMode === 'sauce' ? 'on' : '' });
-    h += actBtn('dish_flat', '平皿', { cls: L.type === 'flat' ? 'on' : '' }) + actBtn('dish_deep', '深皿', { cls: L.type === 'deep' ? 'on' : '' }) + actBtn('dish_bowl', '茶碗', { cls: L.type === 'bowl' ? 'on' : '' });
+    h += actBtn('dish_flat', '平皿', { cls: L.type === 'flat' ? 'on' : '' }) + actBtn('dish_deep', '深皿', { cls: L.type === 'deep' ? 'on' : '' }) + actBtn('dish_bowl', '茶碗', { cls: L.type === 'bowl' ? 'on' : '' }) + actBtn('dish_don', 'どんぶり', { cls: L.type === 'don' ? 'on' : '' });
     h += actBtn('finish', '完成！', { cls: 'pri' }) + actBtn('taste', '味見');
     if (lvl(S.skills.plate) >= 3) h += actBtn('tpl', 'お手本');
     h += actBtn('cleanplate', '皿を空にする');
@@ -12841,7 +12841,7 @@ const STG = {
   ] },
   plate: { title: '盛り付けでできること', defs: [
     { name: '盛り付ける', in: '焼いたり煮たりした料理', how: 'それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます', next: '並べたら「完成！」' },
-    { name: '皿をえらぶ', in: '—', how: '「平皿」「深皿」「茶碗」を押して切りかえ', next: 'スープは深皿、ご飯は茶碗が合うよ' },
+    { name: '皿をえらぶ', in: '—', how: '「平皿」「深皿」「茶碗」「どんぶり」を押して切りかえ', next: 'スープは深皿、ご飯は茶碗、丼ものはどんぶりが合うよ' },
     { name: 'ソースをかける', in: '煮汁・ケチャップなど', how: '「ソース」にして、指でなぞってかけます', next: '見た目も点数に入るよ' },
     { name: '完成！', in: '盛り付けた料理', how: '「完成！」を押す', next: '点数が出るよ。いい料理はレシピに保存できる' }
   ] }
@@ -19181,6 +19181,24 @@ function ipTake(uid) {
   closeModal(); UI.lastTake = uid; takeLot(uid);
   if (typeof undoCommit === 'function') setTimeout(undoCommit, 60);
 }
+// 名前で探す：食材の名前と、料理の名前（その料理で使う食材を出す）。文字を入れたときは、どの場所の食材も探す
+function ipRecipeIds(qk) {
+  const kana = t => typeof kfKana === 'function' ? kfKana(t) : t;
+  const rs = qk ? RECIPES.filter(r => r && r.name && kana(r.name).includes(qk)) : [];
+  const ids = new Set();
+  for (const r of rs) { for (const n of r.need || []) for (const i of String(n.i || '').split('|')) ids.add(i); for (const o of r.opt || []) for (const i of String(typeof o === 'string' ? o : (o && o.i) || '').split('|')) ids.add(i); }
+  return { rs, ids };
+}
+function ipFilter(lots, inLoc, nm, q) {
+  const kana = t => typeof kfKana === 'function' ? kfKana(t) : t;
+  const qk = kana((q || '').trim());
+  if (!qk) return { show: inLoc.filter(x => !UI.ipCat || ipCat(x) === UI.ipCat), rs: [] };
+  const R = ipRecipeIds(qk);
+  const hitR = x => { const I = ING[x.id] || {}; return !x.dish && (R.ids.has(x.id) || (I.alias && R.ids.has(I.alias))); };
+  const show = lots.filter(x => kana(nm(x)).includes(qk) || hitR(x));
+  return { show, rs: R.rs.filter(r => lots.some(x => { const I = ING[x.id] || {}; return !x.dish && [...(r.need || []).flatMap(n => String(n.i || '').split('|')), ...(r.opt || []).flatMap(o => String(typeof o === 'string' ? o : (o && o.i) || '').split('|'))].some(i => i === x.id || i === I.alias); })) };
+}
+function ipRecNote(rs) { if (!rs.length) return ''; const n = rs.slice(0, 3).map(r => '「' + esc(r.name) + '」').join(''); return `<div class="ip-note ip-rec">${n}${rs.length > 3 ? `など${rs.length}品` : ''}で使う食材も出しています</div>`; }
 function ipOpen(fresh) {
   if (fresh || !UI.ipCards) {   // 今の機材で出せる食材を集めなおす（下の欄は調味料のまま）
     const prev = UI.dtab; UI.ipCollect = true; UI.dtab = 'ing';
@@ -19201,10 +19219,10 @@ function ipOpen(fresh) {
     if (UI.ipCat && !cats.includes(UI.ipCat)) UI.ipCat = null;
     const q = (UI.ipQ || '').trim(), qk = typeof kfKana === 'function' ? kfKana(q) : q;
     const nm = x => x.dish ? x.dish.name : (ING[x.id] || {}).name || '';
-    const show = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk)));
+    const F0 = ipFilter(lots, inLoc, nm, q), show = F0.show;
     body.innerHTML = `<div class="ip-locs${LOCS.length > 3 ? ' n4' : ''}">${LOCS.map(([k, n]) => { const c = lots.filter(x => inTab(x, k)).length; return `<button class="${UI.ipLoc === k ? 'on' : ''}" data-iploc="${k}" ${c ? '' : 'disabled'}><b>${n}</b><small>${c}品</small></button>`; }).join('')}</div>`
       + `<div class="ip-cats">${['すべて', ...cats].map(c => `<button class="${(UI.ipCat || 'すべて') === c ? 'on' : ''}" data-ipcat="${c}">${c}${c === 'すべて' ? '' : `<small>${inLoc.filter(x => ipCat(x) === c).length}</small>`}</button>`).join('')}</div>`
-      + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 名前で探す（例：トマト・大根）" value="${esc(q)}" aria-label="食材を名前で探す"></div>` : '')
+      + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 食材や料理の名前で探す（例：トマト・牛丼）" value="${esc(q)}" aria-label="食材や料理の名前で探す"></div><div class="ip-recw">${ipRecNote(F0.rs)}</div>` : '')
       + `<div class="ip-note">タップすると <b>${ST_NAME[UI.station] || 'まな板'}</b> に出します${UI.ipHid ? `。${ST_NAME[UI.station] || 'この機材'}で使わない食材 ${UI.ipHid}品は出していません（ほかの機材を選ぶと出ます）` : ''}</div>`
       + `<div class="ip-grid">${show.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'}</div>`;
     body.querySelectorAll('[data-iploc]').forEach(b => b.onclick = () => { UI.ipLoc = b.dataset.iploc; UI.ipCat = null; ipOpen(); });
@@ -19212,8 +19230,8 @@ function ipOpen(fresh) {
     const inp = body.querySelector('.ip-q input');
     // 入力欄は作りなおさず、一覧だけを入れかえる（作りなおすと、日本語の変換中に1文字ずつ確定されてしまう）
     const bindTake = () => body.querySelectorAll('.ip-grid [data-take]').forEach(b => b.onclick = () => ipTake(+b.dataset.take));
-    const refresh = () => { UI.ipQ = inp.value; const q2 = (UI.ipQ || '').trim(), qk2 = typeof kfKana === 'function' ? kfKana(q2) : q2;
-      const sh = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q2 || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk2)));
+    const refresh = () => { UI.ipQ = inp.value; const F = ipFilter(lots, inLoc, nm, UI.ipQ), sh = F.show;
+      const rw = body.querySelector('.ip-recw'); if (rw) rw.innerHTML = ipRecNote(F.rs);
       const gr = body.querySelector('.ip-grid'); if (gr) { gr.innerHTML = sh.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'; bindTake(); } };
     if (inp) { inp.oninput = e => { if (e.isComposing) return; refresh(); }; inp.addEventListener('compositionend', refresh); }
     bindTake();

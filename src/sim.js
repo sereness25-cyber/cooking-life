@@ -706,7 +706,7 @@ function severeAdj(s, qAvg, fAvg, notes) {
   if (qf < .88) notes.push(`食材の品質が低め（★${r1(qAvg)}）なので、味・香り・食感の点が下がりました。★の多い食材を使うと点が上がります。`);
   return o;
 }
-function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : 118; }
+function plateInner(type) { return type === 'deep' ? 92 : type === 'bowl' ? 58 : type === 'don' ? 90 : 118; }
 function rgbHue(c) {
   const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; let h = 0, s = 0;
   if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }

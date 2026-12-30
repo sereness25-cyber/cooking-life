@@ -47,7 +47,7 @@ namespace CookingLife
         public Pool pool = new Pool();
     }
 
-    /// <summary>皿。type = flat（平皿）／deep（深皿）／bowl（茶碗）。sauces = 描いたソースの線、specks = こしょうなどの粒</summary>
+    /// <summary>皿。type = flat（平皿）／deep（深皿）／bowl（茶碗）／don（どんぶり）。sauces = 描いたソースの線、specks = こしょうなどの粒</summary>
     public class PlateState
     {
         public List<Piece> pieces = new List<Piece>();
@@ -388,7 +388,7 @@ namespace CookingLife
 
         // ================= 皿 =================
         public static PlateState Plate => State.S.plate;
-        public static double PlateInner(string type) => type == "deep" ? 92 : type == "bowl" ? 58 : 118;
+        public static double PlateInner(string type) => type == "deep" ? 92 : type == "bowl" ? 58 : type == "don" ? 90 : 118;
 
         /// <summary>皿の上でさめていく（ブラウザ版 plateStep）</summary>
         public static void PlateStep(double dt)

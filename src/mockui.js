@@ -154,7 +154,7 @@ drawOven = function (g, t) {
   if (O.T > 120 && O.pieces.length && Math.random() < .2) addParticle('steam', G.cx + (Math.random() - .5) * 300 * s, G.cy - 40 * s, s);
 };
 
-const PLATE_IMG = { flat: ['o_plate', 140], deep: ['o_deep', 128], bowl: ['o_chawan', 72] };
+const PLATE_IMG = { flat: ['o_plate', 140], deep: ['o_deep', 128], bowl: ['o_chawan', 72], don: ['o_chawan', 112] };   // どんぶりは、絵がないあいだ茶碗の絵を大きくして使う
 const _drawPlateScene0 = drawPlateScene;
 drawPlateScene = function (g, L, G, opt = {}) {
   const [key, outer] = PLATE_IMG[L.type] || PLATE_IMG.flat;

@@ -360,6 +360,7 @@ namespace CookingLife
                 { int nt = locs.Count; float tw = (w - 6 * (nt - 1)) / nt; int ti = 0;
                   foreach (var (k, n) in locs) { int c = lots.Count(l => inTab(l, k)); string lb = k == "recipe" ? $"<size=12>このレシピで使う</size>\n<size=11>{c}品</size>" : $"{n}\n<size=11>{c}品</size>"; if (Tab(new Rect(x + ti * (tw + 6), y, tw, 46), lb, drLoc == k, 15, c > 0)) { drLoc = k; drCat = null; } ti++; }
                   y += 54; }
+                var allLots = lots;   // 名前で探すときは、どの場所の食材も探す
                 lots = lots.Where(l => inTab(l, drLoc)).ToList();
                 // 肉・魚介・野菜…
                 { var cats = DrCats.Where(c => lots.Any(l => DrCatOf(l) == c)).ToList(); if (drCat != null && !cats.Contains(drCat)) drCat = null;
@@ -376,9 +377,19 @@ namespace CookingLife
                 // 名前で探す（9品以上のとき）・ガイド中はレシピで使う食材を先頭に（ブラウザ版 kfind.js）
                 if (lots.Count >= 9 || !string.IsNullOrEmpty(drQ))
                 {
-                    drQ = Field(new Rect(x, y, w, 40), drQ, "名前で探す（例：トマト・大根）"); y += 48;
+                    drQ = Field(new Rect(x, y, w, 40), drQ, "食材や料理の名前で探す（例：トマト・牛丼）"); y += 48;
                     string q = KfKana(drQ.Trim());
-                    if (q.Length > 0) { lots = lots.Where(l => KfKana(l.Name).Contains(q)).ToList(); if (lots.Count == 0) { Ui.Text(new Rect(x, y, w, 30), "見つかりません", 14, Ui.Muted, TextAnchor.MiddleCenter); return y + 36; } }
+                    if (q.Length > 0)
+                    {   // 食材の名前と、料理の名前（その料理で使う食材を出す。ブラウザ版 ingpick.js の ipFilter）
+                        var rs = Db.Recipes.Where(r => r.name != null && KfKana(r.name).Contains(q)).ToList();
+                        Func<Recipe, HashSet<string>> rIds = r => { var hs = new HashSet<string>(); foreach (var n in r.need) foreach (var i in (n.i ?? "").Split('|')) hs.Add(i); foreach (var o in r.opt) foreach (var i in (o ?? "").Split('|')) hs.Add(i); return hs; };
+                        var ids = new HashSet<string>(); foreach (var r in rs) ids.UnionWith(rIds(r));
+                        Func<Lot, HashSet<string>, bool> hit = (l, hs) => l.dish == null && (hs.Contains(l.id) || (Db.I(l.id)?.alias is string al && hs.Contains(al)));
+                        lots = allLots.Where(l => KfKana(l.Name).Contains(q) || hit(l, ids)).ToList();
+                        var rsHit = rs.Where(r => { var hs = rIds(r); return allLots.Any(l => hit(l, hs)); }).ToList();
+                        if (rsHit.Count > 0) { string nt = string.Concat(rsHit.Take(3).Select(r => "「" + r.name + "」")) + (rsHit.Count > 3 ? $"など{rsHit.Count}品" : "") + "で使う食材も出しています"; Ui.Text(new Rect(x + 2, y, w, 22), nt, 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 26; }
+                        if (lots.Count == 0) { Ui.Text(new Rect(x, y, w, 30), "見つかりません", 14, Ui.Muted, TextAnchor.MiddleCenter); return y + 36; }
+                    }
                 }
                 var useL = drLoc == "recipe" || !string.IsNullOrEmpty(drQ) ? new List<Lot>() : lots.Where(l => l.dish == null && gids.Contains(l.id)).ToList();
                 int cols = 3; float cw = (w - (cols - 1) * 8) / cols, ch = 118;

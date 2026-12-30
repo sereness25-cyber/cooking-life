@@ -53,6 +53,24 @@ function ipTake(uid) {
   closeModal(); UI.lastTake = uid; takeLot(uid);
   if (typeof undoCommit === 'function') setTimeout(undoCommit, 60);
 }
+// 名前で探す：食材の名前と、料理の名前（その料理で使う食材を出す）。文字を入れたときは、どの場所の食材も探す
+function ipRecipeIds(qk) {
+  const kana = t => typeof kfKana === 'function' ? kfKana(t) : t;
+  const rs = qk ? RECIPES.filter(r => r && r.name && kana(r.name).includes(qk)) : [];
+  const ids = new Set();
+  for (const r of rs) { for (const n of r.need || []) for (const i of String(n.i || '').split('|')) ids.add(i); for (const o of r.opt || []) for (const i of String(typeof o === 'string' ? o : (o && o.i) || '').split('|')) ids.add(i); }
+  return { rs, ids };
+}
+function ipFilter(lots, inLoc, nm, q) {
+  const kana = t => typeof kfKana === 'function' ? kfKana(t) : t;
+  const qk = kana((q || '').trim());
+  if (!qk) return { show: inLoc.filter(x => !UI.ipCat || ipCat(x) === UI.ipCat), rs: [] };
+  const R = ipRecipeIds(qk);
+  const hitR = x => { const I = ING[x.id] || {}; return !x.dish && (R.ids.has(x.id) || (I.alias && R.ids.has(I.alias))); };
+  const show = lots.filter(x => kana(nm(x)).includes(qk) || hitR(x));
+  return { show, rs: R.rs.filter(r => lots.some(x => { const I = ING[x.id] || {}; return !x.dish && [...(r.need || []).flatMap(n => String(n.i || '').split('|')), ...(r.opt || []).flatMap(o => String(typeof o === 'string' ? o : (o && o.i) || '').split('|'))].some(i => i === x.id || i === I.alias); })) };
+}
+function ipRecNote(rs) { if (!rs.length) return ''; const n = rs.slice(0, 3).map(r => '「' + esc(r.name) + '」').join(''); return `<div class="ip-note ip-rec">${n}${rs.length > 3 ? `など${rs.length}品` : ''}で使う食材も出しています</div>`; }
 function ipOpen(fresh) {
   if (fresh || !UI.ipCards) {   // 今の機材で出せる食材を集めなおす（下の欄は調味料のまま）
     const prev = UI.dtab; UI.ipCollect = true; UI.dtab = 'ing';
@@ -73,10 +91,10 @@ function ipOpen(fresh) {
     if (UI.ipCat && !cats.includes(UI.ipCat)) UI.ipCat = null;
     const q = (UI.ipQ || '').trim(), qk = typeof kfKana === 'function' ? kfKana(q) : q;
     const nm = x => x.dish ? x.dish.name : (ING[x.id] || {}).name || '';
-    const show = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk)));
+    const F0 = ipFilter(lots, inLoc, nm, q), show = F0.show;
     body.innerHTML = `<div class="ip-locs${LOCS.length > 3 ? ' n4' : ''}">${LOCS.map(([k, n]) => { const c = lots.filter(x => inTab(x, k)).length; return `<button class="${UI.ipLoc === k ? 'on' : ''}" data-iploc="${k}" ${c ? '' : 'disabled'}><b>${n}</b><small>${c}品</small></button>`; }).join('')}</div>`
       + `<div class="ip-cats">${['すべて', ...cats].map(c => `<button class="${(UI.ipCat || 'すべて') === c ? 'on' : ''}" data-ipcat="${c}">${c}${c === 'すべて' ? '' : `<small>${inLoc.filter(x => ipCat(x) === c).length}</small>`}</button>`).join('')}</div>`
-      + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 名前で探す（例：トマト・大根）" value="${esc(q)}" aria-label="食材を名前で探す"></div>` : '')
+      + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 食材や料理の名前で探す（例：トマト・牛丼）" value="${esc(q)}" aria-label="食材や料理の名前で探す"></div><div class="ip-recw">${ipRecNote(F0.rs)}</div>` : '')
       + `<div class="ip-note">タップすると <b>${ST_NAME[UI.station] || 'まな板'}</b> に出します${UI.ipHid ? `。${ST_NAME[UI.station] || 'この機材'}で使わない食材 ${UI.ipHid}品は出していません（ほかの機材を選ぶと出ます）` : ''}</div>`
       + `<div class="ip-grid">${show.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'}</div>`;
     body.querySelectorAll('[data-iploc]').forEach(b => b.onclick = () => { UI.ipLoc = b.dataset.iploc; UI.ipCat = null; ipOpen(); });
@@ -84,8 +102,8 @@ function ipOpen(fresh) {
     const inp = body.querySelector('.ip-q input');
     // 入力欄は作りなおさず、一覧だけを入れかえる（作りなおすと、日本語の変換中に1文字ずつ確定されてしまう）
     const bindTake = () => body.querySelectorAll('.ip-grid [data-take]').forEach(b => b.onclick = () => ipTake(+b.dataset.take));
-    const refresh = () => { UI.ipQ = inp.value; const q2 = (UI.ipQ || '').trim(), qk2 = typeof kfKana === 'function' ? kfKana(q2) : q2;
-      const sh = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q2 || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk2)));
+    const refresh = () => { UI.ipQ = inp.value; const F = ipFilter(lots, inLoc, nm, UI.ipQ), sh = F.show;
+      const rw = body.querySelector('.ip-recw'); if (rw) rw.innerHTML = ipRecNote(F.rs);
       const gr = body.querySelector('.ip-grid'); if (gr) { gr.innerHTML = sh.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'; bindTake(); } };
     if (inp) { inp.oninput = e => { if (e.isComposing) return; refresh(); }; inp.addEventListener('compositionend', refresh); }
     bindTake();

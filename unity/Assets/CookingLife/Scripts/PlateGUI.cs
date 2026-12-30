@@ -16,7 +16,7 @@ namespace CookingLife
         List<Piece> PlateSelected() => State.S.plate.pieces.Where(p => sel.Contains(p.id)).ToList();
         Vector2 PlatePx(double x, double y) => new Vector2(plateC.x + (float)x * ls, plateC.y + (float)y * ls);
         Vector2 PlateMM(Vector2 px) => (px - plateC) / ls;
-        static readonly (string id, string name)[] PlateTypes = { ("flat", "平皿"), ("deep", "深皿"), ("bowl", "茶碗") };
+        static readonly (string id, string name)[] PlateTypes = { ("flat", "平皿"), ("deep", "深皿"), ("bowl", "茶碗"), ("don", "どんぶり") };
 
         /// <summary>ほかの場所から皿へ移したあと、盛り付けへ切りかえる</summary>
         void GoPlate(string msg) { station = "plate"; sel.Clear(); ptrOn = false; State.Save(); Toast(msg); }
@@ -128,7 +128,7 @@ namespace CookingLife
                 var S = State.S; var L = S.plate; float x = a.x, w = a.width, y = 0;
                 string note = "今の盛り付けをお手本として保存できます。保存したお手本を使うと、同じ食材を同じ場所に並べなおします。";
                 float nh = Ui.TextH(note, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), note, 12, Ui.Muted); y += nh + 6;
-                var TN = new Dictionary<string, string> { { "flat", "平皿" }, { "deep", "深皿" }, { "bowl", "茶碗" } };
+                var TN = new Dictionary<string, string> { { "flat", "平皿" }, { "deep", "深皿" }, { "bowl", "茶碗" }, { "don", "どんぶり" } };
                 if (S.templates.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "まだありません", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 30; }
                 for (int i = 0; i < S.templates.Count; i++)
                 {
@@ -198,7 +198,7 @@ namespace CookingLife
             var wood = Img.Get("kitchen", "k_wood");
             if (wood != null) GUI.DrawTextureWithTexCoords(plateR, wood, new Rect(0, 0, 1, plateR.height / plateR.width * wood.width / wood.height));
             else Ui.Fill(plateR, Ui.Hex("#3a2416"));
-            string key = L.type == "deep" ? "o_deep" : L.type == "bowl" ? "o_chawan" : "o_plate"; float outer = L.type == "deep" ? 128 : L.type == "bowl" ? 72 : 140;
+            string key = L.type == "deep" ? "o_deep" : L.type == "bowl" || L.type == "don" ? "o_chawan" : "o_plate"; float outer = L.type == "deep" ? 128 : L.type == "bowl" ? 72 : L.type == "don" ? 112 : 140;   // どんぶりは、絵がないあいだ茶碗の絵を大きくして使う
             float inner = (float)Cook.PlateInner(L.type);
             var im = Img.Get("kitchen", key);
             if (im != null)

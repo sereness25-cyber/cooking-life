@@ -43,7 +43,7 @@ namespace CookingLife
                 new StDef { name = "軍艦・いなり・手巻き", inn = "酢飯・海苔や油揚げ・具", how = "「軍艦にする」「いなりにする」「手巻きにする」", next = "できたら盛り付けへ", note = null, items = null } }),
             ["plate"] = ("盛り付けでできること", new[] {
                 new StDef { name = "盛り付ける", inn = "焼いたり煮たりした料理", how = "それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます", next = "並べたら「完成！」", note = null, items = null },
-                new StDef { name = "皿をえらぶ", inn = "—", how = "「平皿」「深皿」「茶碗」を押して切りかえ", next = "スープは深皿、ご飯は茶碗が合うよ", note = null, items = null },
+                new StDef { name = "皿をえらぶ", inn = "—", how = "「平皿」「深皿」「茶碗」「どんぶり」を押して切りかえ", next = "スープは深皿、ご飯は茶碗、丼ものはどんぶりが合うよ", note = null, items = null },
                 new StDef { name = "ソースをかける", inn = "煮汁・ケチャップなど", how = "「ソース」にして、指でなぞってかけます", next = "見た目も点数に入るよ", note = null, items = null },
                 new StDef { name = "完成！", inn = "盛り付けた料理", how = "「完成！」を押す", next = "点数が出るよ。いい料理はレシピに保存できる", note = null, items = null } }),
         };
