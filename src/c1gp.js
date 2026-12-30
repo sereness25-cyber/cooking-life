@@ -142,7 +142,7 @@ function c1Tick() {
 }
 setInterval(c1Tick, 250);
 // お皿の料理に入っている食材
-function c1PlateIngs(L) {
+function c1PlateIngs(L) {   // L：お皿（pieces と pool）
   const ids = new Set();
   for (const p of L.pieces || []) { ids.add(p.ing); for (const k in p.comp || {}) if (p.comp[k] > .01) ids.add(k); }
   for (const k in (L.pool && L.pool.comp) || {}) if (L.pool.comp[k] > .01) ids.add(k);
@@ -150,7 +150,7 @@ function c1PlateIngs(L) {
 }
 // 隠し味・特別な食材のボーナス（お題で必要な食材は数えない）
 function c1Bonus(L, rid) {
-  const ids = c1PlateIngs(L), r = RECIPE[rid], need = new Set(r.need.flatMap(n => n.i.split('|')));
+  const ids = c1PlateIngs(L), r = rid && RECIPE[rid], need = new Set(r ? r.need.flatMap(n => n.i.split('|')) : []);
   const hid = [...ids].filter(id => C1_HIDDEN.includes(id) && !need.has(id)), sp = [...ids].filter(id => C1_SPECIAL.includes(id) && !need.has(id));
   return { hid, sp, pts: (hid.length ? C1_BONUS.hidden : 0) + (sp.length ? C1_BONUS.special : 0) };
 }
@@ -293,3 +293,22 @@ body.c1on #kt3{display:none!important}body.c1on .stage>#kTabs,body.c1on .stage>#
 .c1bonus{display:flex;flex-direction:column;gap:3px;padding:6px 10px;border-radius:10px;background:rgba(199,154,42,.18);border:1px solid #c79a2a;font-size:13px}.c1bonus b{color:#ffd27a}
 .c1time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#ffe2a3}.c1time.hurry{color:#ff6a4a}
 </style>`);
+
+// ふだんの料理にも、隠し味・特別な食材のボーナス（料理の点に +8点・+12点。できた料理のレシピで必要な食材は数えない。C-1グランプリは審査員ごとに足すので、ここでは足さない）
+const _evaluateDishBN = evaluateDish;
+evaluateDish = function (pieces, pool, plate) {
+  const r = _evaluateDishBN.apply(this, arguments);
+  if (!r || c1On() || r.cls === '調理失敗' || r.total == null) return r;
+  const b = c1Bonus({ pieces: pieces || [], pool }, r.match);
+  if (!b.pts) return r;
+  r.total = Math.min(100, Math.round(r.total + b.pts)); r.ingBonus = b;
+  (r.notes = r.notes || []).push(...(b.hid.length ? [`隠し味ボーナス：${b.hid.map(id => ING[id].name).join('・')}で味に深みが出ました（+${C1_BONUS.hidden}点）`] : []), ...(b.sp.length ? [`特別な食材ボーナス：${b.sp.map(id => ING[id].name).join('・')}を使ったぜいたくな一皿です（+${C1_BONUS.special}点）`] : []));
+  return r;
+};
+// 「よかった点」に出す
+const _noteSayBN = noteSay;
+noteSay = function (notes) {
+  const bn = (notes || []).filter(n => /^(隠し味|特別な食材)ボーナス：/.test(n));
+  const o = _noteSayBN((notes || []).filter(n => !bn.includes(n)));
+  o.good.push(...bn); return o;
+};

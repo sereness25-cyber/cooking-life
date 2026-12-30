@@ -25,9 +25,9 @@ namespace CookingLife
         static readonly (string id, double g)[] Basic = { ("salt", 500), ("pepper", 50), ("sugar", 500), ("soy", 300), ("oil", 500), ("butter", 100), ("mirin", 200), ("sake", 200) };
 
         public static readonly (int q, string name, double mul)[] Grade = { (2, "ふつう", 1), (3, "よい", 1.5), (5, "最高", 2.6) };
-        public static readonly string[] Hidden = { "honey", "chocolate", "miso", "katsuobushi", "oystersauce", "umeboshi", "cocoa", "matcha", "lemon", "vanilla", "garlic", "ginger", "sesameoil", "cheese", "mayo" };
-        public static readonly string[] Special = { "wagyu", "uni", "ikura", "awabi", "fukahire", "otoro", "t_otoro", "b_chateau", "b_fillet", "fg_shirako", "k_miso", "kani", "kinmedai", "b_sirloin", "chutoro", "g_deer_loin" };
-        public const int BonusHidden = 8, BonusSpecial = 12;
+        public static string[] Hidden => IngBonus.Hidden; public static string[] Special => IngBonus.Special;
+        public const int BonusHidden = IngBonus.Hidden8, BonusSpecial = IngBonus.Special12;
+        public static (List<string> hid, List<string> sp, int pts) Bonus(PlateState L, string rid) => IngBonus.Calc(L.pieces, L.pool, rid);
         public static readonly Dictionary<string, string> Tag = new Dictionary<string, string> { { "need", "必要" }, { "opt", "お好み" }, { "hidden", "隠し味" }, { "special", "特別" } };
         public class PickItem { public string id, k; }
         public static List<PickItem> pick = new List<PickItem>();
@@ -55,7 +55,7 @@ namespace CookingLife
         {
             var pool = Pool(); list = new List<string>();
             while (list.Count < 3 && pool.Count > 0) { int k = rnd.Next(pool.Count); list.Add(pool[k].id); pool.RemoveAt(k); }
-            i = 0; res = new List<Res>(); end = 0; prevS = State.S; On = true; panel = "intro";
+            i = 0; res = new List<Res>(); end = 0; prevS = State.S; On = true; panel = "intro"; IngBonus.C1On = () => On;
             State.S = Fresh(null);
         }
         /// <summary>まっさらな台所と、お題の食材（セーブしない）</summary>
@@ -135,16 +135,6 @@ namespace CookingLife
             var r = Db.RecipeOf[list[i]]; var S = State.S; var names = new List<string>();
             foreach (var kv in picking) { var I = Db.I(kv.Key); if (I == null || I.free) continue; spent += Cost(r, kv.Key, kv.Value); S.InvAdd(kv.Key, Qty(r, kv.Key), Grade[kv.Value].q, 100); names.Add(I.name); }
             picking.Clear(); panel = null; return names;
-        }
-        /// <summary>隠し味・特別な食材のボーナス（お題で必要な食材は数えない）</summary>
-        public static (List<string> hid, List<string> sp, int pts) Bonus(PlateState L, string rid)
-        {
-            var ids = new HashSet<string>();
-            foreach (var p in L.pieces) { ids.Add(p.ing); foreach (var kv in p.comp) if (kv.Value > .01) ids.Add(kv.Key); }
-            if (L.pool != null) foreach (var kv in L.pool.comp) if (kv.Value > .01) ids.Add(kv.Key);
-            var need = new HashSet<string>(Db.RecipeOf[rid].need.SelectMany(n => n.ids));
-            var hid = ids.Where(id => Hidden.Contains(id) && !need.Contains(id)).ToList(); var sp = ids.Where(id => Special.Contains(id) && !need.Contains(id)).ToList();
-            return (hid, sp, (hid.Count > 0 ? BonusHidden : 0) + (sp.Count > 0 ? BonusSpecial : 0));
         }
         /// <summary>毎フレーム：洗う・皮むきはいらない。時間切れなら true</summary>
         public static bool Tick()

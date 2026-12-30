@@ -25,6 +25,14 @@ static class Setup
         switch (scene)
         {
             case "hub": app.Go("hub"); break;
+            case "ingbonus":
+                {   // ふだんの料理の、隠し味・特別な食材のボーナス
+                    app.Go("kitchen");
+                    foreach (var (id, a) in new[] { ("tomato", 2.0), ("kyuri", 2.0), ("honey", 50.0), ("uni", 100.0) }) { S.InvAdd(id, a, 3, 100); Kitchen.TakeToBoard(id, Db.I(id).ByWeight ? 20 : 1); }
+                    foreach (var q in S.board.ToList()) { S.board.Remove(q); S.plate.pieces.Add(q); }
+                    var ev = Eval.Evaluate(S.plate.pieces, S.plate.pool, S.plate); System.Console.Error.WriteLine("total=" + ev.total + " notes=" + string.Join(" / ", ev.notes));
+                    Call("FinishDish"); break;
+                }
             case "c1title": app.Go("title"); break;
             case "drawer-board": case "drawer-bowl": case "bowl-move":
                 {

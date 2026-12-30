@@ -594,14 +594,17 @@ namespace CookingLife
         public static (List<string> good, List<string> bad) NoteSay(List<string> notes)
         {
             var good = new List<string>(); var bad = new List<string>();
+            var bn = new List<string>();
             foreach (var n in notes)
             {
+                if (n.StartsWith("隠し味ボーナス：") || n.StartsWith("特別な食材ボーナス：")) { bn.Add(n); continue; }   // 「よかった点」の最後に出す
                 if (NoteSayT.TryGetValue(n, out var v)) { (v.good ? good : bad).Add(v.t); continue; }
                 var m = System.Text.RegularExpressions.Regex.Match(n, "^素材が良い（★(.+)）$");
                 if (m.Success) { good.Add($"良い素材（★{m.Groups[1].Value}）を使ったので、味が引き立っています。"); continue; }
                 if (n.EndsWith("。") || n.EndsWith("！") || n.StartsWith("まだ") || n.StartsWith("食材の") || n.StartsWith("・")) { bad.Add(n); continue; }
                 bad.Add(n + "。");
             }
+            good.AddRange(bn);
             return (good, bad);
         }
         // ---- シビアな点（sim.js の SEV / severeAdj と同じ。数値は仮）----
@@ -740,7 +743,7 @@ namespace CookingLife
             ev.cost = f.ingG.Sum(kv => kv.Value * UnitCost(kv.Key));
             ev.avgQ = pieces.Count > 0 ? pieces.Sum(p => p.q * p.w) / pieces.Sum(p => p.w) : 2;
             ev.burntShare = burntShare; ev.soup = f.soup;
-            ChefPts.Apply(ev); Makanai.Apply(ev); return ev;
+            ChefPts.Apply(ev); Makanai.Apply(ev); IngBonus.Apply(ev, pieces0, pool); return ev;
         }
     }
 }
