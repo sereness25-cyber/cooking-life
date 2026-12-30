@@ -259,3 +259,6 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um26_：猪ロース（ぶつ切り・角切り・薄切り）
 { const M = { g_boar_loin: { 'ぶつ切り': 'um26_boar_butsu', '大きめの角切り': 'um26_boar_butsu', '角切り': 'um26_boar_butsu', '薄切り': 'um26_boar_usu', '切り付け': 'um26_boar_usu' } };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um27_：鴨もも（ぶつ切り・角切り・薄切り・細切り）
+{ const M = { g_duck_momo: { 'ぶつ切り': 'um27_dmomo_butsu', '大きめの角切り': 'um27_dmomo_butsu', '角切り': 'um27_dmomo_butsu', '薄切り': 'um27_dmomo_usu', '切り付け': 'um27_dmomo_usu', '細切り': 'um27_dmomo_hoso' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
