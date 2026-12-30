@@ -1,6 +1,6 @@
 {
-"version": "0.72.10",
-"note": "絵がある切り方だけを出す",
+"version": "0.73.0",
+"note": "C-1グランプリに食材選び・品質・予算・ボーナス点",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -13,8 +13,8 @@
 "Assets/CookingLife/Scripts/BizGUI.cs": "34101ee90aaf07e95a6fb1ace9843cbe7145982c",
 "Assets/CookingLife/Scripts/BowlGUI.cs": "c5f0172c8c2a49057a6b572c3b2de0945e90e22f",
 "Assets/CookingLife/Scripts/BowlGuideGUI.cs": "48d7867cbcd42ee9fc34735e876ea5a8b0da794c",
-"Assets/CookingLife/Scripts/C1.cs": "f9919aff294c47d735ea9b55db29615c7e90a585",
-"Assets/CookingLife/Scripts/C1GUI.cs": "62e8cbeeeb09aba0b4300657ca54b73f87c69734",
+"Assets/CookingLife/Scripts/C1.cs": "5a502f10ce2ae3d2e3d28bb5cdd9e8e4852d6de1",
+"Assets/CookingLife/Scripts/C1GUI.cs": "56b165fe18ef49566e5dcac5f5c380263d9911ce",
 "Assets/CookingLife/Scripts/Cafe.cs": "e4c53df86071e7e2ec530b5d36d83fa9fefbb619",
 "Assets/CookingLife/Scripts/CafeGUI.cs": "5f484d78252ffe463699c710c9ad1d32b496d589",
 "Assets/CookingLife/Scripts/CanCook.cs": "7c32c55a01da57dca9143cc30fb31f5dec22f46e",
@@ -4565,6 +4565,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "0b60a240f208629c6cd91e95d89ebb3f8aa86d4f"
+"Assets/Resources/CookingLife/version.txt": "69ea4a0be77da5366809940bc77e58231e3a5817"
 }
 }

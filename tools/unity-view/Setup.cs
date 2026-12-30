@@ -35,13 +35,16 @@ static class Setup
                     break;
                 }
             case "c1intro": app.Go("title"); C1.Start(); break;
-            case "c1kit": app.Go("title"); C1.Start(); C1.Begin(); Set("station", "board"); app.Go("kitchen"); break;
+            case "c1pick": app.Go("title"); C1.Start(); C1.Begin(); Set("station", "board"); app.Go("kitchen");
+                { var n0 = C1.pick.FirstOrDefault(q => q.k == "need"); if (n0 != null) C1.Toggle(n0.id, 2); var h0 = C1.pick.FirstOrDefault(q => q.k == "hidden"); if (h0 != null) C1.Toggle(h0.id, 0); } break;
+            case "c1kit": app.Go("title"); C1.Start(); C1.Begin(); foreach (var q in C1.pick.Where(q => q.k == "need")) C1.Toggle(q.id, 0); C1.PickDone(); Set("station", "board"); app.Go("kitchen"); break;
             case "c1rev":
             case "c1final":
                 app.Go("title"); C1.Start();
                 for (int k = 0; k < (scene == "c1rev" ? 1 : 3); k++)
                 {
-                    C1.Begin(); var S1 = State.S; var id = S1.inv[0].id; Kitchen.TakeToBoard(id, Db.I(id).ByWeight ? 60 : 1);
+                    C1.Begin(); foreach (var q in C1.pick.Where(q => q.k == "need" || q.k == "hidden" || q.k == "special")) C1.Toggle(q.id, 0); C1.PickDone();
+                    var S1 = State.S; foreach (var id in S1.inv.Where(l => l.q == 2).Select(l => l.id).ToList()) Kitchen.TakeToBoard(id, Db.I(id).ByWeight ? 20 : 1);
                     foreach (var q in S1.board.ToList()) { S1.board.Remove(q); S1.plate.pieces.Add(q); }
                     C1.Submit(); C1.revealT = UnityEngine.Time.T - 20; if (scene == "c1final") C1.Next();
                 }
