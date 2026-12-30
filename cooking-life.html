@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.79.0';</script>
+<script>var CL_VER='0.79.1';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -19210,8 +19210,13 @@ function ipOpen(fresh) {
     body.querySelectorAll('[data-iploc]').forEach(b => b.onclick = () => { UI.ipLoc = b.dataset.iploc; UI.ipCat = null; ipOpen(); });
     body.querySelectorAll('[data-ipcat]').forEach(b => b.onclick = () => { UI.ipCat = b.dataset.ipcat === 'すべて' ? null : b.dataset.ipcat; ipOpen(); });
     const inp = body.querySelector('.ip-q input');
-    if (inp) inp.oninput = () => { UI.ipQ = inp.value; const pos = inp.selectionStart; ipOpen(); const i2 = document.querySelector('.ip-q input'); if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) { } } };
-    body.querySelectorAll('.ip-grid [data-take]').forEach(b => b.onclick = () => ipTake(+b.dataset.take));
+    // 入力欄は作りなおさず、一覧だけを入れかえる（作りなおすと、日本語の変換中に1文字ずつ確定されてしまう）
+    const bindTake = () => body.querySelectorAll('.ip-grid [data-take]').forEach(b => b.onclick = () => ipTake(+b.dataset.take));
+    const refresh = () => { UI.ipQ = inp.value; const q2 = (UI.ipQ || '').trim(), qk2 = typeof kfKana === 'function' ? kfKana(q2) : q2;
+      const sh = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q2 || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk2)));
+      const gr = body.querySelector('.ip-grid'); if (gr) { gr.innerHTML = sh.map(x => cards[x.uid]).join('') || '<div class="muted ip-none">見つかりません</div>'; bindTake(); } };
+    if (inp) { inp.oninput = e => { if (e.isComposing) return; refresh(); }; inp.addEventListener('compositionend', refresh); }
+    bindTake();
   }, { icon: '🧺', cls: 'wide ip-sheet' });
 }
 
