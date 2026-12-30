@@ -334,6 +334,18 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 { const M = { i_geso: { '薄切り': 'um48_geso_usu', '細切り': 'um48_geso_hoso', '切り付け': 'um48_geso_kiri' },
     i_wata: { '薄切り': 'um48_wata_usu', '切り付け': 'um48_wata_kiri' } };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um49_：カニ爪（角切り・切り付け）、カニ肩肉（切り付け）、ホタテ貝柱（切り付け）、わかめ（薄切り）
+{ const M = { k_tsume: { '角切り': 'um49_tsume_kaku', '大きめの角切り': 'um49_tsume_kaku', '薄切り': 'um49_tsume_kiri', '切り付け': 'um49_tsume_kiri' },
+    k_kata: { '薄切り': 'um49_kata_kiri', '切り付け': 'um49_kata_kiri' },
+    h_kai: { '薄切り': 'um49_hkai_kiri', '切り付け': 'um49_hkai_kiri' },
+    wakame: { '薄切り': 'um49_wakame_usu' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um50_：タコの頭（薄切り・切り付け）、うなぎの肝・骨と頭（切り付け）、栗の甘露煮（薄切り）
+{ const M = { tako_atama: { '薄切り': 'um50_tatama_usu', '切り付け': 'um50_tatama_kiri' },
+    unagi_kimo: { '薄切り': 'um50_ukimo_kiri', '切り付け': 'um50_ukimo_kiri' },
+    unagi_hone: { '薄切り': 'um50_uhone_kiri', '切り付け': 'um50_uhone_kiri' },
+    marron: { '薄切り': 'um50_marron_usu' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {

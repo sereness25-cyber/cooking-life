@@ -266,7 +266,7 @@ namespace CookingLife
             var list = EzCutAxis(new List<Piece> { p }, ax, fish ? 8 : 4); if (fine) list = EzCutAxis(list, mi, 9);
             if (fish) foreach (var q in list) { if (q.dims[2] < 12) { q.kiri = true; continue; } var d = q.dims; var nd = ax == 'x' ? new[] { d[1], d[2], d[0] } : new[] { d[0], d[2], d[1] }; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（イカの胴のような薄いものは、そのまま：厚み12mm未満）
             S.sharp = Math.Max(5, S.sharp - list.Count * .05 * Db.KnifeOf(S.knife).wear); S.AddXP("knife", 1 + list.Count * .2);
-            if (list.Count > 30 && !ezNoGather) Gather(list.Where(q => Board.Contains(q)).ToList());   // いくつかの切れ端をまとめて切るときは、山にしない
+            if (list.Count > 30 && !ezNoGather) { double kt = fish && list.Count > 0 ? list[0].dims.Min() : 0; var pg = Gather(list.Where(q => Board.Contains(q)).ToList()); if (pg != null && fish) { pg.kiri = true; pg.kiriTh = kt; } }   // 切り付けの山は「切り付け」のまま   // いくつかの切れ端をまとめて切るときは、山にしない
             foreach (var q in list) if ((q.I?.raw ?? false) && q.maxCore < 60) S.boardDirty = true;
             foreach (var q in list) if (!(q.I?.raw ?? false) && S.boardDirty) q.contam = true;
             S.LogStep($"{p.I?.name}を{(fine ? "細切り" : fish ? "切り付け" : "薄切り")}");

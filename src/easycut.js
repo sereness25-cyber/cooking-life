@@ -32,7 +32,7 @@ function ezSlice(p, fine) {
   let list = ezCutAxis([p], ax, fish ? 8 : 4); if (fine) list = ezCutAxis(list, mi, 9);
   if (fish) for (const q of list) { if (q.dims[2] < 12) { q.kiri = true; continue; } const d = q.dims; const nd = ax === 'x' ? [d[1], d[2], d[0]] : [d[0], d[2], d[1]]; q.dims = nd; q.fw = nd[0]; q.fh = nd[1]; q.kiri = true; }   // 切り付けは寝かせて置く（上から見て広い面）
   S.tools.sharp = Math.max(5, S.tools.sharp - list.length * .05 * KNIVES[S.tools.knife].wear); addXP('knife', 1 + list.length * .2);
-  if (list.length > 30 && !ezSlice.noG) gatherPieces('board', list.filter(q => B.pieces.includes(q)));   // いくつかの切れ端をまとめて切るときは、山にしない（見た目がそろうように）
+  if (list.length > 30 && !ezSlice.noG) { const kt = fish && list.length ? Math.min(...list[0].dims) : 0; const pg = gatherPieces('board', list.filter(q => B.pieces.includes(q))); if (pg && fish) { pg.kiri = true; pg.kiriTh = kt; } }   // 切り付けの山は「切り付け」のまま   // いくつかの切れ端をまとめて切るときは、山にしない（見た目がそろうように）
   afterCutHygiene(list); logStep(`${ING[p.ing].name}を${fine ? '細切り' : fish ? '切り付け' : '薄切り'}`); sfx('chop');
 }
 function ezStep(p, dir) {
