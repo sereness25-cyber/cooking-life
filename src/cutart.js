@@ -291,6 +291,13 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um36_：牡蠣の切り付け・いちごとライムの細切り
 { const M = { oyster: { '薄切り': 'um36_kaki_kiri', '切り付け': 'um36_kaki_kiri' }, strawberry: { '細切り': 'um36_ichigo_hoso' }, lime: { '細切り': 'um36_lime_hoso' } };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um37_：中トロの切り付け・大トロのぶつ切りと角切り（前の絵から差しかえ。蛇腹も大トロの絵で切れるように）
+{ const K = { '薄切り': 'um37_chu_kiri', '切り付け': 'um37_chu_kiri' }, O = { 'ぶつ切り': 'um37_oto_butsu', '角切り': 'um37_oto_kaku', '大きめの角切り': 'um37_oto_kaku' };
+  const M = { chutoro: K, t_chutoro: K, otoro: O, t_otoro: O, t_jabara: O };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um38_：マグロ中落ちの切り付け・細切り
+{ const M = { t_nakaochi: { '薄切り': 'um38_naka_kiri', '切り付け': 'um38_naka_kiri', '細切り': 'um38_naka_hoso' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
