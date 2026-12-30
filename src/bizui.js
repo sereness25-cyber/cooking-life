@@ -142,7 +142,7 @@ function loanModal(bk) {
 }
 function hqHr(el) {
   const H = HR(); S.staff.forEach(hrInit); const c = H.cost[0];
-  const by = { store: {}, div: {} }; for (const s of S.staff) { const p = (c && c.pays[s.id]) || dayPay(s, hrs(s.shift[weekday()])); const st = s.assign ? { ranch: '農業・畜産', aqua: '水産・養殖', factory: '食品製造' }[s.assign] : storeName(s.store); by.store[st] = (by.store[st] || 0) + p; const dv = s.assign ? st : 'レストラン'; by.div[dv] = (by.div[dv] || 0) + p; }
+  const by = { store: {}, div: {} }; for (const s of S.staff) { const p = (c && c.pays[s.id]) || dayPay(s, hrs(s.shift[weekday()])); const st = s.assign ? ({ ranch: '農業・畜産', farm: '農業・畜産', forage: '農業・畜産', aqua: '水産・養殖', fish: '水産・養殖', factory: '食品製造', acct: '本社', hr: '本社', train: '研修' }[s.assign] || '本社') : storeName(s.store); by.store[st] = (by.store[st] || 0) + p; const dv = s.assign ? st : 'レストラン'; by.div[dv] = (by.div[dv] || 0) + p; }
   el.innerHTML = `<div class="aqgrid"><span>スタッフ</span><b>${S.staff.length}人</b><span>昨日の人件費</span><b>${yen(c ? c.total : 0)}</b><span>直近30日</span><b>${yen(H.cost.reduce((a, x) => a + x.total, 0))}</b><span>福利厚生</span><b>${H.welfare ? '導入しています（人件費 +15%・やる気が上がります）' : 'なし'} <button class="btn sm" id="wf">${H.welfare ? 'やめる' : '導入する'}</button></b></div>
   <h4>店舗・事業部別の人件費（1日）</h4><div class="aqgrid">${Object.entries(by.store).map(([k, v]) => `<span>${esc(k)}</span><b>${yen(v)}</b>`).join('')}</div>
   <p class="muted" style="font-size:12px">お給料の決め方・シフト・昇進・ボーナスは、「スタッフ」画面で、それぞれのスタッフの「人事」から決めます。</p><button class="btn" id="tostaff">スタッフ画面へ</button>`;

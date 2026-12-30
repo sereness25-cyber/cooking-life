@@ -49,7 +49,7 @@ namespace CookingLife
             else if (L.Count == 0) { t = "スタッフを雇おう"; d = "まだ応募者がいません。求人広告（3,000円）を出すと3人来ます。料理学校への依頼は無料で1日1回。"; b = "求人広告を出す"; act = () => { if (S.money < 3000) { Toast("所持金が足りません"); return; } S.money -= 3000; for (int j = 0; j < 3; j++) S.applicants.Add(StaffSys.MakeApplicant(S, "ad")); State.Save(); }; }
             else if (tired != null) { t = $"{tired.name}が疲れています"; d = $"疲れ {Math.Round(tired.fatigue)}。疲れたまま働くと失敗が増え、やる気も下がります。今日は休ませると回復します（今日の給料はかかりません）。"; b = "今日は休ませる"; act = () => { S.hrToday[tired.id] = new Att { off = true }; State.Save(); Toast($"{tired.name}を今日は休ませた"); }; }
             else if (low != null) { t = $"{low.name}のやる気が下がっています"; d = "やる気が低いと、欠勤や遅刻が増えます。給与を上げる・休みを増やす・研修をする、などで上がります。"; b = "育成・人事を見る"; act = () => StaffSheet(low); }
-            else if (noTeach != null) { t = $"{noTeach.name}にレシピを指導しよう"; d = "マイレシピを指導すると、そのスタッフがレストランで同じ料理を作れるようになります（上手になるほど早く、おいしく）。"; b = "指導する"; act = () => StaffSheet(noTeach); }
+            else if (noTeach != null) { t = $"{noTeach.name}にレシピを指導しよう"; d = "マイレシピを指導すると、そのスタッフがレストランで同じ料理を作れるようになります（上手になるほど早く、おいしく）。"; b = "指導する"; act = () => { sf4Tab = 2; StaffSheet(noTeach); }; }
             else if (S.money < pay * 3) { t = "給料の支払いに注意"; d = $"今日の給料は約 {State.Yen((int)pay)}。所持金が少なくなっています。レストランで稼ぐか、シフトを減らしましょう。"; b = "レストランへ"; act = () => Go("rest"); }
             else { t = "スタッフは順調です"; d = "給料は一日の終わりに払います。研修やレシピ指導をすると、もっと上手になります。"; b = "レストランへ"; act = () => Go("rest"); }
             float bw = b != null ? w * .34f : 0, dw = w - bw - (b != null ? 34 : 24), dh = Ui.TextH(d = NextD(d), dw, 12) + 4;

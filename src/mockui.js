@@ -65,7 +65,7 @@ const _drawBowl0 = drawBowl;
 drawBowl = function (g) {
   if (!kOK('o_bowl')) return _drawBowl0(g);
   const G = geo('bowl'); const s = G.s; const B = K().bowl;
-  tableBg(g, [['d_eggs', 0, 6, 92], ['d_flour', -0, 40, 80], ['d_whisk', -4, -4, 90]]);
+  tableBg(g, [['d_whisk', -4, -4, 90]]);   // 左上の卵と粉の器は消した（ユーザーの希望）
   g.save(); g.translate(G.cx, G.cy);
   const w = 2 * 140 * s; const [iw, ih] = imgDims('o_bowl');
   g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18; g.shadowOffsetY = 8;

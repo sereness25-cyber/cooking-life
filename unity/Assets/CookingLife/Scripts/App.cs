@@ -481,6 +481,8 @@ namespace CookingLife
         const float NavH = 64;
         bool NavShown => State.S != null && screen != "title" && screen != "kitchen";
         static readonly (string id, string name)[] NavItems = { ("hub", "ホーム"), ("kitchen", "キッチン"), ("shop", "ショップ"), ("inv", "冷蔵庫"), ("more", "ほか") };
+        /// <summary>ホームを押したら、いつもホームの「メイン」のいちばん上に戻る（hubnav.js の hnHome）</summary>
+        void HomeTop() { CloseSheet(); hubTab = 0; scrollMem.Remove("hub"); Go("hub"); scroll = Vector2.zero; }
         void NavGUI()
         {
             float y = Ui.H, w = Ui.W;
@@ -492,11 +494,11 @@ namespace CookingLife
             {
                 var n = NavItems[i]; var r = new Rect(6 + i * bw + 2, y + 8, bw - 4, NavH - 16);
                 bool on = n.id == screen || (!inMain && n.id == "more");
-                if (on) { if (Ui.Button(r, n.name, 13, true)) { if (n.id == "more") NavAllSheet(); } }
+                if (on) { if (Ui.Button(r, n.name, 13, true)) { if (n.id == "more") NavAllSheet(); else if (n.id == "hub") HomeTop(); } }
                 else
                 {
                     Ui.Text(r, n.name, 13, Ui.Muted, TextAnchor.MiddleCenter, false);
-                    if (Ui.Hit(r)) { if (n.id == "more") NavAllSheet(); else Go(n.id); }
+                    if (Ui.Hit(r)) { if (n.id == "more") NavAllSheet(); else if (n.id == "hub") HomeTop(); else Go(n.id); }
                 }
             }
         }

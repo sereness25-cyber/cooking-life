@@ -68,6 +68,12 @@ function hnAllSheet() {
     body.querySelector('[data-hntitle]').onclick = () => { try { save(); } catch (e) { } closeModal(); UI.screen = 'title'; render(); };
   }, { sub: 'どの画面からでも行けます' });
 }
+/** ホームを押したら、いつもホームの「メイン」のいちばん上に戻る */
+function hnHome() {
+  UI.hnTab = 'main'; try { closeModal(); } catch (e) { }
+  if (UI.screen === 'hub') render(); else go('hub');
+  requestAnimationFrame(() => { const sc = document.querySelector('#main > *'); if (sc) sc.scrollTop = 0; const m = document.querySelector('#main'); if (m) m.scrollTop = 0; });
+}
 function hnNav() {
   const app = document.getElementById('app'); if (!app) return;
   let nav = document.getElementById('hnNav');
@@ -78,7 +84,7 @@ function hnNav() {
   if (!nav) {
     nav = document.createElement('nav'); nav.id = 'hnNav'; nav.setAttribute('aria-label', 'メニュー');
     nav.innerHTML = HN_NAV.map(([k, ic, n]) => `<button data-hnn="${k}">${cpIcon(ic)}<span>${n}</span></button>`).join('');
-    nav.querySelectorAll('[data-hnn]').forEach(b => b.onclick = () => { const k = b.dataset.hnn; if (k === 'more') return hnAllSheet(); if (k !== UI.screen) hnGo(k); });
+    nav.querySelectorAll('[data-hnn]').forEach(b => b.onclick = () => { const k = b.dataset.hnn; if (k === 'more') return hnAllSheet(); if (k === 'hub') return hnHome(); if (k !== UI.screen) hnGo(k); });
     app.appendChild(nav);
   }
   nav.hidden = false;

@@ -25,6 +25,27 @@ static class Setup
         switch (scene)
         {
             case "hub": app.Go("hub"); break;
+            case "staff": case "staff0": case "staff1": case "staff2": case "staff3": case "staffwork":
+                {   // スタッフ（staff4.js）：一覧・くわしく（タブ）・担当の仕事
+                    S.money = 500000;
+                    for (int i = 0; i < 4; i++) { var a = StaffSys.MakeApplicant(S, "scout"); StaffSys.HrInit(a); a.shift = Enumerable.Range(0, 7).Select(_ => new[] { 600, 1260 }).ToArray(); S.staff.Add(a); }
+                    StaffSys.RollAttendance(S); foreach (var a in S.staff) S.hrToday[a.id] = new Att();
+                    S.staff[1].assign = "fish"; S.staff[2].assign = "acct";
+                    S.recipes.Insert(0, new MyRecipe { uid = 777, name = "テスト炒め", ings = new List<(string, double)> { ("tomato", 100), ("salt", 2) }, steps = new List<string> { "a", "b" } });
+                    S.InvAdd("tomato", 5, 3, 100);
+                    if (scene == "staffwork")
+                    {
+                        S.staff[0].assign = "farm"; S.staff[3].assign = "forage";
+                        S.farm.plots[0] = new Plot { crop = "tomato", grow = 99, care = 50 }; S.farm.plots[1] = new Plot { crop = "tomato", grow = 2, care = 50, pest = 1 };
+                        var res = StaffSys.EndDay(S); System.Console.Error.WriteLine("MSGS: " + string.Join(" / ", res.msgs));
+                        System.Console.Error.WriteLine(StaffSys.StartTrain(S, S.staff[1], "knife") + " assign=" + S.staff[1].assign + " until=" + S.staff[1].trainUntil + " knife=" + S.staff[1].Sk("knife"));
+                        for (int d = 0; d < 4; d++) { var r2 = StaffSys.EndDay(S); System.Console.Error.WriteLine($"day{S.day} assign={S.staff[1].assign} off={(S.hrToday.TryGetValue(S.staff[1].id, out var tt) && tt.off)} knife={S.staff[1].Sk("knife")} msgs={string.Join(" / ", r2.msgs.Where(m => m.Contains("研修")))}"); }
+                        System.Console.Error.WriteLine("teach: " + StaffSys.Teach4(S, S.staff[0], S.recipes[0]) + " tomato=" + CanCook.Have(S, "tomato"));
+                    }
+                    app.Go("staff");
+                    if (scene.Length == 6) { Set("sf4Tab", scene[5] - '0'); Call("StaffSheet", S.staff[1]); }
+                    break;
+                }
             case "ingbonus":
                 {   // ふだんの料理の、隠し味・特別な食材のボーナス
                     app.Go("kitchen");

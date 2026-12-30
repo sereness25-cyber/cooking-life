@@ -27,15 +27,15 @@ namespace CookingLife
                 if (S.staff.Count == 0) { Ui.Text(new Rect(x, y, w, 24), "まだいません", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 28; }
                 foreach (var s in S.staff.ToList())
                 {
-                    var ss = s; string sub = StaffSub(s, true);
+                    var ss = s; StaffSys.Init4(s); string ak = StaffSys.AsgSkill(s.assign);
+                    string sub = $"<color=#ffd88a>{Sf4Status(S, s)}・担当：{StaffSys.AsgName(s.assign)}{(StaffSys.Training(s) ? $"（{StaffSys.KName(s.trainK)}・あと{Math.Max(1, s.trainUntil - S.day)}日）" : ak != null ? $"・腕前 {Math.Floor(StaffSys.Lv2(s, ak))}" : "")}</color>\n" + StaffSub(s, true);
                     float sh = Ui.TextH(sub, w - 20, 12) + 4; var r = new Rect(x, y, w, 34 + sh + 30 + 48);
                     Ui.Box(r, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
                     Ui.Text(new Rect(r.x + 10, r.y + 4, w - 20, 26), StaffTitle(s), 16, Ui.Ink, TextAnchor.MiddleLeft, false);
                     Ui.Text(new Rect(r.x + 10, r.y + 30, w - 20, sh), sub, 12, Ui.Muted);
                     Sf3Bars(s, r.x + 10, r.y + 32 + sh, w - 20);
-                    float bw = (w - 26) / 2, by = r.yMax - 46;
-                    if (Ui.Button(new Rect(r.x + 10, by, bw, 40), "育成・人事", 14, true)) StaffSheet(ss);
-                    if (Ui.Button(new Rect(r.x + 16 + bw, by, bw, 40), "契約終了", 14)) Ask($"{ss.name}との契約を終了しますか？", "終了", () => { S.staff.Remove(ss); State.Save(); });
+                    float by = r.yMax - 46;
+                    if (Ui.Button(new Rect(r.x + 10, by, w - 20, 40), "くわしく見る・育てる", 14, true)) StaffSheet(ss);
                     y += r.height + 6;
                 }
                 y += 8;
@@ -92,45 +92,106 @@ namespace CookingLife
         }
 
         /// <summary>1人のスタッフの育成と人事（ブラウザ版 staffExtras と人事の箱）</summary>
+        int sf4Tab;
+        void Sf4Bar(float x, float y, float w, string n, double v, string sub = null)
+        {
+            Ui.Text(new Rect(x, y, w - 30, 18), n, 12, Ui.Muted, TextAnchor.MiddleLeft, false);
+            Ui.Text(new Rect(x + w - 30, y, 30, 18), Math.Floor(v).ToString(), 13, Ui.Ink, TextAnchor.MiddleRight, false);
+            var bar = new Rect(x, y + 20, w, 6); Ui.Fill(bar, Ui.Hex("#160e09")); Ui.Fill(new Rect(bar.x, bar.y, bar.width * (float)Math.Max(0, Math.Min(1, v / 10)), bar.height), Ui.Hex("#e2b765"));
+            if (sub != null) Ui.Text(new Rect(x, y + 27, w, 14), sub, 10, Ui.Hex("#9fd07a"), TextAnchor.MiddleLeft, false);
+        }
+        static string Sf4Status(State S, Staff s) { if (StaffSys.Training(s)) return "研修中"; S.hrToday.TryGetValue(s.id, out var t); return t == null ? "出勤" : t.off ? "休み" : t.absent ? "欠勤" : "出勤"; }
+        /// <summary>1人のスタッフ（タブ：能力｜担当・役割｜育てる｜給与・シフト。ブラウザ版 staff4.js）</summary>
         void StaffSheet(Staff s)
         {
             var S = State.S;
             Sheet(s.name, a =>
             {
                 if (!S.staff.Contains(s)) { CloseSheet(); return 0; }
-                float x = a.x, w = a.width, y = 0;
+                float x = a.x, w = a.width, y = 0; int i;
                 void Msg(string m) { if (!string.IsNullOrEmpty(m)) Toast(m); State.Save(); }
-                // 役割
-                Ui.Text(new Rect(x, y, w, 22), "役割", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
-                float b5 = (w - 16) / 5; int i = 0;
-                foreach (var kv in StaffSys.Roles) { if (Tab(new Rect(x + i * (b5 + 4), y, b5, 38), kv.Value, s.role == kv.Key, 13)) { s.role = kv.Key; State.Save(); } i++; }
-                y += 46;
-                // 担当（ranch.js の staffExtras）
-                if (s.husb == 0) { s.husb = Math.Round(2 + UnityEngine.Random.value * 5); State.Save(); }
-                Ui.Text(new Rect(x, y, w, 22), $"担当（飼育技術 {Ranch.R1(s.husb)}）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
-                float b3a = (w - 12) / 4; i = 0;
-                foreach (var (ak, an) in new[] { ((string)null, "キッチン"), ("ranch", "牧場"), ("aqua", "養殖場"), ("factory", "工場") }) { if (Tab(new Rect(x + i * (b3a + 4), y, b3a, 38), an, s.assign == ak, 13)) { s.assign = ak; if (ak == "factory" && s.frole == null) s.frole = "prod"; State.Save(); Toast($"{s.name}を{an}担当にした"); } i++; }
-                y += 46;
-                // 研修
-                Ui.Text(new Rect(x, y, w, 22), $"研修（{State.Yen(2000)}）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
-                float b4 = (w - 12) / 4; i = 0;
-                foreach (var k in StaffSys.Keys) { if (Ui.Button(new Rect(x + i * (b4 + 4), y, b4, 38), StaffSys.KeyName[k], 13)) Msg(StaffSys.Train(S, s, k)); i++; }
-                y += 46;
-                // レシピ指導
-                var teach = S.recipes.Take(12).ToList();
-                if (teach.Count > 0)
+                StaffSys.Init4(s);
+                Ui.Text(new Rect(x, y, w, 22), $"{s.age}歳・{s.trait}・{s.title}　<color=#ffd88a>{Sf4Status(S, s)}・担当：{StaffSys.AsgName(s.assign)}</color>", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 26;
+                string[] tabs = { "能力", "担当・役割", "育てる", "給与・シフト" }; float tw = (w - 12) / 4;
+                for (int t = 0; t < 4; t++) if (Tab(new Rect(x + t * (tw + 4), y, tw, 40), tabs[t], sf4Tab == t, 13)) sf4Tab = t;
+                y += 50;
+                bool tr = StaffSys.Training(s);
+                if (sf4Tab == 0)
                 {
-                    Ui.Text(new Rect(x, y, w, 22), "レシピ指導（30分かかる）", 13, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
-                    float b2 = (w - 6) / 2;
-                    for (int j = 0; j < teach.Count; j++)
-                    {
-                        var r = teach[j]; string lb = $"{r.name} {Math.Round(s.Mastery(r.uid) * 100)}%";
-                        if (Ui.Button(new Rect(x + (j % 2) * (b2 + 6), y + (j / 2) * 44, b2, 38), lb, FitFont(lb, b2 - 8, 12))) Msg(StaffSys.Teach(S, s, r));
-                    }
-                    y += (teach.Count + 1) / 2 * 44 + 4;
+                    float hw = (w - 16) / 2;
+                    Ui.Text(new Rect(x, y, w, 22), "料理の腕", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    for (int j = 0; j < 4; j++) Sf4Bar(x + (j % 2) * (hw + 16), y + (j / 2) * 34, hw, StaffSys.KeyName[StaffSys.Keys[j]], s.Sk(StaffSys.Keys[j]));
+                    y += 74;
+                    string ak = StaffSys.AsgSkill(s.assign);
+                    Ui.Text(new Rect(x, y, w, 22), "仕事の腕", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    for (int j = 0; j < StaffSys.Sk2.Length; j++) { var (k, n) = StaffSys.Sk2[j]; Sf4Bar(x + (j % 2) * (hw + 16), y + (j / 2) * 46, hw, n, StaffSys.Lv2(s, k), ak == k ? "担当中" : null); }
+                    y += 3 * 46 + 4;
+                    string nt = "仕事の腕は、その担当にして働くと少しずつ上がります。研修でも上げられます。"; float nh = Ui.TextH(nt, w, 12) + 4; Ui.Text(new Rect(x, y, w, nh), nt, 12, Ui.Muted); y += nh + 8;
+                    Ui.Text(new Rect(x, y, w, 22), "今の調子", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    Bar(x, y, w, "疲れ", s.fatigue, Ui.Hex("#f0a0b0")); y += 24;
+                    Bar(x, y, w, "体調", s.health, s.health > 60 ? Ui.Hex("#7cc483") : s.health > 30 ? Ui.Hex("#e8b04a") : Ui.Hot); y += 24;
+                    Bar(x, y, w, "やる気", s.motiv, Ui.Hex("#f2c063")); y += 24;
+                    Bar(x, y, w, "人間関係", s.rel, Ui.Hex("#88bbff")); y += 28;
+                    string comp = string.Join("・", S.staff.Where(o => o != s).Select(o => $"{o.name} {(StaffSys.Compat(s, o) > .6 ? "◎" : StaffSys.Compat(s, o) > .35 ? "○" : "△")}"));
+                    string ct = "相性：" + (comp == "" ? "ほかのスタッフはいません" : comp); float ch = Ui.TextH(ct, w, 12) + 4; Ui.Text(new Rect(x, y, w, ch), ct, 12, Ui.Muted); y += ch + 4;
                 }
-                string comp = string.Join("・", S.staff.Where(o => o != s).Select(o => $"{o.name} {(StaffSys.Compat(s, o) > .6 ? "◎" : StaffSys.Compat(s, o) > .35 ? "○" : "△")}"));
-                Ui.Text(new Rect(x, y, w, 22), "相性：" + (comp == "" ? "—" : comp), 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 30;
+                else if (sf4Tab == 1)
+                {
+                    Ui.Text(new Rect(x, y, w, 22), "担当（どこで働くか）", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    if (tr) { string t2 = $"研修中です。戻ってきたら、前の担当（{StaffSys.AsgName(s.trainPrev)}）に戻ります。"; float h2 = Ui.TextH(t2, w, 12) + 4; Ui.Text(new Rect(x, y, w, h2), t2, 12, Ui.Muted); y += h2 + 4; }
+                    float b3 = (w - 12) / 3;
+                    for (int j = 0; j < StaffSys.Asg.Length; j++)
+                    {
+                        var (k, n, d) = StaffSys.Asg[j]; var r = new Rect(x + (j % 3) * (b3 + 6), y + (j / 3) * 74, b3, 68); string sk = StaffSys.AsgSkill(k);
+                        if (Tab(r, "", s.assign == k, 12) && !tr && s.assign != k) { s.assign = k; if (k == "factory" && s.frole == null) s.frole = "prod"; Msg($"{s.name}を{n}の担当にしました"); }
+                        var col = s.assign == k ? Ui.Bg : Ui.Ink;
+                        Ui.Text(new Rect(r.x + 8, r.y + 4, r.width - 12, 22), n, 14, col, TextAnchor.MiddleLeft, false);
+                        Ui.Text(new Rect(r.x + 8, r.y + 26, r.width - 12, 18), d, 10, s.assign == k ? Ui.Bg : Ui.Muted, TextAnchor.MiddleLeft, false);
+                        if (sk != null) Ui.Text(new Rect(r.x + 8, r.y + 45, r.width - 12, 18), $"腕前 {Math.Floor(StaffSys.Lv2(s, sk))}", 10, s.assign == k ? Ui.Bg : Ui.Hex("#ffd88a"), TextAnchor.MiddleLeft, false);
+                    }
+                    y += 3 * 74 + 8;
+                    Ui.Text(new Rect(x, y, w, 22), "キッチンでの役割", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    float b5 = (w - 16) / 5; i = 0;
+                    foreach (var kv in StaffSys.Roles) { if (Tab(new Rect(x + i * (b5 + 4), y, b5, 38), kv.Value, s.role == kv.Key, 13)) { s.role = kv.Key; State.Save(); } i++; }
+                    y += 44;
+                    Ui.Text(new Rect(x, y, w, 20), "役割は、担当が「キッチン」のときに使います。", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
+                }
+                else if (sf4Tab == 2)
+                {
+                    Ui.Text(new Rect(x, y, w, 22), "研修に出す", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    string t3 = tr ? $"研修中：{StaffSys.KName(s.trainK)}（あと{Math.Max(1, s.trainUntil - S.day)}日）" : "研修に出すと、そのあいだは休みになり働けません。戻ってくると、その腕前が1上がります。";
+                    float h3 = Ui.TextH(t3, w, 12) + 4; Ui.Text(new Rect(x, y, w, h3), t3, 12, tr ? Ui.Hex("#d8d8ff") : Ui.Muted); y += h3 + 6;
+                    var keys = StaffSys.Keys.Select(k => (k, StaffSys.KeyName[k])).Concat(StaffSys.Sk2.Select(q => (q.k, q.n))).ToList(); float b2 = (w - 6) / 2;
+                    for (int j = 0; j < keys.Count; j++)
+                    {
+                        var (k, n) = keys[j]; double lv = StaffSys.CurLv(s, k); bool max = lv >= 10; var r = new Rect(x + (j % 2) * (b2 + 6), y + (j / 2) * 52, b2, 46);
+                        string lb = $"{n} {Math.Floor(lv)}\n<size=11>{(max ? "最高の腕前" : $"{State.Yen(StaffSys.TrainCost(lv))}・{StaffSys.TrainDays(lv)}日")}</size>";
+                        if (Ui.Button(r, lb, 13, false, !tr && !max))
+                        {
+                            string kk = k; int cost = StaffSys.TrainCost(lv), days = StaffSys.TrainDays(lv);
+                            Ask($"{s.name}を「{n}」の研修に出しますか？\n{State.Yen(cost)}・{days}日間（そのあいだは休みになり、働けません）", "研修に出す", () => Msg(StaffSys.StartTrain(S, s, kk)));
+                        }
+                    }
+                    y += (keys.Count + 1) / 2 * 52 + 8;
+                    Ui.Text(new Rect(x, y, w, 22), "レシピ指導", 14, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 26;
+                    string t4 = "自分で作って見せます。1人前の食材と1時間を使います。むずかしい料理ほど、何度も教えるほど、覚えるのに時間がかかります。"; float h4 = Ui.TextH(t4, w, 12) + 4; Ui.Text(new Rect(x, y, w, h4), t4, 12, Ui.Muted); y += h4 + 6;
+                    var teach = S.recipes.Where(r => r.drink == null).Take(12).ToList();
+                    if (teach.Count == 0) { Ui.Text(new Rect(x, y, w, 40), "マイレシピがまだありません。キッチンで料理を作ってレシピに保存すると、教えられるようになります。", 12, Ui.Muted); y += 44; }
+                    foreach (var r in teach)
+                    {
+                        var rr = r; double m = s.Mastery(r.uid); var miss = StaffSys.Miss(S, r); bool done = m >= 1;
+                        var box = new Rect(x, y, w, 58); Ui.Box(box, new Color(1, 1, 1, .05f), new Color(1, 1, 1, .08f), 1);
+                        Ui.Text(new Rect(x + 10, y + 4, w - 170, 22), r.name, 13, Ui.Ink, TextAnchor.MiddleLeft, false);
+                        var bar = new Rect(x + 10, y + 28, w - 170, 5); Ui.Fill(bar, Ui.Hex("#160e09")); Ui.Fill(new Rect(bar.x, bar.y, bar.width * (float)m, bar.height), Ui.Hex("#9fd07a"));
+                        string st = done ? "完全に覚えました" : miss.Count > 0 ? "足りない：" + string.Join("・", miss.Take(3)) : $"1回で 約+{Math.Round(StaffSys.TeachGain(s, r) * 100)}%";
+                        Ui.Text(new Rect(x + 10, y + 36, w - 170, 18), st, 10, Ui.Muted, TextAnchor.MiddleLeft, false);
+                        Ui.Text(new Rect(x + w - 156, y, 56, 58), $"{Math.Round(m * 100)}%", 14, Ui.Hex("#ffd88a"), TextAnchor.MiddleCenter, false);
+                        if (Ui.Button(new Rect(x + w - 94, y + 10, 84, 38), "教える", 13, miss.Count == 0 && !done, !tr && !done && miss.Count == 0)) Msg(StaffSys.Teach4(S, s, rr));
+                        y += 64;
+                    }
+                }
+                else
+                {
                 // 人事
                 Ui.Text(new Rect(x, y, w, 26), $"人事　<size=13>{s.title}・{StaffSys.Tracks[s.track]}</size>", 17, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 30;
                 S.hrToday.TryGetValue(s.id, out var t);
@@ -196,6 +257,11 @@ namespace CookingLife
                 foreach (var kv in StaffSys.Tracks) { if (Tab(new Rect(x + i * (b3 + 6), y, b3, 38), kv.Value, s.track == kv.Key, 13)) { s.track = kv.Key; Msg("キャリアを変更"); } i++; }
                 y += 46;
                 if (s.log.Count > 0) { string lg = string.Join("・", s.log.Take(3)); float lh = Ui.TextH(lg, w, 12) + 4; Ui.Text(new Rect(x, y, w, lh), lg, 12, Ui.Muted); y += lh + 4; }
+                    y += 8;
+                    Ui.Text(new Rect(x, y, w, 20), "契約を終えると、このスタッフはお店をやめます。", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 24;
+                    if (Ui.Button(new Rect(x, y, w * .5f, 40), "契約終了", 14)) Ask($"{s.name}との契約を終了しますか？", "終了", () => { S.staff.Remove(s); CloseSheet(); State.Save(); });
+                    y += 48;
+                }
                 return y + 10;
             });
         }

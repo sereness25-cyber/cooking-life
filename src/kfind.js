@@ -86,4 +86,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .kf-none{font-size:12px;color:#d8bf8f;white-space:nowrap}
 .kf-sec{grid-column:1/-1;font-size:12px;font-weight:700;color:#e8cf9a;margin:4px 2px 0}
 .ingt.kf-use{box-shadow:0 0 0 2px #e0a93a inset}
+/* 機材のタブの列はつぶさない（つぶれると、台の下から少しだけのぞいてしまう）。かわりに材料・手順の欄を低くする */
+.stage>.nv3-row{flex-shrink:0}
+.kg-body{max-height:clamp(64px,calc(100dvh - 570px),150px)}
 </style>`);

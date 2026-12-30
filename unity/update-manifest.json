@@ -1,12 +1,12 @@
 {
-"version": "0.74.3",
-"note": "ヤギ肉の絵・タイトルに戻る・農場と牧場の1日を終えるをなくす",
+"version": "0.75.0",
+"note": "スタッフの仕事の腕・担当の仕事・研修・レシピ指導・タブの画面、ホームでメインの上へ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
 "Assets/CookingLife/Scripts/Ach.cs": "342140e101667fbb568436813e7ecd497ff1ca4b",
 "Assets/CookingLife/Scripts/AchGUI.cs": "5b2b90988108b342fc990d2b0221bf16b44525f3",
-"Assets/CookingLife/Scripts/App.cs": "37c735252868890cf5cd554eca1b91b35821ce42",
+"Assets/CookingLife/Scripts/App.cs": "1bbdcca5bfe73e66ab8427227fb355407e92c84e",
 "Assets/CookingLife/Scripts/BatchGUI.cs": "0f3c072c1bf745154f5ed2b8f3dde28ac4873941",
 "Assets/CookingLife/Scripts/Bento.cs": "06a696608d6bb86f1a1ab3c4dbaff2d2cbf4583b",
 "Assets/CookingLife/Scripts/BentoGUI.cs": "667dde9a9e386ab7fcc795b1346c6f62f35c134d",
@@ -91,9 +91,10 @@
 "Assets/CookingLife/Scripts/Showcase.cs": "42f501ea48882082d43e13b97354b2ec56b7c4ba",
 "Assets/CookingLife/Scripts/ShowcaseGUI.cs": "50a4bf20947f75f5b94273aa1e3bd78283d16a49",
 "Assets/CookingLife/Scripts/SlotGUI.cs": "e5e40ed9e245b49fc27adcc396a9de1a9218ce7a",
-"Assets/CookingLife/Scripts/Staff.cs": "2183d8debccc3cf9b26a473ef04afb4791c619cf",
-"Assets/CookingLife/Scripts/StaffGUI.cs": "fadba8b2171eca204ca01a34a61d455f3195c2eb",
-"Assets/CookingLife/Scripts/StaffNextGUI.cs": "8b752769a1c5b9751df2033814433cc696d141f6",
+"Assets/CookingLife/Scripts/Staff.cs": "ab547c1889cfcb5c1b4a47e8359dacabf6814f7d",
+"Assets/CookingLife/Scripts/Staff4.cs": "06c5c7d6a805d27ff2d05b28cadf8f0918ea7f2c",
+"Assets/CookingLife/Scripts/StaffGUI.cs": "f406cec67ff94cac923c63d423eed748b18c7d5d",
+"Assets/CookingLife/Scripts/StaffNextGUI.cs": "a666781dbbeaacf5f0c9e4bc5c79406392cd0e17",
 "Assets/CookingLife/Scripts/State.cs": "0f4bdc29ad219600ee32ab51ec3271f29102c69b",
 "Assets/CookingLife/Scripts/StationGuideGUI.cs": "0eaa56403e29beb6845cd22607b078e3ae01781e",
 "Assets/CookingLife/Scripts/Sushi.cs": "3ae0614ba8d685e9fa1015b5b97e055b31204139",
@@ -4630,6 +4631,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "f9626d121e803ee11c90eccb855f0a24054891a7"
+"Assets/Resources/CookingLife/version.txt": "3755190027e758b18b9670a49efc88d7e5f9dcd6"
 }
 }

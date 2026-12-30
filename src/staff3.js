@@ -40,7 +40,7 @@ renderStaff = function (el) {
     if (a === 'apps') { const t = el.querySelector('.ux-sectabs [data-sx="1"]'); if (t) t.click(); else el.querySelectorAll('.section')[1]?.scrollIntoView({ behavior: 'smooth' }); return; }
     if (a === 'ad') { const t = el.querySelector('[data-rc=ad]'); if (t) t.click(); return; }
     if (a.startsWith('rest:')) { const s = S.staff.find(x => x.id === +a.slice(5)); HR().today[s.id] = { off: true }; toast(`${s.name}を今日は休ませた`); save(); return renderStaff(el); }
-    if (a.startsWith('open:')) { const btn = el.querySelector(`[data-fire="${a.slice(5)}"]`); const c = btn && btn.closest('.card'); const o = c && c.querySelector('[data-uxs]'); if (o) o.click(); return; }
+    if (a.startsWith('open:')) { const o4 = el.querySelector(`[data-uxs="${a.slice(5)}"]`); if (o4) { UI.sf4Tab = UI.sf4Tab || {}; UI.sf4Tab[a.slice(5)] = 'gr'; return o4.click(); } const btn = el.querySelector(`[data-fire="${a.slice(5)}"]`); const c = btn && btn.closest('.card'); const o = c && c.querySelector('[data-uxs]'); if (o) o.click(); return; }
   });
   // 腕前の棒と、応募者の「おすすめ」
   const val = s => ((s.sk.knife + s.sk.heat + s.sk.taste + s.sk.plate) / 4) / Math.max(950, Math.round((s.wage || 6000) / 8 / 10) * 10) * sf3Grow(s);   // 実際の時給で比べる（成長の速さは、わかっているときだけ）
