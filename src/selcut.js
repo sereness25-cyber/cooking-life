@@ -9,10 +9,13 @@ const SC_HIDE = ["half", "third"];   // 出さない切り方（半分・3等分
 const SC_ROUND = ['onion', 'carrot', 'tomato', 'negi'];
 // もう切れない（切りおえた）。三枚におろした身は、まだ切れる
 function scDone(p) { return !!(p.scDone || (p.cut && !p.filleted)); }
+// 皮をむいてからでないと切れない野菜（玉ねぎ・にんじん・じゃがいもなど。ユーザーの希望。エビや丸ごとの魚は別のしくみ）
+const SC_PEEL_LEFT = .1;   // 皮がこれより多く残っていたら切れない
+function scNeedPeel(p) { const I = ING[p.ing] || {}; return !!(I.peel && p.peel != null && p.peel < 1 - SC_PEEL_LEFT && !p.cut && !I.wholeFish && !(typeof EZ_FISH !== 'undefined' && EZ_FISH.includes(I.cat)) && p.ing !== 'shrimp'); }
 // なぞって切るときに、もう切らないもの（なぞって切っている途中の組は続けて切れる）
 function scTraceDone(p) { return !!(p.scDone || (p.cut && !p.filleted && !p.ezG)); }
 { const _boardCutSC = boardCut; boardCut = function () {
-    const B = K().board, done = B.pieces.filter(scTraceDone); if (!done.length) return _boardCutSC.apply(this, arguments);
+    const B = K().board, done = B.pieces.filter(q => scTraceDone(q) || scNeedPeel(q)); if (!done.length) return _boardCutSC.apply(this, arguments);
     for (const q of done) B.pieces.splice(B.pieces.indexOf(q), 1);
     try { return _boardCutSC.apply(this, arguments); } finally { B.pieces.unshift(...done); }
   }; }
@@ -25,9 +28,10 @@ function scName(st, ps) {
 function scWho(ps) { const n = [...new Set(ps.map(p => (ING[p.ing] || {}).name).filter(Boolean))]; return n.length > 2 ? `${n[0]}など${n.length}種` : n.join('・'); }
 ezStyRow = function () {
   const el = $('#kAct'); if (!el || UI.station !== 'board') return;   // 「切る」「皮をむく」「動かす」のどれでも出す
-  const sel = scSel(), cut = sel.filter(p => !scDone(p) && (p.ezK || ezKind(p)));   // 切ったものは、ほかの切り方で切りなおさない（ユーザーの希望）
+  const sel = scSel(), cut = sel.filter(p => !scDone(p) && !scNeedPeel(p) && (p.ezK || ezKind(p)));   // 切ったものは、ほかの切り方で切りなおさない（ユーザーの希望）
   let bs = [], note = '';
   if (!sel.length) note = K().board.pieces.length ? '食材をタップして選ぶと、その食材の切り方が出ます' : 'まな板に食材を出すと、ここに切り方が出ます';
+  else if (!cut.length && sel.some(scNeedPeel)) note = `${scWho(sel.filter(scNeedPeel))}は、先に皮をむこう（「皮をむく」を選んで、食材の上を指でこする）`;
   else if (!cut.length) note = sel.some(p => (ING[p.ing] || {}).wholeFish && !p.filleted) ? '丸ごとの魚は、横になぞると三枚におろせます' : `${scWho(sel)}は、これ以上切れません`;
   else {
     const kinds = new Set(cut.map(p => p.ezK || ezKind(p)));

@@ -83,10 +83,11 @@ namespace CookingLife
             y += 50;
             if (true)   // 「包丁」「皮むき」「移動」のどれでも出す
             {   // 食材を選んでから、切り方を選ぶ（ブラウザ版 selcut.js）
-                var sl = Selected(); var cutP = sl.Where(q => !Kitchen.CutDone(q) && (q.ezK ?? Kitchen.EzKind(q)) != null).ToList();   // 切ったものは、ほかの切り方で切りなおさない
+                var sl = Selected(); var cutP = sl.Where(q => !Kitchen.CutDone(q) && !Kitchen.NeedPeel(q) && (q.ezK ?? Kitchen.EzKind(q)) != null).ToList();   // 切ったものは、ほかの切り方で切りなおさない
                 Ui.Text(new Rect(x, y, 56, 36), "切り方", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
                 float ex = x + 58, ew = w - 58; string note = null; var list = new List<Kitchen.EzStyDef>();
                 if (sl.Count == 0) note = S.board.Count > 0 ? "食材をタップして選ぶと、その食材の切り方が出ます" : "まな板に食材を出すと、ここに切り方が出ます";
+                else if (cutP.Count == 0 && sl.Any(Kitchen.NeedPeel)) { var np = sl.Where(Kitchen.NeedPeel).Select(q => q.I?.name).Distinct().ToList(); note = (np.Count > 2 ? $"{np[0]}など{np.Count}種" : string.Join("・", np)) + "は、先に皮をむこう（「皮むき」を選んで、食材の上を指でこする）"; }
                 else if (cutP.Count == 0) note = sl.Any(q => (q.I?.wholeFish ?? false) && !q.filleted) ? "丸ごとの魚は、横になぞると三枚におろせます" : "選んだ食材は、これ以上切れません";
                 else
                 {
@@ -635,7 +636,7 @@ namespace CookingLife
                 {
                     var a = ToMM(ptrStart); var b = ToMM(ptrLast);
                     double len = (b - a).magnitude;
-                    var done = S.board.Where(Kitchen.TraceDone).ToList(); foreach (var q in done) S.board.Remove(q);   // 切りおえたものは、なぞっても切らない
+                    var done = S.board.Where(q => Kitchen.TraceDone(q) || Kitchen.NeedPeel(q)).ToList(); foreach (var q in done) S.board.Remove(q);   // 切りおえたものは、なぞっても切らない
                     int n; string msg; try { n = Kitchen.BoardCut(a.x, a.y, b.x, b.y, len / Math.Max(1, dt), out msg); } finally { S.board.InsertRange(0, done); }
                     if (msg != null) Toast(msg);
                     if (n > 0) { sel.Clear(); State.S.LogStep("食材を切る"); }

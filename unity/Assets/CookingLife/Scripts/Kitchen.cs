@@ -223,6 +223,8 @@ namespace CookingLife
         static bool ezNoGather;
         /// <summary>もう切れない（切りおえた）。三枚におろした身は、まだ切れる</summary>
         public static bool CutDone(Piece p) => p.scDone || (p.cut && !p.filleted);
+        /// <summary>皮をむいてからでないと切れない野菜（玉ねぎ・にんじん・じゃがいもなど。ブラウザ版 selcut.js scNeedPeel）</summary>
+        public static bool NeedPeel(Piece p) { var I = p.I; return I != null && I.peel > 0 && p.peel != null && p.peel < .9 && !p.cut && !I.wholeFish && !EzFish.Contains(I.cat) && p.ing != "shrimp"; }
         /// <summary>なぞって切るときに、もう切らないもの（なぞって切っている途中の組は続けて切れる）</summary>
         public static bool TraceDone(Piece p) => p.scDone || (p.cut && !p.filleted && p.ezG == null);
         public static string EzKind(Piece p)

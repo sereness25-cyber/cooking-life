@@ -35,7 +35,9 @@ namespace CookingLife
             if (Has("board"))
             {
                 var whole = S.board.FirstOrDefault(p => !p.cut && p.form == "solid" && !p.pile);
-                if (whole != null) return (2, $"{Kitchen.PieceName(whole)}を切ろう", "「包丁」を選んで、食材の上を指でなぞると切れます（なぞる向きで切り方が変わります）。", "まな板を見る", "board", false);
+                var np = S.board.FirstOrDefault(p => !p.cut && p.form == "solid" && !p.pile && Kitchen.NeedPeel(p));
+                if (np != null) return (2, $"{Kitchen.PieceName(np)}の皮をむこう", "「皮むき」を選んで、まな板の食材の上を指でこすります。皮をむくと、切れるようになります。", "まな板を見る", "board", false);
+                if (whole != null) return (2, $"{Kitchen.PieceName(whole)}を切ろう", "「包丁」を選んで食材をタップし、下に出る「切り方」を押すと切れます。", "まな板を見る", "board", false);
                 return (2, "加熱する場所へ移そう", "切った食材を選んで「移す」の「フライパン」「移す」の「鍋」などで移します。生のまま出すなら「移す」の「皿」へ。", "まな板を見る", "board", false);
             }
             if (S.rest.open && S.rest.cust.Count > 0) { var c = S.rest.cust[0]; return (1, $"{c.name}の注文：{c.order.text.Replace("「", "").Replace("」", "")}", "使う食材を、冷蔵庫から出しましょう。", S.guide == null ? "レシピを選ぶ" : null, "recipes", false); }
