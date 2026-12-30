@@ -25,7 +25,7 @@ updateDrawer = function () {
   const r = _updateDrawerIP.apply(this, arguments);
   const t = document.getElementById('dTabs'), l = document.getElementById('dl'); if (!t || !l || !ipOn()) return r;
   const tb = t.querySelector('[data-dt="ing"]');
-  if (tb) { tb.textContent = '食材を出す'; tb.onclick = () => { UI.drawerMini = false; UI.dtab = 'ing'; updateDrawer(); setTimeout(sizeCanvas, 0); ipOpen(); }; }
+  if (tb) { tb.textContent = '食材を出す'; tb.onclick = () => { UI.drawerMini = false; UI.dtab = 'ing'; updateDrawer(); setTimeout(sizeCanvas, 0); ipOpen(true); }; }
   if (UI.dtab !== 'ing') return r;
   // 今の機材で出せる食材（ほかのファイルが外したものは出さない）を覚えておく
   UI.ipCards = {}; l.querySelectorAll('[data-take]').forEach(b => { UI.ipCards[b.dataset.take] = b.outerHTML; });
@@ -34,11 +34,10 @@ updateDrawer = function () {
   const tl = typeof tutEggLot === 'function' && S.tut && S.tut.on ? tutEggLot() : null;
   if (tl && !keep.some(b => b.dataset.take === String(tl.uid))) { const b = l.querySelector(`[data-take="${tl.uid}"]`); if (b) keep.push(b); }
   const n = Object.keys(UI.ipCards).length;
-  l.innerHTML = `<button class="btn pri ip-open" data-ipopen><b>食材を出す</b><small>${n ? `冷蔵庫・冷凍庫・常温棚から選びます（${n}品）` : '出せる食材がありません'}</small></button>`
-    + (keep.length ? `<div class="kf-sec">📖 このレシピで使う（${keep.length}）</div>` : '');
-  keep.forEach(b => l.appendChild(b));
-  l.querySelector('[data-ipopen]').onclick = ipOpen;
-  keep.forEach(b => b.onclick = () => { UI.lastTake = +b.dataset.take; takeLot(+b.dataset.take); });
+  // 大きな「食材を出す」ボタンはやめて、下の欄は案内だけにする。「このレシピで使う」食材は、ポップアップの一番左のタブに入れる（ユーザーの希望）
+  UI.ipKeep = keep.map(b => +b.dataset.take); keep.forEach(b => { if (!UI.ipCards[b.dataset.take]) UI.ipCards[b.dataset.take] = b.outerHTML; });
+  l.innerHTML = `<div class="ip-hint" data-ipopen>${n ? `上の<b>「食材を出す」</b>を押すと、${keep.length ? 'このレシピで使う食材や、' : ''}冷蔵庫・冷凍庫・常温棚から選べます（${n}品）` : '出せる食材がありません'}</div>`;
+  l.querySelector('[data-ipopen]').onclick = () => ipOpen(true);
   return r;
 };
 
@@ -48,20 +47,24 @@ function ipTake(uid) {
   closeModal(); UI.lastTake = uid; takeLot(uid);
   if (typeof undoCommit === 'function') setTimeout(undoCommit, 60);
 }
-function ipOpen() {
+function ipOpen(fresh) {
   if (!UI.ipCards) { UI.dtab = 'ing'; updateDrawer(); }
   const cards = UI.ipCards || {};
   const lots = S.inv.filter(x => cards[x.uid]);
+  const keepSet = new Set((UI.ipKeep || []).filter(u => cards[u]));
+  const inTab = (x, k) => k === 'recipe' ? keepSet.has(x.uid) : ipLoc(x) === k;
+  const LOCS = keepSet.size ? [['recipe', 'このレシピで<br>使う'], ...IP_LOCS] : IP_LOCS;
+  if (fresh && keepSet.size) { UI.ipLoc = 'recipe'; UI.ipCat = null; }
   if (!lots.length) return toast(S.inv.length ? `${ST_NAME[UI.station] || 'この機材'}で使える食材がありません。ほかの機材を選ぶと出せます` : '食材がありません。メニューの「食材ショップ」で買いましょう');
-  if (!UI.ipLoc || !lots.some(x => ipLoc(x) === UI.ipLoc)) UI.ipLoc = (IP_LOCS.find(([k]) => lots.some(x => ipLoc(x) === k)) || IP_LOCS[0])[0];
+  if (!UI.ipLoc || !lots.some(x => inTab(x, UI.ipLoc))) UI.ipLoc = (LOCS.find(([k]) => lots.some(x => inTab(x, k))) || IP_LOCS[0])[0];
   openSheet('ingpick', '食材を出す', body => {
-    const inLoc = lots.filter(x => ipLoc(x) === UI.ipLoc);
+    const inLoc = lots.filter(x => inTab(x, UI.ipLoc));
     const cats = IP_CATS.filter(c => inLoc.some(x => ipCat(x) === c));
     if (UI.ipCat && !cats.includes(UI.ipCat)) UI.ipCat = null;
     const q = (UI.ipQ || '').trim(), qk = typeof kfKana === 'function' ? kfKana(q) : q;
     const nm = x => x.dish ? x.dish.name : (ING[x.id] || {}).name || '';
     const show = inLoc.filter(x => (!UI.ipCat || ipCat(x) === UI.ipCat) && (!q || (typeof kfKana === 'function' ? kfKana(nm(x)) : nm(x)).includes(qk)));
-    body.innerHTML = `<div class="ip-locs">${IP_LOCS.map(([k, n]) => { const c = lots.filter(x => ipLoc(x) === k).length; return `<button class="${UI.ipLoc === k ? 'on' : ''}" data-iploc="${k}" ${c ? '' : 'disabled'}><b>${n}</b><small>${c}品</small></button>`; }).join('')}</div>`
+    body.innerHTML = `<div class="ip-locs${LOCS.length > 3 ? ' n4' : ''}">${LOCS.map(([k, n]) => { const c = lots.filter(x => inTab(x, k)).length; return `<button class="${UI.ipLoc === k ? 'on' : ''}" data-iploc="${k}" ${c ? '' : 'disabled'}><b>${n}</b><small>${c}品</small></button>`; }).join('')}</div>`
       + `<div class="ip-cats">${['すべて', ...cats].map(c => `<button class="${(UI.ipCat || 'すべて') === c ? 'on' : ''}" data-ipcat="${c}">${c}${c === 'すべて' ? '' : `<small>${inLoc.filter(x => ipCat(x) === c).length}</small>`}</button>`).join('')}</div>`
       + (lots.length >= 9 ? `<div class="ip-q"><input type="search" placeholder="🔍 名前で探す（例：トマト・大根）" value="${esc(q)}" aria-label="食材を名前で探す"></div>` : '')
       + `<div class="ip-note">タップすると <b>${ST_NAME[UI.station] || 'まな板'}</b> に出します${UI.ipHid ? `。${ST_NAME[UI.station] || 'この機材'}で使わない食材 ${UI.ipHid}品は出していません（ほかの機材を選ぶと出ます）` : ''}</div>`
@@ -77,6 +80,9 @@ function ipOpen() {
 document.head.insertAdjacentHTML('beforeend', `<style>
 #dl .ip-open{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:12px 10px;border-radius:14px;font-size:16px}
 #dl .ip-open small{font-size:11.5px;font-weight:400;opacity:.85}
+.ip-locs.n4{grid-template-columns:1.25fr 1fr 1fr 1fr}.ip-locs.n4 button[data-iploc=recipe] b{font-size:12px;line-height:1.2}
+#dl .ip-hint{grid-column:1/-1;padding:14px 10px;text-align:center;font-size:13px;line-height:1.6;color:#e8d3ad;cursor:pointer}
+#dl .ip-hint b{color:#f2c063}
 .ip-locs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:-2px;z-index:2;background:var(--panel,#24170e);padding:2px 0 6px}
 .ip-locs button{display:flex;flex-direction:column;align-items:center;padding:9px 4px;border-radius:12px;border:1.5px solid #6f5222;background:#1e150c;color:#f4e6c8;font-size:15px}
 .ip-locs button small{font-size:11px;color:#d8bf8f}

@@ -7,6 +7,15 @@
    ========================================================= */
 const SC_HIDE = ["half", "third"];   // 出さない切り方（半分・3等分はいらない）
 const SC_ROUND = ['onion', 'carrot', 'tomato', 'negi'];
+// もう切れない（切りおえた）。三枚におろした身は、まだ切れる
+function scDone(p) { return !!(p.scDone || (p.cut && !p.filleted)); }
+// なぞって切るときに、もう切らないもの（なぞって切っている途中の組は続けて切れる）
+function scTraceDone(p) { return !!(p.scDone || (p.cut && !p.filleted && !p.ezG)); }
+{ const _boardCutSC = boardCut; boardCut = function () {
+    const B = K().board, done = B.pieces.filter(scTraceDone); if (!done.length) return _boardCutSC.apply(this, arguments);
+    for (const q of done) B.pieces.splice(B.pieces.indexOf(q), 1);
+    try { return _boardCutSC.apply(this, arguments); } finally { B.pieces.unshift(...done); }
+  }; }
 function scSel() { return K().board.pieces.filter(p => UI.sel.has(p.id)); }
 function scName(st, ps) {
   if (st.k !== 'slice') return st.name;
@@ -16,7 +25,7 @@ function scName(st, ps) {
 function scWho(ps) { const n = [...new Set(ps.map(p => (ING[p.ing] || {}).name).filter(Boolean))]; return n.length > 2 ? `${n[0]}など${n.length}種` : n.join('・'); }
 ezStyRow = function () {
   const el = $('#kAct'); if (!el || UI.station !== 'board') return;   // 「切る」「皮をむく」「動かす」のどれでも出す
-  const sel = scSel(), cut = sel.filter(p => p.ezK || ezKind(p));
+  const sel = scSel(), cut = sel.filter(p => !scDone(p) && (p.ezK || ezKind(p)));   // 切ったものは、ほかの切り方で切りなおさない（ユーザーの希望）
   let bs = [], note = '';
   if (!sel.length) note = K().board.pieces.length ? '食材をタップして選ぶと、その食材の切り方が出ます' : 'まな板に食材を出すと、ここに切り方が出ます';
   else if (!cut.length) note = sel.some(p => (ING[p.ing] || {}).wholeFish && !p.filleted) ? '丸ごとの魚は、横になぞると三枚におろせます' : `${scWho(sel)}は、これ以上切れません`;
@@ -26,8 +35,9 @@ ezStyRow = function () {
     if (!list.length) note = '野菜と、肉・魚などを一緒に選んでいます。1つずつ選んでね';
     bs = list.map(s => { const b = document.createElement('button'); const nm = scName(s, cut);
       b.className = 'btn sm sc-b' + (UI.ezSty === s.k ? ' on' : ''); b.textContent = nm;
-      b.onclick = e => { e.stopPropagation(); UI.ezSty = s.k; const done = new Set();
+      b.onclick = e => { e.stopPropagation(); UI.ezSty = s.k; const done = new Set(), bef = new Set(K().board.pieces);
         for (const p of cut) { if (!K().board.pieces.includes(p)) continue; if (p.ezG) { if (done.has(p.ezG)) continue; done.add(p.ezG); } ezCutTo(p, s); }
+        for (const q of K().board.pieces) if (!bef.has(q) || cut.includes(q)) q.scDone = true;
         UI.sel.clear(); if (typeof updateKitchen === 'function') updateKitchen(); else { updateSel(); updateActions(); } };
       return b; });
   }

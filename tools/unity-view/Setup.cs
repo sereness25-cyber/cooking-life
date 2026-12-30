@@ -108,6 +108,11 @@ static class Setup
                 Board("p_loin", "knife", 200);
                 Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == "cube"));
                 ((HashSet<int>)Get("sel")).Clear(); break;
+            case "drawer-recipe":   // 食材を出す（レシピを選んでいるとき：「このレシピで使う」のタブ）
+                app.Go("kitchen"); Set("station", "board");
+                foreach (var id in new[] { "onion", "carrot", "potato", "beef", "pork", "tomato", "cabbage" }) S.InvAdd(id, 300, 3, 100);
+                { var r = Db.Recipes.FirstOrDefault(x => x.name == "肉じゃが") ?? Db.Recipes.First(); S.guide = new GuideRef { type = "builtin", bid = r.id }; }
+                Call("DrawerSheet", "board"); break;
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
             default:
                 if (scene.StartsWith("row:"))

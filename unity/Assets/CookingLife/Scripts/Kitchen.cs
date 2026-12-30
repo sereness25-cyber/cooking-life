@@ -19,6 +19,7 @@ namespace CookingLife
         public double? peel;           // null = 皮むき不要。0〜1 = むけた割合
         public double[] dims = { 50, 50, 50 };
         public double[] src;           // 切ったとき、元の絵のどこか（0〜1 の左,上,右,下）。null は全体
+        public bool scDone;   // 切り方を選んで切りおえた（もうほかの切り方では切れない。ユーザーの希望）
         public bool pile, washed, cut, ringish, peeledAtCut, contam, section, gutted, filleted, shaped, wrap, frozen;
         public string ringAxis;
         public Dictionary<string, double> comp = new Dictionary<string, double>();   // 中身（食材 → g）
@@ -220,6 +221,10 @@ namespace CookingLife
         class EzRun { public List<Piece> run; public double w; }   // 今の向きで切りはじめる前の切れ端と、組全体の重さ
         static readonly Dictionary<string, EzRun> EzOrig = new Dictionary<string, EzRun>();
         static bool ezNoGather;
+        /// <summary>もう切れない（切りおえた）。三枚におろした身は、まだ切れる</summary>
+        public static bool CutDone(Piece p) => p.scDone || (p.cut && !p.filleted);
+        /// <summary>なぞって切るときに、もう切らないもの（なぞって切っている途中の組は続けて切れる）</summary>
+        public static bool TraceDone(Piece p) => p.scDone || (p.cut && !p.filleted && p.ezG == null);
         public static string EzKind(Piece p)
         {
             var I = p.I; if (I == null || p.dump != null || p.sushi != null || p.wrap || (I.wholeFish && !p.filleted)) return null;

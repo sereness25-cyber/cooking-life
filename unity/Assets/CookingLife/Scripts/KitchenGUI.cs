@@ -83,7 +83,7 @@ namespace CookingLife
             y += 50;
             if (true)   // 「包丁」「皮むき」「移動」のどれでも出す
             {   // 食材を選んでから、切り方を選ぶ（ブラウザ版 selcut.js）
-                var sl = Selected(); var cutP = sl.Where(q => (q.ezK ?? Kitchen.EzKind(q)) != null).ToList();
+                var sl = Selected(); var cutP = sl.Where(q => !Kitchen.CutDone(q) && (q.ezK ?? Kitchen.EzKind(q)) != null).ToList();   // 切ったものは、ほかの切り方で切りなおさない
                 Ui.Text(new Rect(x, y, 56, 36), "切り方", 13, Ui.Gold2, TextAnchor.MiddleLeft, false);
                 float ex = x + 58, ew = w - 58; string note = null; var list = new List<Kitchen.EzStyDef>();
                 if (sl.Count == 0) note = S.board.Count > 0 ? "食材をタップして選ぶと、その食材の切り方が出ます" : "まな板に食材を出すと、ここに切り方が出ます";
@@ -105,7 +105,7 @@ namespace CookingLife
                     for (int i = 0; i < list.Count; i++)
                     {
                         var st = list[i]; string nm = Kitchen.ScName(st, cutP); var r = new Rect(ex + (i % per) * (bw2 + 4), y + (i / per) * 40, bw2, 36);
-                        if (Tab(r, nm, Kitchen.EzSel == st.k, FitFont(nm, bw2, 14))) { Kitchen.EzSel = st.k; var m = Kitchen.EzCutSelected(cutP, st); sel.Clear(); State.Save(); if (m != null) Toast(m); }
+                        if (Tab(r, nm, Kitchen.EzSel == st.k, FitFont(nm, bw2, 14))) { Kitchen.EzSel = st.k; var bef = new HashSet<Piece>(S.board); var m = Kitchen.EzCutSelected(cutP, st); foreach (var q in S.board) if (!bef.Contains(q) || cutP.Contains(q)) q.scDone = true; sel.Clear(); State.Save(); if (m != null) Toast(m); }
                     }
                     y += ((list.Count + per - 1) / per) * 40 + 6;
                 }
@@ -335,21 +335,27 @@ namespace CookingLife
             foreach (var q in ps) { S.board.Remove(q); add(q); }
             State.Save(); Toast($"{DrName[drTo]}に入れた");
         }
+        bool drFresh;   // 開いたばかり（「このレシピで使う」のタブから見せる）
         void DrawerSheet(string to = "board")
         {
-            drTo = to;
+            drTo = to; drFresh = true;
             Sheet($"食材を出す（{DrName[to]}へ）", area =>
             {
                 var S = State.S;
                 float x = area.x, w = area.width, y = 0;
                 var lots = S.inv.Where(l => l.dish != null || (Db.I(l.id) != null && !Db.I(l.id).IsSeason && !(drTo == "board" && IngFit.NoBoard(l.id)))).OrderBy(l => l.dish != null ? 1 : 0).ThenBy(l => Db.I(l.id)?.cat).ToList();   // まな板には、切らない食材（ご飯・卵・ひき肉など）は出さない
                 if (lots.Count == 0) { Ui.Text(new Rect(x, 10, w, 60), "出せる食材がありません。\n食材ショップで買ってきましょう。", 15, Ui.Muted, TextAnchor.UpperCenter); return 80; }
-                // 冷蔵庫・冷凍庫・常温棚のタブ（ingpick.js）
-                if (drLoc == null || !lots.Any(l => DrLocOf(l) == drLoc)) drLoc = DrLocs.Select(t => t.k).FirstOrDefault(k => lots.Any(l => DrLocOf(l) == k)) ?? "fridge";
-                { float tw = (w - 12) / 3; int ti = 0;
-                  foreach (var (k, n) in DrLocs) { int c = lots.Count(l => DrLocOf(l) == k); if (Tab(new Rect(x + ti * (tw + 6), y, tw, 46), $"{n}\n<size=11>{c}品</size>", drLoc == k, 15, c > 0)) { drLoc = k; drCat = null; } ti++; }
+                // 「このレシピで使う」（いちばん左）・冷蔵庫・冷凍庫・常温棚のタブ（ingpick.js）
+                var gids = new HashSet<string>();
+                if (S.guide != null) { try { foreach (var gi in GuideData(S).ings) foreach (var id in gi.ids ?? new string[0]) gids.Add(id); } catch { } }
+                Func<Lot, string, bool> inTab = (l, k) => k == "recipe" ? (l.dish == null && gids.Contains(l.id)) : DrLocOf(l) == k;
+                var locs = new List<(string k, string n)>(); if (lots.Any(l => inTab(l, "recipe"))) locs.Add(("recipe", "このレシピで使う")); locs.AddRange(DrLocs);
+                if (drFresh) { drFresh = false; if (locs[0].k == "recipe") { drLoc = "recipe"; drCat = null; } }
+                if (drLoc == null || !lots.Any(l => inTab(l, drLoc))) drLoc = locs.Select(t => t.k).FirstOrDefault(k => lots.Any(l => inTab(l, k))) ?? "fridge";
+                { int nt = locs.Count; float tw = (w - 6 * (nt - 1)) / nt; int ti = 0;
+                  foreach (var (k, n) in locs) { int c = lots.Count(l => inTab(l, k)); string lb = k == "recipe" ? $"<size=12>このレシピで使う</size>\n<size=11>{c}品</size>" : $"{n}\n<size=11>{c}品</size>"; if (Tab(new Rect(x + ti * (tw + 6), y, tw, 46), lb, drLoc == k, 15, c > 0)) { drLoc = k; drCat = null; } ti++; }
                   y += 54; }
-                lots = lots.Where(l => DrLocOf(l) == drLoc).ToList();
+                lots = lots.Where(l => inTab(l, drLoc)).ToList();
                 // 肉・魚介・野菜…
                 { var cats = DrCats.Where(c => lots.Any(l => DrCatOf(l) == c)).ToList(); if (drCat != null && !cats.Contains(drCat)) drCat = null;
                   var all = new List<string> { "すべて" }; all.AddRange(cats); float cx = x;
@@ -369,9 +375,7 @@ namespace CookingLife
                     string q = KfKana(drQ.Trim());
                     if (q.Length > 0) { lots = lots.Where(l => KfKana(l.Name).Contains(q)).ToList(); if (lots.Count == 0) { Ui.Text(new Rect(x, y, w, 30), "見つかりません", 14, Ui.Muted, TextAnchor.MiddleCenter); return y + 36; } }
                 }
-                var gids = new HashSet<string>();
-                if (S.guide != null && string.IsNullOrEmpty(drQ)) { try { foreach (var gi in GuideData(S).ings) foreach (var id in gi.ids ?? new string[0]) gids.Add(id); } catch { } }
-                var useL = lots.Where(l => l.dish == null && gids.Contains(l.id)).ToList();
+                var useL = drLoc == "recipe" || !string.IsNullOrEmpty(drQ) ? new List<Lot>() : lots.Where(l => l.dish == null && gids.Contains(l.id)).ToList();
                 int cols = 3; float cw = (w - (cols - 1) * 8) / cols, ch = 118;
                 var secs = new List<(string title, List<Lot> ls)>();
                 if (useL.Count > 0) { secs.Add(($"このレシピで使う（{useL.Count}）", useL)); var rest = lots.Where(l => !useL.Contains(l)).ToList(); if (rest.Count > 0) secs.Add(("ほかの食材", rest)); }
@@ -631,7 +635,8 @@ namespace CookingLife
                 {
                     var a = ToMM(ptrStart); var b = ToMM(ptrLast);
                     double len = (b - a).magnitude;
-                    int n = Kitchen.BoardCut(a.x, a.y, b.x, b.y, len / Math.Max(1, dt), out var msg);
+                    var done = S.board.Where(Kitchen.TraceDone).ToList(); foreach (var q in done) S.board.Remove(q);   // 切りおえたものは、なぞっても切らない
+                    int n; string msg; try { n = Kitchen.BoardCut(a.x, a.y, b.x, b.y, len / Math.Max(1, dt), out msg); } finally { S.board.InsertRange(0, done); }
                     if (msg != null) Toast(msg);
                     if (n > 0) { sel.Clear(); State.S.LogStep("食材を切る"); }
                 }
