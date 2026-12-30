@@ -244,3 +244,15 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um21_：ワニ肉（ぶつ切り・角切り・薄切り）
 { const M = { g_croc: { 'ぶつ切り': 'um21_croc_butsu', '大きめの角切り': 'um21_croc_butsu', '角切り': 'um21_croc_butsu', '薄切り': 'um21_croc_usu', '切り付け': 'um21_croc_usu' } };
   for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um22_：ラム肩ロース（ぶつ切り・角切り・薄切り）
+{ const M = { g_lamb: { 'ぶつ切り': 'um22_lamb_butsu', '大きめの角切り': 'um22_lamb_butsu', '角切り': 'um22_lamb_butsu', '薄切り': 'um22_lamb_usu', '切り付け': 'um22_lamb_usu' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um23_：鴨ロース（ぶつ切り・角切り・薄切り）
+{ const M = { g_duck: { 'ぶつ切り': 'um23_duck_butsu', '大きめの角切り': 'um23_duck_butsu', '角切り': 'um23_duck_butsu', '薄切り': 'um23_duck_usu', '切り付け': 'um23_duck_usu' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um24_：ラムラック（骨付きロース。ぶつ切りは骨付き、薄切り・細切りは骨なし）
+// um25_：ラムもも（ぶつ切り・角切り・薄切り・細切り）
+{ const M = {
+    g_lamb_rack: { 'ぶつ切り': 'um24_lrack_butsu', '大きめの角切り': 'um24_lrack_butsu', '角切り': 'um24_lrack_butsu', '薄切り': 'um24_lrack_usu', '切り付け': 'um24_lrack_usu', '細切り': 'um24_lrack_hoso' },
+    g_lamb_leg: { 'ぶつ切り': 'um25_lleg_butsu', '大きめの角切り': 'um25_lleg_butsu', '角切り': 'um25_lleg_kaku', '薄切り': 'um25_lleg_usu', '切り付け': 'um25_lleg_usu', '細切り': 'um25_lleg_hoso' } };
+  for (const [id, m] of Object.entries(M)) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }

@@ -2,7 +2,9 @@
 // セーブとは別に遊ぶ（お金・在庫・腕前は変わらない）。ランダムなお題3品を、いつものキッチンで1品ずつ時間内に作る。
 // 簡単にしたところ：洗う／皮むきはいらない・レシピの手順を最初から出す。
 // 食材は持たずに始めて、1品ごとに「食材選び」で選ぶ（制限時間の中。必要な食材には印。基本の調味料だけは最初からある）。
-// 品質（★）も選ぶ。1品ごとに予算があり、★が高いほど高い。予算はお題の必要な食材を★2でそろえた額の1.7倍（数値は仮）。
+// 目利き：1つの食材に品が3つ（A・B・C）並ぶ。本当の品質（★1〜5）は見えず、絵の見た目（ツヤ・くすみ）とひとこと（本当の品質に合っていて、うそはない）と値段で選ぶ。
+// 値段はだいたい品質に比例するが、安くて良い「掘り出し物」や高いのにふつうの「見かけ倒し」もまじる。審査のあとで、選んだ品の本当の★を見せる。
+// 1品ごとに予算がある。予算はお題の必要な食材を★2の値段でそろえた額の1.7倍（数値は仮）。
 // 隠し味（C1_HIDDEN）・特別な食材（C1_SPECIAL）をお皿の料理に使うと、審査員ひとりにつき +8点・+12点（お題で必要な食材のときはつかない。数値は仮）。
 // 審査員5人が1品につき100点ずつ。3品の合計（1500点満点）で、ライバル9組と順位をきそう。数値は仮。
 const C1_SEC = 300;   // 1品の制限時間（秒）
@@ -15,10 +17,65 @@ const C1_JUDGES = [
 ];
 const C1_RIVALS = ['チーム紅蓮', '洋食屋ひだまり', '中華の龍', '割烹しずく', 'ビストロ・ミモザ', '屋台の星', '町の定食屋', 'パスタ工房', '若手料理人 タクミ'];
 const C1_GENRE = ['洋食', '和食', '中華', 'イタリアン', 'エスニック', '韓国料理', 'ハワイアン', 'フランス料理', '軽食'];
-const C1_GRADE = [{ q: 2, name: 'ふつう', mul: 1 }, { q: 3, name: 'よい', mul: 1.5 }, { q: 5, name: '最高', mul: 2.6 }];
+const C1_QMUL = [0, .7, 1, 1.4, 1.9, 2.6];   // ★ → 値段の倍率
+// 目利きの手がかり（g：良い品、m：ふつう、b：よくない品）。食材のなかまごと
+const C1_CUE = {
+  meat: { g: ['赤身の色があざやか', '脂が白くつやつやしている', '身にハリと弾力がある', 'ドリップがまったく出ていない'], m: ['色はふつう', '脂の色は少しクリーム色', '弾力はふつう'], b: ['色がくすんで黒っぽい', 'パックの底にドリップがたまっている', '表面が少しべたつく'] },
+  fish: { g: ['身が透きとおってツヤがある', '身にハリがあり、押すと戻る', 'においがほとんどしない', '色があざやかで、くすみがない'], m: ['ツヤはふつう', '身は少しやわらかい', 'においはふつう'], b: ['身が白くにごっている', '生ぐさいにおいがする', 'ドリップが出ている'] },
+  veg: { g: ['色がこくてツヤがある', '持つとずっしり重い', '切り口がみずみずしい', 'ハリがあってピンとしている'], m: ['色はふつう', '重さはふつう', '少しだけ水分が抜けている'], b: ['しなびて元気がない', '切り口が茶色くなっている', '色がうすく、ところどころ傷がある'] },
+  kinoko: { g: ['かさが肉厚で、開きすぎていない', 'かさの裏が白くてきれい', '軸が太くてしっかりしている'], m: ['かさの厚みはふつう', 'かさの裏は少し色づいている', '軸はふつう'], b: ['かさが開ききっている', 'かさの裏が茶色く変色している', '表面がしめっていてやわらかい'] },
+  other: { g: ['つくったばかりの新しい品', '香りがとても豊か', '色とツヤがとてもよい'], m: ['ふつうの品', '香りはふつう', '色はふつう'], b: ['日にちがたった古い品', '香りが弱い', '色がくすんでいる'] }
+};
+function c1CueGroup(id) {
+  const c = (ING[id] || {}).cat || '';
+  if (/肉|ホルモン|ジビエ|丸ごと/.test(c) && !/加工/.test(c)) return 'meat';
+  if (/魚|マグロ|鮭|ふぐ|カニ|イカ|ホタテ|うなぎ|貝/.test(c)) return 'fish';
+  if (/キノコ/.test(c)) return 'kinoko';
+  if (/野菜|果物|ハーブ|海藻/.test(c)) return 'veg';
+  return 'other';
+}
+// ★ごとの手がかり：★5＝良い2つ、★4＝良い1つとふつう1つ、★3＝ふつう2つ、★2＝ふつう1つとよくない1つ、★1＝よくない2つ
+function c1Cues(id, q) {
+  const C = C1_CUE[c1CueGroup(id)], kinds = [[], ['b', 'b'], ['m', 'b'], ['m', 'm'], ['g', 'm'], ['g', 'g']][q];
+  const used = new Set(); return kinds.map(k => { const a = C[k].filter(t => !used.has(t)); const t = a[Math.floor(Math.random() * a.length)]; used.add(t); return { k, t }; }).sort(() => Math.random() - .5);
+}
+// 1つの食材の品3つ（A・B・C）：★はかぶらない。値段は★に比例して少しゆれる。ときどき掘り出し物・見かけ倒し
+function c1Lots(r, id) {
+  const qs = [1, 2, 3, 4, 5].sort(() => Math.random() - .5).slice(0, 3);
+  const base = c1BaseCost(r, id);
+  const lots = qs.map(q => ({ q, fresh: q >= 4 ? 94 + Math.floor(Math.random() * 7) : q === 3 ? 84 + Math.floor(Math.random() * 8) : 66 + Math.floor(Math.random() * 14), cues: c1Cues(id, q), price: base * C1_QMUL[q] * (.9 + Math.random() * .2) }));
+  const roll = Math.random(), hi = lots.reduce((a, l) => l.q > a.q ? l : a), lo = lots.reduce((a, l) => l.q < a.q ? l : a);
+  if (roll < .25) hi.price = base * C1_QMUL[Math.max(1, hi.q - 2)] * (.9 + Math.random() * .2);   // 掘り出し物
+  else if (roll < .45) lo.price = base * C1_QMUL[Math.min(5, lo.q + 2)] * (.9 + Math.random() * .2);   // 見かけ倒し
+  for (const l of lots) l.price = Math.max(10, Math.round(l.price / 10) * 10);
+  return lots;
+}
 const C1_HIDDEN = ['honey', 'chocolate', 'miso', 'katsuobushi', 'oystersauce', 'umeboshi', 'cocoa', 'matcha', 'lemon', 'vanilla', 'garlic', 'ginger', 'sesameoil', 'cheese', 'mayo'];
 const C1_SPECIAL = ['wagyu', 'uni', 'ikura', 'awabi', 'fukahire', 'otoro', 't_otoro', 'b_chateau', 'b_fillet', 'fg_shirako', 'k_miso', 'kani', 'kinmedai', 'b_sirloin', 'chutoro', 'g_deer_loin'];
 const C1_BONUS = { hidden: 8, special: 12 };
+// 料理のジャンルごとの隠し味・特別な食材（ジャンルにないとき・創作料理は C1_HIDDEN・C1_SPECIAL）
+const C1_PAIR = {
+  '和食': { hid: ['katsuobushi', 'umeboshi', 'ginger', 'shiso', 'wasabi', 'sesameoil'], sp: ['uni', 'ikura', 'awabi', 'kinmedai', 't_otoro', 'wagyu'] },
+  '寿司': { hid: ['shiso', 'wasabi', 'ginger', 'lemon', 'umeboshi'], sp: ['t_otoro', 'otoro', 'chutoro', 'uni', 'ikura', 'awabi'] },
+  '洋食': { hid: ['honey', 'chocolate', 'cheese', 'ketchup', 'mayo', 'garlic'], sp: ['wagyu', 'b_fillet', 'b_sirloin', 'b_chateau', 'kani'] },
+  '中華': { hid: ['oystersauce', 'sesameoil', 'ginger', 'garlic', 'doubanjiang', 'honey'], sp: ['fukahire', 'awabi', 'kani', 'k_miso', 'wagyu'] },
+  'イタリアン': { hid: ['garlic', 'cheese', 'lemon', 'honey', 'mentaiko'], sp: ['uni', 'kani', 'ikura', 'b_fillet', 'wagyu'] },
+  'フランス料理': { hid: ['honey', 'lemon', 'chocolate', 'cheese', 'garlic'], sp: ['b_chateau', 'b_fillet', 'g_deer_loin', 'g_duck', 'awabi'] },
+  'エスニック': { hid: ['nampla', 'lime', 'pakuchi', 'honey', 'garlic', 'ginger'], sp: ['kani', 'awabi', 'wagyu', 'g_duck'] },
+  '韓国料理': { hid: ['honey', 'sesameoil', 'garlic', 'ginger', 'gochujang'], sp: ['wagyu', 'uni', 'awabi', 'b_sirloin'] },
+  'ハワイアン': { hid: ['honey', 'lemon', 'sesameoil', 'garlic', 'mango'], sp: ['t_otoro', 'wagyu', 'kani', 'ikura'] },
+  '軽食': { hid: ['honey', 'cheese', 'mayo', 'lemon', 'mentaiko'], sp: ['wagyu', 'kani', 'uni', 'b_sirloin'] },
+  '焼肉・ホルモン': { hid: ['honey', 'garlic', 'sesameoil', 'lemon', 'gochujang'], sp: ['wagyu', 'b_chateau', 'b_sirloin', 'b_fillet'] },
+  'ジビエ': { hid: ['honey', 'chocolate', 'garlic', 'lemon'], sp: ['g_deer_loin', 'g_duck', 'b_chateau', 'wagyu'] },
+  'ふぐ料理': { hid: ['lemon', 'shiso', 'ginger', 'umeboshi'], sp: ['fg_shirako', 'uni', 'ikura', 'awabi'] },
+  '製菓': { hid: ['honey', 'lemon', 'cocoa', 'vanilla', 'rum', 'matcha'], sp: ['strawberry', 'mango', 'chocolate'] },
+  '製パン': { hid: ['honey', 'cheese', 'cocoa', 'matcha'], sp: ['chocolate', 'strawberry', 'mango'] },
+  '和菓子': { hid: ['matcha', 'kinako', 'honey', 'lemon'], sp: ['strawberry', 'anko', 'mango'] }
+};
+function c1Pair(rid) {   // その料理の隠し味・特別な食材
+  const r = rid && RECIPE[rid], P = r && C1_PAIR[r.genre];
+  return { hid: (P ? P.hid : C1_HIDDEN).filter(id => ING[id]), sp: (P ? P.sp : C1_SPECIAL).filter(id => ING[id]) };
+}
 const C1_BASIC = [['salt', 500], ['pepper', 50], ['sugar', 500], ['soy', 300], ['oil', 500], ['butter', 100], ['mirin', 200], ['sake', 200]];
 let C1 = null;
 const c1On = () => !!(C1 && S && S.c1);
@@ -32,53 +89,60 @@ function c1Qty(r, id) {   // 選んだときに出す量（g・ml、または個
   const I = ING[id], byW = I.unit === 'g' || I.unit === 'ml';
   const n = r.need.find(n => n.i.split('|').includes(id));
   if (n) { const g = n.g || 50; return byW ? Math.round(Math.max(g * 1.6, g + 60)) : Math.max(2, Math.ceil(g / Math.max(1, I.unitW || 50) * 1.4) + 1); }
-  if (C1_HIDDEN.includes(id)) return byW ? 15 : 1;
-  if (C1_SPECIAL.includes(id)) return byW ? 40 : 1;
+  const PR = c1Pair(r.id);
+  if (PR.hid.includes(id)) return byW ? 15 : 1;
+  if (PR.sp.includes(id)) return byW ? 40 : 1;
   return byW ? Math.min(120, Math.max(10, I.buyQty || 100)) : Math.min(2, Math.max(1, I.buyQty || 1));
 }
-function c1Cost(r, id, gr) { const I = ING[id]; return Math.max(10, Math.round(I.price * c1Qty(r, id) / Math.max(1, I.buyQty || 1) * gr.mul / 10) * 10); }
+function c1BaseCost(r, id) { const I = ING[id]; return Math.max(10, I.price * c1Qty(r, id) / Math.max(1, I.buyQty || 1)); }   // ★2 の値段
 function c1Budget(r, pick) {   // 必要な食材を★2でそろえた額の1.7倍＋特別な食材1つ分くらい
-  const sum = k => pick.filter(x => x.k === k).map(x => c1Cost(r, x.id, C1_GRADE[0]));
-  const base = sum('need').reduce((a, x) => a + x, 0), sp = sum('special'), spc = sp.length ? Math.min(...sp) : 0;
+  const base = pick.filter(x => x.k === 'need').reduce((a, x) => a + c1BaseCost(r, x.id), 0);
+  const sp = pick.filter(x => x.k === 'special').map(x => Math.min(...x.lots.map(l => l.price))), spc = sp.length ? Math.min(...sp) : 0;   // いちばん安い特別な食材の品を1つ買えるくらい
   return Math.max(300, Math.ceil((base * 1.7 + spc) / 100) * 100);
 }
-function c1AddIng(r, id, gr) { const I = ING[id]; if (!I || I.free) return; invAdd(id, c1Qty(r, id), (gr || C1_GRADE[0]).q, 100); }
+function c1AddIng(r, id, lot) { const I = ING[id]; if (!I || I.free) return; invAdd(id, c1Qty(r, id), lot.q, lot.fresh); }
 // 食材選びに並べるもの：お題で使う食材・入れてもよい食材・使わない食材（同じなかまから）をまぜる
 function c1PickList(r) {
   const basic = new Set(C1_BASIC.map(x => x[0])), need = [], opt = [];
   for (const n of r.need) { const id = n.i.split('|').find(i => ING[i] && !ING[i].free); if (id && !basic.has(id) && !need.includes(id)) need.push(id); }
   for (const id of r.opt || []) if (ING[id] && !ING[id].free && !basic.has(id) && !need.includes(id) && !opt.includes(id)) opt.push(id);
   const cats = new Set([...need, ...opt].map(id => ING[id].cat));
-  const pool = Object.keys(ING).filter(id => { const I = ING[id]; return !I.free && !basic.has(id) && !need.includes(id) && !opt.includes(id) && !I.dish && !I.partLevel && I.price > 0 && I.price <= 1500 && !C1_HIDDEN.includes(id) && !C1_SPECIAL.includes(id); });
+  const PR0 = c1Pair(r.id);
+  const pool = Object.keys(ING).filter(id => { const I = ING[id]; return !I.free && !basic.has(id) && !need.includes(id) && !opt.includes(id) && !I.dish && !I.partLevel && I.price > 0 && I.price <= 1500 && !C1_HIDDEN.includes(id) && !C1_SPECIAL.includes(id) && !PR0.hid.includes(id) && !PR0.sp.includes(id); });
   const near = pool.filter(id => cats.has(ING[id].cat)), far = pool.filter(id => !cats.has(ING[id].cat));
   const take = (a, n) => { const o = []; a = a.slice(); while (o.length < n && a.length) o.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return o; };
   const used = new Set([...need, ...opt]);
-  const hid = take(C1_HIDDEN.filter(id => ING[id] && !used.has(id) && !basic.has(id)), 2), sp = take(C1_SPECIAL.filter(id => ING[id] && !used.has(id)), 2);
+  const PR = c1Pair(r.id), hid = take(PR.hid.filter(id => !used.has(id) && !basic.has(id)), 2), sp = take(PR.sp.filter(id => !used.has(id) && !hid.includes(id)), 2);
   const fake = take(near.filter(id => !hid.includes(id) && !sp.includes(id)), 5); fake.push(...take(far.filter(id => !hid.includes(id) && !sp.includes(id) && !fake.includes(id)), Math.max(0, 8 - fake.length)));
   const all = [...need.map(id => ({ id, k: 'need' })), ...opt.map(id => ({ id, k: 'opt' })), ...hid.map(id => ({ id, k: 'hidden' })), ...sp.map(id => ({ id, k: 'special' })), ...fake.map(id => ({ id, k: '' }))];
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  for (const x of all) x.lots = c1Lots(r, x.id);
   return all;
 }
 const C1_TAG = { need: '必要', opt: 'お好み', hidden: '隠し味', special: '特別' };
+// 品の絵の見た目：★が高いほどあざやかでツヤがあり、低いほどくすむ
+function c1LotLook(q) { return ['', 'saturate(.45) brightness(.78) sepia(.35)', 'saturate(.7) brightness(.88) sepia(.18)', 'none', 'saturate(1.15) brightness(1.04)', 'saturate(1.3) brightness(1.08) contrast(1.05)'][q]; }
 function c1Pick() {
   if (!c1On() || C1.judging) return;
   const r = RECIPE[C1.list[C1.i]], have = new Set(S.inv.map(l => l.id)), on = {};
-  const ico = id => { const k = ING_SPR[id]; const u = k && typeof sprURL === 'function' ? sprURL(k) : null; return u ? `<img src="${u}" alt="">` : `<span class="c1pi-n">${esc((ING[id].name || '').slice(0, 1))}</span>`; };
-  const sum = () => Object.entries(on).reduce((a, [id, g]) => a + c1Cost(r, id, C1_GRADE[g]), 0);
-  const b = modal(`<div class="c1box"><div class="eyebrow">${C1.i + 1}品目　食材選び</div><h2 class="c1h">お題「${esc(r.name)}」</h2>
-    <p style="margin:0;font-size:12.5px;line-height:1.6">使う食材の品質（★）を押して選ぼう。★が高いほどおいしくなりますが、値段も上がります。予算の中でそろえよう。<b class="c1tag need">必要</b>はお題で使う食材、<b class="c1tag opt">お好み</b>は入れてもよい食材です。<b class="c1tag hidden">隠し味</b>や<b class="c1tag special">特別</b>な食材を料理に使うと、ボーナス点が入ります。選んでいるあいだも時間は進みます。塩・こしょう・砂糖・しょうゆ・油・バター・みりん・酒は、キッチンにあります。</p>
+  const ico = (id, q) => { const k = ING_SPR[id]; const u = k && typeof sprURL === 'function' ? sprURL(k) : null; return u ? `<img src="${u}" alt="" style="filter:${q ? c1LotLook(q) : 'none'}">` : `<span class="c1pi-n">${esc((ING[id].name || '').slice(0, 1))}</span>`; };
+  const lotOf = id => C1.pick.find(x => x.id === id).lots[on[id]];
+  const sum = () => Object.keys(on).reduce((a, id) => a + lotOf(id).price, 0);
+  const b = modal(`<div class="c1box"><div class="eyebrow">${C1.i + 1}品目　食材選び（目利き）</div><h2 class="c1h">お題「${esc(r.name)}」</h2>
+    <p style="margin:0;font-size:12.5px;line-height:1.6">食材ごとに品が3つあります。見た目と様子をよく見て、良い品を選ぼう。値段が高いほど良い品とはかぎりません。予算の中でそろえよう。<b class="c1tag need">必要</b>はお題で使う食材、<b class="c1tag opt">お好み</b>は入れてもよい食材です。<b class="c1tag hidden">隠し味</b>や<b class="c1tag special">特別</b>な食材を料理に使うと、ボーナス点が入ります。選んでいるあいだも時間は進みます。塩・こしょう・砂糖・しょうゆ・油・バター・みりん・酒は、キッチンにあります。</p>
     <div class="c1bud"><span>予算 ${yen(C1.budget)}</span><span>使った ${yen(C1.spent)}</span><b id="c1left"></b></div>
-    <div class="c1pick">${C1.pick.map(x => `<div class="c1pi${have.has(x.id) ? ' have' : ''}" data-id="${x.id}">${ico(x.id)}<span class="c1pn">${esc(ING[x.id].name)}</span>${x.k ? `<b class="c1tag ${x.k}">${C1_TAG[x.k]}</b>` : ''}${have.has(x.id) ? '<small>用意しました</small>' : `<div class="c1g">${C1_GRADE.map((gr, gi) => `<button data-g="${gi}"><i>★${gr.q}</i><small>${yen(c1Cost(r, x.id, gr))}</small></button>`).join('')}</div>`}</div>`).join('')}</div>
+    <div class="c1pick">${C1.pick.map(x => `<div class="c1pi${have.has(x.id) ? ' have' : ''}" data-id="${x.id}"><div class="c1ph">${ico(x.id)}<span class="c1pn">${esc(ING[x.id].name)}</span>${x.k ? `<b class="c1tag ${x.k}">${C1_TAG[x.k]}</b>` : ''}${have.has(x.id) ? '<small>用意しました</small>' : ''}</div>
+      ${have.has(x.id) ? '' : `<div class="c1lots">${x.lots.map((l, li) => `<button class="c1lot" data-l="${li}"><span class="c1ll">${'ABC'[li]}</span>${ico(x.id, l.q)}<ul>${l.cues.map(c => `<li>${esc(c.t)}</li>`).join('')}</ul><b>${yen(l.price)}</b></button>`).join('')}</div>`}</div>`).join('')}</div>
     <div class="row" style="justify-content:space-between;align-items:center"><span class="c1time" id="c1pt"></span><button class="btn pri" data-x="go">キッチンへ</button></div></div>`, 'wide');
   const upd = () => {
     const left = C1.budget - C1.spent - sum(), el = b.querySelector('#c1left'); el.textContent = `残り ${yen(left)}`; el.classList.toggle('neg', left < 0);
-    b.querySelectorAll('.c1pi[data-id]').forEach(c => { const g = on[c.dataset.id]; c.classList.toggle('on', g != null); c.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', +x.dataset.g === g)); });
+    b.querySelectorAll('.c1pi[data-id]').forEach(c => { const g = on[c.dataset.id]; c.classList.toggle('on', g != null); c.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', +x.dataset.l === g)); });
   };
-  b.querySelectorAll('.c1g [data-g]').forEach(btn => btn.onclick = () => {
-    const id = btn.closest('.c1pi').dataset.id, g = +btn.dataset.g, old = on[id];
+  b.querySelectorAll('.c1lot').forEach(btn => btn.onclick = () => {
+    const id = btn.closest('.c1pi').dataset.id, g = +btn.dataset.l, old = on[id];
     if (old === g) delete on[id]; else {
       on[id] = g;
-      if (C1.budget - C1.spent - sum() < 0) { if (old == null) delete on[id]; else on[id] = old; toast('予算が足りません。ほかの食材の★を下げるか、選ぶのをやめよう'); }
+      if (C1.budget - C1.spent - sum() < 0) { if (old == null) delete on[id]; else on[id] = old; toast('予算が足りません。ほかの品を安いものにするか、選ぶのをやめよう'); }
     }
     upd();
   });
@@ -87,7 +151,7 @@ function c1Pick() {
   tick();
   b.querySelector('[data-x=go]').onclick = () => {
     const ids = Object.keys(on);
-    for (const id of ids) { C1.spent += c1Cost(r, id, C1_GRADE[on[id]]); c1AddIng(r, id, C1_GRADE[on[id]]); }
+    for (const id of ids) { const x = C1.pick.find(y => y.id === id), l = x.lots[on[id]]; C1.spent += l.price; c1AddIng(r, id, l); C1.got[id] = { q: l.q, best: Math.max(...x.lots.map(z => z.q)), name: ING[id].name }; }
     closeModal(); if (ids.length) toast(`${ids.map(id => ING[id].name).slice(0, 3).join('・')}${ids.length > 3 ? `など${ids.length}品` : ''}を用意しました`);
     render();
   };
@@ -116,7 +180,7 @@ function c1Intro() {
   const b = modal(`<div class="c1box"><div class="eyebrow">タイトル画面のミニゲーム</div><h2 class="c1h">C-1グランプリ</h2>
     <p style="margin:0;line-height:1.7">お題の料理を3品、1品ずつ作ろう。審査員5人が、1品につき100点ずつ点をつけます。3品の合計点（1500点満点）で順位が決まります。</p>
     <div class="c1list">${C1.list.map((id, i) => `<div><b>${i + 1}品目</b><span>${esc(RECIPE[id].name)}</span><small>${esc(RECIPE[id].genre)}</small></div>`).join('')}</div>
-    <ul class="c1rule"><li>1品の制限時間は${C1_SEC / 60}分です。時間になると、お皿にある料理で審査します。</li><li>はじめは食材を持っていません。1品ごとに「食材選び」で、使う食材と品質（★）を予算の中で選ぼう（選んでいるあいだも時間は進みます）。足りないときは、キッチンの「食材」から足せます。</li><li>隠し味や特別な食材を料理に使うと、ボーナス点が入ります。</li><li>塩・こしょうなどの基本の調味料は用意してあります。洗ったり皮をむいたりしなくて大丈夫です。</li><li>作り方の手順は、キッチンの上に出ています。できたら「完成！」を押そう。</li><li>セーブデータとは別に遊べます。お金や在庫は変わりません。</li></ul>
+    <ul class="c1rule"><li>1品の制限時間は${C1_SEC / 60}分です。時間になると、お皿にある料理で審査します。</li><li>はじめは食材を持っていません。1品ごとに「食材選び」で、使う食材を予算の中で選ぼう。同じ食材でも品によって良し悪しがあります。見た目と様子から、良い品を見ぬこう（選んでいるあいだも時間は進みます）。足りないときは、キッチンの「食材」から足せます。</li><li>隠し味や特別な食材を料理に使うと、ボーナス点が入ります。</li><li>塩・こしょうなどの基本の調味料は用意してあります。洗ったり皮をむいたりしなくて大丈夫です。</li><li>作り方の手順は、キッチンの上に出ています。できたら「完成！」を押そう。</li><li>セーブデータとは別に遊べます。お金や在庫は変わりません。</li></ul>
     <div class="c1jg">${C1_JUDGES.map(j => `<div class="c1j"><b>${esc(j.name)}</b><small>${esc(j.note)}</small></div>`).join('')}</div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button><button class="btn pri" data-x="go">1品目をはじめる</button></div></div>`, 'wide');
   b.querySelector('[data-x=no]').onclick = () => c1Quit();
@@ -125,7 +189,7 @@ function c1Intro() {
 function c1Begin() {
   const rid = C1.list[C1.i], r = RECIPE[rid];
   S.kitchen = freshKitchen(); S.inv = []; for (const [id, g] of C1_BASIC) if (ING[id]) invAdd(id, g, 3, 100);   // 最初は基本の調味料だけ
-  C1.pick = c1PickList(r); C1.budget = c1Budget(r, C1.pick); C1.spent = 0;
+  C1.pick = c1PickList(r); C1.budget = c1Budget(r, C1.pick); C1.spent = 0; C1.got = {};
   if (S.discovered[rid] == null) S.discovered[rid] = 0;   // ガイドに料理名を出す
   S.guide = { type: 'builtin', id: rid }; UI.guideOpen = false;   // 手順は「開く」で（開いたままだと台やボタンが押しつぶされる）
   C1.end = Date.now() + C1_SEC * 1000; C1.judging = false;
@@ -151,7 +215,7 @@ function c1PlateIngs(L) {   // L：お皿（pieces と pool）
 // 隠し味・特別な食材のボーナス（お題で必要な食材は数えない）
 function c1Bonus(L, rid) {
   const ids = c1PlateIngs(L), r = rid && RECIPE[rid], need = new Set(r ? r.need.flatMap(n => n.i.split('|')) : []);
-  const hid = [...ids].filter(id => C1_HIDDEN.includes(id) && !need.has(id)), sp = [...ids].filter(id => C1_SPECIAL.includes(id) && !need.has(id));
+  const PR = c1Pair(rid), hid = [...ids].filter(id => PR.hid.includes(id) && !need.has(id)), sp = [...ids].filter(id => PR.sp.includes(id) && !need.has(id) && !hid.includes(id));
   return { hid, sp, pts: (hid.length ? C1_BONUS.hidden : 0) + (sp.length ? C1_BONUS.special : 0) };
 }
 function c1Score(ev, rid, bonus) {
@@ -173,7 +237,7 @@ function c1Submit() {
   let ev = null; try { ev = evaluateDish(L.pieces, L.pool, L); } catch (e) { ev = null; }
   let img = ''; if (ev) { try { img = snapshotPlate(L, 240, 150).toDataURL('image/jpeg', .72); } catch (e) { } }
   const bonus = ev ? c1Bonus(L, rid) : null; const sc = c1Score(ev, rid, bonus);
-  C1.res[C1.i] = { rid, name: ev ? ev.name : '', img, s: sc.s, why: sc.why, bonus, tot: sc.s.reduce((a, x) => a + x, 0) };
+  C1.res[C1.i] = { rid, name: ev ? ev.name : '', img, s: sc.s, why: sc.why, bonus, got: Object.values(C1.got || {}), tot: sc.s.reduce((a, x) => a + x, 0) };
   c1Reveal();
 }
 function c1Reveal() {
@@ -182,6 +246,7 @@ function c1Reveal() {
     ${R.img ? `<img class="c1img" src="${R.img}" alt="">` : ''}
     <p style="margin:0">${R.name ? `出した料理：${esc(R.name)}` : ''}${R.why ? `<br><span style="color:var(--hot)">${esc(R.why)}</span>` : ''}</p>
     ${R.bonus && R.bonus.pts ? `<div class="c1bonus">${R.bonus.hid.length ? `<div>隠し味ボーナス（${esc(R.bonus.hid.map(id => ING[id].name).join('・'))}）　審査員ひとりにつき <b>+${C1_BONUS.hidden}点</b></div>` : ''}${R.bonus.sp.length ? `<div>特別な食材ボーナス（${esc(R.bonus.sp.map(id => ING[id].name).join('・'))}）　審査員ひとりにつき <b>+${C1_BONUS.special}点</b></div>` : ''}</div>` : ''}
+    ${R.got && R.got.length ? `<div class="c1mk"><b>目利きの結果　いちばん良い品を選べたのは ${R.got.filter(g => g.q === g.best).length}／${R.got.length}品</b><div>${R.got.map(g => `<span class="${g.q === g.best ? 'ok' : ''}">${esc(g.name)} ★${g.q}${g.q === g.best ? '' : `（いちばん良い品は★${g.best}）`}</span>`).join('')}</div></div>` : ''}
     <div class="c1jg">${C1_JUDGES.map((j, i) => `<div class="c1j" data-j="${i}"><b>${esc(j.name)}</b><small>${esc(j.note)}</small><span class="c1s">?</span></div>`).join('')}</div>
     <div class="c1sum">この料理の点数　<b id="c1sum">…</b> / 500</div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" id="c1next" hidden>${C1.i < C1.list.length - 1 ? '次の料理へ' : '結果発表へ'}</button></div></div>`, 'wide');
@@ -285,7 +350,14 @@ body.c1on #kt3{display:none!important}body.c1on .stage>#kTabs,body.c1on .stage>#
 .c1g{display:flex;gap:3px;width:100%}.c1g button{flex:1;display:flex;flex-direction:column;align-items:center;padding:3px 0;border-radius:8px;border:1px solid #6f5222;background:#1e1810;color:#e8d3ad;font:inherit;cursor:pointer;min-width:0}
 .c1g button i{font-style:normal;font-size:11px;color:#ffd27a;font-weight:700}.c1g button small{font-size:9.5px;color:#bba}.c1g button.on{background:#e9b44c;border-color:#ffd27a}.c1g button.on i,.c1g button.on small{color:#2a1a08}
 .c1pn{text-align:center}
-.c1pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;max-height:52vh;overflow:auto;padding:2px}
+.c1ph{display:flex;align-items:center;gap:6px;width:100%}.c1ph img,.c1ph .c1pi-n{width:34px;height:34px}.c1ph .c1pn{flex:1;text-align:left;font-weight:700;font-size:13px}
+.c1lots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}
+.c1lot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;border-radius:9px;border:1px solid #6f5222;background:#1e1810;color:#e8d3ad;font:inherit;cursor:pointer;min-width:0}
+.c1lot img{width:44px;height:44px;object-fit:contain}.c1lot ul{margin:0;padding:0;list-style:none;font-size:10px;line-height:1.3;text-align:left;width:100%}.c1lot li{padding-left:.8em;text-indent:-.8em}.c1lot li::before{content:'・'}
+.c1lot b{font-size:12px;color:#ffd27a}.c1ll{position:absolute;left:4px;top:2px;font-size:11px;font-weight:800;color:#e9b44c}
+.c1lot.on{background:#e9b44c;border-color:#ffd27a;color:#2a1a08}.c1lot.on b,.c1lot.on .c1ll{color:#2a1a08}
+.c1mk{display:flex;flex-direction:column;gap:4px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:12.5px}.c1mk div{display:flex;flex-wrap:wrap;gap:4px 10px}.c1mk span{color:#e8b0a0}.c1mk span.ok{color:#bfe8a8}
+.c1pick{display:grid;grid-template-columns:1fr;gap:6px;max-height:52vh;overflow:auto;padding:2px}
 .c1pi{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 5px;border-radius:12px;border:2px solid #5a4526;background:#2a2116;color:#f3e6cc;font:inherit;font-size:12px;line-height:1.25}
 .c1pi img{width:46px;height:46px;object-fit:contain}.c1pi-n{width:46px;height:46px;display:grid;place-items:center;font-size:22px;border-radius:50%;background:#3a2d1c}
 .c1pi.on{border-color:#ffd27a;background:#4a3818;box-shadow:0 0 0 2px #ffd27a55}.c1pi.have{opacity:.45}.c1pi small{color:#bba;font-size:10px}

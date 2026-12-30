@@ -52,7 +52,7 @@ static class Setup
                 for (int k = 0; k < (scene == "c1rev" ? 1 : 3); k++)
                 {
                     C1.Begin(); foreach (var q in C1.pick.Where(q => q.k == "need" || q.k == "hidden" || q.k == "special")) C1.Toggle(q.id, 0); C1.PickDone();
-                    var S1 = State.S; foreach (var id in S1.inv.Where(l => l.q == 2).Select(l => l.id).ToList()) Kitchen.TakeToBoard(id, Db.I(id).ByWeight ? 20 : 1);
+                    var S1 = State.S; foreach (var id in S1.inv.Where(l => l.fresh < 100).Select(l => l.id).ToList()) Kitchen.TakeToBoard(id, Db.I(id).ByWeight ? 20 : 1);
                     foreach (var q in S1.board.ToList()) { S1.board.Remove(q); S1.plate.pieces.Add(q); }
                     C1.Submit(); C1.revealT = UnityEngine.Time.T - 20; if (scene == "c1final") C1.Next();
                 }

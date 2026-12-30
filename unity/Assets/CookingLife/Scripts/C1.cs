@@ -24,16 +24,57 @@ namespace CookingLife
         static readonly string[] Genre = { "洋食", "和食", "中華", "イタリアン", "エスニック", "韓国料理", "ハワイアン", "フランス料理", "軽食" };
         static readonly (string id, double g)[] Basic = { ("salt", 500), ("pepper", 50), ("sugar", 500), ("soy", 300), ("oil", 500), ("butter", 100), ("mirin", 200), ("sake", 200) };
 
-        public static readonly (int q, string name, double mul)[] Grade = { (2, "ふつう", 1), (3, "よい", 1.5), (5, "最高", 2.6) };
+        static readonly double[] QMul = { 0, .7, 1, 1.4, 1.9, 2.6 };   // ★ → 値段の倍率
+        // 目利きの手がかり（g：良い品、m：ふつう、b：よくない品）。食材のなかまごと（ブラウザ版 C1_CUE と同じ）
+        static readonly Dictionary<string, Dictionary<char, string[]>> Cue = new Dictionary<string, Dictionary<char, string[]>>
+        {
+            { "meat", new Dictionary<char, string[]> { { 'g', new[] { "赤身の色があざやか", "脂が白くつやつやしている", "身にハリと弾力がある", "ドリップがまったく出ていない" } }, { 'm', new[] { "色はふつう", "脂の色は少しクリーム色", "弾力はふつう" } }, { 'b', new[] { "色がくすんで黒っぽい", "パックの底にドリップがたまっている", "表面が少しべたつく" } } } },
+            { "fish", new Dictionary<char, string[]> { { 'g', new[] { "身が透きとおってツヤがある", "身にハリがあり、押すと戻る", "においがほとんどしない", "色があざやかで、くすみがない" } }, { 'm', new[] { "ツヤはふつう", "身は少しやわらかい", "においはふつう" } }, { 'b', new[] { "身が白くにごっている", "生ぐさいにおいがする", "ドリップが出ている" } } } },
+            { "veg", new Dictionary<char, string[]> { { 'g', new[] { "色がこくてツヤがある", "持つとずっしり重い", "切り口がみずみずしい", "ハリがあってピンとしている" } }, { 'm', new[] { "色はふつう", "重さはふつう", "少しだけ水分が抜けている" } }, { 'b', new[] { "しなびて元気がない", "切り口が茶色くなっている", "色がうすく、ところどころ傷がある" } } } },
+            { "kinoko", new Dictionary<char, string[]> { { 'g', new[] { "かさが肉厚で、開きすぎていない", "かさの裏が白くてきれい", "軸が太くてしっかりしている" } }, { 'm', new[] { "かさの厚みはふつう", "かさの裏は少し色づいている", "軸はふつう" } }, { 'b', new[] { "かさが開ききっている", "かさの裏が茶色く変色している", "表面がしめっていてやわらかい" } } } },
+            { "other", new Dictionary<char, string[]> { { 'g', new[] { "つくったばかりの新しい品", "香りがとても豊か", "色とツヤがとてもよい" } }, { 'm', new[] { "ふつうの品", "香りはふつう", "色はふつう" } }, { 'b', new[] { "日にちがたった古い品", "香りが弱い", "色がくすんでいる" } } } },
+        };
+        static string CueGroup(string id)
+        {
+            string c = Db.I(id)?.cat ?? "";
+            bool Has(params string[] a) => a.Any(t => c.Contains(t));
+            if (Has("肉", "ホルモン", "ジビエ", "丸ごと") && !c.Contains("加工")) return "meat";
+            if (Has("魚", "マグロ", "鮭", "ふぐ", "カニ", "イカ", "ホタテ", "うなぎ", "貝")) return "fish";
+            if (c.Contains("キノコ")) return "kinoko";
+            if (Has("野菜", "果物", "ハーブ", "海藻")) return "veg";
+            return "other";
+        }
+        /// <summary>★ごとの手がかり：★5＝良い2つ、★4＝良い1つとふつう1つ、★3＝ふつう2つ、★2＝ふつう1つとよくない1つ、★1＝よくない2つ</summary>
+        static List<string> Cues(string id, int q)
+        {
+            var C = Cue[CueGroup(id)]; var kinds = new[] { "", "bb", "mb", "mm", "gm", "gg" }[q]; var used = new List<string>();
+            foreach (var k in kinds) { var a = C[k].Where(t => !used.Contains(t)).ToArray(); used.Add(a[rnd.Next(a.Length)]); }
+            if (rnd.Next(2) == 0) used.Reverse();
+            return used;
+        }
+        public class Lot { public int q, fresh, price; public List<string> cues; }
+        /// <summary>1つの食材の品3つ（A・B・C）：★はかぶらない。値段は★に比例して少しゆれる。ときどき掘り出し物・見かけ倒し</summary>
+        static List<Lot> Lots(Recipe r, string id)
+        {
+            var qs = new List<int> { 1, 2, 3, 4, 5 }.OrderBy(_ => rnd.Next()).Take(3).ToList(); double b = BaseCost(r, id);
+            double Jit() => .9 + rnd.NextDouble() * .2;
+            var raw = qs.Select(q => (q, fresh: q >= 4 ? 94 + rnd.Next(7) : q == 3 ? 84 + rnd.Next(8) : 66 + rnd.Next(14), price: b * QMul[q] * Jit())).ToList();
+            double roll = rnd.NextDouble(); int hi = raw.IndexOf(raw.OrderByDescending(x => x.q).First()), lo = raw.IndexOf(raw.OrderBy(x => x.q).First());
+            if (roll < .25) raw[hi] = (raw[hi].q, raw[hi].fresh, b * QMul[Math.Max(1, raw[hi].q - 2)] * Jit());        // 掘り出し物
+            else if (roll < .45) raw[lo] = (raw[lo].q, raw[lo].fresh, b * QMul[Math.Min(5, raw[lo].q + 2)] * Jit());   // 見かけ倒し
+            return raw.Select(x => new Lot { q = x.q, fresh = x.fresh, price = Math.Max(10, (int)Math.Round(x.price / 10, MidpointRounding.AwayFromZero) * 10), cues = Cues(id, x.q) }).ToList();
+        }
+        public class Got { public string name; public int q, best; }
+        public static List<Got> got = new List<Got>();
         public static string[] Hidden => IngBonus.Hidden; public static string[] Special => IngBonus.Special;
         public const int BonusHidden = IngBonus.Hidden8, BonusSpecial = IngBonus.Special12;
         public static (List<string> hid, List<string> sp, int pts) Bonus(PlateState L, string rid) => IngBonus.Calc(L.pieces, L.pool, rid);
         public static readonly Dictionary<string, string> Tag = new Dictionary<string, string> { { "need", "必要" }, { "opt", "お好み" }, { "hidden", "隠し味" }, { "special", "特別" } };
-        public class PickItem { public string id, k; }
+        public class PickItem { public string id, k; public List<Lot> lots; }
         public static List<PickItem> pick = new List<PickItem>();
         public static int budget, spent;
-        public static Dictionary<string, int> picking = new Dictionary<string, int>();   // 食材選びで選んでいるもの（食材 → Grade の番号）
-        public class Res { public string rid, name, why; public int[] s; public int tot; public List<string> hid = new List<string>(), sp = new List<string>(); }
+        public static Dictionary<string, int> picking = new Dictionary<string, int>();   // 食材選びで選んでいるもの（食材 → 品の番号 0〜2）
+        public class Res { public string rid, name, why; public int[] s; public int tot; public List<string> hid = new List<string>(), sp = new List<string>(); public List<Got> got = new List<Got>(); }
         public static bool On;
         public static List<string> list = new List<string>();
         public static int i;
@@ -75,7 +116,7 @@ namespace CookingLife
         public static void Begin()
         {
             var r = Db.RecipeOf[list[i]]; State.S = Fresh(r);
-            pick = PickList(r); budget = Budget(r); spent = 0; picking.Clear();
+            pick = PickList(r); budget = Budget(r); spent = 0; picking.Clear(); got = new List<Got>();
             end = Time.realtimeSinceStartup + Sec; panel = "pick";
         }
         static bool IsByW(Ing I) => I.unit == "g" || I.unit == "ml";
@@ -85,20 +126,18 @@ namespace CookingLife
             var I = Db.I(id); bool byW = IsByW(I);
             var n = r.need.FirstOrDefault(x => x.ids.Contains(id));
             if (n != null) { double g = n.g > 0 ? n.g : 50; return byW ? Math.Round(Math.Max(g * 1.6, g + 60), MidpointRounding.AwayFromZero) : Math.Max(2, Math.Ceiling(g / Math.Max(1, I.unitW > 0 ? I.unitW : 50) * 1.4) + 1); }
-            if (Hidden.Contains(id)) return byW ? 15 : 1;
-            if (Special.Contains(id)) return byW ? 40 : 1;
+            var PR = IngBonus.For(r.id);
+            if (PR.hid.Contains(id)) return byW ? 15 : 1;
+            if (PR.sp.Contains(id)) return byW ? 40 : 1;
             return byW ? Math.Min(120, Math.Max(10, I.buyQty > 0 ? I.buyQty : 100)) : Math.Min(2, Math.Max(1, I.buyQty > 0 ? I.buyQty : 1));
         }
-        public static int Cost(Recipe r, string id, int g)
-        {
-            var I = Db.I(id);
-            return Math.Max(10, (int)Math.Round(I.price * Qty(r, id) / Math.Max(1, I.buyQty > 0 ? I.buyQty : 1) * Grade[g].mul / 10, MidpointRounding.AwayFromZero) * 10);
-        }
-        /// <summary>予算：必要な食材を★2でそろえた額の1.7倍＋特別な食材1つ分くらい</summary>
+        /// <summary>★2 の値段</summary>
+        static double BaseCost(Recipe r, string id) { var I = Db.I(id); return Math.Max(10, I.price * Qty(r, id) / Math.Max(1, I.buyQty > 0 ? I.buyQty : 1)); }
+        /// <summary>予算：必要な食材を★2の値段でそろえた額の1.7倍＋いちばん安い特別な食材の品1つ分</summary>
         static int Budget(Recipe r)
         {
-            double b = pick.Where(x => x.k == "need").Sum(x => Cost(r, x.id, 0));
-            var sp = pick.Where(x => x.k == "special").Select(x => Cost(r, x.id, 0)).ToList();
+            double b = pick.Where(x => x.k == "need").Sum(x => BaseCost(r, x.id));
+            var sp = pick.Where(x => x.k == "special").Select(x => x.lots.Min(l => l.price)).ToList();
             return Math.Max(300, (int)Math.Ceiling((b * 1.7 + (sp.Count > 0 ? sp.Min() : 0)) / 100) * 100);
         }
         /// <summary>食材選びに並べるもの：お題で使う・入れてもよい・隠し味・特別な食材と、使わない食材をまぜる</summary>
@@ -109,16 +148,18 @@ namespace CookingLife
             foreach (var id in r.opt) { var I = Db.I(id); if (I != null && !I.free && !basic.Contains(id) && !need.Contains(id) && !opt.Contains(id)) opt.Add(id); }
             var used = new HashSet<string>(need.Concat(opt)); var cats = new HashSet<string>(used.Select(id => Db.I(id).cat));
             List<string> Take(IEnumerable<string> src, int n) { var a = src.ToList(); var o = new List<string>(); while (o.Count < n && a.Count > 0) { int k = rnd.Next(a.Count); o.Add(a[k]); a.RemoveAt(k); } return o; }
-            var hid = Take(Hidden.Where(id => Db.I(id) != null && !used.Contains(id) && !basic.Contains(id)), 2);
-            var sp = Take(Special.Where(id => Db.I(id) != null && !used.Contains(id)), 2);
-            var pool = Db.IngList.Where(I => !I.free && I.price > 0 && I.price <= 1500 && I.part == null && !basic.Contains(I.id) && !used.Contains(I.id) && !Hidden.Contains(I.id) && !Special.Contains(I.id)).Select(I => I.id).ToList();
+            var PR = IngBonus.For(r.id);
+            var hid = Take(PR.hid.Where(id => !used.Contains(id) && !basic.Contains(id)), 2);
+            var sp = Take(PR.sp.Where(id => !used.Contains(id) && !hid.Contains(id)), 2);
+            var pool = Db.IngList.Where(I => !I.free && I.price > 0 && I.price <= 1500 && I.part == null && !basic.Contains(I.id) && !used.Contains(I.id) && !Hidden.Contains(I.id) && !Special.Contains(I.id) && !PR.hid.Contains(I.id) && !PR.sp.Contains(I.id)).Select(I => I.id).ToList();
             var fake = Take(pool.Where(id => cats.Contains(Db.I(id).cat)), 5); fake.AddRange(Take(pool.Where(id => !cats.Contains(Db.I(id).cat) && !fake.Contains(id)), Math.Max(0, 8 - fake.Count)));
             var all = need.Select(id => new PickItem { id = id, k = "need" }).Concat(opt.Select(id => new PickItem { id = id, k = "opt" })).Concat(hid.Select(id => new PickItem { id = id, k = "hidden" }))
                 .Concat(sp.Select(id => new PickItem { id = id, k = "special" })).Concat(fake.Select(id => new PickItem { id = id, k = "" })).ToList();
             for (int k = all.Count - 1; k > 0; k--) { int j = rnd.Next(k + 1); (all[k], all[j]) = (all[j], all[k]); }
+            foreach (var x in all) x.lots = Lots(r, x.id);
             return all;
         }
-        public static int PickingSum() { var r = Db.RecipeOf[list[i]]; return picking.Sum(kv => Cost(r, kv.Key, kv.Value)); }
+        public static int PickingSum() => picking.Sum(kv => pick.First(x => x.id == kv.Key).lots[kv.Value].price);
         /// <summary>食材選びで★を押した。予算を超えるなら false</summary>
         public static bool Toggle(string id, int g)
         {
@@ -133,7 +174,11 @@ namespace CookingLife
         public static List<string> PickDone()
         {
             var r = Db.RecipeOf[list[i]]; var S = State.S; var names = new List<string>();
-            foreach (var kv in picking) { var I = Db.I(kv.Key); if (I == null || I.free) continue; spent += Cost(r, kv.Key, kv.Value); S.InvAdd(kv.Key, Qty(r, kv.Key), Grade[kv.Value].q, 100); names.Add(I.name); }
+            foreach (var kv in picking)
+            {
+                var I = Db.I(kv.Key); if (I == null || I.free) continue; var x = pick.First(y => y.id == kv.Key); var l = x.lots[kv.Value];
+                spent += l.price; S.InvAdd(kv.Key, Qty(r, kv.Key), l.q, l.fresh); names.Add(I.name); got.Add(new Got { name = I.name, q = l.q, best = x.lots.Max(z => z.q) });
+            }
             picking.Clear(); panel = null; return names;
         }
         /// <summary>毎フレーム：洗う・皮むきはいらない。時間切れなら true</summary>
@@ -148,7 +193,7 @@ namespace CookingLife
         {
             var S = State.S; var L = S.plate; string rid = list[i];
             DishEval ev = null; try { ev = Eval.Evaluate(L.pieces, L.pool, L); } catch (Exception) { ev = null; }
-            var R = new Res { rid = rid, name = ev?.name ?? "" }; int bonus = 0;
+            var R = new Res { rid = rid, name = ev?.name ?? "", got = new List<Got>(got) }; int bonus = 0;
             if (ev != null) { var bo = Bonus(L, rid); R.hid = bo.hid; R.sp = bo.sp; bonus = bo.pts; }
             if (ev == null) { R.s = new int[Judges.Length]; R.why = "お皿に料理がのっていませんでした"; }
             else
