@@ -591,7 +591,14 @@ namespace CookingLife
         // ================= 絵をえらぶ（ブラウザ版 pieceSprite のまな板で使う分） =================
         public class Spr { public string key; public double[] src; public bool pile, flip, clip; public int half = -1; public string over; public double overA; public bool done, egg, section; }
 
+        /// <summary>豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分）は骨つきのぶつ切りの絵にする（cutart.js）</summary>
         public static Spr PieceSprite(Piece p)
+        {
+            var r = PieceSprite0(p);
+            if (r != null && r.key == "um29_tons_kaku" && p.dims != null && p.dims.Length > 0 && p.dims.Min() >= 45) r.key = "um29_tons_butsu";
+            return r;
+        }
+        static Spr PieceSprite0(Piece p)
         {
             var I = p.I; if (I == null) return null;
             string IngSpr(string id) => Db.IngSpr.TryGetValue(id, out var k) ? k : null;
