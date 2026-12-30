@@ -228,7 +228,9 @@ namespace CookingLife
         {
             var mv = KmOrder.Select(l => A.FirstOrDefault(t => t.label == l)).Where(t => t.label != null).ToList();
             var ot = A.Where(t => !t.label.StartsWith("→")).ToList();
-            float h = 4 + 26 + (mv.Count > 0 ? 4 + 46 : 0) + (ot.Count > 0 ? 4 + KmActRows(ot.Count) * 36 - 4 : 0) + 6;
+            string skl = Soak.Line(Soak.All(State.S).Where(p => sel.Contains(p.id)));   // ついている調味料・染み込み具合
+            float skH = skl != null ? Ui.TextH(skl, host.width - 24, 11) + 2 : 0;
+            float h = 4 + 26 + skH + (mv.Count > 0 ? 4 + 46 : 0) + (ot.Count > 0 ? 4 + KmActRows(ot.Count) * 36 - 4 : 0) + 6;
             var at = kmAt.width > 0 ? kmAt : new Rect(host.x + 6, host.yMax + 6, host.width - 12, 0);
             var r = new Rect(at.x, at.y, at.width, h);
             kmR = r; kmFrame = Time.frameCount; kmUsedH = h; kmAt = default;
@@ -237,6 +239,7 @@ namespace CookingLife
             Ui.Text(new Rect(x, y, w - 34, 26), $"<color=#ffd98a><b>選んだ {n}品</b></color>  " + (info ?? "").Replace("\n", "・"), 12, Ui.Ink, TextAnchor.MiddleLeft, false);
             if (Ui.Button(new Rect(r.xMax - 32, y, 26, 26), "×", 14)) { sel.Clear(); return; }
             y += 30;
+            if (skl != null) { Ui.Text(new Rect(x, y - 2, w, skH), skl, 11, Ui.Hex("#f2dcb4"), TextAnchor.UpperLeft); y += skH; }
             if (mv.Count > 0)
             {
                 Ui.Text(new Rect(x, y, lw, 46), "移す", 11, Ui.Hex("#cfae7a"), TextAnchor.MiddleCenter, false);

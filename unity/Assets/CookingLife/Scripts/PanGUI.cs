@@ -19,7 +19,7 @@ namespace CookingLife
         void Update()
         {
             var S = State.S;
-            RestUpdate(); StaffUpdate(); CafeUpdate(); FishUpdate(); SfxTick(); TutTick(); AchTick(); GoalTick(); StationTick();
+            RestUpdate(); StaffUpdate(); CafeUpdate(); FishUpdate(); SfxTick(); BgmTick(); TutTick(); AchTick(); GoalTick(); StationTick();
             if (S == null || screen != "kitchen" || cookPaused) return;
             float dtr = Mathf.Min(.1f, Time.deltaTime);
             double g = dtr * cookSpeed; int n = Math.Max(1, (int)Math.Ceiling(g / .25));
@@ -145,12 +145,12 @@ namespace CookingLife
         float SeaInfo(float x, float y, float w)
         {
             var ps = Selected(); if (ps.Count == 0) return y;
-            var grp = new Dictionary<string, (double w, Dictionary<string, double> sea, double coat)>(); var order = new List<string>();
+            var grp = new Dictionary<string, (double w, Dictionary<string, double> sea, double coat, double sk)>(); var order = new List<string>();
             foreach (var p in ps)
             {
                 string n = Kitchen.PieceName(p);
-                if (!grp.ContainsKey(n)) { grp[n] = (0, new Dictionary<string, double>(), 0); order.Add(n); }
-                var G = grp[n]; G.w += p.w; G.coat += p.coat;
+                if (!grp.ContainsKey(n)) { grp[n] = (0, new Dictionary<string, double>(), 0, 0); order.Add(n); }
+                var G = grp[n]; G.w += p.w; G.coat += p.coat; G.sk += p.soak * p.w;
                 foreach (var kv in p.comp) if (kv.Key != p.ing && (Db.I(kv.Key)?.IsSeason ?? false)) G.sea[kv.Key] = (G.sea.TryGetValue(kv.Key, out var o) ? o : 0) + kv.Value;
                 grp[n] = G;
             }
@@ -158,7 +158,7 @@ namespace CookingLife
             foreach (var n in order)
             {
                 var G = grp[n]; var se = G.sea.Where(kv => kv.Value >= .05).Select(kv => $"{Db.I(kv.Key).name} {Math.Round(kv.Value, 1)}{(Db.I(kv.Key).unit == "ml" ? "ml" : "g")}").ToList();
-                lines.Add($"<b>{n} {Math.Round(G.w)}g</b>\n<color=#e8d3ad><size=11>{(se.Count > 0 ? "ついている調味料：" + string.Join("・", se) : "まだ調味料はついていません")}{(G.coat >= .5 ? $"（衣 {Math.Round(G.coat)}g）" : "")}</size></color>");
+                lines.Add($"<b>{n} {Math.Round(G.w)}g</b>\n<color=#e8d3ad><size=11>{(se.Count > 0 ? "ついている調味料：" + string.Join("・", se) : "まだ調味料はついていません")}{(G.coat >= .5 ? $"（衣 {Math.Round(G.coat)}g）" : "")}{(se.Count > 0 ? $"\n染み込み：{Soak.Word(G.sk / G.w)}（{Math.Round(G.sk / G.w * 100, MidpointRounding.AwayFromZero)}%）" : "")}</size></color>");
             }
             string txt = $"<color=#f2c063><size=12>選んだ食材（{ps.Count}品）</size></color>\n" + string.Join("\n", lines);
             float h = Ui.TextH(txt, w - 20, 13) + 16;

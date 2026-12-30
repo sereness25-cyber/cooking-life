@@ -118,6 +118,24 @@ static class Setup
                 Cook.AddSeasoning("salt", 1.2, "board", S.board.ToList());
                 Set("boardR", new UnityEngine.Rect(8, 150, 524, 330));
                 Call("SeasonSheet", "board"); break;
+            case "bgm-check":   // BGM の音が、ブラウザ版と同じか（合計を出す）
+                foreach (var k in new[] { "title", "home", "kitchen", "rest", "shop", "outdoor", "contest" })
+                {
+                    var d = (float[])typeof(App).GetMethod("BgmRender", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { k });
+                    double sum = 0; for (int i = 0; i < d.Length; i += 97) sum += System.Math.Abs(d[i]);
+                    System.Console.Error.WriteLine("BGM " + k + " " + d.Length + " " + sum.ToString("F3"));
+                }
+                break;
+            case "soak-pan":   // フライパンに移した食材を選ぶと、ついている調味料・染み込み具合が出る
+                {
+                    Board("p_loin", "knife", 200); S.InvAdd("salt", 100, 2, 100); S.InvAdd("soy", 100, 2, 100);
+                    Cook.AddSeasoning("salt", 1.2, "board", S.board.ToList()); Cook.AddSeasoning("soy", 5, "board", S.board.ToList());
+                    for (int i = 0; i < 600; i++) Cook.Simulate(1);
+                    foreach (var p in S.board) S.pan.pieces.Add(p); S.board.Clear();
+                    Set("station", "pan"); var sel = (HashSet<int>)Get("sel"); sel.Clear(); foreach (var p in S.pan.pieces) sel.Add(p.id);
+                    System.Console.Error.WriteLine("SOAK " + Soak.Line(S.pan.pieces));
+                    break;
+                }
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
             default:
                 if (scene.StartsWith("row:"))

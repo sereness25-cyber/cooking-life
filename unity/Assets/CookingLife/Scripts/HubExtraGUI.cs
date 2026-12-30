@@ -59,7 +59,8 @@ namespace CookingLife
                 }
                 Row("はじめての案内", "目玉焼きで1日の流れを教えます", S.tut != null && S.tut.on ? "やめる" : "始める", () => { if (S.tut != null && S.tut.on) { S.tut.on = false; State.Save(); } else { CloseSheet(); Go("hub"); TutStart(); } });
                 Row("セーブスロット", $"今はスロット{State.Slot}。切り替え・コピー・削除", "開く", () => { CloseSheet(); SlotManageSheet(); });
-                Row("サウンド", "効果音（包丁・焼く音・お客さんなど）", muted ? "OFF" : "ON", () => SetMuted(!muted));
+                Row("サウンド", "効果音と BGM をまとめて ON/OFF します", muted ? "OFF" : "ON", () => SetMuted(!muted));
+                Row("BGM", "場所ごとに曲が変わります", bgmOff ? "OFF" : "ON", () => SetBgmOff(!bgmOff));
                 Row("今すぐセーブ", "この端末に保存されます（自動保存あり）", "セーブ", () => { State.Save(); Toast("セーブした"); });
                 Row("今日のボーナス", LoginBonus.CanClaim(S) ? "まだ受け取っていません" : "今日はもう受け取りました", "見る", () => { CloseSheet(); LoginBonusSheet(); });
                 Row("タイトルへ戻る", null, "戻る", () => { State.Save(); CloseSheet(); Go("title"); });

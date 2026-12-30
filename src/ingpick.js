@@ -181,12 +181,12 @@ function drSeaInfo() {
   if (UI.station !== 'board' && UI.station !== 'sushi') return null;
   const ps = selected(); if (!ps.length) return null;
   const grp = {};
-  for (const p of ps) { const n = pieceName(p) + (p.cut ? '（' + cutStyle(p) + '）' : ''); const G = grp[n] || (grp[n] = { w: 0, sea: {}, coat: 0 }); G.w += p.w; G.coat += p.coat || 0;
+  for (const p of ps) { const n = pieceName(p) + (p.cut ? '（' + cutStyle(p) + '）' : ''); const G = grp[n] || (grp[n] = { w: 0, sea: {}, coat: 0, sk: 0 }); G.w += p.w; G.coat += p.coat || 0; G.sk += (p.soak || 0) * p.w;
     for (const [k, g] of Object.entries(p.comp || {})) if (k !== p.ing && ING[k] && ING[k].kind === 'season') G.sea[k] = (G.sea[k] || 0) + g; }
   const d = document.createElement('div'); d.className = 'dr-info';
   d.innerHTML = `<b>選んだ食材（${ps.length}品）</b>` + Object.entries(grp).map(([n, G]) => {
     const se = Object.entries(G.sea).filter(([, g]) => g >= .05).map(([k, g]) => `${esc(ING[k].name)} ${S.tools.scale ? r1(g) + (ING[k].unit === 'ml' ? 'ml' : 'g') : approx(ING[k], g)}`);
-    return `<div class="dr-i"><span class="dr-n">${esc(n)} ${Math.round(G.w)}g</span><span class="dr-s">${se.length ? 'ついている調味料：' + se.join('・') : 'まだ調味料はついていません'}${G.coat >= .5 ? `（衣 ${Math.round(G.coat)}g）` : ''}</span></div>`;
+    return `<div class="dr-i"><span class="dr-n">${esc(n)} ${Math.round(G.w)}g</span><span class="dr-s">${se.length ? 'ついている調味料：' + se.join('・') : 'まだ調味料はついていません'}${G.coat >= .5 ? `（衣 ${Math.round(G.coat)}g）` : ''}${se.length && typeof soakWord === 'function' ? `<br>染み込み：${soakWord(G.sk / G.w)}（${Math.round(G.sk / G.w * 100)}%）` : ''}</span></div>`;
   }).join('');
   return d;
 }
