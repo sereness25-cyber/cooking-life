@@ -395,6 +395,12 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
   if (ING.squid_whole) CUT_SPR.squid_whole = Object.assign({}, CUT_SPR.squid_whole || {}, m);
   for (const id of ['i_dou', 'squid']) if (ING[id]) Object.assign(CUT_SPR[id] = CUT_SPR[id] || {}, { '大きめの角切り': m['大きめの角切り'], '角切り': m['角切り'] });
   for (const id of ['i_dou', 'i_engawa', 'i_geso', 'squid']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um63_：殻付きホタテから外した身（貝柱・ヒモ・生殖巣）の大きめの角切り・ぶつ切り・薄切り・細切り
+//  殻付きのままそのまま切ったときは全部この絵。貝柱とホタテは、絵がない（汎用の絵の）切り方にだけ使う。ホタテの大きめの角切りはぶつ切りの絵だったので替える
+{ const m = { '大きめの角切り': 'um63_hota_kaku', '角切り': 'um63_hota_kaku', 'ぶつ切り': 'um63_hota_butsu', '薄切り': 'um63_hota_usu', '細切り': 'um63_hota_hoso' };
+  if (ING.scallop_shell) CUT_SPR.scallop_shell = Object.assign({}, CUT_SPR.scallop_shell || {}, m);
+  if (ING.scallop) CUT_SPR.scallop = Object.assign(CUT_SPR.scallop || {}, { '大きめの角切り': m['大きめの角切り'] });
+  for (const id of ['h_kai', 'scallop']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
