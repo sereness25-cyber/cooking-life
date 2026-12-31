@@ -368,6 +368,17 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um57_：丸鶏（内臓付き）をそのまま切ったもの。むね・もも・皮・レバー・砂肝がまざる
 { const m = { '大きめの角切り': 'um57_chk_kaku', '角切り': 'um57_chk_kaku', 'ぶつ切り': 'um57_chk_butsu', '薄切り': 'um57_chk_usu', '細切り': 'um57_chk_hoso' };
   for (const id of ['chicken_full']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um58_：本マグロ腹かみブロックの大きめの角切り・ぶつ切り・薄切り・細切り
+//  ブロックをそのまま切ったときは全部この絵。大トロ・中トロ・蛇腹は、前からある絵はそのままにして、絵がない（汎用の絵の）切り方にだけ使う
+{ const m = { '大きめの角切り': 'um58_tbel_kaku', '角切り': 'um58_tbel_kaku', 'ぶつ切り': 'um58_tbel_butsu', '薄切り': 'um58_tbel_usu', '細切り': 'um58_tbel_hoso' };
+  if (ING.tuna_belly) CUT_SPR.tuna_belly = Object.assign({}, CUT_SPR.tuna_belly || {}, m);
+  for (const id of ['t_otoro', 't_jabara', 't_chutoro', 'otoro', 'chutoro']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um59_：鮭一尾から切り出した身の大きめの角切り・ぶつ切り・薄切り・細切り
+//  一尾をそのまま切ったときは全部この絵。身（s_mi）は角切りがぶつ切りの絵だったので角切りもこの絵に。ほかは汎用の絵の切り方にだけ使う
+{ const m = { '大きめの角切り': 'um59_sake_kaku', '角切り': 'um59_sake_kaku', 'ぶつ切り': 'um59_sake_butsu', '薄切り': 'um59_sake_usu', '細切り': 'um59_sake_hoso' };
+  if (ING.salmon_whole) CUT_SPR.salmon_whole = Object.assign({}, CUT_SPR.salmon_whole || {}, m);
+  if (ING.s_mi) Object.assign(CUT_SPR.s_mi = CUT_SPR.s_mi || {}, { '大きめの角切り': m['大きめの角切り'], '角切り': m['角切り'] });
+  for (const id of ['salmon', 's_mi', 's_harasu', 's_kama']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
