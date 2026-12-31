@@ -401,6 +401,12 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
   if (ING.scallop_shell) CUT_SPR.scallop_shell = Object.assign({}, CUT_SPR.scallop_shell || {}, m);
   if (ING.scallop) CUT_SPR.scallop = Object.assign(CUT_SPR.scallop || {}, { '大きめの角切り': m['大きめの角切り'] });
   for (const id of ['h_kai', 'scallop']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um64_：ラム半丸から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  半丸をそのまま切ったときは全部この絵。ラム肉は角切りがぶつ切りの絵だったので角切りもこの絵に、細切りも。ラムラック・ラムもも肉は前の絵のまま
+{ const m = { '大きめの角切り': 'um64_lamb_kaku', '角切り': 'um64_lamb_kaku', 'ぶつ切り': 'um64_lamb_butsu', '薄切り': 'um64_lamb_usu', '細切り': 'um64_lamb_hoso' };
+  if (ING.lamb_half) CUT_SPR.lamb_half = Object.assign({}, CUT_SPR.lamb_half || {}, m);
+  if (ING.g_lamb) Object.assign(CUT_SPR.g_lamb = CUT_SPR.g_lamb || {}, { '大きめの角切り': m['大きめの角切り'], '角切り': m['角切り'] });
+  for (const id of ['g_lamb']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
