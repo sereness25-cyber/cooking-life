@@ -77,7 +77,10 @@ const RECIPE_CUT2 = {
   hoikoro: { 'pork': '薄切り|ぶつ切り' },
   happosai: { 'hakusai|cabbage': 'ぶつ切り|角切り|薄切り' },
   pekingduck: { 'duck': '薄切り' },
-  ichigodaifuku: { 'strawberry': '丸ごと' }
+  ichigodaifuku: { 'strawberry': '丸ごと' },
+  kakuni: { 'pork': '大きめの角切り|角切り|ぶつ切り' },
+  subuta: { 'pork': 'ぶつ切り|角切り|大きめの角切り' },
+  kurozu: { 'pork': 'ぶつ切り|角切り|大きめの角切り' }
 };
 for (const [rid, m] of Object.entries(RECIPE_CUT2)) RECIPE_CUT[rid] = Object.assign(RECIPE_CUT[rid] || {}, m);
 for (const [rid, m] of Object.entries(RECIPE_CUT)) { const r = RECIPE[rid]; if (!r) continue; for (const n of r.need) if (m[n.i]) n.c = m[n.i]; }
@@ -96,11 +99,17 @@ function rcutWrong(r, f) {
 function rcutLabel(c) { const k = String(c || '').split('|')[0]; return k === '丸ごと' ? '切らずに' : k; }
 function rcutFactor(r, f) { const nc = r.need.filter(n => n.c).length; return nc ? 1 - .45 * rcutWrong(r, f).length / nc : 1; }
 for (const r of RECIPES) if (r.need.some(n => n.c)) { const old = r.chk; r.chk = f => (old ? old(f) : 1) * rcutFactor(r, f); }
+// 部位（豚バラブロックなど）を使ったときは、その名前で言う
+function rcutRawId(f, id) {
+  const raw = f.raw; if (!raw || raw === f || typeof aliasOf !== 'function') return id;
+  const ks = Object.keys(raw.ingG).filter(k => k !== id && aliasOf(k) === id && ING[k]).sort((a, b) => raw.ingG[b] - raw.ingG[a]);
+  return ks.length && raw.ingG[ks[0]] > (raw.ingG[id] || 0) ? ks[0] : id;
+}
 const _rcutEval = evaluateDish;
 evaluateDish = function (pieces, pool, plate) {
   const ev = _rcutEval.apply(this, arguments);
   const r = ev && ev.match && RECIPE[ev.match];
-  if (r && ev.f && ev.notes && ev.cls !== '調理失敗') for (const w of rcutWrong(r, ev.f)) ev.notes.push(`${ING[w.id].name}は${w.want === '丸ごと' ? '切らずに使う' : w.want + 'にする'}と、${r.name}らしくなります（今は${w.cs}）`);
+  if (r && ev.f && ev.notes && ev.cls !== '調理失敗') for (const w of rcutWrong(r, ev.f)) ev.notes.push(`${ING[rcutRawId(ev.f, w.id)].name}は${w.want === '丸ごと' ? '切らずに使う' : w.want + 'にする'}と、${r.name}らしくなります（今は${w.cs}）`);
   return ev;
 };
 // レシピの材料に切り方を出す（ings[].cut。表示は kfind.js・ui.js）

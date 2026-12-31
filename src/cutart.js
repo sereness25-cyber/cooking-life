@@ -353,6 +353,12 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um52_：牛ロース（リブロース・サーロイン）の大きめの角切り・ぶつ切り・薄切り・細切り
 { const m = { '大きめの角切り': 'um52_loin_kaku', '角切り': 'um52_loin_kaku', 'ぶつ切り': 'um52_loin_butsu', '薄切り': 'um52_loin_usu', '細切り': 'um52_loin_hoso' };
   for (const id of ['b_ribloin', 'b_sirloin']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um53_：牛肩ブロック（牛ウデ）の大きめの角切り・ぶつ切り・薄切り・細切り
+{ const m = { '大きめの角切り': 'um53_kata_kaku', '角切り': 'um53_kata_kaku', 'ぶつ切り': 'um53_kata_butsu', '薄切り': 'um53_kata_usu', '細切り': 'um53_kata_hoso' };
+  if (ING.b_ude) CUT_SPR.b_ude = Object.assign({}, CUT_SPR.b_ude || {}, m); }
+// um54_：牛モモブロックの大きめの角切り・ぶつ切り・薄切り・細切り
+{ const m = { '大きめの角切り': 'um54_momo_kaku', '角切り': 'um54_momo_kaku', 'ぶつ切り': 'um54_momo_butsu', '薄切り': 'um54_momo_usu', '細切り': 'um54_momo_hoso' };
+  if (ING.b_momo) CUT_SPR.b_momo = Object.assign({}, CUT_SPR.b_momo || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {

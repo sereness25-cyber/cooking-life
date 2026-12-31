@@ -162,7 +162,7 @@ namespace CookingLife
             if (p.kiri) return "切り付け";
             var I = p.I;
             if (p.form == "liquid" || p.form == "grain" || p.look == "mix") return "";
-            if (!p.cut) return p.form == "paste" ? "" : (p.ing == "pork" ? "薄切り" : "丸ごと");
+            if (!p.cut) return p.form == "paste" ? "" : (p.ing == "pork" && p.dims.Min() <= 7 ? "薄切り" : "丸ごと");   // 豚バラ薄切りは最初から薄切り。ブロック肉は丸ごと
             var d = p.dims.OrderBy(v => v).ToArray(); double a = d[0], b = d[1], c = d[2];
             if (c <= 6.5) return "みじん切り";
             if (a <= 3.6 && b <= 6) return "千切り";

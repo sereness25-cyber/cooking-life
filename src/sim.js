@@ -73,7 +73,7 @@ function pieceName(p) {
 function cutStyle(p) {
   const I = ING[p.ing] || {};
   if (p.form === 'liquid' || p.form === 'grain' || p.look === 'mix') return '';
-  if (!p.cut) return p.form === 'paste' ? '' : (p.ing === 'pork' ? '薄切り' : '丸ごと');
+  if (!p.cut) return p.form === 'paste' ? '' : (p.ing === 'pork' && Math.min(...p.dims) <= 7 ? '薄切り' : '丸ごと');   // 豚バラ薄切りは最初から薄切り。ブロック肉は丸ごと
   const d = p.dims.slice().sort((a, b) => a - b); const [a, b, c] = d;
   if (c <= 6.5) return 'みじん切り';
   if (a <= 3.6 && b <= 6) return '千切り';
