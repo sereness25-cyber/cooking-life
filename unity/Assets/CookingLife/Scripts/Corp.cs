@@ -139,6 +139,7 @@ namespace CookingLife
             B.month = new Dictionary<string, Dictionary<string, double>>();
             B.credit = Clamp(B.credit.Value + (pre > 0 ? 2 : -3) + (S.money > 0 ? 1 : -5), 0, 100);
             foreach (var L in B.loans) if (L.type == "var" && L.bal > 0) L.rate = Clamp(R1((L.rate + (Rest.Random01() - .45) * .004) * 1000) / 1000, .005, .12);
+            msgs.AddRange(Ranking.Check(S));   // 長者番付（ranking.js）
             msgs.Insert(0, $"月次決算：営業利益 {State.Yen(Rnd(pl.op))}・税金 {State.Yen(tax)}" + (interest != 0 ? $"・支払利息 {State.Yen(Rnd(interest))}" : ""));
             return msgs;
         }

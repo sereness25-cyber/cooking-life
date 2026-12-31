@@ -173,6 +173,14 @@ static class Setup
                     System.Console.Error.WriteLine("RT " + string.Join(" ", S.plate.pieces.Select(q => q.ing + ":" + System.Math.Round(q.x) + "," + System.Math.Round(q.y))));
                     break;
                 }
+            case "rank": case "rank-hub":   // 長者番付（ranking.js）
+                {
+                    var BZ0 = Corp.BZ(S); BZ0.months.Clear();
+                    BZ0.months.Add(new CMonth { net = 5000000 }); BZ0.months.Add(new CMonth { net = 4000000 });
+                    S.rank = new RankState { tier = 1 }; app.Go("hub");
+                    if (scene == "rank") Call("RankSheet");
+                    break;
+                }
             case "rc-bowl": case "rc-sheet": case "rc-plate": case "rc-take":   // 炊飯器（ricecooker.js）
                 {
                     app.Go("kitchen");

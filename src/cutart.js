@@ -362,6 +362,12 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um55_：牛バラブロックの大きめの角切り・ぶつ切り・薄切り・細切り
 { const m = { '大きめの角切り': 'um55_bara_kaku', '角切り': 'um55_bara_kaku', 'ぶつ切り': 'um55_bara_butsu', '薄切り': 'um55_bara_usu', '細切り': 'um55_bara_hoso' };
   if (ING.b_bara) CUT_SPR.b_bara = Object.assign({}, CUT_SPR.b_bara || {}, m); }
+// um56_：豚半丸（ミニ枝肉）から切り出したモモ・ウデ・ネックの大きめの角切り・ぶつ切り・薄切り・細切り
+{ const m = { '大きめの角切り': 'um56_phalf_kaku', '角切り': 'um56_phalf_kaku', 'ぶつ切り': 'um56_phalf_butsu', '薄切り': 'um56_phalf_usu', '細切り': 'um56_phalf_hoso' };
+  for (const id of ['p_momo', 'p_ude', 'p_neck']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
+// um57_：丸鶏（内臓付き）をそのまま切ったもの。むね・もも・皮・レバー・砂肝がまざる
+{ const m = { '大きめの角切り': 'um57_chk_kaku', '角切り': 'um57_chk_kaku', 'ぶつ切り': 'um57_chk_butsu', '薄切り': 'um57_chk_usu', '細切り': 'um57_chk_hoso' };
+  for (const id of ['chicken_full']) if (ING[id]) CUT_SPR[id] = Object.assign({}, CUT_SPR[id] || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {

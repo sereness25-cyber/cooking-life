@@ -58,6 +58,7 @@ namespace CookingLife
             chips.Add(("今日の依頼", $"{done}/{Q.list.Count}" + (claim ? " 受取可" : ""), claim, () => Sheet("今日の依頼", rr => { hubQuestOpen = true; return QuestGUI(rr.x, rr.y, rr.width) - rr.y; })));
             var notes = HubNotes(S); bool soon = S.inv.Any(Iv3Soon);
             if (notes.Count > 0) chips.Add(("今日のメモ", $"{notes.Count}件" + (soon ? "・傷みそう" : ""), soon, () => Sheet("今日のメモ", rr => { hubNotesOpen = true; return HubNotesGUI(rr.x, rr.y, rr.width, true) - rr.y; })));
+            if (S.tut == null || !S.tut.on) chips.Add(("長者番付", Ranking.ChipVal(S), true, RankSheet));   // 最終目標（ranking.js）
             float gap = 6, cw = (w - gap * (chips.Count - 1)) / chips.Count;
             for (int i = 0; i < chips.Count; i++)
             {
