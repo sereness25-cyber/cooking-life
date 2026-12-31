@@ -1,6 +1,6 @@
 {
-"version": "0.81.0",
-"note": "エゾ鹿・猪・合鴨・マダコの切った絵",
+"version": "0.81.1",
+"note": "真ダラ一尾の切った絵",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -110,8 +110,8 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "b28fa2ac5fdce3602d6e1dfb21e1dd0bb179d543",
 "Assets/CookingLife/Scripts/Ui.cs": "f3050dec4204d12ce8ccf08aef2335c496a23d15",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
-"Assets/Resources/CookingLife/data/game.json": "bdcef55cf00d67363bdaf03f3bbf0f3ea0b5621e",
-"Assets/Resources/CookingLife/data/sprmeta.json": "2c06ec02c1b256e0e35326684227c949ded15b38",
+"Assets/Resources/CookingLife/data/game.json": "1f994832914c62d578bb450d3e6a8fe612584bc8",
+"Assets/Resources/CookingLife/data/sprmeta.json": "2ee107e8eaff02c263ffc23d95987b58a91976ff",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -1626,6 +1626,9 @@
 "Assets/Resources/CookingLife/img/spr/um68_tako_hoso.png": "5756d13344943b75f5c0ade564d7cec4cf79dffa",
 "Assets/Resources/CookingLife/img/spr/um68_tako_kaku.png": "2b8a79b98a0165ed05723d194b8007e95ae53482",
 "Assets/Resources/CookingLife/img/spr/um68_tako_usu.png": "c3623a6a8a258d2f94b329eeeb3af9233af30a45",
+"Assets/Resources/CookingLife/img/spr/um69_tara_hoso.png": "3667a945a6ed992676f5a708648a51bec889545b",
+"Assets/Resources/CookingLife/img/spr/um69_tara_kaku.png": "f9adca5274a568a38afbb0c1917d0f2b23198072",
+"Assets/Resources/CookingLife/img/spr/um69_tara_usu.png": "1bc492704d64c84b51fc111d4277866e939b4570",
 "Assets/Resources/CookingLife/img/spr/um6_avocado.png": "5265d7995e9927e144f4cbe2386aabb9439232bb",
 "Assets/Resources/CookingLife/img/spr/um6_buri_kiri.png": "8982be484982d5a2b5527f10c3cd612a1af31de5",
 "Assets/Resources/CookingLife/img/spr/um6_ikura.png": "91846a49d7ed7aadefa8efb85263a68c55312255",
@@ -3260,6 +3263,9 @@
 "Assets/Resources/CookingLife/img/spr_sil/um68_tako_hoso.png": "fb860562451434326cf608cd6b3ef9eadcedd831",
 "Assets/Resources/CookingLife/img/spr_sil/um68_tako_kaku.png": "68edbb28faa5b7b0cb616ab559904cf92ab9a075",
 "Assets/Resources/CookingLife/img/spr_sil/um68_tako_usu.png": "a8120ea899903454d3022f4d2b7fa1c9da908147",
+"Assets/Resources/CookingLife/img/spr_sil/um69_tara_hoso.png": "c6c9803a4c8e664300c912e0402e54b899050ab4",
+"Assets/Resources/CookingLife/img/spr_sil/um69_tara_kaku.png": "69e29aba7008ee3537890de4a07476b5e6c6bc5a",
+"Assets/Resources/CookingLife/img/spr_sil/um69_tara_usu.png": "b25fa6d9bdd95fcc405c9bc1c7177dc05d1d6d51",
 "Assets/Resources/CookingLife/img/spr_sil/um6_avocado.png": "ba86862c0fc91806f974828a579277f6210c9406",
 "Assets/Resources/CookingLife/img/spr_sil/um6_buri_kiri.png": "2895a523a930e62f16dab9bbdaadfd65e63a80f4",
 "Assets/Resources/CookingLife/img/spr_sil/um6_ikura.png": "78458d34c59903f72aada54482681c5346a086c0",
@@ -4094,6 +4100,8 @@
 "Assets/Resources/CookingLife/img/spr_st/um67_duck_hoso.png": "61518752f0963a51afe18be9bbba667a98c8b55b",
 "Assets/Resources/CookingLife/img/spr_st/um68_tako_hoso.png": "abb9e48b50e4eabcc7e979a51a041ca230887aaa",
 "Assets/Resources/CookingLife/img/spr_st/um68_tako_usu.png": "9731e48f13ae736fb96238809510525a9f4b6c18",
+"Assets/Resources/CookingLife/img/spr_st/um69_tara_hoso.png": "72f35a8ea9b28153f043acbf0e552b278890917f",
+"Assets/Resources/CookingLife/img/spr_st/um69_tara_usu.png": "1ac57410d8af9b8a973e7b309627873f62a42a91",
 "Assets/Resources/CookingLife/img/spr_st/um6_buri_kiri.png": "6141ad4306666a34278e742fca6295c62855272c",
 "Assets/Resources/CookingLife/img/spr_st/um6_ikura.png": "a7e935acb8b1613e291d327f238696c0cd307df6",
 "Assets/Resources/CookingLife/img/spr_st/um6_moyashi.png": "789fd146d9f9e5acff2b7d38583403722e7bce3f",
@@ -4809,6 +4817,8 @@
 "Assets/Resources/CookingLife/img/spr_st_sil/um67_duck_hoso.png": "6bf0ecdbcbaf099c8af0cb54bf9b9df2fecfcd41",
 "Assets/Resources/CookingLife/img/spr_st_sil/um68_tako_hoso.png": "825b2f0f194b9e7937814c65a628e658b63718e8",
 "Assets/Resources/CookingLife/img/spr_st_sil/um68_tako_usu.png": "4e6ad0847c439d31c73ab7fb097d107d3a53dffc",
+"Assets/Resources/CookingLife/img/spr_st_sil/um69_tara_hoso.png": "de0ba08f8d6727767758229b216c72927202453f",
+"Assets/Resources/CookingLife/img/spr_st_sil/um69_tara_usu.png": "31ef1bd0296db823ef9ce350ef04afe08a7cd05a",
 "Assets/Resources/CookingLife/img/spr_st_sil/um6_buri_kiri.png": "e60b6b009c119a8b9cf577ee235102298e0f80c5",
 "Assets/Resources/CookingLife/img/spr_st_sil/um6_ikura.png": "31aa69a142eadfb406f8b136d61fcaa0fd99c892",
 "Assets/Resources/CookingLife/img/spr_st_sil/um6_moyashi.png": "5da1d8c76f9bbbb1da343ccab95bf3dcf4434573",
@@ -5000,6 +5010,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "5f51a2f16c68136946dd197a38519c663a2e0210"
+"Assets/Resources/CookingLife/version.txt": "5b82f398203f9bc686a9a4ad694c6ae2dd570f3e"
 }
 }
