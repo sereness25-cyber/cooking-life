@@ -359,6 +359,9 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 // um54_：牛モモブロックの大きめの角切り・ぶつ切り・薄切り・細切り
 { const m = { '大きめの角切り': 'um54_momo_kaku', '角切り': 'um54_momo_kaku', 'ぶつ切り': 'um54_momo_butsu', '薄切り': 'um54_momo_usu', '細切り': 'um54_momo_hoso' };
   if (ING.b_momo) CUT_SPR.b_momo = Object.assign({}, CUT_SPR.b_momo || {}, m); }
+// um55_：牛バラブロックの大きめの角切り・ぶつ切り・薄切り・細切り
+{ const m = { '大きめの角切り': 'um55_bara_kaku', '角切り': 'um55_bara_kaku', 'ぶつ切り': 'um55_bara_butsu', '薄切り': 'um55_bara_usu', '細切り': 'um55_bara_hoso' };
+  if (ING.b_bara) CUT_SPR.b_bara = Object.assign({}, CUT_SPR.b_bara || {}, m); }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
