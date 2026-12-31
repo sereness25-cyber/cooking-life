@@ -407,6 +407,28 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
   if (ING.lamb_half) CUT_SPR.lamb_half = Object.assign({}, CUT_SPR.lamb_half || {}, m);
   if (ING.g_lamb) Object.assign(CUT_SPR.g_lamb = CUT_SPR.g_lamb || {}, { '大きめの角切り': m['大きめの角切り'], '角切り': m['角切り'] });
   for (const id of ['g_lamb']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um65_：エゾ鹿半丸から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  半丸をそのまま切ったときと、絵がなかった鹿バラはこの絵。鹿ロース・鹿モモは前の絵のまま
+{ const m = { '大きめの角切り': 'um65_deer_kaku', '角切り': 'um65_deer_kaku', 'ぶつ切り': 'um65_deer_butsu', '薄切り': 'um65_deer_usu', '細切り': 'um65_deer_hoso' };
+  if (ING.deer_half) CUT_SPR.deer_half = Object.assign({}, CUT_SPR.deer_half || {}, m);
+  for (const id of ['g_deer_bara']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um66_：猪半丸から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  半丸をそのまま切ったときは全部この絵。猪ロース・猪バラは角切りがぶつ切りの絵だったので角切りもこの絵に、汎用の絵の切り方も。猪モモは前の絵のまま
+{ const m = { '大きめの角切り': 'um66_boar_kaku', '角切り': 'um66_boar_kaku', 'ぶつ切り': 'um66_boar_butsu', '薄切り': 'um66_boar_usu', '細切り': 'um66_boar_hoso' };
+  if (ING.boar_half) CUT_SPR.boar_half = Object.assign({}, CUT_SPR.boar_half || {}, m);
+  for (const id of ['g_boar_loin', 'g_boar_bara']) if (ING[id]) Object.assign(CUT_SPR[id] = CUT_SPR[id] || {}, { '大きめの角切り': m['大きめの角切り'], '角切り': m['角切り'] });
+  for (const id of ['g_boar_loin', 'g_boar_bara']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um67_：合鴨一羽から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  一羽をそのまま切ったときは全部この絵。鴨肉・鴨モモは大きめの角切り（鴨モモは角切りも）がぶつ切りの絵だったのでこの絵に。ほかは前の絵のまま
+{ const m = { '大きめの角切り': 'um67_duck_kaku', '角切り': 'um67_duck_kaku', 'ぶつ切り': 'um67_duck_butsu', '薄切り': 'um67_duck_usu', '細切り': 'um67_duck_hoso' };
+  if (ING.duck_whole) CUT_SPR.duck_whole = Object.assign({}, CUT_SPR.duck_whole || {}, m);
+  if (ING.g_duck) Object.assign(CUT_SPR.g_duck = CUT_SPR.g_duck || {}, { '大きめの角切り': m['大きめの角切り'] });
+  if (ING.g_duck_momo) Object.assign(CUT_SPR.g_duck_momo = CUT_SPR.g_duck_momo || {}, { '大きめの角切り': m['大きめの角切り'], '角切り': m['角切り'] }); }
+// um68_：マダコ一杯（生）から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  一杯をそのまま切ったときは全部この絵。タコの頭・足・タコは、絵がない（汎用の絵の）切り方にだけ使う
+{ const m = { '大きめの角切り': 'um68_tako_kaku', '角切り': 'um68_tako_kaku', 'ぶつ切り': 'um68_tako_butsu', '薄切り': 'um68_tako_usu', '細切り': 'um68_tako_hoso' };
+  if (ING.tako_whole) CUT_SPR.tako_whole = Object.assign({}, CUT_SPR.tako_whole || {}, m);
+  for (const id of ['tako_atama', 'tako_ashi', 'octopus']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
