@@ -406,6 +406,7 @@ namespace CookingLife
             }
             return o;
         }
+        public static string CutLabel(string c) { var k = (c ?? "").Split('|')[0]; return k == "丸ごと" ? "切らずに" : k; }   // 画面に出す名前（rcutLabel）
         static double CutFactor(Recipe r, Features f) { int nc = r.need.Count(n => n.c != null); return nc > 0 ? 1 - .45 * CutWrong(r, f).Count / nc : 1; }
         static readonly Dictionary<string, Func<Features, double>> Chk = BuildChk();
         static Dictionary<string, Func<Features, double>> BuildChk()
@@ -759,7 +760,7 @@ namespace CookingLife
             ev.burntShare = burntShare; ev.soup = f.soup;
             ChefPts.Apply(ev); Makanai.Apply(ev); IngBonus.Apply(ev, pieces0, pool);
             { var rr = ev.match != null && Db.RecipeOf.TryGetValue(ev.match, out var r0) ? r0 : null;
-              if (rr != null && ev.f != null && ev.cls != "調理失敗") foreach (var (id, cs, want) in CutWrong(rr, ev.f)) ev.notes.Add($"{Db.I(id).name}は{want}にすると、{rr.name}らしくなります（今は{cs}）"); }
+              if (rr != null && ev.f != null && ev.cls != "調理失敗") foreach (var (id, cs, want) in CutWrong(rr, ev.f)) ev.notes.Add($"{Db.I(id).name}は{(want == "丸ごと" ? "切らずに使う" : want + "にする")}と、{rr.name}らしくなります（今は{cs}）"); }
             return ev;
         }
     }

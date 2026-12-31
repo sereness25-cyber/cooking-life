@@ -29,7 +29,7 @@ namespace CookingLife
                     {
                         ids = n.ids, need = need,
                         label = string.Join("か", n.ids.Select(id => Db.I(id)?.name ?? id)) + (n.g >= 5 ? $" {Math.Round(n.g * N, MidpointRounding.AwayFromZero)}g〜" : N > 1 ? $" ×{N}" : ""),
-                        cut = n.c?.Split('|')[0],
+                        cut = n.c != null ? Eval.CutLabel(n.c) : null,
                         ok = free || n.ids.Any(id => GuideHave(S, id) >= need * .999)
                     };
                 }).ToList();

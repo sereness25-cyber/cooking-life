@@ -117,6 +117,13 @@ static class Setup
                         var ev = Eval.Evaluate(ps, null, null);
                         System.Console.Error.WriteLine($"RCUT {nm}: {ev.cls} {ev.name} {ev.matchScore:0.000} / {ev.notes.LastOrDefault()}");
                     }
+                    foreach (var (nm, d) in new[] { ("丸ごと", (double[])null), ("ぶつ切り", new double[] { 40, 25, 18 }) })
+                    {
+                        var ps = Kitchen.MakePieces("beef", 200, 3, 100);
+                        foreach (var q in ps) { q.hist["pan"] = 60; q.maxCore = 60; q.core = 58; if (d != null) { q.cut = true; q.dims = (double[])d.Clone(); } }
+                        var ev = Eval.Evaluate(ps, null, null);
+                        System.Console.Error.WriteLine($"RCUT steak {nm}: {ev.cls} {ev.name} {ev.matchScore:0.000} / {ev.notes.LastOrDefault()}");
+                    }
                     app.Go("kitchen"); Set("station", "board");
                     var r = Db.RecipeOf["gyudon"]; S.discovered[r.id] = 1; S.guide = new GuideRef { type = "builtin", bid = r.id }; Call("GuideSheet");
                     break;
