@@ -1,6 +1,6 @@
 {
-"version": "0.81.10",
-"note": "料理の絵を3品差しかえ",
+"version": "0.81.11",
+"note": "ぶり大根の絵",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -111,8 +111,8 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "7e6396bfc86f3b974ccffd647f8a2a3923b57cae",
 "Assets/CookingLife/Scripts/Ui.cs": "f3050dec4204d12ce8ccf08aef2335c496a23d15",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
-"Assets/Resources/CookingLife/data/game.json": "6056196e0f4236e730cbb6f0fcb65d4db4fbabf9",
-"Assets/Resources/CookingLife/data/sprmeta.json": "a8c8d7be55a1569f10731b4bfcc3f0e6821bdeac",
+"Assets/Resources/CookingLife/data/game.json": "2c898b1e86aa6cce2b5fb4b2f1aa70d3f96e4116",
+"Assets/Resources/CookingLife/data/sprmeta.json": "f19c9711055b8b5798cbec0c85290d9971a3d76b",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -1095,6 +1095,7 @@
 "Assets/Resources/CookingLife/img/spr/ue_baconeggpizza.png": "4bd2c1a9f2a54e44a0c0d876eef482c066379e2f",
 "Assets/Resources/CookingLife/img/spr/ue_basashi.png": "833582b9b71801185b93df08adaca9cd65fa6989",
 "Assets/Resources/CookingLife/img/spr/ue_bibimbap.png": "c0aa635e6a465a97678e7e15e132204f5e0a32d5",
+"Assets/Resources/CookingLife/img/spr/ue_buridaikon.png": "456b216cd4ef3ed5496f2395af7e36198afcdd60",
 "Assets/Resources/CookingLife/img/spr/ue_buriteri.png": "5a18f246a8f4b2ee7e7db34c754364e56510c5b1",
 "Assets/Resources/CookingLife/img/spr/ue_cabbagesalad.png": "8f8255b01e9c8bd17df0b52440ebac26b92797f6",
 "Assets/Resources/CookingLife/img/spr/ue_chazuke.png": "9e77e3e22be865d911c772a5033df38d34135e8f",
@@ -2802,6 +2803,7 @@
 "Assets/Resources/CookingLife/img/spr_sil/ue_baconeggpizza.png": "3a23929f3af0c23e0f26689300dad0a8e31377a1",
 "Assets/Resources/CookingLife/img/spr_sil/ue_basashi.png": "e437595b419bcd43d3ee8df8c7d7f2faf1b4c87b",
 "Assets/Resources/CookingLife/img/spr_sil/ue_bibimbap.png": "09b5fa692c874b9345122cbe10f296374f4f6cee",
+"Assets/Resources/CookingLife/img/spr_sil/ue_buridaikon.png": "a7eb4ac6e52c1d43dca24c68daa73f287f3e4b44",
 "Assets/Resources/CookingLife/img/spr_sil/ue_buriteri.png": "fabefe5004e64170ec6728909b059441a385021b",
 "Assets/Resources/CookingLife/img/spr_sil/ue_cabbagesalad.png": "ad9b38d39e1448b5f39e4eabd553a45f5fb54aa6",
 "Assets/Resources/CookingLife/img/spr_sil/ue_chazuke.png": "dc262f4e230bd9a951a461cd41c6ec53557f16b3",
@@ -5181,6 +5183,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "41c75954004718ff8ee6e5951a79232ab7250ba3"
+"Assets/Resources/CookingLife/version.txt": "37bf6462ea71989571fe2a4cbbffc70e0ff2a80b"
 }
 }
