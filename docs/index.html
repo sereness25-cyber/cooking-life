@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.83.1';</script>
+<script>var CL_VER='0.83.2';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -4718,7 +4718,6 @@ const SPRITE_EXTRA = {
   ue_pickles: "spr/ue_pickles.webp?355dfc22",
   ue_seafoodsalad: "spr/ue_seafoodsalad.webp?db43c430",
   ue_salmonsalad: "spr/ue_salmonsalad.webp?08a72576",
-  ue_kome_pot: "spr/ue_kome_pot.webp?81e9aa70",
   ue_kome_boil: "spr/ue_kome_boil.webp?6f8dfe97",
   ue_rice_pot: "spr/ue_rice_pot.webp?e2f87f33",
   ue_homecheese: "spr/ue_homecheese.webp?264223ef",
@@ -4745,6 +4744,7 @@ const SPRITE_EXTRA = {
   ue_maponasu: "spr/ue_maponasu.webp?2a94c98d",
   ue_ebimayo: "spr/ue_ebimayo.webp?4ae317ca",
   ue_subuta: "spr/ue_subuta.webp?7a7f46e8",
+  ue_kome_pot: "spr/ue_kome_pot.webp?f306cd1c",
   up_loin: "spr/up_loin.webp?ed34f56d",
   up_fillet: "spr/up_fillet.webp?a7e28746",
   up_bara: "spr/up_bara.webp?68819d76",
@@ -6396,9 +6396,11 @@ function riceArtKey(p) {
   if (p.ing === 'rice' && st === 'pot') return 'ue_rice_pot';
   return null;
 }
-const RICE_POT_LV = { ue_kome_pot: [.85, .25, .5], ue_kome_boil: [.9, .17, .62], ue_rice_pot: [.95, .08, .8] };
+const RICE_POT_LV = { ue_kome_pot: [.82, .235, .367], ue_kome_boil: [.9, .17, .62], ue_rice_pot: [.95, .08, .8] };
+// 米の絵は、置いた瞬間や炊けていく途中で切りかわるので、起動したら先に読んでおく（スマホ版は絵が別ファイルで、使うときに読むため）
+window.addEventListener('load', () => setTimeout(() => { for (const k of ['ue_kome_board', 'ue_kome_bowl', 'ue_kome_pot', 'ue_kome_boil', 'ue_rice_pot']) if (typeof sprExtraLoad === 'function') sprExtraLoad(k); }, 300));
 function riceArt(g, p, w, h) {
-  const k = riceArtKey(p); if (!k) return false; const im = SPR.extra[k]; if (!im) return false;
+  const k = riceArtKey(p); if (!k || !SPRITE_EXTRA[k]) return false; const im = SPR.extra[k]; if (!im) return true;   // 読みこみ中は、古い米の絵を出さずに待つ
   const ar = im.width / im.height, st = UI.station;
   if ((st === 'pot' || st === 'bowl') && p.fw > 0) {
     // 鍋・ボウルの米は、入れ物の大きさに合わせる
@@ -11167,7 +11169,7 @@ function updateDrawer() {
   l.querySelectorAll('[data-hold]').forEach(b => {
     const id = b.dataset.hold;
     const start = e => { e.preventDefault(); audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b }; b.classList.add('on'); };
-    const end = () => { if (!UI.holding) return; const h2 = UI.holding; UI.holding = null; b.classList.remove('on'); if (h2.g > 0) addSeasoning(h2.id, h2.g, UI.station, true); updateDrawer(); };
+    const end = () => { if (!UI.holding) return; const h2 = UI.holding; UI.holding = null; b.classList.remove('on'); if (typeof holdBubble === 'function') holdBubble(null); if (h2.g > 0) addSeasoning(h2.id, h2.g, UI.station, true); updateDrawer(); };
     b.addEventListener('pointerdown', start); b.addEventListener('pointerup', end); b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
   });
   l.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
@@ -12461,7 +12463,7 @@ function frame(now) {
     if (!UI.paused) {
       const g = dtr * UI.speed; const n = Math.max(1, Math.ceil(g / .25));
       for (let i = 0; i < n; i++) simulate(g / n);
-      if (UI.holding) { const h = UI.holding; const el = (now - h.t0) / 1000; const rate = (ING[h.id].tsp || 5) * (.6 + el * 1.4); h.g += rate * dtr; h.el.textContent = S.tools.scale ? `${r1(h.g)}g` : '注いでいる…'; }
+      if (UI.holding) { const h = UI.holding; const el = (now - h.t0) / 1000; const rate = (ING[h.id].tsp || 5) * (.6 + el * 1.4); h.g += rate * dtr; h.el.textContent = S.tools.scale ? `${r1(h.g)}g` : '注いでいる…'; if (typeof holdBubble === 'function') holdBubble(h); }
       if (UI.timer && K().t >= UI.timer) { UI.timer = null; sfx('ding'); toast('⏰ タイマーが鳴った！', 4000); }
     }
     const P = K().pan; if (P.shake > 0) P.shake = Math.max(0, P.shake - dtr * 3);
@@ -15651,7 +15653,7 @@ function s2Bar() {
   if (!el) { el = document.createElement('div'); el.id = 's2Bar'; wrap.appendChild(el); }
   const cur = s2Cur(kind), X = s2Alt(kind);
   const other = X.pieces.length || X.heat > 0 ? `${Math.round(X.T)}℃・${X.pieces.length}品${X.heat > 0 ? '・火' : ''}` : '空';
-  const html = `<div class="s2-seg">${[1, 2].map(n => `<button class="${n === cur ? 'on' : ''}" data-s2="${n}">コンロ${n}</button>`).join('')}</div><div class="s2-o">コンロ${cur === 1 ? 2 : 1}：${other}</div>`;
+  const html = `<div class="s2-seg">${[1, 2].map(n => `<button class="${n === cur ? 'on' : ''}" data-s2="${n}">コンロ${n}</button>`).join('')}</div>${other === '空' ? '' : `<div class="s2-o">コンロ${cur === 1 ? 2 : 1}：${other}</div>`}`;   // もう一方が空のときは書かない（絵に字がかかりすぎないように）
   if (el.dataset.h !== html) {
     el.dataset.h = html; el.innerHTML = html;
     el.querySelectorAll('[data-s2]').forEach(b => b.onclick = e => { e.stopPropagation(); if (+b.dataset.s2 === s2Cur(kind)) return; s2Swap(kind); UI.sel.clear(); sfx && sfx('tap'); toast(`${ST_NAME[kind]}：コンロ${s2Cur(kind)}にした`); updateKitchen(); });
@@ -17682,13 +17684,23 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    ・上の札は小さめ・少し透ける
    ========================================================= */
 const HT = { st: null, t: 0 };
-const htTipRe = /なぞ|スワイプ|ドラッグ|こすって|選んで回す|タップで/;
+const htTipRe = /なぞ|スワイプ|ドラッグ|こすって|選んで回す|タップ/;
 function htApply() {
   const l = document.getElementById('hudLive'); if (!l) return;
   if (HT.st !== UI.station) { HT.st = UI.station; HT.t = performance.now(); }
   const show = performance.now() - HT.t < 4000;
-  l.querySelectorAll('.chip').forEach(c => { if (htTipRe.test(c.textContent)) { c.classList.add('ht-tip'); c.classList.toggle('ht-off', !show); } });
+  l.querySelectorAll('.chip').forEach(c => { if (!c.querySelector('br') && htTipRe.test(c.textContent)) { c.classList.add('ht-tip'); c.classList.toggle('ht-off', !show); } });
+  // 手順の説明（2行め）は、新しい手順になったときだけ6秒出して、あとは1行にたたむ。札を押すと開く・閉じる（ユーザーの希望：絵に字がかかりすぎないように）
+  const g = [...l.querySelectorAll('.chip.big')].find(c => c.querySelector('span') && c.querySelector('br'));
+  if (g) {
+    const txt = g.textContent;
+    if (HT.gTxt !== txt) { HT.gTxt = txt; HT.gT = performance.now(); HT.gOpen = null; }
+    const open = HT.gOpen != null ? HT.gOpen : performance.now() - HT.gT < 6000;
+    g.classList.add('ht-guide'); g.classList.toggle('ht-fold', !open);
+    g.onclick = e => { e.stopPropagation(); HT.gOpen = !open; htApply(); };
+  }
 }
+setInterval(() => { try { if (HT.gTxt && HT.gOpen == null && performance.now() - HT.gT > 6000 && performance.now() - HT.gT < 7500) htApply(); } catch (e) { } }, 500);
 const _updateHudHT = updateHud; updateHud = function () { const r = _updateHudHT.apply(this, arguments); htApply(); return r; };
 const _refreshHudHT = refreshHud; refreshHud = function () { const r = _refreshHudHT.apply(this, arguments); htApply(); return r; };
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -17696,6 +17708,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #hud .chip.big{font-size:13px}
 #hud .ht-tip{transition:opacity .5s;pointer-events:none}
 #hud .ht-tip.ht-off{opacity:0;pointer-events:none;display:none}
+#hud .chip.ht-guide{pointer-events:auto;cursor:pointer}
+#hud .chip.ht-guide.ht-fold br,#hud .chip.ht-guide.ht-fold span{display:none}
+#hud .chip.ht-guide.ht-fold{width:auto!important;min-width:0!important;max-width:60%!important;flex:0 1 auto!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .chip.ht-guide.ht-fold::after{content:' ▾';font-size:11px;opacity:.8}
+#s2Bar{top:auto!important;bottom:46px}
+#s2Bar .s2-seg button{padding:3px 9px!important;min-height:26px!important;font-size:11.5px!important}
 </style>`);
 // 養殖場「種苗を入れる」：説明が細く縦に並ばないよう、説明の下にボタンを並べる
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -19633,6 +19651,41 @@ document.head.insertAdjacentHTML('beforeend', `<style>#modal .box.sheet.ip-sheet
   document.addEventListener('pointercancel', () => { if (tp) tp.moved = true; }, true);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#dl [data-sea]'); if (b && tp && tp.moved) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
+// 長押しで注いでいる間は、指に隠れないように、ボタンの上に今の量を大きく出す（ユーザーの希望）
+//  ・はかりがあるときは 0.1g まで、ないときは「約○g」（目分量）
+function holdBubble(h) {
+  let d = document.getElementById('holdAmt');
+  if (!h) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'holdAmt'; document.body.appendChild(d); }
+  const I = ING[h.id] || {}, u = I.unit === 'ml' ? 'ml' : 'g';
+  const amt = S.tools && S.tools.scale ? `${r1(h.g)}${u}` : `約${Math.max(0, Math.round(h.g))}${u}`;
+  d.innerHTML = `<small>${esc(I.name || '')}を注いでいます</small><b>${amt}</b>`;
+  // 指の少し上に出す（指の位置がわからないときは、ボタンの上）
+  const r = h.px == null && h.el && h.el.isConnected ? h.el.getBoundingClientRect() : null;
+  const x = h.px != null ? h.px : r ? r.left + r.width / 2 : innerWidth / 2, y = h.py != null ? h.py - 46 : r ? r.top - 14 : innerHeight / 2;
+  d.style.left = Math.min(innerWidth - 90, Math.max(90, x)) + 'px'; d.style.top = Math.max(110, y) + 'px';
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#holdAmt{position:fixed;z-index:9999;transform:translate(-50%,-100%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:140px;padding:8px 16px 9px;border-radius:16px;background:rgba(26,17,9,.94);border:2px solid #f2c063;color:#f4e6c8;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#holdAmt small{font-size:12px;color:#d8bf8f}
+#holdAmt b{font-size:30px;line-height:1.1;color:#f2c063;font-variant-numeric:tabular-nums}
+</style>`);
+// ボタンなどを長押ししても、iPhone の文字選択や拡大鏡・メニューが出ないようにする（入力欄は別。ユーザーの希望）
+document.head.insertAdjacentHTML('beforeend', `<style>button,.btn,[data-hold],[data-take],[data-sea],canvas,#dl,#dTabs,.item,.chip{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}</style>`);
+{
+  const isField = t => t && t.closest && t.closest('input,textarea,[contenteditable="true"]');
+  document.addEventListener('selectstart', e => { if (!isField(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('contextmenu', e => { if (!isField(e.target)) e.preventDefault(); }, true);
+}
+// 注ぎおわり。押している間に一覧が作りなおされてボタンが入れかわっても、指をはなしたら必ず終わるようにする
+function holdFinish(cancel) {
+  const h2 = UI.holding; if (!h2) return; UI.holding = null; holdBubble(null);
+  if (h2.el) h2.el.classList.remove('on');
+  if (h2.g > 0 && !cancel) addSeasoning(h2.id, h2.g, UI.station, true);
+  updateDrawer();
+}
+document.addEventListener('pointerup', () => { if (UI.holding && UI.holding.px != null) holdFinish(false); });
+document.addEventListener('pointercancel', () => { if (UI.holding && UI.holding.px != null) holdFinish(performance.now() - UI.holding.t0 < 400); });
 const _updateDrawerHold = updateDrawer;
 updateDrawer = function () {
   const r = _updateDrawerHold.apply(this, arguments);
@@ -19643,14 +19696,12 @@ updateDrawer = function () {
     const stop = () => { clearTimeout(wait); wait = null; p0 = null; };
     b.addEventListener('pointerdown', e => {
       p0 = { x: e.clientX, y: e.clientY };
-      wait = setTimeout(() => { wait = null; audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b }; b.classList.add('on'); }, 200);
+      const pt = p0; wait = setTimeout(() => { wait = null; audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b, px: pt.x, py: pt.y }; b.classList.add('on'); }, 200);
     });
     b.addEventListener('pointermove', e => { if (wait && p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 10) stop(); });
     const end = cancel => {
-      stop(); if (!UI.holding || UI.holding.el !== b) return;
-      const h2 = UI.holding; UI.holding = null; b.classList.remove('on');
-      if (h2.g > 0 && !cancel) addSeasoning(h2.id, h2.g, UI.station, true);
-      updateDrawer();
+      stop(); if (!UI.holding || UI.holding.id !== id) return;
+      b.classList.remove('on'); holdFinish(cancel);
     };
     b.addEventListener('pointerup', () => end(false)); b.addEventListener('pointerleave', () => end(false));
     b.addEventListener('pointercancel', () => end(!UI.holding || performance.now() - UI.holding.t0 < 400));

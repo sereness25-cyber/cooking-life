@@ -147,6 +147,41 @@ document.head.insertAdjacentHTML('beforeend', `<style>#modal .box.sheet.ip-sheet
   document.addEventListener('pointercancel', () => { if (tp) tp.moved = true; }, true);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#dl [data-sea]'); if (b && tp && tp.moved) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
+// 長押しで注いでいる間は、指に隠れないように、ボタンの上に今の量を大きく出す（ユーザーの希望）
+//  ・はかりがあるときは 0.1g まで、ないときは「約○g」（目分量）
+function holdBubble(h) {
+  let d = document.getElementById('holdAmt');
+  if (!h) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'holdAmt'; document.body.appendChild(d); }
+  const I = ING[h.id] || {}, u = I.unit === 'ml' ? 'ml' : 'g';
+  const amt = S.tools && S.tools.scale ? `${r1(h.g)}${u}` : `約${Math.max(0, Math.round(h.g))}${u}`;
+  d.innerHTML = `<small>${esc(I.name || '')}を注いでいます</small><b>${amt}</b>`;
+  // 指の少し上に出す（指の位置がわからないときは、ボタンの上）
+  const r = h.px == null && h.el && h.el.isConnected ? h.el.getBoundingClientRect() : null;
+  const x = h.px != null ? h.px : r ? r.left + r.width / 2 : innerWidth / 2, y = h.py != null ? h.py - 46 : r ? r.top - 14 : innerHeight / 2;
+  d.style.left = Math.min(innerWidth - 90, Math.max(90, x)) + 'px'; d.style.top = Math.max(110, y) + 'px';
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#holdAmt{position:fixed;z-index:9999;transform:translate(-50%,-100%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:140px;padding:8px 16px 9px;border-radius:16px;background:rgba(26,17,9,.94);border:2px solid #f2c063;color:#f4e6c8;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#holdAmt small{font-size:12px;color:#d8bf8f}
+#holdAmt b{font-size:30px;line-height:1.1;color:#f2c063;font-variant-numeric:tabular-nums}
+</style>`);
+// ボタンなどを長押ししても、iPhone の文字選択や拡大鏡・メニューが出ないようにする（入力欄は別。ユーザーの希望）
+document.head.insertAdjacentHTML('beforeend', `<style>button,.btn,[data-hold],[data-take],[data-sea],canvas,#dl,#dTabs,.item,.chip{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}</style>`);
+{
+  const isField = t => t && t.closest && t.closest('input,textarea,[contenteditable="true"]');
+  document.addEventListener('selectstart', e => { if (!isField(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('contextmenu', e => { if (!isField(e.target)) e.preventDefault(); }, true);
+}
+// 注ぎおわり。押している間に一覧が作りなおされてボタンが入れかわっても、指をはなしたら必ず終わるようにする
+function holdFinish(cancel) {
+  const h2 = UI.holding; if (!h2) return; UI.holding = null; holdBubble(null);
+  if (h2.el) h2.el.classList.remove('on');
+  if (h2.g > 0 && !cancel) addSeasoning(h2.id, h2.g, UI.station, true);
+  updateDrawer();
+}
+document.addEventListener('pointerup', () => { if (UI.holding && UI.holding.px != null) holdFinish(false); });
+document.addEventListener('pointercancel', () => { if (UI.holding && UI.holding.px != null) holdFinish(performance.now() - UI.holding.t0 < 400); });
 const _updateDrawerHold = updateDrawer;
 updateDrawer = function () {
   const r = _updateDrawerHold.apply(this, arguments);
@@ -157,14 +192,12 @@ updateDrawer = function () {
     const stop = () => { clearTimeout(wait); wait = null; p0 = null; };
     b.addEventListener('pointerdown', e => {
       p0 = { x: e.clientX, y: e.clientY };
-      wait = setTimeout(() => { wait = null; audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b }; b.classList.add('on'); }, 200);
+      const pt = p0; wait = setTimeout(() => { wait = null; audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b, px: pt.x, py: pt.y }; b.classList.add('on'); }, 200);
     });
     b.addEventListener('pointermove', e => { if (wait && p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 10) stop(); });
     const end = cancel => {
-      stop(); if (!UI.holding || UI.holding.el !== b) return;
-      const h2 = UI.holding; UI.holding = null; b.classList.remove('on');
-      if (h2.g > 0 && !cancel) addSeasoning(h2.id, h2.g, UI.station, true);
-      updateDrawer();
+      stop(); if (!UI.holding || UI.holding.id !== id) return;
+      b.classList.remove('on'); holdFinish(cancel);
     };
     b.addEventListener('pointerup', () => end(false)); b.addEventListener('pointerleave', () => end(false));
     b.addEventListener('pointercancel', () => end(!UI.holding || performance.now() - UI.holding.t0 < 400));

@@ -35,7 +35,7 @@ function s2Bar() {
   if (!el) { el = document.createElement('div'); el.id = 's2Bar'; wrap.appendChild(el); }
   const cur = s2Cur(kind), X = s2Alt(kind);
   const other = X.pieces.length || X.heat > 0 ? `${Math.round(X.T)}℃・${X.pieces.length}品${X.heat > 0 ? '・火' : ''}` : '空';
-  const html = `<div class="s2-seg">${[1, 2].map(n => `<button class="${n === cur ? 'on' : ''}" data-s2="${n}">コンロ${n}</button>`).join('')}</div><div class="s2-o">コンロ${cur === 1 ? 2 : 1}：${other}</div>`;
+  const html = `<div class="s2-seg">${[1, 2].map(n => `<button class="${n === cur ? 'on' : ''}" data-s2="${n}">コンロ${n}</button>`).join('')}</div>${other === '空' ? '' : `<div class="s2-o">コンロ${cur === 1 ? 2 : 1}：${other}</div>`}`;   // もう一方が空のときは書かない（絵に字がかかりすぎないように）
   if (el.dataset.h !== html) {
     el.dataset.h = html; el.innerHTML = html;
     el.querySelectorAll('[data-s2]').forEach(b => b.onclick = e => { e.stopPropagation(); if (+b.dataset.s2 === s2Cur(kind)) return; s2Swap(kind); UI.sel.clear(); sfx && sfx('tap'); toast(`${ST_NAME[kind]}：コンロ${s2Cur(kind)}にした`); updateKitchen(); });

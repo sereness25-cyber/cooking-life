@@ -353,7 +353,7 @@ function updateDrawer() {
   l.querySelectorAll('[data-hold]').forEach(b => {
     const id = b.dataset.hold;
     const start = e => { e.preventDefault(); audioInit(); UI.holding = { id, t0: performance.now(), g: 0, el: b }; b.classList.add('on'); };
-    const end = () => { if (!UI.holding) return; const h2 = UI.holding; UI.holding = null; b.classList.remove('on'); if (h2.g > 0) addSeasoning(h2.id, h2.g, UI.station, true); updateDrawer(); };
+    const end = () => { if (!UI.holding) return; const h2 = UI.holding; UI.holding = null; b.classList.remove('on'); if (typeof holdBubble === 'function') holdBubble(null); if (h2.g > 0) addSeasoning(h2.id, h2.g, UI.station, true); updateDrawer(); };
     b.addEventListener('pointerdown', start); b.addEventListener('pointerup', end); b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
   });
   l.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {

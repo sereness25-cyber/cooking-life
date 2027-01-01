@@ -1,6 +1,6 @@
 {
-"version": "0.83.1",
-"note": "料理の絵4品（中華）",
+"version": "0.83.2",
+"note": "鍋の米の絵・長押しで注ぐ量・キッチンの字を減らす",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -56,7 +56,7 @@
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "03b1752d194ec3050ff554892322f2f7258a4b39",
 "Assets/CookingLife/Scripts/KitchenArt.cs": "9605feb754eaae8eddd47e1b10c9c201ed82b063",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "9b1deeb135335a150e2ec50e6a93562b6789b43b",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "19eaccc0bf8d84e093e193ea26b34b91a21fdbba",
 "Assets/CookingLife/Scripts/KitchenNextGUI.cs": "1bab05fe1e64e718e029aae707221df9fada252b",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
@@ -112,7 +112,7 @@
 "Assets/CookingLife/Scripts/Ui.cs": "f3050dec4204d12ce8ccf08aef2335c496a23d15",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
 "Assets/Resources/CookingLife/data/game.json": "7fc20e4406ac62acd79aeb3e9b9579d484d360f7",
-"Assets/Resources/CookingLife/data/sprmeta.json": "7969587ef634f0a28148f44f59687124bd97aa25",
+"Assets/Resources/CookingLife/data/sprmeta.json": "cdbed12de18d773df98fb76e542daa7436e121d6",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -1152,7 +1152,7 @@
 "Assets/Resources/CookingLife/img/spr/ue_kome_board.png": "f10e3178c1a913c09f2a8a80a775154d503b3caf",
 "Assets/Resources/CookingLife/img/spr/ue_kome_boil.png": "878b9d27197584081838d40cb7a1fbe32cb7d6f6",
 "Assets/Resources/CookingLife/img/spr/ue_kome_bowl.png": "1408ec93915baef977998cf49e2206b51668a3f4",
-"Assets/Resources/CookingLife/img/spr/ue_kome_pot.png": "8a877c145171b82398d615633f5b982ab52d7bb2",
+"Assets/Resources/CookingLife/img/spr/ue_kome_pot.png": "c9c11b2ca36d21166da879279bf1db98c774c9ec",
 "Assets/Resources/CookingLife/img/spr/ue_konbunigiri.png": "5e96df6a40db3cf2c3391d2d603beb835583262e",
 "Assets/Resources/CookingLife/img/spr/ue_locomoco.png": "e201d5dffb011bc5cdb183d28b79d1ba443d466b",
 "Assets/Resources/CookingLife/img/spr/ue_mabodon.png": "f90edfe1e1a141081335166e37a901506985c587",
@@ -2932,7 +2932,7 @@
 "Assets/Resources/CookingLife/img/spr_sil/ue_kome_board.png": "3c3689ed34ad2046eac379adb618b3082c078705",
 "Assets/Resources/CookingLife/img/spr_sil/ue_kome_boil.png": "7b0665665c647ddfdd91498143686502c3d42a69",
 "Assets/Resources/CookingLife/img/spr_sil/ue_kome_bowl.png": "4ca6f7d5aade779aed5cb1fc136ac7290ec2b5f9",
-"Assets/Resources/CookingLife/img/spr_sil/ue_kome_pot.png": "835330ae8132ae3c21d3c392be9b365a716662b8",
+"Assets/Resources/CookingLife/img/spr_sil/ue_kome_pot.png": "b8ed681ba9c56099839479d3f29c08d8be1279f6",
 "Assets/Resources/CookingLife/img/spr_sil/ue_konbunigiri.png": "a4e37395d6e6a347b8ec2df80fdc2b7ecb0ab622",
 "Assets/Resources/CookingLife/img/spr_sil/ue_locomoco.png": "90deefab26ca74c96995c36c6cfe2323f0352518",
 "Assets/Resources/CookingLife/img/spr_sil/ue_mabodon.png": "9cf93e7afcdceb16644c64d95a11059c62e7c1f7",
@@ -4137,7 +4137,7 @@
 "Assets/Resources/CookingLife/img/spr_st/ue_kabayaki.png": "ebf8d96a86c6c38f8877d99cbff5e135852ed423",
 "Assets/Resources/CookingLife/img/spr_st/ue_kamayaki.png": "ac7890fc6fed3b0f47117ea269bc167218cbb890",
 "Assets/Resources/CookingLife/img/spr_st/ue_kome_boil.png": "0b5be69f1c48a0e3ff00ecb712f2ba7d54ba4bd6",
-"Assets/Resources/CookingLife/img/spr_st/ue_kome_pot.png": "832340a766ec5e4804fc8387c222bf30c6e700c5",
+"Assets/Resources/CookingLife/img/spr_st/ue_kome_pot.png": "c6811bf5a2f6388d2b0d70c727536c03cfa91a4f",
 "Assets/Resources/CookingLife/img/spr_st/ue_nasuitame.png": "2a28fb9057d95328f1ce0e5071a56cfd12b2c6e0",
 "Assets/Resources/CookingLife/img/spr_st/ue_ohitashi.png": "7ad70e44e8c4c5dfdf7e3772aa377de2d32617c4",
 "Assets/Resources/CookingLife/img/spr_st/ue_rice_pot.png": "a10c3747626b9c89a66a44b0ff8db790db15e49a",
@@ -4872,7 +4872,7 @@
 "Assets/Resources/CookingLife/img/spr_st_sil/ue_kabayaki.png": "006a17b8ef2b8ce464149a207105e9a98cfec86f",
 "Assets/Resources/CookingLife/img/spr_st_sil/ue_kamayaki.png": "017435d14c705a1e1c87d2c374a9d2bff5e0a918",
 "Assets/Resources/CookingLife/img/spr_st_sil/ue_kome_boil.png": "e8a01631da22393d9f3e0b554e470211bcecda3c",
-"Assets/Resources/CookingLife/img/spr_st_sil/ue_kome_pot.png": "6cb4ca64669c8be3af0bc7b5736871adf3ea7c5c",
+"Assets/Resources/CookingLife/img/spr_st_sil/ue_kome_pot.png": "a80336976507e171323345160cb2fa957aa44332",
 "Assets/Resources/CookingLife/img/spr_st_sil/ue_nasuitame.png": "72238c4a060092a9c81a8b5eef97fe97619356dd",
 "Assets/Resources/CookingLife/img/spr_st_sil/ue_ohitashi.png": "052538929d9a46e2253439bd5424ab7e329345f3",
 "Assets/Resources/CookingLife/img/spr_st_sil/ue_rice_pot.png": "3516de0e5b07b1dafaba8f54347055ccbca3790a",
@@ -5333,6 +5333,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "3e6c95eb7bec214172ebecf3abbb1e07a116448c"
+"Assets/Resources/CookingLife/version.txt": "320ffefbc3206ed83c005d9ada9119124ecf4063"
 }
 }

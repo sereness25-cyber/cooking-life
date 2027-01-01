@@ -521,7 +521,7 @@ function frame(now) {
     if (!UI.paused) {
       const g = dtr * UI.speed; const n = Math.max(1, Math.ceil(g / .25));
       for (let i = 0; i < n; i++) simulate(g / n);
-      if (UI.holding) { const h = UI.holding; const el = (now - h.t0) / 1000; const rate = (ING[h.id].tsp || 5) * (.6 + el * 1.4); h.g += rate * dtr; h.el.textContent = S.tools.scale ? `${r1(h.g)}g` : '注いでいる…'; }
+      if (UI.holding) { const h = UI.holding; const el = (now - h.t0) / 1000; const rate = (ING[h.id].tsp || 5) * (.6 + el * 1.4); h.g += rate * dtr; h.el.textContent = S.tools.scale ? `${r1(h.g)}g` : '注いでいる…'; if (typeof holdBubble === 'function') holdBubble(h); }
       if (UI.timer && K().t >= UI.timer) { UI.timer = null; sfx('ding'); toast('⏰ タイマーが鳴った！', 4000); }
     }
     const P = K().pan; if (P.shake > 0) P.shake = Math.max(0, P.shake - dtr * 3);

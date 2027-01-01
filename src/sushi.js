@@ -482,9 +482,11 @@ function riceArtKey(p) {
   if (p.ing === 'rice' && st === 'pot') return 'ue_rice_pot';
   return null;
 }
-const RICE_POT_LV = { ue_kome_pot: [.85, .25, .5], ue_kome_boil: [.9, .17, .62], ue_rice_pot: [.95, .08, .8] };
+const RICE_POT_LV = { ue_kome_pot: [.82, .235, .367], ue_kome_boil: [.9, .17, .62], ue_rice_pot: [.95, .08, .8] };
+// 米の絵は、置いた瞬間や炊けていく途中で切りかわるので、起動したら先に読んでおく（スマホ版は絵が別ファイルで、使うときに読むため）
+window.addEventListener('load', () => setTimeout(() => { for (const k of ['ue_kome_board', 'ue_kome_bowl', 'ue_kome_pot', 'ue_kome_boil', 'ue_rice_pot']) if (typeof sprExtraLoad === 'function') sprExtraLoad(k); }, 300));
 function riceArt(g, p, w, h) {
-  const k = riceArtKey(p); if (!k) return false; const im = SPR.extra[k]; if (!im) return false;
+  const k = riceArtKey(p); if (!k || !SPRITE_EXTRA[k]) return false; const im = SPR.extra[k]; if (!im) return true;   // 読みこみ中は、古い米の絵を出さずに待つ
   const ar = im.width / im.height, st = UI.station;
   if ((st === 'pot' || st === 'bowl') && p.fw > 0) {
     // 鍋・ボウルの米は、入れ物の大きさに合わせる
