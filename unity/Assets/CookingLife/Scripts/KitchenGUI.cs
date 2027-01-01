@@ -350,7 +350,7 @@ namespace CookingLife
             {
                 var S = State.S;
                 float x = area.x, w = area.width, y = 0;
-                var lots = S.inv.Where(l => l.dish != null || (Db.I(l.id) != null && !Db.I(l.id).IsSeason && !(drTo == "board" && IngFit.NoBoard(l.id)))).OrderBy(l => l.dish != null ? 1 : 0).ThenBy(l => Db.I(l.id)?.cat).ToList();   // まな板には、切らない食材（ご飯・卵・ひき肉など）は出さない
+                var lots = S.inv.Where(l => l.dish != null || (Db.I(l.id) != null && !Db.I(l.id).IsSeason && !(drTo == "board" && l.id != "kome" && IngFit.NoBoard(l.id)))).OrderBy(l => l.dish != null ? 1 : 0).ThenBy(l => Db.I(l.id)?.cat).ToList();   // まな板には、切らない食材（ご飯・卵・ひき肉など）は出さない
                 if (lots.Count == 0) { Ui.Text(new Rect(x, 10, w, 60), "出せる食材がありません。\n食材ショップで買ってきましょう。", 15, Ui.Muted, TextAnchor.UpperCenter); return 80; }
                 // 「このレシピで使う」（いちばん左）・冷蔵庫・冷凍庫・常温棚のタブ（ingpick.js）
                 var gids = new HashSet<string>();
@@ -427,7 +427,7 @@ namespace CookingLife
         void DrRoute(string id, int b0) { if (drTo != "board") DrMove(b0); else FitRoute(id, b0); }
         void FitRoute(string id, int b0)
         {
-            var S = State.S; if (!IngFit.NoBoard(id) || S.board.Count <= b0) return;
+            var S = State.S; if (!IngFit.NoBoard(id) || id == "kome" || S.board.Count <= b0) return;   // 米はまな板にそのまま置く
             var ps = S.board.Skip(b0).Where(q => q.ing == id).ToList(); if (ps.Count == 0) return;
             string nm = Db.I(id)?.name ?? "食材";
             Sheet($"{nm}をどこに入れる？", ar =>

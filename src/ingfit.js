@@ -17,7 +17,7 @@ function fitNoBoard(id) {
 }
 function fitStation(st, id) {
   const I = ING[id]; if (!I) return true;
-  if (st === 'board') return !fitNoBoard(id);
+  if (st === 'board') return id === 'kome' || !fitNoBoard(id);   // 米はまな板にも置ける（切らない。まな板に置いた米の絵がある）
   if (st === 'pan' || st === 'oven') return !(FIT_NOHEAT_CAT.includes(I.cat) || fitBone(I) || /（乾燥）/.test(I.name));
   return true;
 }
@@ -48,7 +48,7 @@ updateDrawer = function () {
 // まな板で切らない食材を出したら、入れる先を選ぶ
 const _takeIngFIT = takeIng;
 takeIng = function (id) {
-  if (UI.station !== 'board' || !fitNoBoard(id)) return _takeIngFIT.apply(this, arguments);
+  if (UI.station !== 'board' || !fitNoBoard(id) || id === 'kome') return _takeIngFIT.apply(this, arguments);
   const B = K().board, before = new Set(B.pieces);
   const r = _takeIngFIT.apply(this, arguments);
   const ps = B.pieces.filter(q => !before.has(q) && q.ing === id); if (!ps.length) return r;
