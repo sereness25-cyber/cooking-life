@@ -1,6 +1,6 @@
 {
-"version": "0.81.9",
-"note": "料理の絵を12品差しかえ",
+"version": "0.81.10",
+"note": "料理の絵を3品差しかえ",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -111,8 +111,8 @@
 "Assets/CookingLife/Scripts/TutorialGUI.cs": "7e6396bfc86f3b974ccffd647f8a2a3923b57cae",
 "Assets/CookingLife/Scripts/Ui.cs": "f3050dec4204d12ce8ccf08aef2335c496a23d15",
 "Assets/CookingLife/Scripts/Undo.cs": "079e186c4626e2401cc429bf593c68d96f063035",
-"Assets/Resources/CookingLife/data/game.json": "2fc66d9476dfd52acb463058b3d75ef947381abd",
-"Assets/Resources/CookingLife/data/sprmeta.json": "02737157d373b5bd36929114321b38cf13217817",
+"Assets/Resources/CookingLife/data/game.json": "6056196e0f4236e730cbb6f0fcb65d4db4fbabf9",
+"Assets/Resources/CookingLife/data/sprmeta.json": "a8c8d7be55a1569f10731b4bfcc3f0e6821bdeac",
 "Assets/Resources/CookingLife/font/ZenKakuGothicNew-Bold.ttf": "9ea99099a63e1e7972c350ea86cc8fe66faaed64",
 "Assets/Resources/CookingLife/img/cafe/beans.png": "5effeb94b9954826508c7031ebc7536ee193ecd7",
 "Assets/Resources/CookingLife/img/cafe/grinder.png": "8600f8ba32c4ae00b251ca37b076972e464ac399",
@@ -1119,6 +1119,8 @@
 "Assets/Resources/CookingLife/img/spr/ue_karaage.png": "7625f7541628f5a3c61e7a97f5b0b9cdd86c0f1e",
 "Assets/Resources/CookingLife/img/spr/ue_katsudon.png": "cf95d9d148961a2a0e2dd52c6e727125beda0b0d",
 "Assets/Resources/CookingLife/img/spr/ue_katsuotataki.png": "87e224a3f9225e91221caa0134fd9ae0754c257c",
+"Assets/Resources/CookingLife/img/spr/ue_kimosui.png": "83db94be6a4213116ff2b090f971d080e149ffaa",
+"Assets/Resources/CookingLife/img/spr/ue_koikoku.png": "659966bdec8645337c8b2c6493e3b32ea13e202c",
 "Assets/Resources/CookingLife/img/spr/ue_konbunigiri.png": "5e96df6a40db3cf2c3391d2d603beb835583262e",
 "Assets/Resources/CookingLife/img/spr/ue_locomoco.png": "e201d5dffb011bc5cdb183d28b79d1ba443d466b",
 "Assets/Resources/CookingLife/img/spr/ue_mabodon.png": "f90edfe1e1a141081335166e37a901506985c587",
@@ -1164,6 +1166,7 @@
 "Assets/Resources/CookingLife/img/spr/ue_umaki.png": "78a502384305285caa58b2769b4dee5ecc6fdc49",
 "Assets/Resources/CookingLife/img/spr/ue_umenigiri.png": "500a0adc6b7d848dd02ba25db9018742fdfc38a8",
 "Assets/Resources/CookingLife/img/spr/ue_unaju.png": "68b52fbbbed5d36e98361f991d4d9d13ec65fc0a",
+"Assets/Resources/CookingLife/img/spr/ue_uzaku.png": "20930535f1ebbe2c4a0686627938fd6631c537e8",
 "Assets/Resources/CookingLife/img/spr/ue_veggiepizza.png": "dfd065c3593ee0b0ddbb668b98b549d481d3abf7",
 "Assets/Resources/CookingLife/img/spr/ue_yakiniku.png": "a3a6d02ce52e1d291809628cc14a9a303beeafe1",
 "Assets/Resources/CookingLife/img/spr/ue_yakisoba.png": "f4a310a9677de92c9b51314771820377b77b3c51",
@@ -2823,6 +2826,8 @@
 "Assets/Resources/CookingLife/img/spr_sil/ue_karaage.png": "7e5b6f4ebf59b1c71d9e6428cdc170c10b1b1129",
 "Assets/Resources/CookingLife/img/spr_sil/ue_katsudon.png": "21227f487da2ba6e78df461cb3efce9f15aa320d",
 "Assets/Resources/CookingLife/img/spr_sil/ue_katsuotataki.png": "336c2f7c9164eba9507feae154c534dfabb3b260",
+"Assets/Resources/CookingLife/img/spr_sil/ue_kimosui.png": "bd7bfe85ae0628b0d9c93ee189fb9c1499447a2b",
+"Assets/Resources/CookingLife/img/spr_sil/ue_koikoku.png": "8487f021637fa90640701cd4160c205ed6b5d8de",
 "Assets/Resources/CookingLife/img/spr_sil/ue_konbunigiri.png": "a4e37395d6e6a347b8ec2df80fdc2b7ecb0ab622",
 "Assets/Resources/CookingLife/img/spr_sil/ue_locomoco.png": "90deefab26ca74c96995c36c6cfe2323f0352518",
 "Assets/Resources/CookingLife/img/spr_sil/ue_mabodon.png": "9cf93e7afcdceb16644c64d95a11059c62e7c1f7",
@@ -2868,6 +2873,7 @@
 "Assets/Resources/CookingLife/img/spr_sil/ue_umaki.png": "883daaf1cbee560e856d2155f69048edd36aebfa",
 "Assets/Resources/CookingLife/img/spr_sil/ue_umenigiri.png": "2d9ea962540c90dbfd945925ed5ce7cd891c09d9",
 "Assets/Resources/CookingLife/img/spr_sil/ue_unaju.png": "5dc3b8410df6661452220cd93688625525a8c92d",
+"Assets/Resources/CookingLife/img/spr_sil/ue_uzaku.png": "98bd9c9b5d0cac466a81ea704f1316ee62e98a7c",
 "Assets/Resources/CookingLife/img/spr_sil/ue_veggiepizza.png": "50f5e277ad24cf90cfaae7f959a1dcdcfa1dccb5",
 "Assets/Resources/CookingLife/img/spr_sil/ue_yakiniku.png": "81e9002bb05fd934e742e23341a538f442bbd4b7",
 "Assets/Resources/CookingLife/img/spr_sil/ue_yakisoba.png": "2a668d0a15912404bdd34b3a5b13988eda8a745d",
@@ -5175,6 +5181,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "69f26fe7ca4e74f62a3e075ab7efb6415abaf851"
+"Assets/Resources/CookingLife/version.txt": "41c75954004718ff8ee6e5951a79232ab7250ba3"
 }
 }
