@@ -19,7 +19,11 @@ namespace CookingLife
             var S = State.S; var L = S.plate; sel.Clear();
             var ev = Eval.Evaluate(L.pieces, L.pool, L);
             if (ev == null) { Toast("皿に料理がありません"); return; }
-            if (Cook.IsPlateDone(L)) ev.name = L.done.name;   // 完成させた料理は、その名前で出す（Complete.cs）
+            if (Cook.IsPlateDone(L))
+            {   // 完成させた料理は、その名前で出す。失敗した料理は「調理失敗」で30点まで（Complete.cs・数値は仮）
+                ev.name = L.done.name;
+                if (L.done.failed) { ev.cls = "調理失敗"; ev.match = null; ev.total = Math.Min(30, (int)Math.Round(ev.total - ev.creat, MidpointRounding.AwayFromZero)); ev.creat = 0; }
+            }
             var msgs = new List<string>(); var known = new HashSet<string>(S.discovered.Keys);
             if (!L.awarded)
             {

@@ -3,7 +3,8 @@
    ・フライパン・鍋・オーブン・ボウル・まな板で「完成！」を押すと、中身を盛り付けへ移して料理に仕上げる
      （盛り付けに先に置いてあったご飯なども一緒に、ひとつの料理になる）
    ・レシピの条件（材料・火の通し方・切り方）がそろえば、その料理が完成。足りなければ「失敗した料理」
-     （創作料理は、失敗ではないので完成あつかい：ユーザー未確定・仮）
+     どのレシピにも近くないもの（いままでの創作料理）も失敗。アレンジ料理（レシピに55%以上近い）は完成
+   ・失敗した料理は、提供すると「調理失敗」で、点数は30点まで（数値は仮）
    ・盛り付けは「提供する」場所：完成した料理だけを提供できる（いままでの完成画面＝提供画面）
    ・盛り付けで何かを足したり、ほかの料理と合わせたときは、盛り付けの「完成！」でもう一度仕上げる
    ========================================================= */
@@ -37,12 +38,14 @@ function completeAt(st) {
   UI.sel.clear();
   const ev = evaluateDish(L.pieces, L.pool, L);
   if (!ev) return toast('お皿に料理がありません');
-  const ok = ev.cls !== '調理失敗' && !(ev.unsafe && ev.unsafe.length);   // 生焼けなど、安全でないものも失敗
-  const rid = ok && ev.match && ev.cls !== '創作料理' ? ev.match : null;
+  const unsafe = !!(ev.unsafe && ev.unsafe.length);
+  const why = unsafe ? 'unsafe' : ev.cls === '調理失敗' ? 'bad' : ev.cls === '創作料理' ? 'norecipe' : null;   // 生焼け／焦げ・出来が悪い／どのレシピにも近くない
+  const ok = !why;
+  const rid = ok && ev.match ? ev.match : null;
   const name = ok ? ev.name : '失敗した料理';
   const id = nid();
   for (const p of L.pieces) p.dg = id;
-  L.done = { id, n: L.pieces.length, pw: L.pool ? L.pool.w : 0, name, rid, failed: !ok };
+  L.done = { id, n: L.pieces.length, pw: L.pool ? L.pool.w : 0, name, rid, failed: !ok, why, near: !ok && ev.match && RECIPE[ev.match] ? RECIPE[ev.match].name : null };
   logStep(`${name}を完成させる`);
   UI.station = 'plate'; updateKitchen(); save();
   cmpPopup(L, ev, mixed);
@@ -50,7 +53,8 @@ function completeAt(st) {
 // 完成のお知らせ：料理の絵（なければお皿の様子）と、次にすること
 function cmpPopup(L, ev, mixed) {
   const d = L.done; const key = d.rid && typeof dishArtKey === 'function' ? dishArtKey(d.rid) : null; const u = key && sprURL(key);
-  const msg = d.failed ? '条件がそろわないまま仕上げたので、失敗した料理になりました。提供はできますが、点数は低くなります。'
+  const WHY = { unsafe: '火が通っていないものがあるので、失敗した料理になりました。', bad: '焦げたり、うまく作れていなかったりしたので、失敗した料理になりました。', norecipe: 'どのレシピにも近くないので、失敗した料理になりました。' };
+  const msg = d.failed ? (WHY[d.why] || '条件がそろわないまま仕上げたので、失敗した料理になりました。') + (d.why === 'norecipe' && d.near ? `いちばん近いのは「${d.near}」です。レシピの材料と作り方を見てみよう。` : '') + '提供はできますが、点数は低くなります。'
     : `${mixed ? '盛り付けにあったものと合わせて、' : ''}料理ができあがりました。盛り付けで「提供する」を押すと、お客さんに出したり、点数を見たりできます。`;
   const b = modal(`<div class="eyebrow">${d.failed ? '仕上げ' : '料理が完成しました'}</div>
     <h3 style="margin:2px 0 8px">${esc(d.name)}</h3>
@@ -69,7 +73,10 @@ function cmpPopup(L, ev, mixed) {
 const _evaluateDishCMP = evaluateDish;
 evaluateDish = function (pieces, pool, plate) {
   const ev = _evaluateDishCMP.apply(this, arguments);
-  if (ev && plate && plate.done && plateDone(plate)) ev.name = plate.done.name;
+  if (ev && plate && plate.done && plateDone(plate)) {
+    ev.name = plate.done.name;
+    if (plate.done.failed) { ev.cls = '調理失敗'; ev.match = null; ev.total = Math.min(30, Math.round(ev.total - (ev.sub.creat || 0))); ev.sub.creat = 0; }   // 失敗した料理は30点まで（数値は仮）
+  }
   return ev;
 };
 // ボタン：機材には「完成！」、盛り付けは 完成前＝「完成！」／完成後＝「提供する」

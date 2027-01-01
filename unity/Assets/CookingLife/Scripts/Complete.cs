@@ -46,8 +46,10 @@ namespace CookingLife
             sel.Clear();
             var ev = Eval.Evaluate(L.pieces, L.pool, L);
             if (ev == null) { Toast("お皿に料理がありません"); return; }
-            bool ok = ev.cls != "調理失敗" && ev.unsafeL.Count == 0;   // 生焼けなど、安全でないものも失敗
-            var d = new PlateDone { pw = L.pool.w, name = ok ? ev.name : "失敗した料理", rid = ok && ev.match != null && ev.cls != "創作料理" ? ev.match : null, failed = !ok };
+            // 失敗：生焼けなど安全でない／焦げ・出来が悪い／どのレシピにも近くない（いままでの創作料理）。アレンジ料理は完成
+            string why = ev.unsafeL.Count > 0 ? "unsafe" : ev.cls == "調理失敗" ? "bad" : ev.cls == "創作料理" ? "norecipe" : null;
+            bool ok = why == null;
+            var d = new PlateDone { pw = L.pool.w, name = ok ? ev.name : "失敗した料理", rid = ok ? ev.match : null, failed = !ok, why = why, near = !ok && ev.match != null && Db.RecipeOf.TryGetValue(ev.match, out var nr) ? nr.name : null };
             d.ids.AddRange(L.pieces.Select(p => p.id));
             L.done = d;
             S.LogStep($"{d.name}を完成させる");
@@ -70,9 +72,10 @@ namespace CookingLife
                 var dst = Ui.Fit(new Rect(box.x + 10, box.y + 8, box.width - 20, box.height - 16), tex); GUI.DrawTexture(dst, tex);
                 y += h + 10;
             }
-            string msg = d.failed ? "条件がそろわないまま仕上げたので、失敗した料理になりました。提供はできますが、点数は低くなります。"
+            string msg = d.failed ? (d.why == "unsafe" ? "火が通っていないものがあるので、失敗した料理になりました。" : d.why == "bad" ? "焦げたり、うまく作れていなかったりしたので、失敗した料理になりました。" : d.why == "norecipe" ? "どのレシピにも近くないので、失敗した料理になりました。" : "条件がそろわないまま仕上げたので、失敗した料理になりました。")
+                + (d.why == "norecipe" && d.near != null ? $"いちばん近いのは「{d.near}」です。レシピの材料と作り方を見てみよう。" : "") + "提供はできますが、点数は低くなります。"
                 : (cmpMixed ? "盛り付けにあったものと合わせて、" : "") + "料理ができあがりました。盛り付けで「提供する」を押すと、お客さんに出したり、点数を見たりできます。";
-            Ui.Text(new Rect(x, y, w, 66), msg, 14, Ui.Ink); y += 72;
+            Ui.Text(new Rect(x, y, w, 90), msg, 14, Ui.Ink); y += 96;
             float bw = (w - 8) / 2;
             if (Ui.Button(new Rect(x, y, bw, 46), "提供する", 16, true)) { CloseSheet(); FinishDish(); }
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 46), "盛り付けを整える", 14)) CloseSheet();

@@ -1022,7 +1022,7 @@ namespace CookingLife
 
     // 料理の完成（Complete.cs / complete.js）
     /// <summary>盛り付けで完成させた料理（そのときのピースと汁の量）</summary>
-    public class PlateDone { public List<int> ids = new List<int>(); public double pw; public string name, rid; public bool failed; }
+    public class PlateDone { public List<int> ids = new List<int>(); public double pw; public string name, rid, why, near; public bool failed; }   // why：unsafe 生焼け／bad 焦げ・出来が悪い／norecipe どのレシピにも近くない。near：いちばん近いレシピ
 
     public static partial class Cook
     {
@@ -1033,12 +1033,12 @@ namespace CookingLife
             if (L.pieces.Count != d.ids.Count || !L.pieces.All(p => d.ids.Contains(p.id))) return false;
             return Math.Abs(L.pool.w - d.pw) < 1.5;
         }
-        public static string DoneJson(PlateDone d) => d == null ? "null" : $"{{\"ids\":[{string.Join(",", d.ids)}],\"pw\":{N(d.pw)},\"name\":{Q(d.name)},\"rid\":{(d.rid == null ? "null" : Q(d.rid))},\"failed\":{(d.failed ? "true" : "false")}}}";
+        public static string DoneJson(PlateDone d) => d == null ? "null" : $"{{\"ids\":[{string.Join(",", d.ids)}],\"pw\":{N(d.pw)},\"name\":{Q(d.name)},\"rid\":{(d.rid == null ? "null" : Q(d.rid))},\"failed\":{(d.failed ? "true" : "false")},\"why\":{Q(d.why)},\"near\":{Q(d.near)}}}";
         static string Q(string s) => s == null ? "null" : "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         public static PlateDone DoneFrom(object o)
         {
             if (J.O(o) == null) return null;
-            var d = new PlateDone { pw = J.D(o, "pw"), name = J.S(o, "name", "料理"), rid = J.S(o, "rid", null), failed = J.B(o, "failed") };
+            var d = new PlateDone { pw = J.D(o, "pw"), name = J.S(o, "name", "料理"), rid = J.S(o, "rid", null), failed = J.B(o, "failed"), why = J.S(o, "why", null), near = J.S(o, "near", null) };
             foreach (var v in J.L(J.G(o, "ids"))) d.ids.Add((int)(double)v);
             return d;
         }
