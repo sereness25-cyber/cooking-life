@@ -444,6 +444,17 @@ if (ING.g_horse) CUT_SPR.g_horse = Object.assign({}, CUT_SPR.g_horse || {}, { '�
 { const m = { '大きめの角切り': 'um72_buri_kaku', '角切り': 'um72_buri_kaku', 'ぶつ切り': 'um72_buri_butsu', '薄切り': 'um72_buri_usu', '細切り': 'um72_buri_hoso' };
   if (ING.buri_whole) CUT_SPR.buri_whole = Object.assign({}, CUT_SPR.buri_whole || {}, m);
   for (const id of ['n_buri', 'n_buri_kama', 'n_buri_hara']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
+// um73_：マダイ一尾から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  一尾をそのまま切ったときは全部この絵。背・腹・カマは、絵がない（汎用の絵の）切り方にだけ使う（カマの角切りはぶつ切りの絵だったので角切りの絵に）
+{ const m = { '大きめの角切り': 'um73_tai_kaku', '角切り': 'um73_tai_kaku', 'ぶつ切り': 'um73_tai_butsu', '薄切り': 'um73_tai_usu', '細切り': 'um73_tai_hoso' };
+  if (ING.tai_whole) CUT_SPR.tai_whole = Object.assign({}, CUT_SPR.tai_whole || {}, m);
+  for (const id of ['tai_se', 'tai_hara', 'tai_kama']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; }
+  if (CUT_SPR.tai_kama) { CUT_SPR.tai_kama['角切り'] = 'um73_tai_kaku'; CUT_SPR.tai_kama['大きめの角切り'] = 'um73_tai_kaku'; } }
+// um74_：ヒラメ一尾から切り出した大きめの角切り・ぶつ切り・薄切り・細切り
+//  一尾をそのまま切ったときは全部この絵。ヒラメの身は、絵がない（汎用の絵の）切り方にだけ使う
+{ const m = { '大きめの角切り': 'um74_hira_kaku', '角切り': 'um74_hira_kaku', 'ぶつ切り': 'um74_hira_butsu', '薄切り': 'um74_hira_usu', '細切り': 'um74_hira_hoso' };
+  if (ING.hirame_whole) CUT_SPR.hirame_whole = Object.assign({}, CUT_SPR.hirame_whole || {}, m);
+  for (const id of ['n_hirame']) if (ING[id]) { const c = CUT_SPR[id] = CUT_SPR[id] || {}; for (const k in m) if (!c[k] || c[k].startsWith('uc_')) c[k] = m[k]; } }
 // 豚足は「半分」「3等分」「角切り」のどれも「大きめの角切り」になるので、大きく切ったもの（半分・3等分）は骨つきのぶつ切りの絵にする
 { const _psTons = pieceSprite;
   pieceSprite = function (p) {
