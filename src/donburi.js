@@ -31,3 +31,7 @@ const DON_CUT = {
 // 絵（近い料理の絵。専用の絵が届いたら差しかえる）
 { const A = { katsudon: 'dd_oyakodon', tendon: 'dd_ebifry', butadon: 'dd_gyudon', kaisendon: 'dd_chirashi', tekkadon: 'dd_s_maguro', ikuradon: 'dd_s_ikura', burizuke: 'dd_chirashi', chukadon: 'dd_kaisenankake', mabodon: 'dd_mapo' };
   for (const id in A) if (SPRITE_MAP[A[id]]) RECIPE_SPR[id] = A[id]; }
+
+// ユーザーの料理の絵：SPRITE_EXTRA の「ue_料理のid」は、その料理の絵にする（前の絵や借りた絵から差しかえる）
+//  チーズインハンバーグの絵（ue_cheesehamburg）は、合う料理がまだないので入れるだけ
+for (const k in SPRITE_MAP) if (k.startsWith('ue_')) { const id = k.slice(3); if (RECIPE[id]) RECIPE_SPR[id] = k; }
