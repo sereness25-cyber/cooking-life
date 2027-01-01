@@ -124,6 +124,29 @@ static class Setup
                     }
                 }
                 break;
+            case "rice-board": case "rice-bowl": case "rice-pot": case "tk-put": case "tk-pot":   // ご飯の案内と炊き込みご飯（takikomi.js）
+                {
+                    app.Go("kitchen");
+                    Piece Kome(double rin) { var q = Kitchen.MakePieces("kome", 150, 3, 100)[0]; q.rinsed = rin; return q; }
+                    void Wat(Pool pl, string id, double g, double wat) => Cook.AddPool(pl, new Pool { comp = { [id] = g }, w = g, water = wat, T = 22 });
+                    void Gu(List<Piece> to, string id, double g) { foreach (var q in Kitchen.MakePieces(id, g, 3, 100)) { q.cut = true; q.dims = new double[] { 15, 15, 8 }; to.Add(q); } }
+                    if (scene == "rice-board") { S.board.Add(Kome(0)); Set("station", "board"); }
+                    else if (scene == "rice-bowl") { S.bowl.pieces.Add(Kome(1.2)); Wat(S.bowl.pool, "water", 300, 300); Set("station", "bowl"); }
+                    else if (scene == "rice-pot") { S.pot.pieces.Add(Kome(3)); Set("station", "pot"); }
+                    else if (scene == "tk-put") { S.bowl.pieces.Add(Kome(3)); Gu(S.bowl.pieces, "maitake", 50); Wat(S.bowl.pool, "soy", 8, 5); Set("station", "bowl"); Call("RcPutSheet", "bowl"); }
+                    else
+                    {
+                        var Q = S.pot; Q.pieces.Add(Kome(3)); Wat(Q.pool, "water", 200, 200); Wat(Q.pool, "soy", 8, 5); Wat(Q.pool, "mirin", 5, 3);
+                        Gu(Q.pieces, "chicken", 40); Gu(Q.pieces, "carrot", 25); Gu(Q.pieces, "shimeji", 25); Q.lid = true; Q.heat = 6;
+                        double t = 0; while (t < 2400 && Q.pieces.Any(x => x.ing == "kome")) { Cook.Simulate(.5); t += .5; }
+                        Q.heat = 0; for (int i = 0; i < 310; i++) Cook.Simulate(1);
+                        var r = Q.pieces.FirstOrDefault(x => x.ing == "rice");
+                        System.Console.Error.WriteLine($"TK t={System.Math.Round(t / 60)} name={(r == null ? "-" : Kitchen.PieceName(r))} soy={(r == null ? 0 : r.comp.GetValueOrDefault("soy")):0.0} q={r?.riceQ:0.00} murashi={r?.murashiDone}");
+                        Set("station", "pot"); Call("CompleteAt", "pot");
+                        System.Console.Error.WriteLine($"TK done={S.plate.done?.name} failed={S.plate.done?.failed}");
+                    }
+                }
+                break;
             case "egg-peel":   // ゆで卵の殻をむく（complete.js）：左＝ゆでた殻つき、右＝むいたもの
                 {
                     app.Go("kitchen"); Set("station", "board"); Set("boardMode", "peel");

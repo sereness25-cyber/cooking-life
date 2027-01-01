@@ -53,7 +53,7 @@ namespace CookingLife
             y += ContestBanner(x, y, w);
             if (S.rest.open) y += Tickets(x, y, w);
             y += GuideBar(x, y, w);
-            if (station != "bowl" && station != "board") y += StationStatusGUI(station, x, y, w);   // まな板は「今：…」を出さない（tidy.js。「できること」は道具の列に）   // 今の様子・○○でできること
+            if (station != "bowl" && (station != "board" || RiceGuide("board") != null)) y += StationStatusGUI(station, x, y, w);   // 米があるときだけ、ご飯の案内を出す（takikomi.js）   // まな板は「今：…」を出さない（tidy.js。「できること」は道具の列に）   // 今の様子・○○でできること
             if (station == "pan") { PanGUI(x, y, w); S2Bar("pan", panR); return; }
             if (station == "bowl") { BowlGUI(x, y, w); return; }
             if (station == "pot") { PotGUI(x, y, w); S2Bar("pot", potR); return; }

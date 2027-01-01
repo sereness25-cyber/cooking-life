@@ -45,6 +45,7 @@ namespace CookingLife
         public double T = 22, oil, lastStir, maxT = 22, scorch; public int heat; public bool lid, steamer, sv;
         public string oilType = "oil", boilMode = "";
         public Pool pool = new Pool();
+        public Dictionary<string, double> tkMax;   // 炊き込みご飯：米が吸った煮汁の味（いちばん多かった量）
     }
 
     /// <summary>皿。type = flat（平皿）／deep（深皿）／bowl（茶碗）／don（どんぶり）。sauces = 描いたソースの線、specks = こしょうなどの粒</summary>
@@ -334,7 +335,22 @@ namespace CookingLife
             if (Q.boilMode != "water") { Q.sv = false; return; }
             Q.T = Q.T > 63 ? Math.Max(63, Q.T - 1.5 * dt) : Math.Min(63, Q.T + .06 * dt);
         }
+        // 炊き込みご飯（takikomi.js）：炊けたとき、鍋に具や調味料があれば、味をご飯にしみこませる
         public static string RiceStep(double dt)
+        {
+            var Q = Pot; var before = new HashSet<int>(Q.pieces.Where(p => p.ing == "kome").Select(p => p.id));
+            if (before.Count > 0) { if (Q.tkMax == null) Q.tkMax = new Dictionary<string, double>(); foreach (var kv in Q.pool.comp) if (kv.Key != "water") Q.tkMax[kv.Key] = Math.Max(G(Q.tkMax, kv.Key), kv.Value); }
+            var msg = RiceStep0(dt);
+            var done = Q.pieces.Where(p => before.Contains(p.id) && p.ing == "rice").ToList(); if (done.Count == 0) return msg;
+            var M = Q.tkMax ?? new Dictionary<string, double>(); Q.tkMax = null;
+            bool gu = Q.pieces.Any(p => p.ing != "rice" && p.ing != "kome" && p.form != "liquid"); var sea = M.Where(kv => kv.Value > .05).Select(kv => kv.Key).ToList();
+            if (!gu && sea.Count == 0) return msg;
+            double tot = Math.Max(1e-9, done.Sum(p => p.w));
+            foreach (var p in done) { double sh = p.w / tot; foreach (var k in sea) { double g = M[k] * .75 * sh; p.comp[k] = G(p.comp, k) + g; p.w += g; } p.takikomi = true; p.hist["boil"] = Math.Max(G(p.hist, "boil"), 60); }
+            foreach (var k in sea) if (Q.pool.comp.TryGetValue(k, out var v)) { Q.pool.w = Math.Max(0, Q.pool.w - v); Q.pool.comp.Remove(k); }
+            return "炊き込みご飯が炊けました！ 具と味がご飯にしみこんでいます";
+        }
+        static string RiceStep0(double dt)
         {
             var Q = Pot; string msg = null;
             foreach (var p in Q.pieces)
@@ -351,10 +367,10 @@ namespace CookingLife
                         msg = $"ご飯が炊けた（水加減 {ratio.ToString("0.00", CultureInfo.InvariantCulture)}倍・{(p.riceQ > .85 ? "ふっくら" : ratio < 1.05 ? "芯が残り気味" : ratio > 1.45 ? "やわらかすぎ" : "まずまず")}）";
                     }
                 }
-                else if (p.ing == "rice" && p.cooked && Q.heat == 0 && Q.lid && p.core > 45)
+                else if (p.ing == "rice" && p.cooked && Q.heat == 0 && Q.lid)
                 {
                     p.murashi += dt;
-                    if (p.murashi > 420 && !p.murashiDone) { p.murashiDone = true; p.riceQ = Math.Min(1.1, (p.riceQ ?? .8) + .1); msg = "蒸らし完了。ご飯がつやつやに"; }
+                    if (p.murashi > 300 && !p.murashiDone) { p.murashiDone = true; p.riceQ = Math.Min(1.1, (p.riceQ ?? .8) + .1); msg = "蒸らし完了。ご飯がつやつやに"; }
                 }
             }
             return msg;

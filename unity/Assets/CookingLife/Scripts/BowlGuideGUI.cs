@@ -82,6 +82,7 @@ namespace CookingLife
         /// <summary>今のボウルの様子：一行目とヒント</summary>
         (string line, string hint) BowlStatus()
         {
+            var rg = RiceGuide("bowl"); if (rg != null) return rg.Value;
             var B = State.S.bowl;
             if (B.pieces.Count == 0 && B.pool.w <= 0) return ("ボウルは空です", "「ボウルでできるもの」から材料を出すか、まな板から「移す」の「ボウル」で入れよう");
             bool egg = B.pieces.Any(p => p.ing == "egg" && p.form == "egg");

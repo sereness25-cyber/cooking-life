@@ -13,7 +13,7 @@ namespace CookingLife
         public Dictionary<string, HashSet<string>> meth = new Dictionary<string, HashSet<string>>();
         public Dictionary<string, string> cutOf = new Dictionary<string, string>();
         public double eggStir, beefThick, proofMax, glutenMax, airMax, braise, oni; public int oniN;
-        public bool eggMixed, eggWhole, kneaded, soup, filleted, tempered, teuchi, burst;
+        public bool eggMixed, eggWhole, kneaded, soup, filleted, tempered, teuchi, burst, takikomi;
         public Dictionary<string, double> parts = new Dictionary<string, double>();
         public Features raw;
         // 寿司・点心（Unity 版ではまだ作れないので空）
@@ -354,6 +354,7 @@ namespace CookingLife
                 f.proofMax = Math.Max(f.proofMax, p.proof);
                 f.glutenMax = Math.Max(f.glutenMax, G(p.comp, "yeast") != 0 ? p.elastic : 0); f.airMax = Math.Max(f.airMax, p.air);
                 if (p.ing == "beef") f.beefThick = Math.Max(f.beefThick, p.dims[2]);
+                if (p.ing == "rice" && p.takikomi) f.takikomi = true;   // 炊き込みご飯（takikomi.js）
             }
             if (pool != null && pool.w > .5) foreach (var kv in pool.comp) { f.ingG[kv.Key] = f.G(kv.Key) + kv.Value; if (pool.boil > 20) AddM(kv.Key, "boil"); }
             if (extra != null && extra.w > .2) foreach (var kv in extra.comp) f.ingG[kv.Key] = f.G(kv.Key) + kv.Value;
@@ -423,6 +424,7 @@ namespace CookingLife
                 ["scrambled"] = f => f.eggStir >= 1.2 ? 1 : .35,
                 ["tamagoyaki"] = f => f.eggMixed && f.eggStir < 1.2 ? 1 : .4,
                 ["yudetamago"] = f => f.eggWhole ? 1 : .3,
+                ["takikomi"] = f => f.takikomi ? 1 : .35, ["kinokogohan"] = f => f.takikomi ? 1 : .35, ["cornrice"] = f => f.takikomi ? 1 : .35, ["taimeshi"] = f => f.takikomi ? 1 : .35,
                 ["steak"] = f => f.beefThick >= 10 ? 1 : .6,
                 ["pizza"] = f => f.G("basil") >= 1 || f.G("honey") >= 4 ? .9 : 1,
                 ["baconpotatopizza"] = f => f.G("mayo") >= 4 ? .9 : 1,

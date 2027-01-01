@@ -36,6 +36,12 @@ namespace CookingLife
                 float x = a.x, w = a.width, y = a.y;
                 string t = $"米 {Math.Round(g)}g。" + (rin >= 2.5 ? "よく研げています。" : "まだよく研げていません。ボウルで水を入れて、円を描いて3回研ぐと、おいしく炊けます。");
                 float th = Ui.TextH(t, w, 13); Ui.Text(new Rect(x, y, w, th), t, 13, Ui.Muted); y += th + 8;
+                if (st == "bowl")
+                {
+                    var gu = S.bowl.pieces.Where(p => p.ing != "kome" && p.form != "liquid").Select(Kitchen.PieceName).Take(3).ToList();
+                    gu.AddRange(S.bowl.pool.comp.Where(kv => kv.Key != "water" && kv.Value > .05).Take(3).Select(kv => Db.I(kv.Key)?.name ?? kv.Key));
+                    if (gu.Count > 0) { string t2 = $"具（{string.Join("・", gu)}）も一緒に入れて、炊き込みご飯にします。"; float t2h = Ui.TextH(t2, w, 13); Ui.Text(new Rect(x, y, w, t2h), t2, 13, Ui.Gold2); y += t2h + 8; }
+                }
                 Ui.Text(new Rect(x, y, w, 20), "水加減", 12, Ui.Muted, TextAnchor.MiddleLeft); y += 22;
                 float bw = (w - 12) / 3;
                 for (int i = 0; i < RiceCook.Water.Length; i++)
@@ -56,7 +62,7 @@ namespace CookingLife
             var r = RiceCook.R; if (!r.done || r.w < 1) { Toast("炊飯器にご飯がありません"); return; }
             rcG = (float)Math.Min(200, Math.Round(r.w));
             string stn = st == "sushi" ? "寿司台" : st == "bowl" ? "ボウル" : "皿";
-            Sheet("炊飯器から盛る", a =>
+            Sheet(r.mixPs != null ? "炊飯器から盛る（炊き込みご飯）" : "炊飯器から盛る", a =>
             {
                 float x = a.x, w = a.width, y = a.y; double tot = Math.Round(r.w);
                 if (tot < 1) { CloseSheet(); return 0; }
@@ -67,7 +73,7 @@ namespace CookingLife
                 {
                     CloseSheet(); var ps = RiceCook.Take(rcG);
                     foreach (var p in ps) { if (st == "plate") Cook.AddToPlate(p); else if (st == "sushi") SushiCook.AddToSushi(p); else Cook.AddToBowl(p); }
-                    State.Save(); Toast($"ご飯{Math.Round(ps.Sum(p => p.w))}gを{stn}に盛りました");
+                    State.Save(); Toast($"ご飯{Math.Round(ps.Where(p => p.ing == "rice").Sum(p => p.w))}gを{stn}に盛りました");
                 }
                 return y + 50 - a.y;
             });

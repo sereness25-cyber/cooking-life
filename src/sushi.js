@@ -79,7 +79,7 @@ function riceStep(dt) {
         addSpec('shari', 6); toast(`ご飯が炊けた（水加減 ${ratio.toFixed(2)}倍・${p.riceQ > .85 ? 'ふっくら' : ratio < 1.05 ? '芯が残り気味' : ratio > 1.45 ? 'やわらかすぎ' : 'まずまず'}）`, 4000);
         logStep('ご飯を炊く');
       }
-    } else if (p.ing === 'rice' && p.cooked && Q.heat === 0 && Q.lid && p.core > 45) { p.murashi = (p.murashi || 0) + dt; if (p.murashi > 420 && !p.murashiDone) { p.murashiDone = 1; p.riceQ = Math.min(1.1, (p.riceQ || .8) + .1); toast('蒸らし完了。ご飯がつやつやに'); } }
+    } else if (p.ing === 'rice' && p.cooked && Q.heat === 0 && Q.lid) { p.murashi = (p.murashi || 0) + dt; if (p.murashi > 300 && !p.murashiDone) { p.murashiDone = 1; p.riceQ = Math.min(1.1, (p.riceQ || .8) + .1); toast('蒸らし完了。ご飯がつやつやに'); } }
     if (p.ing === 'tofu' && Q.T > 95 && Q.heat > 6) p.broken = (p.broken || 0) + dt * .0008;
   }
 }

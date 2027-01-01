@@ -114,7 +114,40 @@ namespace CookingLife
             });
         }
         /// <summary>今の様子：一行目・ヒント・できたときの知らせ（なければ null）</summary>
+        // ご飯のたき方の案内（takikomi.js の riceGuide）
+        static string TkBar(double v) { int n = Math.Min(5, (int)Math.Floor(Math.Max(0, Math.Min(1, v)) * 5 + 1e-9)); return new string('■', n) + new string('□', 5 - n); }
+        (string line, string hint)? RiceGuide(string st)
+        {
+            var S = State.S; List<Piece> ps = st == "board" ? S.board : st == "bowl" ? S.bowl.pieces : st == "pot" ? S.pot.pieces : null; if (ps == null) return null;
+            var ks = ps.Where(p => p.ing == "kome").ToList(); if (ks.Count == 0) return null;
+            double dry = ks.Sum(p => p.dry > 0 ? p.dry : p.w), rin = ks.Min(p => p.rinsed);
+            if (st == "board") return ("ご飯：①米をボウルに移そう", "米をタップして「移す」→「ボウル」。ボウルで研ぐと、おいしく炊けるよ");
+            if (st == "bowl")
+            {
+                bool gu = ps.Any(p => p.ing != "kome" && p.form != "liquid");
+                if (rin >= 2.5) return ("ご飯：④炊こう（よく研げました）", gu ? "具も一緒に「炊飯器へ」で、炊き込みご飯になるよ" : "「炊飯器へ」を押すとかんたん。鍋で炊くなら、米をタップして「移す」→「鍋」（具や醤油を入れると炊き込みご飯）");
+                var B = S.bowl; bool wat = B.pool.water > 1 && B.pool.comp.Keys.All(k => k == "water");
+                if (!wat) return ("ご飯：②研ぐための水を入れよう", "下の「調味料」タブから水を入れよう");
+                return ($"ご飯：③米を研ごう {TkBar(rin / 3)}", "ボウルの中を、指でぐるぐる円を描くようになぞろう");
+            }
+            var Q = S.pot; double need = Math.Round(dry * 1.35, MidpointRounding.AwayFromZero), have = Q.pool.water + ks.Sum(p => p.absorb);
+            bool cooking = ks.Any(p => p.absorb > 1);
+            if (!cooking && have < dry * 1.2) return ($"ご飯：⑤水を入れよう（今 {Math.Round(have, MidpointRounding.AwayFromZero)}ml／目安 {need}ml）", $"米 {Math.Round(dry, MidpointRounding.AwayFromZero)}g には、水 {need}ml くらい。「調味料」タブから入れよう。具や醤油を入れると炊き込みご飯になるよ");
+            if (!Q.lid || Q.heat == 0) return ("ご飯：⑥フタをして火をつけよう", (Q.lid ? "" : "「フタをする」を押して、") + "下の「火力」を中火（5〜6）にしよう。フタをしないと、芯が残りやすいよ");
+            double pr = ks.Min(p => Math.Min(1, p.cookR));
+            return ($"ご飯：炊いています {TkBar(pr)}", "フタをしたまま待とう。水がなくなると炊きあがるよ");
+        }
         (string line, string hint, string msg) StStatus(string st)
+        {
+            var rg = RiceGuide(st); if (rg != null) return (rg.Value.line, rg.Value.hint, null);
+            if (st == "pot")
+            {
+                var rd = State.S.pot.pieces.FirstOrDefault(p => p.ing == "rice" && p.murashiDone && p.absorb > 0); if (rd != null) return ($"{Kitchen.PieceName(rd)}：蒸らせました（つやつや）", "「量って盛る」で茶碗に盛るか、「完成！」を押そう", null);
+                var rc = State.S.pot.pieces.FirstOrDefault(p => p.ing == "rice" && p.cooked && !p.murashiDone && p.absorb > 0); if (rc != null) return ($"{Kitchen.PieceName(rc)}が炊けた！", "火を止めて、フタをしたまま5分おく（蒸らす）と、つやつやになるよ。「量って盛る」で茶碗へ", $"{Kitchen.PieceName(rc)}が炊けた！ 火を止めて蒸らそう");
+            }
+            return StStatus0(st);
+        }
+        (string line, string hint, string msg) StStatus0(string st)
         {
             var S = State.S; var h = new List<string>();
             List<Piece> ps = st == "board" ? S.board : st == "pan" ? S.pan.pieces : st == "pot" ? S.pot.pieces : st == "oven" ? S.oven.pieces : st == "sushi" ? S.sushi.pieces : st == "plate" ? S.plate.pieces : null;
