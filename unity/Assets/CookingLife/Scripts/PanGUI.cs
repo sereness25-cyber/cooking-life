@@ -326,6 +326,7 @@ namespace CookingLife
             if (DrawDough(p, pc, scale)) return;
             var I = p.I; var pr = Db.ProfOf(p.ing);
             float w = Mathf.Max(3, (float)p.fw * scale), h = Mathf.Max(3, (float)p.fh * scale);
+            if (DrawRiceArt(p, pc, w, h)) return;
             var sp = Kitchen.PieceSprite(p);
             double br = p.brT;
             var tints = new List<Color>();

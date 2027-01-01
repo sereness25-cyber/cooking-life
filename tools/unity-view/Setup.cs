@@ -124,7 +124,7 @@ static class Setup
                     }
                 }
                 break;
-            case "rice-board": case "rice-bowl": case "rice-pot": case "tk-put": case "tk-pot":   // ご飯の案内と炊き込みご飯（takikomi.js）
+            case "rice-board": case "rice-bowl": case "rice-pot": case "rice-boil": case "rice-done": case "tk-put": case "tk-pot":   // ご飯の案内と炊き込みご飯（takikomi.js）
                 {
                     app.Go("kitchen");
                     Piece Kome(double rin) { var q = Kitchen.MakePieces("kome", 150, 3, 100)[0]; q.rinsed = rin; return q; }
@@ -133,6 +133,8 @@ static class Setup
                     if (scene == "rice-board") { S.board.Add(Kome(0)); Set("station", "board"); }
                     else if (scene == "rice-bowl") { S.bowl.pieces.Add(Kome(1.2)); Wat(S.bowl.pool, "water", 300, 300); Set("station", "bowl"); }
                     else if (scene == "rice-pot") { S.pot.pieces.Add(Kome(3)); Set("station", "pot"); }
+                    else if (scene == "rice-boil") { var q = Kome(3); q.cookR = .3; q.absorb = 100; S.pot.pieces.Add(q); S.pot.T = 98; Set("station", "pot"); }
+                    else if (scene == "rice-done") { S.pot.pieces.Add(Kitchen.MakePieces("rice", 300, 3, 100)[0]); Set("station", "pot"); }
                     else if (scene == "tk-put") { S.bowl.pieces.Add(Kome(3)); Gu(S.bowl.pieces, "maitake", 50); Wat(S.bowl.pool, "soy", 8, 5); Set("station", "bowl"); Call("RcPutSheet", "bowl"); }
                     else
                     {

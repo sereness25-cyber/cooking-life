@@ -524,6 +524,7 @@ namespace CookingLife
             var I = p.I; var pc = ToPx(p.x, p.y);
             if (p.sushi != null || p.dump != null || p.sheet || p.wrap || p.ing == "teuchi") { DrawCooked(p, pc, bs); return; }
             float w = Mathf.Max(3, (float)p.fw * bs), h = Mathf.Max(3, (float)p.fh * bs);
+            if (DrawRiceArt(p, pc, w, h)) return;
             var sp = Kitchen.PieceSprite(p);
             if (sp != null && Db.HasSpr(sp.key))
             {
@@ -539,6 +540,25 @@ namespace CookingLife
             var col = Ui.Hex(I?.col ?? "#cccccc");
             Ui.Fill(new Rect(pc.x - w / 2 + 2, pc.y - h / 2 + 3, w, h), new Color(0, 0, 0, .28f));
             Ui.Fill(new Rect(pc.x - w / 2, pc.y - h / 2, w, h), col);
+        }
+
+        /// <summary>米とご飯のユーザーの絵（ブラウザ版 sushi.js の riceArt と同じ）：まな板・ボウルは炊く前の米、鍋は「入れた米 → 炊いている途中 → 炊き上がり」</summary>
+        bool DrawRiceArt(Piece p, Vector2 pc, float w, float h)
+        {
+            string kk = null;
+            if (p.ing == "kome" && (station == "board" || station == "bowl") && p.cookR <= .02 && p.absorb <= 0) kk = station == "board" ? "ue_kome_board" : "ue_kome_bowl";
+            else if (p.ing == "kome" && station == "pot") kk = p.cookR > .02 || State.S.pot.T > 55 ? "ue_kome_boil" : "ue_kome_pot";
+            else if (p.ing == "rice" && station == "pot") kk = "ue_rice_pot";
+            if (kk == null || !Db.HasSpr(kk)) return false;
+            // 鍋・ボウルの米は、入れ物の底の大きさに合わせる
+            if (station == "pot")
+            {
+                // 鍋の食材は、その場所を中心に縦を縮めて描いている（PotGUI）。鍋の中心に、上から見た丸で描くと、縮んで鍋の内側と同じだ円になる
+                var C = PotPx(0, 0); float R = 102 * qs; var c2 = new Vector2(C.x, pc.y + (C.y - pc.y) / PotKy);
+                return DrawSpr(new Kitchen.Spr { key = kk, clip = true }, p, c2, R * 2, R * 2, false, false, 1f);
+            }
+            if (station == "bowl") { float R = 102 * bws; return DrawSpr(new Kitchen.Spr { key = kk }, p, bowlC, R * 2, R * 2, false, false, 1f); }
+            return DrawSpr(new Kitchen.Spr { key = kk }, p, pc, w, h, false, false, 1.1f);
         }
 
         /// <summary>スプライトを描く（ブラウザ版 drawSpriteTinted と同じ大きさ・切り出し）</summary>

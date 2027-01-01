@@ -472,7 +472,29 @@ updateActions = function () {
 
 // ---------- drawing ----------
 const _spriteDraw = spriteDraw;
-spriteDraw = function (g, p, s, w, h, view, br) { if (p.sushi || p.dump || p.wrap || p.sheet || p.ing === 'tofu' || p.ing === 'kome' || p.ing === 'teuchi') return false; return _spriteDraw(g, p, s, w, h, view, br); };
+// 米とご飯のユーザーの絵：まな板・ボウルは炊く前の米、鍋は「入れた米 → 炊いている途中 → 炊き上がり」
+function riceArtKey(p) {
+  const st = UI.station;
+  if (p.ing === 'kome') {
+    if (st === 'board' || st === 'bowl') return !(p.cookR > .02) && !(p.absorb > 0) ? (st === 'board' ? 'ue_kome_board' : 'ue_kome_bowl') : null;
+    if (st === 'pot') { const Q = K().pot; return p.cookR > .02 || (Q && Q.T > 55) ? 'ue_kome_boil' : 'ue_kome_pot'; }
+  }
+  if (p.ing === 'rice' && st === 'pot') return 'ue_rice_pot';
+  return null;
+}
+function riceArt(g, p, w, h) {
+  const k = riceArtKey(p); if (!k) return false; const im = SPR.extra[k]; if (!im) return false;
+  const ar = im.width / im.height, st = UI.station;
+  if ((st === 'pot' || st === 'bowl') && p.fw > 0) {
+    // 鍋・ボウルの米は、入れ物の底の大きさに合わせる（鍋の内側 110・ボウルの底 112。鍋の食材は 0.9 倍で描かれる）
+    const sP = w / p.fw, R = st === 'pot' ? 104 / .9 * sP : 102 * sP;
+    const dw = R * 2, dh = st === 'pot' ? dw : dw / ar;   // 鍋は画面が斜めにつぶれるので、上から見た丸で描く
+    g.save(); g.rotate(-(p.rot || 0)); g.translate(-p.x * sP, -p.y * sP); g.drawImage(im, -dw / 2, -dh / 2, dw, dh); g.restore(); return true;
+  }
+  let dw = w * 1.1, dh = dw / ar; if (dh > h * 1.25) { dh = h * 1.25; dw = dh * ar; }
+  g.drawImage(im, -dw / 2, -dh / 2, dw, dh); return true;
+}
+spriteDraw = function (g, p, s, w, h, view, br) { if (riceArt(g, p, w, h)) return true; if (p.sushi || p.dump || p.wrap || p.sheet || p.ing === 'tofu' || p.ing === 'kome' || p.ing === 'teuchi') return false; return _spriteDraw(g, p, s, w, h, view, br); };
 const _specialDraw = specialDraw;
 specialDraw = function (g, p, s, w, h, R, base, br, lk) {
   if (p.sushi) { drawSushi(g, p, s, w, h, R, br); return true; }
@@ -485,6 +507,7 @@ specialDraw = function (g, p, s, w, h, R, base, br, lk) {
 };
 const _drawPile = drawPile;
 drawPile = function (g, p, s, w, h, R, base, br, lk) {
+  if (riceArt(g, p, w, h)) return;
   if (p.ing === 'kome') { const n = Math.min(p.n, 260); const ck = clamp(p.cookR || 0, 0, 1); for (let i = 0; i < n; i++) { const a = R() * 6.283, rr = Math.sqrt(R()) * .5; g.save(); g.translate(Math.cos(a) * rr * w, Math.sin(a) * rr * h); g.rotate(R() * 6.283); g.fillStyle = rgb(brownCol(mixc([236, 232, 218], [250, 249, 244], ck), br * (R() + .5), p), .9); g.beginPath(); g.ellipse(0, 0, Math.max(1.1, 2.2 * s * (1 + ck * .3)), Math.max(.7, 1.1 * s * (1 + ck * .3)), 0, 0, 7); g.fill(); g.restore(); } return; }
   if (p.ing === 'ikura' || p.ing === 'tobiko') { const n = Math.min(p.n, 120); for (let i = 0; i < n; i++) { const a = R() * 6.283, rr = Math.sqrt(R()) * .48; const r = (p.ing === 'ikura' ? 2.6 : 1.2) * s; g.fillStyle = radial(g, r * 2, r * 2, hx(ING[p.ing].col), .5, -.2); g.beginPath(); g.arc(Math.cos(a) * rr * w, Math.sin(a) * rr * h, Math.max(1, r), 0, 7); g.fill(); } return; }
   return _drawPile(g, p, s, w, h, R, base, br, lk);
