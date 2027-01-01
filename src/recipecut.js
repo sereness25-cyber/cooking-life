@@ -83,6 +83,7 @@ const RECIPE_CUT2 = {
   kurozu: { 'pork': 'ぶつ切り|角切り|大きめの角切り' }
 };
 for (const [rid, m] of Object.entries(RECIPE_CUT2)) RECIPE_CUT[rid] = Object.assign(RECIPE_CUT[rid] || {}, m);
+if (typeof DON_CUT === 'object') for (const [rid, m] of Object.entries(DON_CUT)) RECIPE_CUT[rid] = Object.assign(RECIPE_CUT[rid] || {}, m);   // 丼（donburi.js）
 for (const [rid, m] of Object.entries(RECIPE_CUT)) { const r = RECIPE[rid]; if (!r) continue; for (const n of r.need) if (m[n.i]) n.c = m[n.i]; }
 // 切り方がちがう材料の一覧（入っていない材料・切っていないと判定できない材料は数えない）
 function rcutWrong(r, f) {

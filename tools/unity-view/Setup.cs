@@ -108,6 +108,24 @@ static class Setup
                 Board("p_loin", "knife", 200);
                 Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == "cube"));
                 ((HashSet<int>)Get("sel")).Clear(); break;
+            case "don":   // 丼の料理（donburi.js）：いくつか作って、ブラウザ版と同じ料理になるか
+                {
+                    var T = new (string name, (string id, double g, string m, double[] d)[] ps)[] {
+                        ("カツ丼", new[] { ("p_loin", 100.0, "fry", (double[])null), ("panko", 8.0, "fry", null), ("egg", 40.0, "boil", null), ("rice", 150.0, "", null), ("soy", 4.0, "", null), ("onion", 20.0, "boil", new double[] { 40, 20, 3 }) }),
+                        ("豚丼", new[] { ("p_bara", 70.0, "pan", new double[] { 60, 30, 3 }), ("rice", 150.0, "", null), ("soy", 5.0, "", null), ("sugar", 4.0, "", null) }),
+                        ("鉄火丼", new[] { ("tuna", 60.0, "raw", new double[] { 60, 30, 3 }), ("rice", 150.0, "", null), ("soy", 3.0, "", null) }),
+                        ("海鮮丼", new[] { ("salmon", 30.0, "raw", new double[] { 60, 30, 3 }), ("tai_se", 30.0, "raw", new double[] { 60, 30, 3 }), ("rice", 150.0, "", null), ("soy", 3.0, "", null) }),
+                        ("麻婆丼", new[] { ("tofu", 80.0, "boil", new double[] { 18, 18, 18 }), ("mince", 30.0, "pan", null), ("rice", 150.0, "", null), ("doubanjiang", 3.0, "", null) }),
+                        ("牛丼", new[] { ("beef", 60.0, "boil", new double[] { 60, 30, 3 }), ("onion", 30.0, "boil", new double[] { 40, 20, 3 }), ("rice", 100.0, "", null), ("soy", 4.0, "", null) }) };
+                    foreach (var (nm, list) in T)
+                    {
+                        var ps = new List<Piece>();
+                        foreach (var (id, g, m, d) in list) foreach (var q in Kitchen.MakePieces(id, g, 2, 100)) { if (m == "raw") { q.maxCore = 20; q.core = 10; } else if (m != "") { q.hist[m] = 30; q.maxCore = 90; q.core = 80; } if (d != null) { q.cut = true; q.dims = (double[])d.Clone(); } ps.Add(q); }
+                        var ev = Eval.Evaluate(ps, null, null);
+                        System.Console.Error.WriteLine($"DON {nm}: {ev.name} {ev.matchScore:0.000}");
+                    }
+                }
+                break;
             case "rcut":   // 料理の材料の切り方（recipecut.js）：牛丼を薄切り・ぶつ切り・丸ごとで判定して、レシピの表示も見る
                 {
                     foreach (var (nm, d) in new[] { ("薄切り", new double[] { 60, 30, 3 }), ("ぶつ切り", new double[] { 40, 25, 18 }), ("丸ごと", null) })
