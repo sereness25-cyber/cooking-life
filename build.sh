@@ -8,4 +8,5 @@ V=$(cat unity/Assets/Resources/CookingLife/version.txt | tr -d ' \n')
 node --check /tmp/cooking-life-all.js && echo SYNTAX_OK
 # アプリ版（GitHub Pages の docs/）にも同じものを置く
 cp cooking-life.html docs/index.html
+python3 tools/split-docs.py
 echo "$V" > docs/version.txt
