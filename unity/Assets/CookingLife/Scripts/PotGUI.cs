@@ -59,7 +59,7 @@ namespace CookingLife
             if (Tab(new Rect(x + (b4 + 6) * 2, y, b4, 44), Q.lid ? "フタを取る" : "フタをする", Q.lid, 13)) { Q.lid = !Q.lid; State.Save(); }
             if (Ui.Button(new Rect(x + (b4 + 6) * 3, y, b4, 44), Q.boilMode == "oil" ? "引き上げる" : "量って盛る", 13, true, Q.pieces.Count > 0 || Q.pool.w > 2)) LadleSheet();
             y += 50;
-            float b3 = (w - 12) / 3;
+            float b3 = (w - 18) / 4;   // 4つめは「完成！」（Complete.cs）
             if (Q.pool.water > 15)
             { if (Ui.Button(new Rect(x, y, b3, 44), "湯を切る", 14)) { var wv = Q.pool.w; Q.pool = new Pool(); State.Save(); Toast($"湯を切った（{Math.Round(wv)}ml）"); } }
             else if (Q.oil > 0 && Q.pieces.Count == 0)
@@ -67,6 +67,7 @@ namespace CookingLife
             if (Tab(new Rect(x + b3 + 6, y, b3, 44), Q.steamer ? "せいろを外す" : "せいろをのせる", Q.steamer, 13)) { Q.steamer = !Q.steamer; Toast(Q.steamer ? "せいろをのせた。お湯をわかしてフタをすると蒸せます" : "せいろを外した"); State.Save(); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 44), Q.pieces.Count > 0 && sel.Count == Q.pieces.Count ? "選択を解除" : "全選択", 14, false, Q.pieces.Count > 0))
             { if (sel.Count == Q.pieces.Count) sel.Clear(); else foreach (var p in Q.pieces) sel.Add(p.id); }
+            CmpBtn(new Rect(x + (b3 + 6) * 3, y, b3, 44), "pot", Q.pieces.Count > 0 || (Q.pool.w > 2 && Q.boilMode != "oil"));
             if (S.layoutOwned.Contains("sousvide") && Q.pool.water > 15)   // 低温調理器（facil.js）
             { y += 50; if (Tab(new Rect(x, y, w, 44), Q.sv ? "低温調理を止める" : "低温調理 63℃", Q.sv, 14)) { Q.sv = !Q.sv; S.LogStep(Q.sv ? "低温調理（63℃）を始める" : "低温調理を止める"); State.Save(); } }
         }

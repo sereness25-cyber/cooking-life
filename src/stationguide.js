@@ -41,10 +41,10 @@ const STG = {
     { name: '軍艦・いなり・手巻き', in: '酢飯・海苔や油揚げ・具', how: '「軍艦にする」「いなりにする」「手巻きにする」', next: 'できたら盛り付けへ' }
   ] },
   plate: { title: '盛り付けでできること', defs: [
-    { name: '盛り付ける', in: '焼いたり煮たりした料理', how: 'それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます', next: '並べたら「完成！」' },
+    { name: '盛り付ける', in: '焼いたり煮たりした料理', how: 'それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます', next: '並べたら「完成！」で仕上げる' },
     { name: '皿をえらぶ', in: '—', how: '「平皿」「深皿」「茶碗」「どんぶり」を押して切りかえ', next: 'スープは深皿、ご飯は茶碗、丼ものはどんぶりが合うよ' },
     { name: 'ソースをかける', in: '煮汁・ケチャップなど', how: '「ソース」にして、指でなぞってかけます', next: '見た目も点数に入るよ' },
-    { name: '完成！', in: '盛り付けた料理', how: '「完成！」を押す', next: '点数が出るよ。いい料理はレシピに保存できる' }
+    { name: '完成！→提供する', in: '盛り付けた料理', how: '「完成！」で料理に仕上げてから、「提供する」を押す', next: '点数が出るよ。条件がそろっていないと失敗した料理になるので気をつけよう' }
   ] }
 };
 const stgHave = ([id, n]) => ING[id] && (ING[id].free || invAmt(id) >= n);
@@ -170,6 +170,7 @@ function stgStatus(st) {
   if (st === 'plate') {
     const L = X; if (!ps.length && L.pool.w < 1) { L.tasted = false; return ['皿は空です', '各機材の「皿に盛る」で料理を移そう']; }
     const t = Math.round(dishTemp(L)); const cold = t < 45 && ps.some(p => p.maxCore > 70);
+    if (typeof plateDone === 'function' && plateDone(L)) return ['盛り付け：②「提供する」', cold ? '冷めてきた…早めに「提供する」' : `${L.done.name}ができています。「提供する」で出そう`];
     if (!L.tasted) return ['盛り付け：①味見しよう', cold ? '冷めてきた…早めに「完成！」' : '「味見」で味をたしかめよう。なぞって動かすと並べられるよ'];
     return ['盛り付け：②仕上げて「完成！」', cold ? '冷めてきた…早めに「完成！」' : '味が足りなければ「調味料」から塩などをかけよう。できたら「完成！」'];
   }
@@ -208,7 +209,7 @@ doTaste = function (st) { const r = _doTasteS.apply(this, arguments); if (st ===
 // 料理完成の画面が開いているあいだは、知らせを画面の中に小さく並べる（点数やボタンにかぶせない）
 function resNotesBox() {
   const m = $('#modal'); const box = m && !m.hidden && m.querySelector('.box'); const e = box && box.querySelector('.eyebrow');
-  if (!e || e.textContent !== '料理完成') return null;
+  if (!e || e.textContent !== '提供する料理') return null;
   let n = box.querySelector('.res-notes'); if (!n) { n = document.createElement('div'); n.className = 'res-notes'; n.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin:8px 0 4px'; box.firstElementChild.after(n); }
   return n;
 }

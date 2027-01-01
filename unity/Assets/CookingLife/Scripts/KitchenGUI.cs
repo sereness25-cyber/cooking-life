@@ -119,7 +119,7 @@ namespace CookingLife
             }
             else { kmAt = new Rect(x, y, w, 0); KmPanel(kmR, ss); y += kmUsedH + 8; }
             // 下のボタン
-            float b2 = (w - 12) / 4;
+            float b2 = (w - 16) / 5;   // 5つめは「完成！」（Complete.cs）
             TutMark("drawer", new Rect(x, y, b2, 52));
             if (Ui.Button(new Rect(x, y, b2, 52), "食材を出す", 14, true)) DrawerSheet();
             if (Ui.Button(new Rect(x + b2 + 4, y, b2, 52), "調味料", 14, true, sel.Count > 0)) SeasonSheet("board");   // 食材を選んでいるときだけ   // 調味料もポップアップで（ユーザーの希望）
@@ -127,6 +127,7 @@ namespace CookingLife
             { if (sel.Count == S.board.Count) sel.Clear(); else foreach (var p in S.board) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b2 + 4) * 3, y, b2, 52), "まな板を洗う", 13, S.boardDirty))
             { S.boardDirty = false; S.debris.Clear(); State.Save(); Toast("まな板を洗って、皮などのくずを捨てた"); }
+            CmpBtn(new Rect(x + (b2 + 4) * 4, y, b2, 52), "board", S.board.Count > 0);
             y += 58; RcButtons(x, y, w, "board");   // まな板の米を炊飯器へ
         }
 
@@ -637,7 +638,7 @@ namespace CookingLife
                 }
                 else if (ptrKind == "peel" && ptrHit != null)
                 {
-                    if (ptrHit.peel == null) { Toast($"{ptrHit.I.name}は皮をむかなくても大丈夫です"); ptrKind = "none"; }
+                    if (ptrHit.peel == null) { Toast(ptrHit.ing == "egg" && ptrHit.form == "egg" ? "卵は、ゆでてから殻をむこう" : $"{ptrHit.I.name}は皮をむかなくても大丈夫です"); ptrKind = "none"; }
                     else { var m = Kitchen.Peel(ptrHit, d.magnitude / bs); if (m != null) Toast(m); }
                 }
                 ptrLast = e.mousePosition; e.Use(); return;

@@ -26,7 +26,7 @@ namespace CookingLife
                     hi = s => station != "pan" ? "st:pan" : "panArea", arrow = "卵を下になぞる" },
                 new TutStep { t = "火をつける", h = "「火力」のつまみを右に動かそう（4〜5くらいが中火）", ok = s => s.pan.heat > 0 || s.plate.pieces.Count > 0, hi = s => station != "pan" ? "st:pan" : "heat" },
                 new TutStep { t = "焼けたら皿に盛る", h = "白身が白くなったら「皿に盛る」を押そう", ok = s => s.plate.pieces.Count > 0 || s.plate.pool.w > 0, hi = s => station != "pan" ? "st:pan" : "toplate" },
-                new TutStep { t = "「完成！」で点数を見る", h = "「完成！」を押すと、料理の点数が出るよ", ok = s => s.dishes > s.tut.d0, hi = s => station != "plate" ? "st:plate" : "finish" },
+                new TutStep { t = "「完成！」→「提供する」で点数を見る", h = "「完成！」で料理に仕上げてから、「提供する」を押すと点数が出るよ", ok = s => s.dishes > s.tut.d0, hi = s => station != "plate" ? "st:plate" : "finish" },
                 new TutStep { t = "食材ショップで買う", h = "ホームに戻って「食材ショップ」で何か買ってみよう", ok = s => s.tut.bought, hi = s => screen == "hub" ? "card:shop" : screen == "shop" ? "" : "back" },
                 new TutStep { t = "次の日へ", h = "ホームの「一日を終える」を押すと、次の日になるよ", ok = s => s.day > s.tut.day0, hi = s => screen == "hub" ? "endday" : "back" },
                 new TutStep { t = "レストランを開店する", h = "「レストラン」を開いて、開店しよう（メニューはあとで登録できる）", ok = s => s.rest.open, rest = true, hi = s => screen == "hub" ? "card:rest" : screen == "rest" ? "svc" : "back" },

@@ -108,6 +108,28 @@ static class Setup
                 Board("p_loin", "knife", 200);
                 Kitchen.EzCutSelected(S.board.ToList(), Kitchen.EzSty.First(s => s.k == "cube"));
                 ((HashSet<int>)Get("sel")).Clear(); break;
+            case "cmp-pot": case "cmp-sheet": case "cmp-plate": case "cmp-fail":   // 料理の完成（complete.js）：鍋で完成 → お知らせ → 盛り付けで「提供する」
+                {
+                    app.Go("kitchen");
+                    void Put(List<Piece> to, string id, double g, string m, double[] d) { foreach (var q in Kitchen.MakePieces(id, g, 2, 100)) { if (m == "raw") { q.maxCore = 20; q.core = 10; } else if (m != "") { q.hist[m] = 30; q.maxCore = 90; q.core = 80; } if (d != null) { q.cut = true; q.dims = (double[])d.Clone(); } q.x = 0; q.y = 0; to.Add(q); } }
+                    if (scene == "cmp-fail") { Put(S.pan.pieces, "p_loin", 100, "raw", null); Set("station", "pan"); Call("CompleteAt", "pan"); }
+                    else
+                    {
+                        Put(S.plate.pieces, "rice", 100, "", null);
+                        Put(S.pot.pieces, "beef", 60, "boil", new double[] { 60, 30, 3 }); Put(S.pot.pieces, "onion", 30, "boil", new double[] { 40, 20, 3 }); Put(S.pot.pieces, "soy", 4, "", null);
+                        Set("station", "pot");
+                        if (scene != "cmp-pot") Call("CompleteAt", "pot");
+                        if (scene == "cmp-plate") Call("CloseSheet");
+                        System.Console.Error.WriteLine($"CMP done={S.plate.done?.name} failed={S.plate.done?.failed} isDone={Cook.IsPlateDone(S.plate)}");
+                    }
+                }
+                break;
+            case "egg-peel":   // ゆで卵の殻をむく（complete.js）：左＝ゆでた殻つき、右＝むいたもの
+                {
+                    app.Go("kitchen"); Set("station", "board"); Set("boardMode", "peel");
+                    for (int i = 0; i < 2; i++) { var q = Kitchen.MakePieces("egg", 60, 2, 100)[0]; for (int k = 0; k < 60; k++) Cook.HeatPiece(q, 100, 100, "boil", 10); q.x = i == 0 ? -60 : 60; q.y = 0; if (i == 1) q.peel = 1; S.board.Add(q); System.Console.Error.WriteLine($"EGG peel={q.peel} core={q.maxCore:0}"); }
+                }
+                break;
             case "don":   // 丼の料理（donburi.js）：いくつか作って、ブラウザ版と同じ料理になるか
                 {
                     var T = new (string name, (string id, double g, string m, double[] d)[] ps)[] {

@@ -36,11 +36,12 @@ namespace CookingLife
             else { kmAt = sr; BowlSelPanel(bowlR, ss); }   // 選んだ食材の「移す・する」は調理台のすぐ下に出す（調理台の食材が隠れないように）
             y += ss.Count == 0 ? selH + 8 : kmUsedH + 8;
             var mix = B.pieces.FirstOrDefault(p => p.look == "mix");
-            float b3 = (w - 12) / 3;
+            float b3 = (w - 18) / 4;   // 4つめは「完成！」（Complete.cs）
             IngSeaBtns(new Rect(x, y, b3, 48), "bowl");
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 48), B.pieces.Count > 0 && sel.Count == B.pieces.Count ? "選択を解除" : "全選択", 14, false, B.pieces.Count > 0))
             { if (sel.Count == B.pieces.Count) sel.Clear(); else foreach (var p in B.pieces) sel.Add(p.id); }
             if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 48), "分割して成形", 14, false, mix != null && mix.form == "paste")) ShapeSheet(mix);
+            CmpBtn(new Rect(x + (b3 + 6) * 3, y, b3, 48), "bowl", B.pieces.Count > 0 || B.pool.w > 2);
             y += 54;
             if (mix != null && B.pieces.Count == 1 && mix.comp.Keys.All(c => Db.I(c)?.IsSeason ?? false))
             { if (Ui.Button(new Rect(x, y, w, 40), "オリジナル調味料として保存", 14, true)) SaveSauceSheet(mix); y += 46; }

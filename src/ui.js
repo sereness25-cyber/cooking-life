@@ -782,13 +782,13 @@ function onMove(e) {
     if (!(dt < 350 && tdy < -20)) { const [mx, my] = toMM(st, x, y); const p = pt.hit; p.x = mx + pt.off[0]; p.y = my + pt.off[1]; const r = Math.hypot(p.x, p.y), R = 118 - Math.min(p.fw, p.fh) / 3; if (r > R) { p.x *= R / r; p.y *= R / r; } }
   } else if (pt.kind === 'peel' && pt.hit) {
     const p = pt.hit; const I = ING[p.ing];
-    if (p.peel == null) { toastOnce('nopeel' + p.ing, `${I.name}は皮をむかなくても大丈夫です`); pt.kind = 'none'; return; }
+    if (p.peel == null) { if (p.ing === 'egg' && p.form === 'egg') toastOnce('nopeelegg', '卵は、ゆでてから殻をむこう'); else toastOnce('nopeel' + p.ing, `${I.name}は皮をむかなくても大丈夫です`); pt.kind = 'none'; return; }
     const G = geo(st); const d = Math.hypot(dx, dy) / G.s;
     const perim = Math.PI * (p.fw + p.fh) / 2;
     const before = p.peel; p.peel = clamp(p.peel + d / (perim * 1.6) * KNIVES[S.tools.knife].peel, 0, 1);
     const dp = p.peel - before;
     if (dp > 0) { const loss = (I.peel || .05) * dp * (1.35 - lvl(S.skills.knife) * .04); scalePiece(p, 1 - loss); if (Math.random() < .5) addParticle('chip', x, y, I.skin || I.col); addXP('knife', dp * 3); }
-    if (before < 1 && p.peel >= 1) { const sk = { onion: 'p_onion_skin', potato: 'p_potato_skin', garlic: 'p_onion_skin' }[p.ing]; if (sk) { const B = K().board; B.debris = B.debris || []; B.debris.push({ key: sk, x: clamp(p.x + p.fw * .9, -190, 190), y: clamp(p.y + 20, -120, 120), w: 90 }); } toast(`${I.name}の皮をむいた`); logStep(`${I.name}の皮をむく`); }
+    if (before < 1 && p.peel >= 1) { const sk = { onion: 'p_onion_skin', potato: 'p_potato_skin', garlic: 'p_onion_skin' }[p.ing]; if (sk) { const B = K().board; B.debris = B.debris || []; B.debris.push({ key: sk, x: clamp(p.x + p.fw * .9, -190, 190), y: clamp(p.y + 20, -120, 120), w: 90 }); } const sk2 = p.ing === 'egg' ? '殻' : '皮'; toast(`${I.name}の${sk2}をむいた`); logStep(`${I.name}の${sk2}をむく`); }
   } else if (pt.kind === 'stir') {
     const G = geo(st); const cx = G.cx, cy = G.cy;
     const ang = Math.atan2((y - cy) / G.ky, x - cx);
@@ -1057,7 +1057,7 @@ function finishDish() {
   const clsPill = ev.cls === '調理失敗' ? 'bad' : ev.cls === '定番料理' ? 'ok' : 'warn';
   const cm = tasteComments(ev.c).slice(0, 4);
   const canServe = S.rest.open && S.rest.cust.length;
-  const b = modal(`<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">料理完成</div><span class="pill ${clsPill}">${ev.cls}</span>${ev.match && ev.cls !== '創作料理' ? ` <span class="pill">一致：${esc(RECIPE[ev.match].name)} ${Math.round(ev.matchScore * 100)}%</span>` : ''}</div><div style="text-align:right"><div class="big num">${ev.total}<span style="font-size:18px">/100</span></div></div></div>
+  const b = modal(`<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">提供する料理</div><span class="pill ${clsPill}">${ev.cls}</span>${ev.match && ev.cls !== '創作料理' ? ` <span class="pill">一致：${esc(RECIPE[ev.match].name)} ${Math.round(ev.matchScore * 100)}%</span>` : ''}</div><div style="text-align:right"><div class="big num">${ev.total}<span style="font-size:18px">/100</span></div></div></div>
     <div id="snapHost" style="border-radius:12px;overflow:hidden"></div>
     <label class="muted" for="dname" style="font-size:12px">料理名（自由に命名できます）</label><input type="text" id="dname" maxlength="24" value="${esc(ev.name)}">
     <div class="score">${sub.map(([n, v, m]) => `<span>${n}</span><div class="tr"><i style="width:${v / m * 100}%"></i></div><span class="num">${r1(v)}/${m}</span>`).join('')}</div>

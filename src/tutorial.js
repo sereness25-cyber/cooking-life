@@ -14,7 +14,7 @@ const TUT_STEPS = [
   { t: '卵を割る', h: 'フライパンの上の卵を、指で下にスワイプすると割れるよ', ok: () => { const e = tutEgg('pan'); return !!e && (e.cracked || e.form !== 'egg'); }, hi: () => UI.station !== 'pan' ? ['[data-st="pan"]'] : ['#cvwrap'], arrow: '卵を下にスワイプ' },
   { t: '火をつける', h: '「火力」のつまみを右に動かそう（4〜5くらいが中火）', ok: () => K().pan.heat > 0 || K().plate.pieces.length > 0, hi: () => UI.station !== 'pan' ? ['[data-st="pan"]'] : ['#heatR'] },
   { t: '焼けたら皿に盛る', h: '白身が白くなったら「皿に盛る」を押そう', ok: () => { const L = K().plate; return L.pieces.length > 0 || (L.pool && L.pool.w > 0); }, hi: () => UI.station !== 'pan' ? ['[data-st="pan"]'] : ['[data-a="toplate"]'] },
-  { t: '「完成！」で点数を見る', h: '「完成！」を押すと、料理の点数が出るよ', ok: () => S.dishes > S.tut.d0, hi: () => UI.station !== 'plate' ? ['[data-st="plate"]'] : ['[data-a="finish"]'] },
+  { t: '「完成！」→「提供する」で点数を見る', h: '「完成！」で料理に仕上げてから、「提供する」を押すと点数が出るよ', ok: () => S.dishes > S.tut.d0, hi: () => UI.station !== 'plate' ? ['[data-st="plate"]'] : ['[data-a="finish"],[data-a="cmp"]'] },
   { t: '食材ショップで買う', h: 'ホームに戻って「食材ショップ」で何か買ってみよう', ok: () => !!S.tut.bought, hi: () => UI.screen === 'hub' ? ['#hub [data-go="shop"]'] : UI.screen === 'shop' ? [] : ['#modal [data-go="shop"]', '#modal [data-go="hub"]', '#menuBtn'] },
   { t: '次の日へ', h: 'ホームの「一日を終える」を押すと、次の日になるよ', ok: () => S.day > S.tut.day0, hi: () => UI.screen === 'hub' ? ['#endDay'] : ['#modal [data-go="hub"]', '#menuBtn'] },
   { t: 'レストランを開店する', h: '「レストラン」を開いて、開店しよう（メニューはあとで登録できる）', ok: () => !!S.rest.open, rest: true, hi: () => UI.screen === 'hub' ? ['#hub [data-go="rest"]'] : UI.screen === 'rest' ? ['#svc'] : ['#modal [data-go="rest"]', '#menuBtn'] }

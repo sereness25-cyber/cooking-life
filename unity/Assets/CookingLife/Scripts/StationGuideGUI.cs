@@ -42,10 +42,10 @@ namespace CookingLife
                 new StDef { name = "巻き寿司", inn = "海苔・酢飯・具", how = "「巻きすで巻く」→ 上になぞる →「切り分ける」", next = "切ったら盛り付けへ", note = null, items = null },
                 new StDef { name = "軍艦・いなり・手巻き", inn = "酢飯・海苔や油揚げ・具", how = "「軍艦にする」「いなりにする」「手巻きにする」", next = "できたら盛り付けへ", note = null, items = null } }),
             ["plate"] = ("盛り付けでできること", new[] {
-                new StDef { name = "盛り付ける", inn = "焼いたり煮たりした料理", how = "それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます", next = "並べたら「完成！」", note = null, items = null },
+                new StDef { name = "盛り付ける", inn = "焼いたり煮たりした料理", how = "それぞれの機材で「皿に盛る」を押して移し、指でなぞって並べます", next = "並べたら「完成！」で仕上げる", note = null, items = null },
                 new StDef { name = "皿をえらぶ", inn = "—", how = "「平皿」「深皿」「茶碗」「どんぶり」を押して切りかえ", next = "スープは深皿、ご飯は茶碗、丼ものはどんぶりが合うよ", note = null, items = null },
                 new StDef { name = "ソースをかける", inn = "煮汁・ケチャップなど", how = "「ソース」にして、指でなぞってかけます", next = "見た目も点数に入るよ", note = null, items = null },
-                new StDef { name = "完成！", inn = "盛り付けた料理", how = "「完成！」を押す", next = "点数が出るよ。いい料理はレシピに保存できる", note = null, items = null } }),
+                new StDef { name = "完成！→提供する", inn = "盛り付けた料理", how = "「完成！」で料理に仕上げてから、「提供する」を押す", next = "点数が出るよ。条件がそろっていないと失敗した料理になるので気をつけよう", note = null, items = null } }),
         };
         static readonly string[] StNoodle = { "pasta", "udon", "soba", "ramen", "somen", "chukamen" };
         static bool StCooked(Piece p) => StNoodle.Contains(p.ing) ? p.soft >= .8 : p.maxCore >= 72;
@@ -227,6 +227,7 @@ namespace CookingLife
             {
                 var L = S.plate; if (ps.Count == 0 && L.pool.w < 1) return ("皿は空です", "各機材の「皿に盛る」で料理を移そう", null);
                 double t = Math.Round(Cook.DishTemp(L)); bool cold = t < 45 && ps.Any(p => p.maxCore > 70);
+                if (Cook.IsPlateDone(L)) return ("盛り付け：②「提供する」", cold ? "冷めてきた…早めに「提供する」" : $"{L.done.name}ができています。「提供する」で出そう", null);
                 return ("盛り付け：仕上げて「完成！」", cold ? "冷めてきた…早めに「完成！」" : "味が足りなければ「調味料」から塩などをかけよう。できたら「完成！」", null);
             }
             return (null, null, null);

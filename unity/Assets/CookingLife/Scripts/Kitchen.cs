@@ -540,7 +540,7 @@ namespace CookingLife
             {
                 string sk = p.ing == "onion" || p.ing == "garlic" ? "p_onion_skin" : p.ing == "potato" ? "p_potato_skin" : null;
                 if (sk != null) State.S.debris.Add(new Debris { key = sk, x = Clamp(p.x + p.fw * .9, -190, 190), y = Clamp(p.y + 20, -120, 120), w = 90 });
-                return $"{I.name}の皮をむいた";
+                return $"{I.name}の{(p.ing == "egg" ? "殻" : "皮")}をむいた";
             }
             return null;
         }
@@ -644,7 +644,7 @@ namespace CookingLife
                 }
                 return null;
             }
-            if (p.ing == "egg" && p.form == "egg") return new Spr { key = p.cut ? "egg_boiled" : "n_egg_brown" };
+            if (p.ing == "egg" && p.form == "egg") return new Spr { key = p.cut ? "egg_boiled" : (p.peel ?? 0) >= 1 && Img.Spr("n_egg_peeled") != null ? "n_egg_peeled" : "n_egg_brown" };   // 殻をむいたゆで卵は白い卵（complete.js）
             if (p.ing == "pasta") return new Spr { key = "noodle_raw" };
             if (I.wholeFish && (p.filleted || p.look == "fillet"))   // おろした魚（spriteuse.js と同じ）
             {

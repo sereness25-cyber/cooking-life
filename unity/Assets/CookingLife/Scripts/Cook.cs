@@ -58,12 +58,13 @@ namespace CookingLife
         public bool decoPipe, decoDust; public int decoTop;   // デザート台の飾り（Dessert.cs）
         public List<Speck> specks = new List<Speck>();
         public double[] poolPos = { 0, 0 };
+        public PlateDone done;   // 完成させた料理（Complete.cs）。盛り付けで何か変えたら、完成させなおす
         public bool awarded;   // 完成で経験値をもらった（同じ皿で何度ももらえない）
     }
     public class Sauce { public double[] c; public double w; public List<double[]> pts = new List<double[]>(); }
     public class Speck { public double x, y, r; public string c; }
 
-    public static class Cook
+    public static partial class Cook
     {
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
         static double Rand() => Kitchen.Rng.NextDouble();
@@ -79,6 +80,12 @@ namespace CookingLife
 
         // ================= 1つのピースを温める =================
         public static void HeatPiece(Piece p, double Tb, double Tt, string mode, double dt)
+        {
+            HeatPiece0(p, Tb, Tt, mode, dt);
+            // ゆで卵の殻をむく（complete.js）：殻つきの卵に中まで火が通ったら（70℃以上）、まな板の「皮をむく」でむける
+            if (p.ing == "egg" && p.form == "egg" && p.peel == null && p.maxCore >= 70) p.peel = 0;
+        }
+        static void HeatPiece0(Piece p, double Tb, double Tt, string mode, double dt)
         {
             var I = p.I; var pr = Db.ProfOf(p.ing);
             double th = Thick(p); bool liquidish = p.form == "liquid";
@@ -978,12 +985,12 @@ namespace CookingLife
         {
             string Sc(Sauce c) => $"{{\"c\":[{string.Join(",", c.c.Select(N))}],\"w\":{N(c.w)},\"pts\":[{string.Join(",", c.pts.Select(q => "[" + N(q[0]) + "," + N(q[1]) + "]"))}]}}";
             string Sp(Speck k) => $"{{\"x\":{N(k.x)},\"y\":{N(k.y)},\"r\":{N(k.r)},\"c\":\"{k.c}\"}}";
-            return $"{{\"type\":\"{L.type}\",\"deco\":{{\"pipe\":{(L.decoPipe ? 1 : 0)},\"top\":{L.decoTop},\"dust\":{(L.decoDust ? 1 : 0)}}},\"awarded\":{(L.awarded ? "true" : "false")},\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
+            return $"{{\"type\":\"{L.type}\",\"deco\":{{\"pipe\":{(L.decoPipe ? 1 : 0)},\"top\":{L.decoTop},\"dust\":{(L.decoDust ? 1 : 0)}}},\"awarded\":{(L.awarded ? "true" : "false")},\"done\":{DoneJson(L.done)},\"poolPos\":[{N(L.poolPos[0])},{N(L.poolPos[1])}],\"pool\":{PoolJson(L.pool)},\"sauceP\":{(L.sauceP == null ? "null" : PoolJson(L.sauceP))},\"sauces\":[{string.Join(",", L.sauces.Select(Sc))}],\"specks\":[{string.Join(",", L.specks.Select(Sp))}],\"pieces\":[{string.Join(",", L.pieces.Select(Kitchen.ToJson))}]}}";
         }
         public static PlateState PlateFrom(object o)
         {
             var L = new PlateState(); if (J.O(o) == null) return L;
-            L.type = J.S(o, "type", "flat"); L.awarded = J.B(o, "awarded");
+            L.type = J.S(o, "type", "flat"); L.awarded = J.B(o, "awarded"); L.done = DoneFrom(J.G(o, "done"));
             var dc = J.G(o, "deco"); if (J.O(dc) != null) { L.decoPipe = J.B(dc, "pipe"); L.decoTop = (int)J.D(dc, "top"); L.decoDust = J.B(dc, "dust"); }
             var pp = J.L(J.G(o, "poolPos")); if (pp.Count == 2) L.poolPos = new[] { (double)pp[0], (double)pp[1] };
             if (J.O(J.G(o, "pool")) != null) L.pool = PoolFrom(J.G(o, "pool"));
@@ -1012,4 +1019,29 @@ namespace CookingLife
             return P;
         }
     }
+
+    // 料理の完成（Complete.cs / complete.js）
+    /// <summary>盛り付けで完成させた料理（そのときのピースと汁の量）</summary>
+    public class PlateDone { public List<int> ids = new List<int>(); public double pw; public string name, rid; public bool failed; }
+
+    public static partial class Cook
+    {
+        /// <summary>盛り付けの料理が、完成させたときのままか（ブラウザ版 plateDone）</summary>
+        public static bool IsPlateDone(PlateState L)
+        {
+            var d = L.done; if (d == null) return false;
+            if (L.pieces.Count != d.ids.Count || !L.pieces.All(p => d.ids.Contains(p.id))) return false;
+            return Math.Abs(L.pool.w - d.pw) < 1.5;
+        }
+        public static string DoneJson(PlateDone d) => d == null ? "null" : $"{{\"ids\":[{string.Join(",", d.ids)}],\"pw\":{N(d.pw)},\"name\":{Q(d.name)},\"rid\":{(d.rid == null ? "null" : Q(d.rid))},\"failed\":{(d.failed ? "true" : "false")}}}";
+        static string Q(string s) => s == null ? "null" : "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        public static PlateDone DoneFrom(object o)
+        {
+            if (J.O(o) == null) return null;
+            var d = new PlateDone { pw = J.D(o, "pw"), name = J.S(o, "name", "料理"), rid = J.S(o, "rid", null), failed = J.B(o, "failed") };
+            foreach (var v in J.L(J.G(o, "ids"))) d.ids.Add((int)(double)v);
+            return d;
+        }
+    }
+
 }

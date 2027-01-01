@@ -76,7 +76,12 @@ namespace CookingLife
             if (Ui.Button(new Rect(x + b3 + 6, y, b3, 50), "皿を空にする", 14, false, L.pieces.Count > 0 || L.pool.w > 0 || L.sauces.Count > 0))
                 Ask("皿の料理を捨てますか？", "捨てる", () => { var t = L.type; S.waste += L.pieces.Count; S.plate = new PlateState { type = t }; sel.Clear(); State.Save(); Toast("皿を空にした"); });
             TutMark("finish", new Rect(x + (b3 + 6) * 2, y, b3, 50));
-            if (Ui.Button(new Rect(x + (b3 + 6) * 2, y, b3, 50), "完成！", 18, true, L.pieces.Count > 0 || L.pool.w > 2)) FinishDish();
+            {   // 完成させる前は「完成！」、完成させたあとは「提供する」（Complete.cs）。C-1グランプリは、いままでどおり
+                var fr = new Rect(x + (b3 + 6) * 2, y, b3, 50); bool hasP = L.pieces.Count > 0 || L.pool.w > 2;
+                if (C1.On) { if (Ui.Button(fr, "完成！", 18, true, hasP)) FinishDish(); }
+                else if (Cook.IsPlateDone(L)) { string lb = $"提供する（{L.done.name}）"; if (Ui.Button(fr, lb, FitFont(lb, b3 - 10, 16), true)) FinishDish(); }
+                else if (Ui.Button(fr, "完成！", 18, true, hasP)) CompleteAt("plate");
+            }
             if (dz)
             {   // デザート台：のせる・ふる
                 float b4 = (w - 12) / 3;
