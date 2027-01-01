@@ -554,8 +554,10 @@ namespace CookingLife
             if (station == "pot")
             {
                 // 鍋の食材は、その場所を中心に縦を縮めて描いている（PotGUI）。鍋の中心に、上から見た丸で描くと、縮んで鍋の内側と同じだ円になる
-                var C = PotPx(0, 0); float R = 102 * qs; var c2 = new Vector2(C.x, pc.y + (C.y - pc.y) / PotKy);
-                return DrawSpr(new Kitchen.Spr { key = kk, clip = true }, p, c2, R * 2, R * 2, false, false, 1f);
+                // 鍋の口（内側 105）を基準に、段階で変える：入れた米は底に小さく平たく、炊いている途中は少し上、炊き上がりは口の近くまでふくらむ（ブラウザ版 RICE_POT_LV と同じ：大きさ・下へのずれ・平たさ）
+                float sz = kk == "ue_kome_pot" ? .85f : kk == "ue_kome_boil" ? .9f : .95f, dy = kk == "ue_kome_pot" ? .25f : kk == "ue_kome_boil" ? .17f : .08f, fl = kk == "ue_kome_pot" ? .5f : kk == "ue_kome_boil" ? .62f : .8f;
+                float R = 105 * qs; float cy = potC.y + R * dy; var c2 = new Vector2(potC.x, pc.y + (cy - pc.y) / PotKy);
+                return DrawSpr(new Kitchen.Spr { key = kk, clip = true }, p, c2, R * 2 * sz, R * 2 * sz * fl, false, false, 1f);
             }
             if (station == "bowl") { float R = 102 * bws; return DrawSpr(new Kitchen.Spr { key = kk }, p, bowlC, R * 2, R * 2, false, false, 1f); }
             return DrawSpr(new Kitchen.Spr { key = kk }, p, pc, w, h, false, false, 1.1f);

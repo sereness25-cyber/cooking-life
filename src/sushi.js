@@ -482,13 +482,19 @@ function riceArtKey(p) {
   if (p.ing === 'rice' && st === 'pot') return 'ue_rice_pot';
   return null;
 }
+const RICE_POT_LV = { ue_kome_pot: [.85, .25, .5], ue_kome_boil: [.9, .17, .62], ue_rice_pot: [.95, .08, .8] };
 function riceArt(g, p, w, h) {
   const k = riceArtKey(p); if (!k) return false; const im = SPR.extra[k]; if (!im) return false;
   const ar = im.width / im.height, st = UI.station;
   if ((st === 'pot' || st === 'bowl') && p.fw > 0) {
-    // 鍋・ボウルの米は、入れ物の底の大きさに合わせる（鍋の内側 110・ボウルの底 112。鍋の食材は 0.9 倍で描かれる）
-    const sP = w / p.fw, R = st === 'pot' ? 104 / .9 * sP : 102 * sP;
-    const dw = R * 2, dh = st === 'pot' ? dw : dw / ar;   // 鍋は画面が斜めにつぶれるので、上から見た丸で描く
+    // 鍋・ボウルの米は、入れ物の大きさに合わせる
+    if (st === 'pot') {
+      // 鍋は鍋の口（内側 110）を基準に、段階で変える：入れた米は底に小さく平たく、炊いている途中は少し上、炊き上がりは口の近くまでふくらむ
+      const G = geo('pot'), sP = w / p.fw, Rr = 110 * G.s, lv = RICE_POT_LV[k];   // lv：大きさ・下へのずれ・平たさ
+      const dw = Rr * 2 * lv[0], dh = dw * lv[2];   // 鍋は画面が斜めにつぶれるので、上から見た形で描く
+      g.save(); g.rotate(-(p.rot || 0)); g.translate(-p.x * sP, -p.y * sP - potLY(G.s) / G.ky + Rr * lv[1] / G.ky); g.drawImage(im, -dw / 2, -dh / 2, dw, dh); g.restore(); return true;
+    }
+    const sP = w / p.fw, R = 102 * sP, dw = R * 2, dh = dw / ar;   // ボウルの底（112）に合わせる
     g.save(); g.rotate(-(p.rot || 0)); g.translate(-p.x * sP, -p.y * sP); g.drawImage(im, -dw / 2, -dh / 2, dw, dh); g.restore(); return true;
   }
   let dw = w * 1.1, dh = dw / ar; if (dh > h * 1.25) { dh = h * 1.25; dw = dh * ar; }
