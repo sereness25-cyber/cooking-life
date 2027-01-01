@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.83.2';</script>
+<script>var CL_VER='0.83.3';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -19652,14 +19652,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>#modal .box.sheet.ip-sheet
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#dl [data-sea]'); if (b && tp && tp.moved) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 // 長押しで注いでいる間は、指に隠れないように、ボタンの上に今の量を大きく出す（ユーザーの希望）
-//  ・はかりがあるときは 0.1g まで、ないときは「約○g」（目分量）
+//  ・はかりがあるときは 0.1g まで。ないときは量を出さない
 function holdBubble(h) {
   let d = document.getElementById('holdAmt');
   if (!h) { if (d) d.remove(); return; }
   if (!d) { d = document.createElement('div'); d.id = 'holdAmt'; document.body.appendChild(d); }
   const I = ING[h.id] || {}, u = I.unit === 'ml' ? 'ml' : 'g';
-  const amt = S.tools && S.tools.scale ? `${r1(h.g)}${u}` : `約${Math.max(0, Math.round(h.g))}${u}`;
-  d.innerHTML = `<small>${esc(I.name || '')}を注いでいます</small><b>${amt}</b>`;
+  // はかり（デジタルスケール）がないときは、量は出さない（ユーザーの希望。はかりは「調理器具・設備」で買える）
+  d.innerHTML = S.tools && S.tools.scale ? `<small>${esc(I.name || '')}を注いでいます</small><b>${r1(h.g)}${u}</b>` : `<small>${esc(I.name || '')}を注いでいます</small><em>はかりがあると量がわかります</em>`;
   // 指の少し上に出す（指の位置がわからないときは、ボタンの上）
   const r = h.px == null && h.el && h.el.isConnected ? h.el.getBoundingClientRect() : null;
   const x = h.px != null ? h.px : r ? r.left + r.width / 2 : innerWidth / 2, y = h.py != null ? h.py - 46 : r ? r.top - 14 : innerHeight / 2;
@@ -19668,6 +19668,7 @@ function holdBubble(h) {
 document.head.insertAdjacentHTML('beforeend', `<style>
 #holdAmt{position:fixed;z-index:9999;transform:translate(-50%,-100%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:140px;padding:8px 16px 9px;border-radius:16px;background:rgba(26,17,9,.94);border:2px solid #f2c063;color:#f4e6c8;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #holdAmt small{font-size:12px;color:#d8bf8f}
+#holdAmt em{font-style:normal;white-space:nowrap;font-size:12px;color:#d8bf8f;opacity:.85}
 #holdAmt b{font-size:30px;line-height:1.1;color:#f2c063;font-variant-numeric:tabular-nums}
 </style>`);
 // ボタンなどを長押ししても、iPhone の文字選択や拡大鏡・メニューが出ないようにする（入力欄は別。ユーザーの希望）
