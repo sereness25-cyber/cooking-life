@@ -362,7 +362,7 @@ namespace CookingLife
                     if (p.cookR >= 1 && Q.pool.water < 6)
                     {
                         double ratio = p.absorb / p.dry;
-                        p.riceQ = Bell(ratio, 1.05, 1.45) * (p.rinsed >= 2.5 ? 1 : .82) * (p.brB > 1.1 ? .6 : 1);
+                        p.riceQ = Bell(ratio, 1.05, 1.45) * RinseQ(p.rinsed) * (p.brB > 1.1 ? .6 : 1);
                         p.ing = "rice"; p.comp = new Dictionary<string, double> { ["rice"] = p.w }; p.form = "grain"; p.moist = 1; p.cooked = true; p.maxCore = Math.Max(p.maxCore, 95);
                         msg = $"ご飯が炊けた（水加減 {ratio.ToString("0.00", CultureInfo.InvariantCulture)}倍・{(p.riceQ > .85 ? "ふっくら" : ratio < 1.05 ? "芯が残り気味" : ratio > 1.45 ? "やわらかすぎ" : "まずまず")}）";
                     }
@@ -891,6 +891,9 @@ namespace CookingLife
         }
 
         // ================= 調味料 =================
+        /// <summary>研いだ量で、炊き上がりの出来が変わる（数値は仮）。研がない 0.7 → 3回で 1。研ぎすぎると米が割れて少し下がる</summary>
+        public static double RinseQ(double r) { if (r < 2.5) return .7 + .3 * r / 2.5; if (r <= 4.5) return 1; return Math.Max(.85, 1 - (r - 4.5) * .05); }
+        public static string RinseWord(double r) => r < .5 ? "研いでいないので、ぬかのにおいが残ります" : r < 1.5 ? "少しだけ研げています" : r < 2.5 ? "もう少しでよく研げます" : r <= 4.5 ? "よく研げています" : "研ぎすぎて、米が少し割れています";
         public static string Approx(Ing I, double g)
         {
             double t = I.tsp; if (g < t * .25) return "少々";

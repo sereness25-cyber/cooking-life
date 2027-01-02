@@ -36,7 +36,7 @@ namespace CookingLife
             Sheet("炊飯器で炊く", a =>
             {
                 float x = a.x, w = a.width, y = a.y;
-                string t = $"米 {Math.Round(g)}g。" + (rin >= 2.5 ? "よく研げています。" : "まだよく研げていません。ボウルで水を入れて、円を描いて3回研ぐと、おいしく炊けます。");
+                string t = $"米 {Math.Round(g)}g。" + $"{Cook.RinseWord(rin)}（炊き上がりのおいしさ {Math.Round(Cook.RinseQ(rin) * 100)}%）。" + (rin < 2.5 ? "ボウルで水を入れて、円を描いて3回研ぐと、おいしく炊けます。" : rin > 4.5 ? "研ぎすぎると米が割れるので、3回くらいがちょうどいいです。" : "");
                 float th = Ui.TextH(t, w, 13); Ui.Text(new Rect(x, y, w, th), t, 13, Ui.Muted); y += th + 8;
                 if (st == "bowl")
                 {

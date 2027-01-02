@@ -15,7 +15,7 @@ function rcPutSheet(st) {
   if (rcBusy()) return toast('炊飯器にご飯が入っています。先に「炊飯器から盛る」で取り出そう');
   const g = ks.reduce((a, p) => a + (p.dry || p.w), 0), rin = Math.min(...ks.map(p => p.rinsed || 0));
   let sel = 1;
-  const b = modal(`<h3>炊飯器で炊く</h3><p class="muted" style="margin:0 0 8px">米 ${Math.round(g)}g。${rin >= 2.5 ? 'よく研げています。' : 'まだよく研げていません。ボウルで水を入れて、円を描いて3回研ぐと、おいしく炊けます。'}</p>
+  const b = modal(`<h3>炊飯器で炊く</h3><p class="muted" style="margin:0 0 8px">米 ${Math.round(g)}g。${rinseWord(rin)}（炊き上がりのおいしさ ${Math.round(rinseQ(rin) * 100)}%）。${rin < 2.5 ? 'ボウルで水を入れて、円を描いて3回研ぐと、おいしく炊けます。' : rin > 4.5 ? '研ぎすぎると米が割れるので、3回くらいがちょうどいいです。' : ''}</p>
     <div class="muted" style="font-size:12px;margin-bottom:4px">水加減</div><div class="row" id="rcW">${RC_WATER.map(([n, r], i) => `<button class="btn ${i === sel ? 'pri' : ''}" data-w="${i}">${n}<br><small>水 ${Math.round(g * r)}ml</small></button>`).join('')}</div>
     <p class="muted" style="font-size:12px">炊けるまで約${Math.round(rcLeft0() / 60)}分。炊いている間も、ほかの料理ができます。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">やめる</button><button class="btn pri" data-x="ok">炊く</button></div>`);
@@ -36,7 +36,7 @@ function rcTick(dt) {
   R.t += dt * (typeof facHas === 'function' && facHas('ricecooker') ? 1.6 : 1);
   if (R.t >= RC_DUR) {
     R.on = false; R.done = true; R.w = R.g + R.water;
-    R.qual = (R.rinse >= 2.5 ? 1 : .82);
+    R.qual = rinseQ(R.rinse);
     addSpec('shari', 4); toast(`炊飯器のご飯が炊けました（${RC_WATER.find(x => x[1] === R.ratio)?.[0] || 'ふつう'}）。「炊飯器から盛る」で取り出せます`, 4000);
   }
 }

@@ -40,7 +40,7 @@ namespace CookingLife
             if (State.S == null) return null; var r = R; if (!r.on) return null;
             r.t += dt * Speed;
             if (r.t < Dur) return null;
-            r.on = false; r.done = true; r.w = r.g + r.water; r.qual = r.rinse >= 2.5 ? 1 : .82;
+            r.on = false; r.done = true; r.w = r.g + r.water; r.qual = Cook.RinseQ(r.rinse);
             State.S.AddSpec("shari", 4);
             if (r.mixPs != null) { r.mixW = r.w; return "炊き込みご飯が炊けました！「炊飯器から盛る」で取り出せます"; }
             return $"炊飯器のご飯が炊けました（{WaterName(r.ratio)}）。「炊飯器から盛る」で取り出せます";
