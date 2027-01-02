@@ -46,10 +46,10 @@ namespace CookingLife
             y += 56;
             var nq = Field(new Rect(x, y, w - 120, 38), rq, rtab == "mine" ? "料理名・食材で探す" : "料理名・ジャンル・食材で探す");
             if (nq != rq) { rq = nq; scroll = Vector2.zero; }
-            string[] sorts = rtab == "mine" ? new[] { "new", "score", "name" } : new[] { "def", "found", "score" };
-            string[] sortN = rtab == "mine" ? new[] { "新しい順", "点数順", "名前順" } : new[] { "ふつう", "発見済み", "最高点順" };
+            string[] sorts = rtab == "mine" ? new[] { "new", "score", "name" } : new[] { "def", "found" };   // 図鑑では最高点を出さない（ユーザーの希望）
+            string[] sortN = rtab == "mine" ? new[] { "新しい順", "点数順", "名前順" } : new[] { "ふつう", "発見済み" };
             string cur = rtab == "mine" ? rsMine : rsBook; int ci = Math.Max(0, Array.IndexOf(sorts, cur));
-            if (Ui.Button(new Rect(x + w - 114, y, 114, 38), sortN[ci], 13)) { var nx = sorts[(ci + 1) % 3]; if (rtab == "mine") rsMine = nx; else rsBook = nx; scroll = Vector2.zero; }
+            if (Ui.Button(new Rect(x + w - 114, y, 114, 38), sortN[ci], 13)) { var nx = sorts[(ci + 1) % sorts.Length]; if (rtab == "mine") rsMine = nx; else rsBook = nx; scroll = Vector2.zero; }
             y += 46;
             if (rtab == "mine") MineList(y); else BookList(y);
         }
@@ -141,13 +141,13 @@ namespace CookingLife
                 {
                     var r = list[i]; var rr = new Rect(x + (i % 2) * (cw + gap), yy + (i / 2) * (ch + gap), cw, ch);
                     if (rr.yMax < scroll.y - 10 || rr.y > scroll.y + viewH + 10) continue;
-                    bool lk = !D.ContainsKey(r.id);
+                    bool lk = !ShopLv.RecipeOpen(S, r.id);   // シルエットと「？？？」は、解放されていないレシピ（ユーザーの希望）
                     Ui.Box(rr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
                     Ui.Text(new Rect(rr.x + 8, rr.y + 4, rr.width - 16, 18), r.genre, 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
                     if (!ShopLv.RecipeOpen(S, r.id)) Ui.Text(new Rect(rr.x + 8, rr.y + 4, rr.width - 16, 18), $"Lv{ShopLv.RecipeLv(r.id)}で解放", 11, Ui.Muted, TextAnchor.MiddleRight, false);   // 店のレベル
                     DishPic(new Rect(rr.x + 8, rr.y + 24, rr.width - 16, 90), r, lk);
                     Ui.Text(new Rect(rr.x + 6, rr.y + 118, rr.width - 12, 26), lk ? "？？？" : r.name, r.name.Length > 9 && !lk ? 13 : 15, Ui.Ink, TextAnchor.MiddleCenter, false);
-                    string k = lk ? "ヒント：" + string.Join("＋", r.need.Take(2).Select(n => string.Join("/", n.ids.Select(IngName)))) : $"最高 {D[r.id]}点";
+                    string k = lk ? "ヒント：" + string.Join("＋", r.need.Take(2).Select(n => string.Join("/", n.ids.Select(IngName)))) : D.ContainsKey(r.id) ? "作ったことがあります" : "まだ作っていません";   // 最高点は出さない
                     Ui.Text(new Rect(rr.x + 6, rr.y + 146, rr.width - 12, 40), k, 11, lk ? Ui.Muted : Ui.Accent, TextAnchor.UpperCenter);
                     if (Ui.Hit(rr)) { var keep = r; Sheet(lk ? "？？？" : r.name, a => BookDetail(a, keep)); }
                 }
@@ -184,13 +184,13 @@ namespace CookingLife
 
         float BookDetail(Rect a, Recipe r)
         {
-            var S = State.S; float x = a.x, w = a.width, y = 4; bool lk = !S.discovered.ContainsKey(r.id);
+            var S = State.S; float x = a.x, w = a.width, y = 4; bool lk = !ShopLv.RecipeOpen(S, r.id);
             void Line(string t, int size = 14, Color? c = null) { float h = Ui.TextH(t, w, size) + 4; Ui.Text(new Rect(x, y, w, h), t, size, c ?? Ui.Ink); y += h + 4; }
-            Line(r.genre + (lk ? "" : $"　最高 {S.discovered[r.id]}点"), 13, Ui.Gold2);
+            Line(r.genre, 13, Ui.Gold2);
             if (r.spr != null && Img.Spr(r.spr) != null)
             {
                 DishPic(new Rect(x, y, w, Mathf.Min(200, w * .55f)), r, lk); y += Mathf.Min(200, w * .55f) + 4;
-                Line(lk ? "まだ作っていない料理：作ると、名前とできあがりの見本が見られます" : "完成見本", 11, Ui.Muted);
+                Line(lk ? $"店のレベル Lv{ShopLv.RecipeLv(r.id)} でレシピが手に入ると、名前とできあがりの見本が見られます" : "完成見本", 11, Ui.Muted);
             }
             Line("必要：" + string.Join("、", r.need.Select(n => string.Join("か", n.ids.Select(IngName)) + (n.c != null ? $"（{Eval.CutLabel(n.c)}）" : "") + (n.m != null && MethName.TryGetValue(n.m, out var mn) ? $"（{mn}）" : ""))), 13);
             if (r.opt.Count > 0) Line("あると良い：" + string.Join("、", r.opt.Select(IngName)), 13, Ui.Muted);
