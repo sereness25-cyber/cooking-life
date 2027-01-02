@@ -10,7 +10,8 @@ namespace CookingLife
         public static int Max = 1;
         public static readonly Dictionary<string, int> RecipeLvOf = new Dictionary<string, int>(), IngLvOf = new Dictionary<string, int>();
         public static (int from, int to)? Pending;
-        public static Action<string> Notify;   // お知らせ（App がつなぐ）   // レベルが上がったお知らせ（ほかのポップアップが閉じてから出す）
+        public static Action<string> Notify;
+        public static Func<bool> Bypass = () => false;   // C-1グランプリ中は鍵をかけない（App がつなぐ）   // お知らせ（App がつなぐ）   // レベルが上がったお知らせ（ほかのポップアップが閉じてから出す）
 
         public static void Load(object o)
         {

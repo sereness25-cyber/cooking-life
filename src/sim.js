@@ -532,6 +532,7 @@ function matchRecipe(f) {
   const mainW = main.reduce((a, k) => a + f.ingG[k], 0) || 1;
   let best = null, bs = -1;
   for (const r of RECIPES) {
+    if (typeof slSkip === 'function' && slSkip(r.id)) continue;   // 店のレベルでまだ解放されていないレシピ（shoplv.js）
     let tot = 0, got = 0;
     for (const n of r.need) {
       const ids = n.i.split('|');

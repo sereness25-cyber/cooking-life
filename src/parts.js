@@ -389,7 +389,7 @@ matchRecipe = function (f) {
   if (!f.raw || f.raw === f) { // no aliasing happened: part-level recipes already scored normally
     return res;
   }
-  for (const r of RECIPES) if (r.partLevel) { const s = scoreRecipeOn(r, f.raw) + .02; if (s > res.s) { res.s = s; res.r = r; } }
+  for (const r of RECIPES) if (r.partLevel && !(typeof slSkip === 'function' && slSkip(r.id))) { const s = scoreRecipeOn(r, f.raw) + .02; if (s > res.s) { res.s = s; res.r = r; } }
   return res;
 };
 

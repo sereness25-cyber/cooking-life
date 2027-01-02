@@ -25,6 +25,7 @@ namespace CookingLife
 
     public class DishEval
     {
+        public string slLocked;   // 店のレベルが足りなくて、当てはまらなかったレシピ
         /// <summary>同じ評価で、量と名前だけちがう1皿（まとめて作った料理を分けたとき）</summary>
         public DishEval CloneFor(double w, string nm) { var e = (DishEval)MemberwiseClone(); e.W = w; e.name = nm; return e; }
         public int total; public double taste, texture, aroma, look, tech, creat;
@@ -515,13 +516,23 @@ namespace CookingLife
             double extra = 0; foreach (var i in main) if (!allowed.Contains(i)) { double sh = f.ingG[i] / mainW; if (sh > .08) extra += sh > .3 ? .28 : .13; }
             return sc - Math.Min(.5, extra);
         }
-        public static (Recipe r, double s) MatchRecipe(Features f)
+        /// <summary>店のレベルでまだ解放されていないレシピに当てはまりそうだったとき、その id（shoplv.js の UI.slHit）</summary>
+        public static string LockedHit;
+        static bool SlSkip(Recipe r, bool all) => !all && !ShopLv.Bypass() && State.S != null && !ShopLv.RecipeOpen(State.S, r.id);
+        static (Recipe r, double s) MatchRecipe0(Features f, bool all)
         {
             Recipe best = null; double bs = -1;
-            foreach (var r in Db.Recipes) { double sc = ScoreRecipe(r, f); if (sc > bs) { bs = sc; best = r; } }
+            foreach (var r in Db.Recipes) { if (SlSkip(r, all)) continue; double sc = ScoreRecipe(r, f); if (sc > bs) { bs = sc; best = r; } }
             if (f.raw != null && f.raw != f)
-                foreach (var r in Db.Recipes) if (r.partLevel) { double s = ScoreRecipe(r, f.raw) + .02; if (s > bs) { bs = s; best = r; } }
+                foreach (var r in Db.Recipes) if (r.partLevel && !SlSkip(r, all)) { double s = ScoreRecipe(r, f.raw) + .02; if (s > bs) { bs = s; best = r; } }
             return (best, bs);
+        }
+        /// <summary>レシピがない料理は作れない：まだ解放されていないレシピには当てはめない（shoplv.js）</summary>
+        public static (Recipe r, double s) MatchRecipe(Features f)
+        {
+            var a = MatchRecipe0(f, true); var res = MatchRecipe0(f, false);
+            LockedHit = a.r != null && a.s >= .85 && !ShopLv.Bypass() && State.S != null && !ShopLv.RecipeOpen(State.S, a.r.id) ? a.r.id : null;
+            return res;
         }
         static string ShortName(string id) => ReplaceFirst(ReplaceFirst(ReplaceFirst(Db.I(id).name, "薄切り", ""), "切り身", ""), "ステーキ肉", "肉");
         public static string CreativeName(Features f)
@@ -741,7 +752,8 @@ namespace CookingLife
             ev.tech = Clamp(tech, 0, 15);
             // 分類
             foreach (var p in pieces) ev.unsafeL.AddRange(PieceSafe(p));
-            var mr = MatchRecipe(f);
+            var mr = MatchRecipe(f); string slHit = LockedHit;
+            if (slHit != null && (mr.r == null || mr.r.id != slHit)) ev.slLocked = slHit;
             string cls = mr.s >= .85 ? "定番料理" : mr.s >= .55 ? "アレンジ料理" : "創作料理";
             var nonSea = f.ingG.Keys.Where(k => MainIng(k) && k != "water").ToList();
             // 独創性（5）
@@ -769,6 +781,7 @@ namespace CookingLife
             ChefPts.Apply(ev); Makanai.Apply(ev); IngBonus.Apply(ev, pieces0, pool);
             { var rr = ev.match != null && Db.RecipeOf.TryGetValue(ev.match, out var r0) ? r0 : null;
               if (rr != null && ev.f != null && ev.cls != "調理失敗") foreach (var (id, cs, want) in CutWrong(rr, ev.f)) ev.notes.Add($"{Db.I(CutRawId(ev.f, id)).name}は{(want == "丸ごと" ? "切らずに使う" : want + "にする")}と、{rr.name}らしくなります（今は{cs}）"); }
+            if (ev.slLocked != null && ev.match != ev.slLocked) ev.notes.Add($"「{Db.RecipeOf[ev.slLocked].name}」のレシピはまだないので、この料理にはなりません（店のレベル Lv{ShopLv.RecipeLv(ev.slLocked)} で解放）");   // 店のレベル（shoplv.js：いちばん最後に足す）
             return ev;
         }
     }

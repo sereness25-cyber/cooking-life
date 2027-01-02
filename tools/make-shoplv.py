@@ -18,7 +18,8 @@ for r in d['R']:
     mt=max([min(tier(a) for a in x['i'].split('|')) for x in need] or [0])
     raw=any(x.get('m')=='raw' and min(tier(a) for a in x['i'].split('|'))>=1 for x in need)
     sc[r['id']]=mt*2+(1.5 if raw else 0)+len(need)*.9+len(ms)*.9+r['steps']*.15+GB.get(r['genre'],0)
-rs=sorted(d['R'],key=lambda r:(sc[r['id']],r['id']))
+PIN=['medamayaki','yudetamago']   # Lv1 に必ず入れる（ユーザーの希望）
+rs=sorted(d['R'],key=lambda r:(0 if r['id'] in PIN else 1, sc[r['id']],r['id']))
 PER=5; NL=(len(rs)+PER-1)//PER; lv={}
 for k,r in enumerate(rs): lv[r['id']]=1+k//PER
 il={}

@@ -40,6 +40,26 @@ function slLevelUp(b, a) {
   wrap('simStoreHour', 0); wrap('sellOne', 0);
 }
 if (typeof contestJudge === 'function') { const _cjSL = contestJudge; contestJudge = function () { const m0 = S.money; const r = _cjSL.apply(this, arguments); const d = S.money - m0; if (d > 0) shopXP(d / 100); return r; }; }
+// ---- レシピがない料理は作れない：まだ解放されていないレシピには当てはめない（創作料理などになる） ----
+let SL_ALL = false;
+function slSkip(id) { return !SL_ALL && !(typeof c1On === 'function' && c1On()) && !recipeOpen(id); }
+{
+  const _mrSL = matchRecipe;
+  matchRecipe = function (f) {
+    SL_ALL = true; let all; try { all = _mrSL.apply(this, arguments); } finally { SL_ALL = false; }
+    const res = _mrSL.apply(this, arguments);
+    UI.slHit = all && all.r && all.s >= .85 && !recipeOpen(all.r.id) && !(typeof c1On === 'function' && c1On()) ? all.r.id : null;
+    return res;
+  };
+  const _edSL = evaluateDish;
+  evaluateDish = function () {
+    UI.slHit = null; const ev = _edSL.apply(this, arguments);
+    if (ev && UI.slHit && ev.match !== UI.slHit) { ev.slLocked = UI.slHit; const r = RECIPE[UI.slHit]; if (Array.isArray(ev.notes)) ev.notes.push(`「${r.name}」のレシピはまだないので、この料理にはなりません（店のレベル Lv${recipeLv(r.id)} で解放）`); }
+    return ev;
+  };
+}
+// 完成したとき、レシピがなくて別の料理になったら知らせる
+if (typeof completeAt === 'function') { const _caSL = completeAt; completeAt = function () { const r = _caSL.apply(this, arguments); const L = K().plate; try { const ev = L && L.pieces.length ? evaluateDish(L.pieces, L.pool, L) : null; if (ev && ev.slLocked) toast(`「${RECIPE[ev.slLocked].name}」のレシピはまだありません。店のレベル Lv${recipeLv(ev.slLocked)} で作れるようになります`, 4500); } catch (e) { } return r; }; }
 // ---- 食材：解放されていないものは店で買えない ----
 { const _iaSL = ingAvail; ingAvail = function (id) { return ingOpen(id) && _iaSL(id); }; }
 // ---- 今ある食材で作れる料理：解放されたレシピだけ ----

@@ -10,7 +10,7 @@ namespace CookingLife
         /// <summary>レベルが上がったお知らせ。ほかのポップアップが出ていないときに出す</summary>
         void ShopLvNotice()
         {
-            ShopLv.Notify = Toast;
+            ShopLv.Notify = Toast; ShopLv.Bypass = () => C1.On;
             if (ShopLv.Pending == null || askText != null || sheetDraw != null || screen == "title") return;
             var (b, a) = ShopLv.Pending.Value; ShopLv.Pending = null;
             var rs = ShopLv.NewRecipes(b, a); var ings = ShopLv.NewIngs(b, a);

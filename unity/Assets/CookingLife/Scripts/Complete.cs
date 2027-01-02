@@ -46,6 +46,7 @@ namespace CookingLife
             sel.Clear();
             var ev = Eval.Evaluate(L.pieces, L.pool, L);
             if (ev == null) { Toast("お皿に料理がありません"); return; }
+            if (ev.slLocked != null) Toast($"「{Db.RecipeOf[ev.slLocked].name}」のレシピはまだありません。店のレベル Lv{ShopLv.RecipeLv(ev.slLocked)} で作れるようになります");   // 店のレベル（shoplv.js）
             // 失敗：生焼けなど安全でない／焦げ・出来が悪い／どのレシピにも近くない（いままでの創作料理）。アレンジ料理は完成
             string why = ev.unsafeL.Count > 0 ? "unsafe" : ev.cls == "調理失敗" ? "bad" : ev.cls == "創作料理" ? "norecipe" : null;
             bool ok = why == null;
