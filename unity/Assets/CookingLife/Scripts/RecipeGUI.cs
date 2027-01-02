@@ -194,8 +194,9 @@ namespace CookingLife
             }
             Line("必要：" + string.Join("、", r.need.Select(n => string.Join("か", n.ids.Select(IngName)) + (n.c != null ? $"（{Eval.CutLabel(n.c)}）" : "") + (n.m != null && MethName.TryGetValue(n.m, out var mn) ? $"（{mn}）" : ""))), 13);
             if (r.opt.Count > 0) Line("あると良い：" + string.Join("、", r.opt.Select(IngName)), 13, Ui.Muted);
-            for (int i = 0; i < r.steps.Count; i++) Line($"{i + 1}. {r.steps[i]}", 14);
-            Line("作り方は目安です。分量・順序・火加減は自由に変えられます。", 12, Ui.Muted);
+            if (!ShopLv.RecipeOpen(State.S, r.id)) Line($"手順は、このレシピが手に入ると見られます（店のレベル Lv{ShopLv.RecipeLv(r.id)} で解放）", 13, Ui.Muted);   // レシピがないと手順は見られない（ユーザーの希望）
+            else { for (int i = 0; i < r.steps.Count; i++) Line($"{i + 1}. {r.steps[i]}", 14);
+            Line("作り方は目安です。分量・順序・火加減は自由に変えられます。", 12, Ui.Muted); }
             y += 6;
             float bw = (w - 8) / 2;
             if (!ShopLv.RecipeOpen(State.S, r.id)) Ui.Button(new Rect(x, y, bw, 48), $"店のレベル Lv{ShopLv.RecipeLv(r.id)}で解放", 13, false, false);

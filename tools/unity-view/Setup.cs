@@ -276,6 +276,8 @@ static class Setup
             case "rstep":   // 手順を見ながら作る：目玉焼き、卵をフライパンに出して割ったところ（手順を開いて）
                 { S.guide = new GuideRef { type = "builtin", bid = "medamayaki" }; app.Go("kitchen"); Set("station", "pan"); Set("kt3Open", true); S.pan.heat = 5; Kitchen.TakeToBoard("egg", 1); var e = S.board.First(q => q.ing == "egg"); S.board.Remove(e); e.cracked = true; S.pan.pieces.Add(e); break; }
             case "shoplv-shop": app.Go("shop"); break;   // 店のレベル（shoplv.js）：店の画面の「まだ買えない食材」
+            case "lk-detail":   // レシピがないと手順は見られない：豚の角煮（Lv11）の図鑑の中身
+                { Set("rtab", "book"); app.Go("recipes"); var r = Db.RecipeOf["kakuni"]; app.Sheet("？？？", (System.Func<UnityEngine.Rect, float>)(a => (float)typeof(App).GetMethod("BookDetail", B).Invoke(app, new object[] { a, r }))); break; }
             case "shoplv-book": Set("rtab", "book"); app.Go("recipes"); break;   // レシピ図鑑の鍵
             case "shoplv-up": app.Go("hub"); ShopLv.XP(S, 150); break;   // レベルが上がったお知らせ
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;

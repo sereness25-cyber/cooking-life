@@ -1013,7 +1013,7 @@ function guideData() {
   if (g.type === 'builtin') {
     const r = RECIPE[g.id];
     const ings = r.need.map(n => { const ids = n.i.split('|'); const ok = ids.some(id => ING[id].free || invAmt(id) > 0 || K().board.pieces.concat(K().bowl.pieces, K().pan.pieces, K().pot.pieces).some(p => p.comp[id])); return { label: ids.map(id => ING[id].name).join('か') + (n.g >= 5 ? ` ${n.g}g〜` : ''), ok, ids }; });
-    return { name: S.discovered[r.id] == null ? '？？？（まだ作っていない料理）' : r.name, steps: r.steps, ings };
+    return { name: S.discovered[r.id] == null ? '？？？（まだ作っていない料理）' : r.name, steps: typeof recipeOpen === 'function' && !recipeOpen(r.id) && !(typeof c1On === 'function' && c1On()) ? [] : r.steps, ings };   // レシピがないと手順は見られない
   }
   const r = S.recipes.find(x => x.uid === g.id); if (!r) { S.guide = null; return { name: '', steps: [], ings: [] }; }
   return { name: r.name, steps: r.steps.slice(0, 14), ings: r.ings.filter(i => !(ING[i.id] || {}).free).map(i => ({ label: `${ING[i.id] ? ING[i.id].name : i.id} ${r1(i.g)}g`, ok: invAmt(i.id) > 0 || (ING[i.id] || {}).free, ids: [i.id] })) };
