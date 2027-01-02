@@ -10,7 +10,12 @@ block = '\n'.join(src[a:b + 1])
 assert html.count(block) == 1, 'SPRITE_EXTRA が見つかりません'
 html = html.replace(block, '')
 i = html.index('<script>')
-html = html[:i] + '<script src="sprite_extra.js"></script>\n' + html[i:]
+# 1ファイル 32MiB までなので、絵の行を半分ずつ2つのファイルに分ける（2つめは Object.assign で足す）
+lines = src[a + 1:b]; h = len(lines) // 2
+p1 = 'const SPRITE_EXTRA = {\n' + '\n'.join(lines[:h]) + '\n};\n'
+p2 = 'Object.assign(SPRITE_EXTRA, {\n' + '\n'.join(lines[h:]) + '\n});\n'
+html = html[:i] + '<script src="sprite_extra.js"></script>\n<script src="sprite_extra2.js"></script>\n' + html[i:]
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
-open(os.path.join(out, 'sprite_extra.js'), 'w', encoding='utf-8').write(block + '\n')
-for f in ('index.html', 'sprite_extra.js'): print(f, round(os.path.getsize(os.path.join(out, f)) / 1048576, 2), 'MiB')
+open(os.path.join(out, 'sprite_extra.js'), 'w', encoding='utf-8').write(p1)
+open(os.path.join(out, 'sprite_extra2.js'), 'w', encoding='utf-8').write(p2)
+for f in ('index.html', 'sprite_extra.js', 'sprite_extra2.js'): print(f, round(os.path.getsize(os.path.join(out, f)) / 1048576, 2), 'MiB')
