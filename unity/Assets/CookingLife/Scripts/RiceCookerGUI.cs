@@ -20,8 +20,10 @@ namespace CookingLife
             if (st == "plate" || st == "sushi" || st == "bowl")
             {
                 if (r.done && r.w >= 1) { if (Ui.Button(new Rect(x, y, w, 40), $"炊飯器から盛る（{Math.Round(r.w)}g）", 14, true)) RcTakeSheet(st); y += 46; }
-                else if (r.on) { Ui.Button(new Rect(x, y, w, 40), $"炊飯器：あと{Math.Max(1, Math.Ceiling(RiceCook.Left / 60))}分", 14, false, false); y += 46; }
+                else if (r.on) { Ui.Button(new Rect(x, y, w, 40), $"炊飯器：米{Math.Round(r.g)}g・あと{Math.Max(1, Math.Ceiling(RiceCook.Left / 60))}分", 14, false, false); y += 46; }
             }
+            else if (r.on || (r.done && r.w >= 1))   // まな板でも、炊飯器に入っている米が見えるように
+            { Ui.Text(new Rect(x, y, w, 30), r.on ? $"炊飯器：米{Math.Round(r.g)}gを炊いています・あと{Math.Max(1, Math.Ceiling(RiceCook.Left / 60))}分" : $"炊飯器：ご飯{Math.Round(r.w)}g（保温中）・盛り付けか寿司台で盛れます", 12, Ui.Muted, TextAnchor.MiddleLeft, false); y += 34; }
             return y - y0;
         }
 

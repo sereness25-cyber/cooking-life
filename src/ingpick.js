@@ -155,7 +155,9 @@ function holdBubble(h) {
   if (!d) { d = document.createElement('div'); d.id = 'holdAmt'; document.body.appendChild(d); }
   const I = ING[h.id] || {}, u = I.unit === 'ml' ? 'ml' : 'g';
   // はかり（デジタルスケール）がないときは、量は出さない（ユーザーの希望。はかりは「調理器具・設備」で買える）
-  d.innerHTML = S.tools && S.tools.scale ? `<small>${esc(I.name || '')}を注いでいます</small><b>${r1(h.g)}${u}</b>` : `<small>${esc(I.name || '')}を注いでいます</small><em>はかりがあると量がわかります</em>`;
+  // 量は、もともと入っていた分との合計を大きく出す（ユーザーの希望）。いま注いだ分は小さく
+  if (h.base == null) { const e = vesselSea(UI.station).find(([k]) => k === h.id); h.base = e ? e[1] : 0; }
+  d.innerHTML = S.tools && S.tools.scale ? `<small>${esc(I.name || '')}を注いでいます（${ST_NAME[UI.station] || ''}の合計）</small><b>${r1(h.base + h.g)}${u}</b><em>いま注いだ分 +${r1(h.g)}${u}</em>` : `<small>${esc(I.name || '')}を注いでいます</small><em>はかりがあると量がわかります</em>`;
   // 指の少し上に出す（指の位置がわからないときは、ボタンの上）
   const r = h.px == null && h.el && h.el.isConnected ? h.el.getBoundingClientRect() : null;
   const x = h.px != null ? h.px : r ? r.left + r.width / 2 : innerWidth / 2, y = h.py != null ? h.py - 46 : r ? r.top - 14 : innerHeight / 2;
@@ -234,7 +236,28 @@ updateDrawer = function () {
   return r;
 };
 // 選んだ食材と、ついている調味料・衣（調味料のポップアップの上に出す）
+// ボウル・鍋・フライパンに、いま入っている調味料（水は数えない）。[[id, g], ...] を多い順に
+function vesselSea(st) {
+  const X = K()[st]; if (!X || !X.pool) return [];
+  const m = {};
+  for (const [k, g] of Object.entries(X.pool.comp || {})) if (k !== 'water' && ING[k] && ING[k].kind === 'season' && g >= .05) m[k] = (m[k] || 0) + g;
+  if (st === 'pan') for (const [k, g] of Object.entries(X.fats || {})) if (ING[k] && g >= .05) m[k] = (m[k] || 0) + g;
+  return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}
+// 量の書き方：はかりがあれば 0.1g まで、なければ「小さじ1くらい」のような目安（まな板の表示と同じ）
+function seaAmt(id, g) { const I = ING[id] || {}; return S.tools && S.tools.scale ? r1(g) + (I.unit === 'ml' ? 'ml' : 'g') : approx(I, g); }
+function vesselSeaText(st, max) {
+  const L = vesselSea(st); if (!L.length) return '';
+  const a = L.slice(0, max || 99).map(([k, g]) => `${ING[k].name} ${seaAmt(k, g)}`);
+  return a.join('・') + (max && L.length > max ? ` ほか${L.length - max}つ` : '');
+}
 function drSeaInfo() {
+  if (['bowl', 'pot', 'pan'].includes(UI.station)) {   // いまボウル・鍋・フライパンに入っている調味料（ユーザーの希望）
+    const d = document.createElement('div'); d.className = 'dr-info';
+    const t = vesselSeaText(UI.station);
+    d.innerHTML = `<b>${ST_NAME[UI.station]}に入っている調味料</b><div class="dr-i"><span class="dr-s">${t ? esc(t) : 'まだ入っていません'}</span></div>`;
+    return d;
+  }
   if (UI.station !== 'board' && UI.station !== 'sushi') return null;
   const ps = selected(); if (!ps.length) return null;
   const grp = {};
@@ -289,3 +312,13 @@ document.getElementById('modal').addEventListener('click', e => {
   const m = e.currentTarget; if (m.hidden || m.querySelector('.c1box, [data-x=get]')) return;
   closeModal();
 });
+// 調理台の上にも、ボウル・鍋・フライパンに入っている調味料を1行で出す（多いものから2つまで）
+{
+  const _hudChipsVS = hudChips;
+  hudChips = function (st) {
+    const h = _hudChipsVS.apply(this, arguments);
+    if (!['bowl', 'pot', 'pan'].includes(st) || typeof vesselSeaText !== 'function') return h;
+    const t = vesselSeaText(st, 2); if (!t) return h;
+    return h + `<div class="chip vs-sea">調味料：${esc(t)}</div>`;
+  };
+}

@@ -232,7 +232,7 @@ function extraChips(st) {
     if (b && b.sushi.stage === 'rolling' && specLv('maki') >= 2) h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
   }
   if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：中を上へすばやくなぞると、鍋をふれます${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
-  if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
+  if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r && r.rinseDone) h += `<div class="chip">米：研ぎ終わり（${Math.min(3, r.rinsed || 0).toFixed(1)}/3）・鍋や炊飯器に移して炊こう</div>`; else if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
   if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸して作ります（フタをするのがおすすめ）</div>'; }
   return h;
 }
@@ -298,7 +298,7 @@ specialAction = function (a) {
   if (a === 'sm_move' || a === 'sm_press') { X.mode = a === 'sm_move' ? 'move' : 'press'; return true; }
   if (a === 'steamer') { k.pot.steamer = !k.pot.steamer; toast(k.pot.steamer ? 'せいろをのせた。お湯をわかしてフタをすると蒸せます' : 'せいろを外した'); return true; }
   if (a === 'fan') { const r = k.bowl.pieces.filter(p => p.ing === 'rice'); for (const p of r) { p.core = Math.max(22, p.core - 5); p.gloss = (p.gloss || 0) + .2; } toast('うちわであおいだ（シャリが冷めて、ツヤが出ます）'); addSpec('shari', 1); return true; }
-  if (a === 'bowldrain') { k.bowl.pool = newPool(); toast('研ぎ汁を捨てた'); return true; }
+  if (a === 'bowldrain') { k.bowl.pool = newPool(); for (const p of k.bowl.pieces) if (p.ing === 'kome' && (p.rinsed || 0) > 0) p.rinseDone = true; toast('研ぎ汁を捨てました。お米は研ぎ終わりです'); return true; }
   if (a === 'su_take') return takeShari(), true;
   if (a === 'su_auto') { for (const p of sel) if (p.sushi && p.sushi.stage === 'ball') { p.sushi.dens = .62; p.sushi.taps = 5; } toast('手際よく握った'); return true; }
   if (a === 'su_nigiri' || a === 'su_gunkan' || a === 'su_temaki' || a === 'su_inari') return makeSushi(a.slice(3)), true;
@@ -460,7 +460,7 @@ const _potStir = potStir; potStir = function (drev) { _potStir(drev); for (const
 const _bowlMix = bowlMix;
 bowlMix = function (drev, speed, kn, dist) {
   const B = K().bowl; const kome = B.pieces.filter(p => p.ing === 'kome');
-  if (kome.length && B.pool.w > 1 && Object.keys(B.pool.comp).every(k => k === 'water')) { for (const p of kome) p.rinsed = (p.rinsed || 0) + drev * 1.2; if (Math.random() < drev) addSpec('shari', .5); return; }
+  if (kome.length && B.pool.w > 1 && Object.keys(B.pool.comp).every(k => k === 'water')) { if (kome.every(p => p.rinseDone)) return; for (const p of kome) if (!p.rinseDone) p.rinsed = (p.rinsed || 0) + drev * 1.2; if (Math.random() < drev) addSpec('shari', .5); return; }
   _bowlMix(drev, speed, kn, dist);
   for (const p of B.pieces) if (p.ing === 'rice' && p.comp.vinegar) { p.mixN = (p.mixN || 0) + drev; if (p.mixN > 4) p.mash = (p.mixN - 4) * .4; if (Math.random() < drev) addSpec('shari', .4); }
 };

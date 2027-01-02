@@ -719,7 +719,7 @@ namespace CookingLife
         {
             var B = Bowl; string msg = null;
             var kome = B.pieces.Where(p => p.ing == "kome").ToList();
-            if (kome.Count > 0 && B.pool.w > 1 && B.pool.comp.Keys.All(k => k == "water")) { foreach (var p in kome) p.rinsed += drev * 1.2; var lu0 = State.S.AddSpec("shari", drev * .5); return lu0; }
+            if (kome.Count > 0 && B.pool.w > 1 && B.pool.comp.Keys.All(k => k == "water")) { if (kome.All(p => p.rinseDone)) return null; foreach (var p in kome) if (!p.rinseDone) p.rinsed += drev * 1.2; var lu0 = State.S.AddSpec("shari", drev * .5); return lu0; }
             Piece mix = B.pieces.FirstOrDefault(p => p.look == "mix" && !p.shaped);
             // 細かく切った具は、液やペーストが十分あるときだけ溶けこむ（ui.js bowlMix と同じ）。ごはん（粒）は粒のまま
             bool Binds(Piece p) => p != mix && !p.shaped && p.form != "egg" && !IsChoco(p) && (p.form == "liquid" || p.form == "paste");

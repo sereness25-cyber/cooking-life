@@ -134,12 +134,34 @@ namespace CookingLife
             {
                 var S = State.S; float x = area.x, w = area.width, y = 0;
                 if (st == "board") y = SeaInfo(x, y, w);
+                else if (st == "bowl" || st == "pot" || st == "pan") y = VesselSeaInfo(st, x, y, w);
                 q = Field(new Rect(x, y, w, 40), q, "さがす（しょうゆ・しお…）"); y += 48;
                 return SeasonRows(st, x, y, w, q);
             });
             // ポップアップは、調理台の絵の下から画面の下までの大きさにする（絵が隠れないように）
             var ar = st == "board" ? boardR : st == "pan" ? panR : st == "pot" ? potR : st == "bowl" ? bowlR : Rect.zero;
             if (ar.height > 0) sheetTopY = ar.yMax + 4;
+        }
+
+        /// <summary>ボウル・鍋・フライパンに、いま入っている調味料（水は数えない）。多い順</summary>
+        public static List<KeyValuePair<string, double>> VesselSea(string st)
+        {
+            var S = State.S; Pool pool = st == "bowl" ? S.bowl.pool : st == "pot" ? S.pot.pool : st == "pan" ? S.pan.pool : null;
+            var m = new Dictionary<string, double>();
+            if (pool != null) foreach (var kv in pool.comp) if (kv.Key != "water" && kv.Value >= .05 && (Db.I(kv.Key)?.IsSeason ?? false)) m[kv.Key] = (m.TryGetValue(kv.Key, out var o) ? o : 0) + kv.Value;
+            if (st == "pan") foreach (var kv in S.pan.fats) if (kv.Value >= .05 && Db.I(kv.Key) != null) m[kv.Key] = (m.TryGetValue(kv.Key, out var o) ? o : 0) + kv.Value;
+            return m.OrderByDescending(kv => kv.Value).ToList();
+        }
+        /// <summary>ボウル・鍋・フライパンに入っている調味料の欄。下の端の y を返す</summary>
+        float VesselSeaInfo(string st, float x, float y, float w)
+        {
+            var L = VesselSea(st); string nm = st == "bowl" ? "ボウル" : st == "pot" ? "鍋" : "フライパン";
+            string body = L.Count == 0 ? "まだ入っていません" : string.Join("・", L.Select(kv => $"{Db.I(kv.Key).name} {Soak.Amt(kv.Key, kv.Value)}"));
+            string txt = $"<color=#f2c063><size=12>{nm}に入っている調味料</size></color>\n<color=#e8d3ad><size=12>{body}</size></color>";
+            float h = Ui.TextH(txt, w - 20, 13) + 16;
+            Ui.Box(new Rect(x, y, w, h), new Color(.95f, .75f, .39f, .08f), new Color(.95f, .75f, .39f, .45f), 1);
+            Ui.Text(new Rect(x + 10, y + 8, w - 20, h - 16), txt, 13, Ui.Ink);
+            return y + h + 8;
         }
 
         /// <summary>まな板で選んだ食材と、ついている調味料・衣。下の端の y を返す</summary>

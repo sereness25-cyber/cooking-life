@@ -68,7 +68,7 @@ updateActions = function () {
   if ((st === 'board' || st === 'bowl') && rcKome(st).length) add += actBtn('rc_put', '炊飯器へ');
   if (st === 'plate' || st === 'sushi' || st === 'bowl') {
     if (R.done && R.w >= 1) add += actBtn('rc_take', `炊飯器から盛る（${Math.round(R.w)}g）`);
-    else if (R.on) add += actBtn('rc_wait', `炊飯器：あと${Math.max(1, Math.ceil(rcLeft() / 60))}分`, { dis: true });
+    else if (R.on) add += actBtn('rc_wait', `炊飯器：米${Math.round(R.g)}g・あと${Math.max(1, Math.ceil(rcLeft() / 60))}分`, { dis: true });
   }
   if (!add) return r;
   const d = document.createElement('div'); d.innerHTML = add;
@@ -87,3 +87,15 @@ doAction = function (a) {
 // 「できること」と設備の説明
 { const P = typeof STG === 'object' && STG.pot; if (P) { const d = P.defs.find(x => x.name === 'ご飯を炊く'); if (d) d.next += '。炊飯器でも炊けます（まな板やボウルの「炊飯器へ」）'; } }
 if (typeof FACIL_BUY === 'object' && FACIL_BUY.ricecooker) FACIL_BUY.ricecooker.eff = '鍋や炊飯器で、ご飯が1.6倍の速さで炊けます';
+
+// どの調理台でも、炊飯器に入っている米が見えるように（炊いている間／炊けて保温中）
+{
+  const _hudChipsRC = hudChips;
+  hudChips = function (st) {
+    const h = _hudChipsRC.apply(this, arguments); const R = rcState();
+    if (R.on) return h + `<div class="chip rc-st">炊飯器：米${Math.round(R.g)}gを炊いています・あと${Math.max(1, Math.ceil(rcLeft() / 60))}分</div>`;
+    if (R.done && R.w >= 1) return h + `<div class="chip rc-st">炊飯器：ご飯${Math.round(R.w)}g（保温中）・盛り付けか寿司台で盛れます</div>`;
+    return h;
+  };
+}
+{ const st = document.createElement('style'); st.textContent = '#hud .chip.rc-st,#hud .chip.vs-sea{font-size:11px!important;padding:3px 8px!important;opacity:.88}'; document.head.appendChild(st); }

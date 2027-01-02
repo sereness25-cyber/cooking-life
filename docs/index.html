@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.83.4';</script>
+<script>var CL_VER='0.83.5';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -6150,7 +6150,7 @@ function extraChips(st) {
     if (b && b.sushi.stage === 'rolling' && specLv('maki') >= 2) h += `<div class="chip">巻き ${Math.round((b.sushi.roll || 0) * 100)}%${specLv('maki') >= 2 ? `・締め <span class="num">${Math.round((b.sushi.tight || 0) * 100)}</span>（適正45〜80）` : ''}</div>`;
   }
   if (st === 'pan' && isWok()) h += `<div class="chip">中華鍋：中を上へすばやくなぞると、鍋をふれます${specLv('wokheat') >= 2 ? '・適温230〜280℃' : ''}</div>`;
-  if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
+  if (st === 'bowl') { const r = k.bowl.pieces.find(p => p.ing === 'kome'); if (r && r.rinseDone) h += `<div class="chip">米：研ぎ終わり（${Math.min(3, r.rinsed || 0).toFixed(1)}/3）・鍋や炊飯器に移して炊こう</div>`; else if (r) h += `<div class="chip">米：研ぎ ${Math.min(3, r.rinsed || 0).toFixed(1)}/3${k.bowl.pool.water > 1 ? '・水を入れて円を描くと研げる' : '・水を入れて研ぐ'}</div>`; const sh = k.bowl.pieces.find(p => p.ing === 'rice' && p.comp.vinegar); if (sh) h += `<div class="chip">シャリ ${Math.round(sh.core)}℃${specLv('shari') >= 2 ? `・酢 ${(sh.comp.vinegar / sh.w * 100).toFixed(1)}%（適正5〜13%）` : ''}</div>`; }
   if (st === 'pot') { const r = k.pot.pieces.find(p => p.ing === 'kome'); if (r) h += `<div class="chip">炊飯 ${Math.round(Math.min(1, r.cookR) * 100)}%・吸水 ${(r.absorb / r.dry).toFixed(2)}倍${specLv('shari') >= 2 ? '（目安：米の1.2〜1.3倍の水）' : ''}</div>`; if (k.pot.steamer) h += '<div class="chip">せいろ：蒸して作ります（フタをするのがおすすめ）</div>'; }
   return h;
 }
@@ -6216,7 +6216,7 @@ specialAction = function (a) {
   if (a === 'sm_move' || a === 'sm_press') { X.mode = a === 'sm_move' ? 'move' : 'press'; return true; }
   if (a === 'steamer') { k.pot.steamer = !k.pot.steamer; toast(k.pot.steamer ? 'せいろをのせた。お湯をわかしてフタをすると蒸せます' : 'せいろを外した'); return true; }
   if (a === 'fan') { const r = k.bowl.pieces.filter(p => p.ing === 'rice'); for (const p of r) { p.core = Math.max(22, p.core - 5); p.gloss = (p.gloss || 0) + .2; } toast('うちわであおいだ（シャリが冷めて、ツヤが出ます）'); addSpec('shari', 1); return true; }
-  if (a === 'bowldrain') { k.bowl.pool = newPool(); toast('研ぎ汁を捨てた'); return true; }
+  if (a === 'bowldrain') { k.bowl.pool = newPool(); for (const p of k.bowl.pieces) if (p.ing === 'kome' && (p.rinsed || 0) > 0) p.rinseDone = true; toast('研ぎ汁を捨てました。お米は研ぎ終わりです'); return true; }
   if (a === 'su_take') return takeShari(), true;
   if (a === 'su_auto') { for (const p of sel) if (p.sushi && p.sushi.stage === 'ball') { p.sushi.dens = .62; p.sushi.taps = 5; } toast('手際よく握った'); return true; }
   if (a === 'su_nigiri' || a === 'su_gunkan' || a === 'su_temaki' || a === 'su_inari') return makeSushi(a.slice(3)), true;
@@ -6378,7 +6378,7 @@ const _potStir = potStir; potStir = function (drev) { _potStir(drev); for (const
 const _bowlMix = bowlMix;
 bowlMix = function (drev, speed, kn, dist) {
   const B = K().bowl; const kome = B.pieces.filter(p => p.ing === 'kome');
-  if (kome.length && B.pool.w > 1 && Object.keys(B.pool.comp).every(k => k === 'water')) { for (const p of kome) p.rinsed = (p.rinsed || 0) + drev * 1.2; if (Math.random() < drev) addSpec('shari', .5); return; }
+  if (kome.length && B.pool.w > 1 && Object.keys(B.pool.comp).every(k => k === 'water')) { if (kome.every(p => p.rinseDone)) return; for (const p of kome) if (!p.rinseDone) p.rinsed = (p.rinsed || 0) + drev * 1.2; if (Math.random() < drev) addSpec('shari', .5); return; }
   _bowlMix(drev, speed, kn, dist);
   for (const p of B.pieces) if (p.ing === 'rice' && p.comp.vinegar) { p.mixN = (p.mixN || 0) + drev; if (p.mixN > 4) p.mash = (p.mixN - 4) * .4; if (Math.random() < drev) addSpec('shari', .4); }
 };
@@ -19663,7 +19663,9 @@ function holdBubble(h) {
   if (!d) { d = document.createElement('div'); d.id = 'holdAmt'; document.body.appendChild(d); }
   const I = ING[h.id] || {}, u = I.unit === 'ml' ? 'ml' : 'g';
   // はかり（デジタルスケール）がないときは、量は出さない（ユーザーの希望。はかりは「調理器具・設備」で買える）
-  d.innerHTML = S.tools && S.tools.scale ? `<small>${esc(I.name || '')}を注いでいます</small><b>${r1(h.g)}${u}</b>` : `<small>${esc(I.name || '')}を注いでいます</small><em>はかりがあると量がわかります</em>`;
+  // 量は、もともと入っていた分との合計を大きく出す（ユーザーの希望）。いま注いだ分は小さく
+  if (h.base == null) { const e = vesselSea(UI.station).find(([k]) => k === h.id); h.base = e ? e[1] : 0; }
+  d.innerHTML = S.tools && S.tools.scale ? `<small>${esc(I.name || '')}を注いでいます（${ST_NAME[UI.station] || ''}の合計）</small><b>${r1(h.base + h.g)}${u}</b><em>いま注いだ分 +${r1(h.g)}${u}</em>` : `<small>${esc(I.name || '')}を注いでいます</small><em>はかりがあると量がわかります</em>`;
   // 指の少し上に出す（指の位置がわからないときは、ボタンの上）
   const r = h.px == null && h.el && h.el.isConnected ? h.el.getBoundingClientRect() : null;
   const x = h.px != null ? h.px : r ? r.left + r.width / 2 : innerWidth / 2, y = h.py != null ? h.py - 46 : r ? r.top - 14 : innerHeight / 2;
@@ -19742,7 +19744,28 @@ updateDrawer = function () {
   return r;
 };
 // 選んだ食材と、ついている調味料・衣（調味料のポップアップの上に出す）
+// ボウル・鍋・フライパンに、いま入っている調味料（水は数えない）。[[id, g], ...] を多い順に
+function vesselSea(st) {
+  const X = K()[st]; if (!X || !X.pool) return [];
+  const m = {};
+  for (const [k, g] of Object.entries(X.pool.comp || {})) if (k !== 'water' && ING[k] && ING[k].kind === 'season' && g >= .05) m[k] = (m[k] || 0) + g;
+  if (st === 'pan') for (const [k, g] of Object.entries(X.fats || {})) if (ING[k] && g >= .05) m[k] = (m[k] || 0) + g;
+  return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}
+// 量の書き方：はかりがあれば 0.1g まで、なければ「小さじ1くらい」のような目安（まな板の表示と同じ）
+function seaAmt(id, g) { const I = ING[id] || {}; return S.tools && S.tools.scale ? r1(g) + (I.unit === 'ml' ? 'ml' : 'g') : approx(I, g); }
+function vesselSeaText(st, max) {
+  const L = vesselSea(st); if (!L.length) return '';
+  const a = L.slice(0, max || 99).map(([k, g]) => `${ING[k].name} ${seaAmt(k, g)}`);
+  return a.join('・') + (max && L.length > max ? ` ほか${L.length - max}つ` : '');
+}
 function drSeaInfo() {
+  if (['bowl', 'pot', 'pan'].includes(UI.station)) {   // いまボウル・鍋・フライパンに入っている調味料（ユーザーの希望）
+    const d = document.createElement('div'); d.className = 'dr-info';
+    const t = vesselSeaText(UI.station);
+    d.innerHTML = `<b>${ST_NAME[UI.station]}に入っている調味料</b><div class="dr-i"><span class="dr-s">${t ? esc(t) : 'まだ入っていません'}</span></div>`;
+    return d;
+  }
   if (UI.station !== 'board' && UI.station !== 'sushi') return null;
   const ps = selected(); if (!ps.length) return null;
   const grp = {};
@@ -19797,6 +19820,16 @@ document.getElementById('modal').addEventListener('click', e => {
   const m = e.currentTarget; if (m.hidden || m.querySelector('.c1box, [data-x=get]')) return;
   closeModal();
 });
+// 調理台の上にも、ボウル・鍋・フライパンに入っている調味料を1行で出す（多いものから2つまで）
+{
+  const _hudChipsVS = hudChips;
+  hudChips = function (st) {
+    const h = _hudChipsVS.apply(this, arguments);
+    if (!['bowl', 'pot', 'pan'].includes(st) || typeof vesselSeaText !== 'function') return h;
+    const t = vesselSeaText(st, 2); if (!t) return h;
+    return h + `<div class="chip vs-sea">調味料：${esc(t)}</div>`;
+  };
+}
 /* =========================================================
    COOKING LIFE — ご飯にのせる（丼）
    ・皿のご飯は、ご飯だけの山の絵（ub_rice）で描く（茶碗の絵を皿にのせない）
@@ -19914,7 +19947,7 @@ updateActions = function () {
   if ((st === 'board' || st === 'bowl') && rcKome(st).length) add += actBtn('rc_put', '炊飯器へ');
   if (st === 'plate' || st === 'sushi' || st === 'bowl') {
     if (R.done && R.w >= 1) add += actBtn('rc_take', `炊飯器から盛る（${Math.round(R.w)}g）`);
-    else if (R.on) add += actBtn('rc_wait', `炊飯器：あと${Math.max(1, Math.ceil(rcLeft() / 60))}分`, { dis: true });
+    else if (R.on) add += actBtn('rc_wait', `炊飯器：米${Math.round(R.g)}g・あと${Math.max(1, Math.ceil(rcLeft() / 60))}分`, { dis: true });
   }
   if (!add) return r;
   const d = document.createElement('div'); d.innerHTML = add;
@@ -19933,6 +19966,18 @@ doAction = function (a) {
 // 「できること」と設備の説明
 { const P = typeof STG === 'object' && STG.pot; if (P) { const d = P.defs.find(x => x.name === 'ご飯を炊く'); if (d) d.next += '。炊飯器でも炊けます（まな板やボウルの「炊飯器へ」）'; } }
 if (typeof FACIL_BUY === 'object' && FACIL_BUY.ricecooker) FACIL_BUY.ricecooker.eff = '鍋や炊飯器で、ご飯が1.6倍の速さで炊けます';
+
+// どの調理台でも、炊飯器に入っている米が見えるように（炊いている間／炊けて保温中）
+{
+  const _hudChipsRC = hudChips;
+  hudChips = function (st) {
+    const h = _hudChipsRC.apply(this, arguments); const R = rcState();
+    if (R.on) return h + `<div class="chip rc-st">炊飯器：米${Math.round(R.g)}gを炊いています・あと${Math.max(1, Math.ceil(rcLeft() / 60))}分</div>`;
+    if (R.done && R.w >= 1) return h + `<div class="chip rc-st">炊飯器：ご飯${Math.round(R.w)}g（保温中）・盛り付けか寿司台で盛れます</div>`;
+    return h;
+  };
+}
+{ const st = document.createElement('style'); st.textContent = '#hud .chip.rc-st,#hud .chip.vs-sea{font-size:11px!important;padding:3px 8px!important;opacity:.88}'; document.head.appendChild(st); }
 /* =========================================================
    COOKING LIFE — 丼の料理を増やす（ユーザーの希望）
    ・ご飯は150g（丼は茶碗より多め）。具は、それぞれの料理でいちばん大事なものだけを「必要」にした

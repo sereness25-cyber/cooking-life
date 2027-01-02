@@ -30,7 +30,7 @@ namespace CookingLife
         public Dictionary<string, double> hist = new Dictionary<string, double>();   // 加熱した時間（pan / boil など）
         public bool cracked; public int flips;
         public double soak;   // 調味料の染み込み 0〜1（Soak.cs）
-        public double dry, absorb, cookR, rinsed, murashi; public double? riceQ; public bool cooked, murashiDone, takikomi;   // 米を炊く（takikomi：具や調味料と一緒に炊いた＝炊き込みご飯）
+        public double dry, absorb, cookR, rinsed, murashi; public double? riceQ; public bool cooked, murashiDone, takikomi, rinseDone;   // 米を炊く（takikomi：具や調味料と一緒に炊いた＝炊き込みご飯）
         public double ex;   // 煮汁にうま味が出た割合
         public double uni = 1, air, elastic;   // ボウル：混ざり具合 0〜1・泡 0〜1・こね（グルテン）
         public double[] mixCol;   // 混ぜたものの色（ブラウザ版 mixCol）
@@ -690,7 +690,7 @@ namespace CookingLife
             sb.Append($"\"peel\":{(p.peel == null ? "null" : N(p.peel.Value))},\"dims\":{A(p.dims)},\"src\":{A(p.src)},");
             sb.Append($"\"pile\":{B(p.pile)},\"washed\":{B(p.washed)},\"cut\":{B(p.cut)},\"ringish\":{B(p.ringish)},\"peeledAtCut\":{B(p.peeledAtCut)},\"contam\":{B(p.contam)},\"section\":{B(p.section)},\"gutted\":{B(p.gutted)},\"filleted\":{B(p.filleted)},\"shaped\":{B(p.shaped)},\"wrap\":{B(p.wrap)},\"frozen\":{B(p.frozen)},");
             if (p.kiri) sb.Append($"\"kiri\":true,\"kiriTh\":{N(p.kiriTh)},");
-            sb.Append($"\"soak\":{N(p.soak)},\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"ex\":{N(p.ex)},\"dry\":{N(p.dry)},\"absorb\":{N(p.absorb)},\"cookR\":{N(p.cookR)},\"rinsed\":{N(p.rinsed)},\"murashi\":{N(p.murashi)},\"riceQ\":{(p.riceQ == null ? "null" : N(p.riceQ.Value))},\"cooked\":{B(p.cooked)},\"murashiDone\":{B(p.murashiDone)},\"takikomi\":{B(p.takikomi)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},\"mixCol\":{A(p.mixCol)},\"crumble\":{B(p.crumble)},\"againstGrain\":{B(p.againstGrain)},\"crumbleProg\":{N(p.crumbleProg)},\"proof\":{N(p.proof)},\"spring\":{N(p.spring)},\"baked\":{B(p.baked)},\"melted\":{B(p.melted)},\"ramekin\":{B(p.ramekin)},\"scorch\":{B(p.scorch)},\"tState\":{p.tState},");
+            sb.Append($"\"soak\":{N(p.soak)},\"water0\":{N(p.water0)},\"moist\":{N(p.moist)},\"mxB\":{N(p.mxB)},\"mxT\":{N(p.mxT)},\"dryB\":{N(p.dryB)},\"dryT\":{N(p.dryT)},\"brB\":{N(p.brB)},\"brT\":{N(p.brT)},\"soft\":{N(p.soft)},\"coat\":{N(p.coat)},\"stir\":{N(p.stir)},\"glaze\":{N(p.glaze)},\"crisp\":{N(p.crisp)},\"stick\":{N(p.stick)},\"shell\":{N(p.shell)},\"cracked\":{B(p.cracked)},\"flips\":{p.flips},\"uni\":{N(p.uni)},\"ex\":{N(p.ex)},\"dry\":{N(p.dry)},\"absorb\":{N(p.absorb)},\"cookR\":{N(p.cookR)},\"rinsed\":{N(p.rinsed)},\"murashi\":{N(p.murashi)},\"riceQ\":{(p.riceQ == null ? "null" : N(p.riceQ.Value))},\"cooked\":{B(p.cooked)},\"murashiDone\":{B(p.murashiDone)},\"takikomi\":{B(p.takikomi)},\"rinseDone\":{B(p.rinseDone)},\"air\":{N(p.air)},\"elastic\":{N(p.elastic)},\"ext\":{A(p.ext)},\"mixCol\":{A(p.mixCol)},\"crumble\":{B(p.crumble)},\"againstGrain\":{B(p.againstGrain)},\"crumbleProg\":{N(p.crumbleProg)},\"proof\":{N(p.proof)},\"spring\":{N(p.spring)},\"baked\":{B(p.baked)},\"melted\":{B(p.melted)},\"ramekin\":{B(p.ramekin)},\"scorch\":{B(p.scorch)},\"tState\":{p.tState},");
             sb.Append("\"hist\":{").Append(string.Join(",", p.hist.Select(kv => Q(kv.Key) + ":" + N(kv.Value)))).Append("},");
             sb.Append($"\"mixN\":{N(p.mixN)},\"mash\":{N(p.mash)},\"gloss\":{N(p.gloss)},");
             if (p.sushi != null) sb.Append("\"sushi\":").Append(p.sushi.ToJson()).Append(",");
@@ -723,7 +723,7 @@ namespace CookingLife
             p.stir = J.D(o, "stir"); p.soak = J.D(o, "soak"); p.glaze = J.D(o, "glaze"); p.crisp = J.D(o, "crisp"); p.stick = J.D(o, "stick"); p.shell = J.D(o, "shell"); p.cracked = J.B(o, "cracked"); p.flips = J.I(o, "flips");
             p.uni = J.D(o, "uni", 1); p.ex = J.D(o, "ex");
             p.dry = J.D(o, "dry"); p.absorb = J.D(o, "absorb"); p.cookR = J.D(o, "cookR"); p.rinsed = J.D(o, "rinsed"); p.murashi = J.D(o, "murashi");
-            p.riceQ = J.G(o, "riceQ") is double rq ? rq : (double?)null; p.cooked = J.B(o, "cooked"); p.murashiDone = J.B(o, "murashiDone"); p.takikomi = J.B(o, "takikomi"); p.air = J.D(o, "air"); p.elastic = J.D(o, "elastic");
+            p.riceQ = J.G(o, "riceQ") is double rq ? rq : (double?)null; p.cooked = J.B(o, "cooked"); p.murashiDone = J.B(o, "murashiDone"); p.takikomi = J.B(o, "takikomi"); p.rinseDone = J.B(o, "rinseDone"); p.air = J.D(o, "air"); p.elastic = J.D(o, "elastic");
             var ex = Arr("ext"); if (ex != null && ex.Length == 8) p.ext = ex;
             var mc = Arr("mixCol"); if (mc != null && mc.Length == 3) p.mixCol = mc;
             p.crumble = J.B(o, "crumble"); p.hist.Remove("crumble"); p.againstGrain = J.B(o, "againstGrain"); p.crumbleProg = J.D(o, "crumbleProg");
