@@ -273,6 +273,8 @@ static class Setup
                     System.Console.Error.WriteLine("MARI " + Soak.Line(tg) + " pool " + S.bowl.pool.w);
                     break;
                 }
+            case "slneed": case "slok":   // レシピを選ばないと作れない：slneed＝選ばずに卵を出す／slok＝目玉焼きを選んでから
+                { app.Go("kitchen"); Set("station", "board"); if (scene == "slok") S.guide = new GuideRef { type = "builtin", bid = "medamayaki" }; var l = S.inv.First(q => q.id == "egg"); int n0 = S.board.Count; Call("TakeLot", l); System.Console.Error.WriteLine("board " + n0 + "->" + S.board.Count); break; }
             case "shoplv-shop": app.Go("shop"); break;   // 店のレベル（shoplv.js）：店の画面の「まだ買えない食材」
             case "shoplv-book": Set("rtab", "book"); app.Go("recipes"); break;   // レシピ図鑑の鍵
             case "shoplv-up": app.Go("hub"); ShopLv.XP(S, 150); break;   // レベルが上がったお知らせ

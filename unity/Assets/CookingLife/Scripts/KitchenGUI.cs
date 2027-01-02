@@ -450,6 +450,7 @@ namespace CookingLife
         void TakeLot(Lot l)
         {
             var S = State.S;
+            if (l.dish == null && !SlCanCook()) { SlNeedRecipe(); return; }   // レシピを選ばないと作れない（shoplv.js）
             if (l.dish != null)
             {
                 var p = l.dish; p.id = Kitchen.NewId(); p.fresh = l.fresh; S.inv.Remove(l);

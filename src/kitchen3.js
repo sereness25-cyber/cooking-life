@@ -31,7 +31,7 @@ function kt3Step() {
   // 5. なにもない
   if (S.rest.open && S.rest.cust.length) { const c = S.rest.cust[0]; return { n: 1, t: `${c.name}の注文：${c.order.text.replace(/[「」]/g, '')}`, d: '下の「食材」から、使う食材をタップしてまな板に出しましょう。', b: S.guide ? '' : 'レシピを選ぶ', act: 'recipes', st: 'board' }; }
   if (S.guide) return { n: 1, t: '食材を出そう', d: 'レシピガイドの材料を、下の「食材」からタップして出します。足りないものは「不足食材を購入」で買えます。', b: '', act: '', st: 'board' };
-  return { n: 1, t: '何を作るか決めよう', d: '下の「食材」をタップするとまな板に出ます。作りたい料理があれば、レシピを選ぶと手順を案内します。', b: 'レシピを選ぶ', act: 'recipes', st: 'board' };
+  return { n: 1, t: '何を作るか決めよう', d: 'まずレシピを選ぼう。レシピを選ぶと、食材を出して作れるようになり、手順も案内します。', b: 'レシピを選ぶ', act: 'recipes', st: 'board' };
 }
 function kt3HTML() {
   const st = kt3Step(); const names = ['食材', '下ごしらえ', '加熱', '盛り付け', '完成']; const open = !!UI.kt3Open;
