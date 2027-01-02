@@ -76,6 +76,7 @@ namespace CookingLife
             if (cartDay != S.day) { cart.Clear(); cartDay = S.day; }   // 日がかわると値段がかわるのでカートは空に
             float y = TopBar("食材ショップ");
             float x = 10, w = Ui.W - 20;
+            Ui.Text(new Rect(x, y + 4, w, 22), ShopLv.Text(S), 13, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 24;   // 店のレベル
             y += Sh3Card(S, x, y + 6, w) + 2;
             // 店のボタン（2段）＋全店くらべる
             var shops = Db.Shops;
@@ -148,7 +149,21 @@ namespace CookingLife
                 }
                 y += rh;
             }
+            y = LockedIngs(S, x, y + 6, w);
             return y + 10;
+        }
+        /// <summary>この店で、店のレベルが足りなくてまだ買えない食材</summary>
+        float LockedIngs(State S, float x, float y, float w)
+        {
+            if (shopAll) return y;
+            int lv = ShopLv.Lv(S);
+            var lk = Db.IngList.Where(I => I.shops.Contains(shopId) && !I.free && ShopLv.IngLv(I.id) > lv).OrderBy(I => ShopLv.IngLv(I.id)).ToList();
+            if (lk.Count == 0) return y;
+            string t = "<b>まだ買えない食材</b>（店のレベルが上がると買えます）\n" + string.Join("　", lk.Take(40).Select(I => $"{I.name} <size=10>Lv{ShopLv.IngLv(I.id)}</size>")) + (lk.Count > 40 ? $"　ほか{lk.Count - 40}種類" : "");
+            float h = Ui.TextH(t, w - 20, 12) + 16;
+            Ui.Box(new Rect(x, y, w, h), new Color(1, 1, 1, .03f), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .35f), 1);
+            Ui.Text(new Rect(x + 10, y + 8, w - 20, h - 16), t, 12, Ui.Muted);
+            return y + h;
         }
 
         void SetCart(Offer o, int n) { if (n <= 0) cart.Remove(o.Key); else cart[o.Key] = (o, n); }

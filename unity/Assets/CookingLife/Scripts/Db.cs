@@ -163,6 +163,7 @@ namespace CookingLife
                 foreach (var t in J.L(J.G(x, "steps"))) r.steps.Add(J.Str(t));
                 Recipes.Add(r); RecipeOf[r.id] = r;
             }
+            ShopLv.Load(J.G(o, "shoplv"));   // 店のレベルで解放するレシピ・食材
             foreach (var x in J.L(J.G(o, "envs")))
             {
                 var e = new Env { id = J.S(x, "id"), name = J.S(x, "name"), tag = J.S(x, "tag"), desc = J.S(x, "desc"), money = J.I(x, "money"), upkeep = J.I(x, "upkeep"), rentFee = J.I(x, "rentFee"), rest = J.B(x, "rest") };

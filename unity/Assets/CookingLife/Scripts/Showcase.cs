@@ -32,7 +32,7 @@ namespace CookingLife
             var L = List(S); if (L.Count == 0) return 0;
             var it = L[0]; L.RemoveAt(0);
             int pay = (int)Math.Round(it.price * (.7 + .6 * it.score / 100.0) / 10, MidpointRounding.AwayFromZero) * 10;
-            S.money += pay; S.rest.daySales += pay; S.rest.total += pay;
+            S.money += pay; S.rest.daySales += pay; S.rest.total += pay; ShopLv.XP(S, 10 + pay / 100.0);
             Ach.Get(S).caseSold++; Quest.Ev(S, "casesell");
             Notify?.Invoke($"{who ?? "お客さん"}がショーケースの「{it.name}」も買った（+{State.Yen(pay)}）");
             return pay;

@@ -270,7 +270,7 @@ namespace CookingLife
                 double q = Clamp(r.score * (.55 + Ability(cook) * .03 + cook.Mastery(r.uid) * .25 + (head ? .05 : 0)) * (.8 + cond * .25), 5, 100);
                 double svc = C.hall.Count > 0 ? Clamp(C.hall.Sum(s => s.Sk("plate") + s.motiv / 25) / C.hall.Count / 10, .3, 1.1) : .45;
                 double happy = q / 100 * .7 + svc * .3 + (m.price < r.cost * 3 ? .05 : m.price > r.cost * 5 ? -.08 : 0);
-                S.money += m.price; st.daySales += m.price; st.dayCount++; st.total += m.price;
+                S.money += m.price; ShopLv.XP(S, m.price / 100.0); st.daySales += m.price; st.dayCount++; st.total += m.price;
                 Factory.Book(S, "レストラン", m.price, $"{st.name}：{m.name}"); Factory.Book(S, "レストラン", -cost, "食材費", "cogs");
                 st.rep = Clamp(st.rep + (happy - .62) * .02 * (mgr ? 1.2 : 1), 0, 5); cook.served++; cook.eval = Clamp(cook.eval * .98 + q * .02, 0, 100); cook.mastery[r.uid] = Math.Min(1, cook.Mastery(r.uid) + .005);
                 st.qsum += q; st.qn++;
@@ -294,7 +294,7 @@ namespace CookingLife
                 double q = Clamp(r.score * (.55 + Ability(cook) * .03 + cook.Mastery(r.uid) * .25 + (head ? .05 : 0)) * (.8 + cond * .25), 5, 100);
                 double svc = C.hall.Count > 0 ? Clamp(C.hall.Sum(s => s.Sk("plate") + s.motiv / 25) / C.hall.Count / 10, .3, 1.1) : .45;
                 double happy = q / 100 * .7 + svc * .3 + (m.price < r.cost * 3 ? .05 : m.price > r.cost * 5 ? -.08 : 0);
-                S.money += m.price; R0.daySales += m.price; R0.dayCount++; R0.total += m.price;
+                S.money += m.price; ShopLv.XP(S, m.price / 100.0); R0.daySales += m.price; R0.dayCount++; R0.total += m.price;
                 S.rep = Clamp(S.rep + (happy - .62) * .02 * (mgr ? 1.2 : 1), 0, 5); cook.served++; cook.eval = Clamp(cook.eval * .98 + q * .02, 0, 100); cook.mastery[r.uid] = Math.Min(1, cook.Mastery(r.uid) + .005);
                 A.qsum += q; A.qn++;
             }

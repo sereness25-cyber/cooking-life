@@ -32,7 +32,7 @@ namespace CookingLife
         public static (List<Item> now, List<Item> one) List(State S, Func<Lot, bool> soon)
         {
             var soonIds = new HashSet<string>(); if (soon != null) foreach (var l in S.inv) if (l.dish == null && soon(l)) soonIds.Add(l.id);
-            var all = Db.Recipes.Select(r => Check(S, r, soonIds)).Where(x => x.real > 0 && x.miss.Count <= 1).ToList();
+            var all = Db.Recipes.Where(r => ShopLv.RecipeOpen(S, r.id)).Select(r => Check(S, r, soonIds)).Where(x => x.real > 0 && x.miss.Count <= 1).ToList();
             double D(Recipe r) => S.discovered.TryGetValue(r.id, out var v) ? v : 0;
             int Known(Recipe r) => S.discovered.ContainsKey(r.id) ? 1 : 0;
             // ブラウザ版の sort と同じ順（同じなら元の並び）

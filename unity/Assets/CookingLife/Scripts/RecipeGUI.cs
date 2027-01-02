@@ -37,6 +37,7 @@ namespace CookingLife
         {
             var S = State.S; if (S == null) { Go("title"); return; }
             float y = TopBar("レシピ図鑑");
+            Ui.Text(new Rect(10, y + 4, Ui.W - 20, 22), ShopLv.Text(S), 13, Ui.Gold2, TextAnchor.MiddleLeft, false); y += 24;   // 店のレベル
             float x = 10, w = Ui.W - 20, tw = (w - 6) / 2;
             y += CanCookButton(x, y + 8, w);   // 今ある食材で作れる料理（conv.js）
             y += PlanButton(x, y + 8, w);   // 今日の献立（plan.js）
@@ -143,6 +144,7 @@ namespace CookingLife
                     bool lk = !D.ContainsKey(r.id);
                     Ui.Box(rr, Ui.Hex("#2a1c12"), new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, .5f), 1.2f);
                     Ui.Text(new Rect(rr.x + 8, rr.y + 4, rr.width - 16, 18), r.genre, 11, Ui.Gold2, TextAnchor.MiddleLeft, false);
+                    if (!ShopLv.RecipeOpen(S, r.id)) Ui.Text(new Rect(rr.x + 8, rr.y + 4, rr.width - 16, 18), $"Lv{ShopLv.RecipeLv(r.id)}で解放", 11, Ui.Muted, TextAnchor.MiddleRight, false);   // 店のレベル
                     DishPic(new Rect(rr.x + 8, rr.y + 24, rr.width - 16, 90), r, lk);
                     Ui.Text(new Rect(rr.x + 6, rr.y + 118, rr.width - 12, 26), lk ? "？？？" : r.name, r.name.Length > 9 && !lk ? 13 : 15, Ui.Ink, TextAnchor.MiddleCenter, false);
                     string k = lk ? "ヒント：" + string.Join("＋", r.need.Take(2).Select(n => string.Join("/", n.ids.Select(IngName)))) : $"最高 {D[r.id]}点";
@@ -196,7 +198,8 @@ namespace CookingLife
             Line("作り方は目安です。分量・順序・火加減は自由に変えられます。", 12, Ui.Muted);
             y += 6;
             float bw = (w - 8) / 2;
-            if (Ui.Button(new Rect(x, y, bw, 48), "ガイドで作る", 15)) StartGuide(new GuideRef { type = "builtin", bid = r.id });
+            if (!ShopLv.RecipeOpen(State.S, r.id)) Ui.Button(new Rect(x, y, bw, 48), $"店のレベル Lv{ShopLv.RecipeLv(r.id)}で解放", 13, false, false);
+            else if (Ui.Button(new Rect(x, y, bw, 48), "ガイドで作る", 15)) StartGuide(new GuideRef { type = "builtin", bid = r.id });
             if (Ui.Button(new Rect(x + bw + 8, y, bw, 48), "閉じる", 15, true)) CloseSheet();
             return y + 56;
         }

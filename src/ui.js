@@ -1020,7 +1020,7 @@ function guideData() {
 }
 function buyMissing() {
   const gd = guideData(); let cost = 0, items = [];
-  for (const i of gd.ings) if (!i.ok) { const id = i.ids[0]; const I = ING[id]; if (!I || I.free || I.tier > 5) continue; const pr = Math.round(I.price * priceMul(id, 'super')); cost += pr; items.push([id, pr]); }
+  for (const i of gd.ings) if (!i.ok) { const id = i.ids[0]; const I = ING[id]; if (!I || I.free || I.tier > 5 || (typeof ingOpen === 'function' && !ingOpen(id))) continue; const pr = Math.round(I.price * priceMul(id, 'super')); cost += pr; items.push([id, pr]); }
   if (!items.length) return toast('不足している食材はありません');
   if (S.money < cost) return toast('所持金が足りません');
   for (const [id, pr] of items) { S.money -= pr; const I = ING[id]; invAdd(id, I.buyQty, 2, 95); }

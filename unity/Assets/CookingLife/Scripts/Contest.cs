@@ -52,7 +52,7 @@ namespace CookingLife
             double bs = Base(c.id); var rivals = Enumerable.Range(0, 7).Select(_ => Math.Round(Clamp(bs + (Rest.Random01() - .5) * 26, 20, 96), MidpointRounding.AwayFromZero)).ToList();
             res.rank = 1 + rivals.Count(x => x > res.avg);
             res.prize = res.rank - 1 < c.prize.Count ? c.prize[res.rank - 1] : 0;
-            S.money += res.prize; if (res.rank == 1) S.wins++;
+            S.money += res.prize; ShopLv.XP(S, res.prize / 100.0); if (res.rank == 1) S.wins++;
             if (S.restOwned && res.rank <= 3) S.rep = Clamp(S.rep + (4 - res.rank) * .2, 0, 5);
             return res;
         }

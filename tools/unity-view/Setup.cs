@@ -273,6 +273,9 @@ static class Setup
                     System.Console.Error.WriteLine("MARI " + Soak.Line(tg) + " pool " + S.bowl.pool.w);
                     break;
                 }
+            case "shoplv-shop": app.Go("shop"); break;   // 店のレベル（shoplv.js）：店の画面の「まだ買えない食材」
+            case "shoplv-book": Set("rtab", "book"); app.Go("recipes"); break;   // レシピ図鑑の鍵
+            case "shoplv-up": app.Go("hub"); ShopLv.XP(S, 150); break;   // レベルが上がったお知らせ
             case "status": S.skills["knife"] = 400; S.skills["heat"] = 200; app.Go("status"); break;
             default:
                 if (scene.StartsWith("row:"))

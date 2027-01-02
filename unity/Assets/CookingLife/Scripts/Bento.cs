@@ -92,7 +92,7 @@ namespace CookingLife
         static string SellOne(State S)
         {
             var B = St(S); if (B.shelf.Count == 0) return null; var it = B.shelf[0]; B.shelf.RemoveAt(0);
-            S.money += it.price; S.rest.daySales += it.price; S.rest.total += it.price; B.sold++;
+            S.money += it.price; ShopLv.XP(S, 10 + it.price / 100.0); S.rest.daySales += it.price; S.rest.total += it.price; B.sold++;
             return $"通りがかりの人が「{it.name}」を買っていった（+{State.Yen(it.price)}）";
         }
         /// <summary>配達先：会社（いつでも）・学校（平日・量が多め）・お花見（春・彩り）・運動会（秋・主食入り）。好みに合うお弁当はさらに2割増し</summary>
@@ -127,7 +127,7 @@ namespace CookingLife
             var B = St(S); var o = B.order; if (o == null) return null;
             if (B.shelf.Count < o.n) return $"お弁当が足りません（あと{o.n - B.shelf.Count}個）";
             var P = DeliverPlan(B, o); B.shelf = B.shelf.Where((x, i) => !P.idx.Contains(i)).ToList();
-            S.money += P.pay; S.rest.daySales += P.pay; S.rep = Math.Min(5, S.rep + .03 + (P.fit == o.n && o.kind != "office" ? .02 : 0)); B.sold += o.n; B.order = null; B.done++;
+            S.money += P.pay; ShopLv.XP(S, 10 + P.pay / 100.0); S.rest.daySales += P.pay; S.rep = Math.Min(5, S.rep + .03 + (P.fit == o.n && o.kind != "office" ? .02 : 0)); B.sold += o.n; B.order = null; B.done++;
             return $"{o.who}にお弁当を{o.n}つ渡した（+{State.Yen(P.pay)}{(P.fit > 0 ? $"・好みに合ったもの{P.fit}つ" : "")}・評判が少し上がった）";
         }
         public static string Clock(int m) => $"{m / 60}:{m % 60:00}";

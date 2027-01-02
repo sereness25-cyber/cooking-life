@@ -236,7 +236,7 @@ namespace CookingLife
             Ui.Fill(new Rect(0, 0, Ui.W, Ui.H), Ui.Bg);
             bool nav = NavShown; if (nav) Ui.H -= NavH;   // 下のメニューの分だけ画面をせまく
             Ui.Block = askText != null || sheetDraw != null || (C1.On && C1.panel != null);
-            C1Tick();
+            C1Tick(); ShopLvNotice();
             TutTargetUpdate();
             BentoTick(); { var mkm = Makanai.Tick(State.S); if (mkm != null) Toast(mkm); }
             SwipeBackInput();

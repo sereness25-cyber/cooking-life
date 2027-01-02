@@ -56,7 +56,10 @@ namespace CookingLife
             foreach (var (I, pr, packs) in items) { S.money -= pr; S.InvAdd(I.id, I.buyQty * packs, 2, 95); }
             S.min += 20; Toast($"{string.Join("・", items.Select(t => t.I.name + (t.packs > 1 ? "×" + t.packs : "")))}を購入（{State.Yen(cost)}）");
         }
-        void StartGuide(GuideRef g) { State.S.guide = g; CloseSheet(); Go("kitchen"); Toast("レシピガイドを表示しました（キッチンの上）"); }
+        void StartGuide(GuideRef g)
+        {
+            if (g != null && g.type == "builtin" && !ShopLv.RecipeOpen(State.S, g.bid)) { Toast($"「{Db.RecipeOf[g.bid].name}」は店のレベル Lv{ShopLv.RecipeLv(g.bid)} で作れるようになります"); return; }
+            State.S.guide = g; CloseSheet(); Go("kitchen"); Toast("レシピガイドを表示しました（キッチンの上）"); }
         /// <summary>キッチンの上の細い帯。押すと材料と手順を開く</summary>
         float GuideBar(float x, float y, float w)
         {

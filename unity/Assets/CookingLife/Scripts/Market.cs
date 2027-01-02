@@ -212,7 +212,7 @@ namespace CookingLife
             double disc = pf.Any(p => p.type == "bulk" || p.type == "set") && k > 1 ? .9 : 1; double coupon = pf.Any(p => p.type == "coupon") ? .95 : 1;
             int gross = Rnd(pr * k * disc * coupon); var rank = Ranks[M.contracts.TryGetValue(mk, out var ct) && ct.rank != 0 ? ct.rank : 1]; int fee = Rnd(gross * rank.comm);
             L.qty -= k; L.sold += k; if (L.qty <= 0) L.outDay = S.day;
-            S.money += gross - fee; Factory.Book(S, "小売・販売", gross, $"市場販売：{L.name}"); Factory.Book(S, "小売・販売", -fee, "販売手数料", "cost"); Factory.Book(S, "小売・販売", -L.cost * k, "売上原価", "cogs");
+            S.money += gross - fee; ShopLv.XP(S, (gross - fee) / 100.0); Factory.Book(S, "小売・販売", gross, $"市場販売：{L.name}"); Factory.Book(S, "小売・販売", -fee, "販売手数料", "cost"); Factory.Book(S, "小売・販売", -L.cost * k, "売上原価", "cogs");
             string dk = S.day.ToString(); if (!M.stats.TryGetValue(dk, out var day)) M.stats[dk] = day = new Dictionary<string, MkStat>();
             if (!day.TryGetValue(L.key, out var st)) day[L.key] = st = new MkStat { name = L.name, mk = mk, price = pr, q = L.q };
             st.n += k; st.rev += gross; st.fee += fee; st.cost += L.cost * k;

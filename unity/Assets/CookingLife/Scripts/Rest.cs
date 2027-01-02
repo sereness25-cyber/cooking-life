@@ -160,7 +160,7 @@ namespace CookingLife
             if (c.vip) sat = Clamp(ev.total / 100.0 * 1.05 - .1 + .2 * fit - (1 - tf) * .2, 0, 1);
             sat = Clamp(sat, 0, 1);
             int pay = (int)(Math.Round(o.price * (.7 + .6 * sat) / 10, MidpointRounding.AwayFromZero) * 10);
-            S.money += pay; R.daySales += pay; R.total += pay; R.dayCount++;
+            S.money += pay; R.daySales += pay; R.total += pay; R.dayCount++; ShopLv.XP(S, 10 + pay / 100.0);
             { var d = Day(S); d.sat += sat; d.n++; var mm = o.type == "menu" ? R.menu.FirstOrDefault(x => x.rid == o.rid) : null; d.cost += mm != null ? mm.cost : 0; string dn = ev.name ?? o.text; d.dish[dn] = (d.dish.TryGetValue(dn, out var dc) ? dc : 0) + 1;
               Fx.Add(new RestFx { seat = Seat(R, c), name = c.name, face = sat > .7 ? "◎" : sat > .45 ? "○" : "△", txt = "+" + State.Yen(pay), t = now }); }
             S.rep = Clamp(S.rep + (sat - .62) * (c.vip ? 1.4 : .3), 0, 5);

@@ -34,7 +34,7 @@ const ROOT = path.dirname(__dirname);
     const ranch = { feeds: FEEDS, rfNeed: RF_NEED, rsp: RSP, rfac: RFAC, stageN: STAGE_N, aqs: AQS, aqf: AQF, aqUp: AQ_UP, aqExtra: AQ_EXTRA, seaT: SEA_T, pondT: POND_T, art: AQ_ART };
     const recSpr = {}; for (const k in RECIPE) { const v = recipeSpr(k); if (v) recSpr[k] = v; }
     const factory = { cfg: FCFG, eq: FEQ, zones: FZONES, tpl: FTPL, pack: FPACK, mat: FMAT, seal: FSEAL, veh: FVEH, tempOk: TEMP_OK, cust0: FCUST0, ctype: FCTYPE, sup: FSUP, prio: PRIO, oemCo: OEM_CO, shelfBase: SHELF_BASE, forms: FORMS, lic: FLIC, recSpr };
-    return { factory, ranch, anat, parts, psp, spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
+    return { shoplv: typeof SHOPLV === 'object' ? SHOPLV : null, factory, ranch, anat, parts, psp, spots, fishStat, crops, forage, drinkSpr, contests, judges, gear, equip, prof, pans, ing, shops, recipes, envs, cap: CAP, tk: TK, spr, knives, skills, xpT: XP_T };
   });
   await b.close();
   if (errs.length) console.log('ページのエラー:', errs.slice(0, 3));
