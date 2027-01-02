@@ -23,21 +23,5 @@ namespace CookingLife
                 return y + 52;
             });
         }
-        /// <summary>レシピを選ばないと作れない：解放されたレシピ（またはマイレシピ）を選んでいるときだけ食材を出せる</summary>
-        bool SlCanCook()
-        {
-            var S = State.S; if (C1.On) return true;   // C-1グランプリは、いままでどおり
-            var g = S.guide;
-            if (g != null && g.type == "mine") return true;
-            if (g != null && g.type == "builtin" && g.bid != null && Db.RecipeOf.ContainsKey(g.bid) && ShopLv.RecipeOpen(S, g.bid)) return true;
-            if (S.tut != null && S.tut.on) { S.guide = new GuideRef { type = "builtin", bid = "medamayaki" }; return true; }   // 案内の間は目玉焼き
-            return false;
-        }
-        void SlNeedRecipe()
-        {
-            CloseSheet();
-            Ask("料理は、レシピを選んでから作ります。レシピを選ぶと、食材を出せるようになります。レシピは店のレベルが上がると増えます。", "レシピを選ぶ", () => { Set_rtabBook(); Go("recipes"); });
-        }
-        void Set_rtabBook() { rtab = "book"; }
     }
 }

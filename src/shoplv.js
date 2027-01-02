@@ -95,23 +95,3 @@ if (typeof ccList === 'function') { const _ccSL = ccList; ccList = function () {
   };
 }
 { const st = document.createElement('style'); st.textContent = '.sl-bar{margin:6px 0 2px;font-size:13px;color:var(--gold,#f2c063)}.sl-lock{margin-top:14px;padding:10px;border:1px dashed rgba(242,192,99,.4);border-radius:10px;font-size:12px;opacity:.85}.sl-lock div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sl-lock span{padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.06)}.sl-lock small{opacity:.7}.card.sl-locked{opacity:.55}'; document.head.appendChild(st); }
-// ---- レシピを選ばないと作れない：キッチンで食材を出すのは、解放されたレシピ（またはマイレシピ）を選んでいるときだけ ----
-function slCanCook() {
-  if (typeof c1On === 'function' && c1On()) return true;   // C-1グランプリは、いままでどおり
-  const g = S.guide;
-  if (g && g.type === 'mine') return true;
-  if (g && g.type === 'builtin' && RECIPE[g.id] && recipeOpen(g.id)) return true;
-  if (S.tut && S.tut.on) { S.guide = { type: 'builtin', id: 'medamayaki' }; UI.guideOpen = false; return true; }   // 案内の間は目玉焼き
-  return false;
-}
-function slNeedRecipe() {
-  const m = modal(`<div class="eyebrow">キッチン</div><h3 style="margin:2px 0 8px">先にレシピを選ぼう</h3>
-    <p style="line-height:1.7;margin:6px 0">料理は、レシピを選んでから作ります。レシピを選ぶと、食材を出せるようになります。レシピは店のレベルが上がると増えます。</p>
-    <div class="row"><button class="btn pri" data-x="go">レシピを選ぶ</button><button class="btn" data-x="no">やめる</button></div>`);
-  m.querySelector('[data-x=go]').onclick = () => { closeModal(); if (typeof closeSheet === 'function') try { closeSheet(); } catch (e) { } UI.rtab = 'book'; go('recipes'); };
-  m.querySelector('[data-x=no]').onclick = closeModal;
-}
-{
-  const _tiSL = takeIng; takeIng = function () { if (!slCanCook()) { slNeedRecipe(); return; } return _tiSL.apply(this, arguments); };
-  const _tlSL = takeLot; takeLot = function (uid) { const x = S.inv.find(l => l.uid === uid); if (x && !x.dish && !slCanCook()) { slNeedRecipe(); return; } return _tlSL.apply(this, arguments); };
-}

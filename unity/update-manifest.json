@@ -1,6 +1,6 @@
 {
-"version": "0.84.0",
-"note": "レシピを選ばないと作れない",
+"version": "0.84.1",
+"note": "レシピを選ばなくても作れるように戻す",
 "files": {
 "Assets/CookingLife/Editor/PlayBig.cs": "6934663fb4a93902c202a97e3754127ef4075583",
 "Assets/CookingLife/Editor/Updater.cs": "cf9d0d14f2e207b8b7b90e00807273a83707873c",
@@ -56,8 +56,8 @@
 "Assets/CookingLife/Scripts/Json.cs": "9c3187b619144c0a7600f8ad2a7dfdd3c6976207",
 "Assets/CookingLife/Scripts/Kitchen.cs": "71fd5080dbb80daad022af40c5c74aa9151b22b5",
 "Assets/CookingLife/Scripts/KitchenArt.cs": "9605feb754eaae8eddd47e1b10c9c201ed82b063",
-"Assets/CookingLife/Scripts/KitchenGUI.cs": "609897fec24fe4eb349c7c8121c2df9d8952bf8c",
-"Assets/CookingLife/Scripts/KitchenNextGUI.cs": "356e871ae1482e7d2abc73563f63019886585589",
+"Assets/CookingLife/Scripts/KitchenGUI.cs": "19eaccc0bf8d84e093e193ea26b34b91a21fdbba",
+"Assets/CookingLife/Scripts/KitchenNextGUI.cs": "1bab05fe1e64e718e029aae707221df9fada252b",
 "Assets/CookingLife/Scripts/Layout.cs": "79b205190eec4fdb38e70228a350bb0bdf66566a",
 "Assets/CookingLife/Scripts/LoginBonus.cs": "a6696eb470d99a30c6fa81ca074a8016256d34ce",
 "Assets/CookingLife/Scripts/LoginBonusGUI.cs": "cac6b235eb64bbc1adbe6ef9c23fa33bc807375c",
@@ -95,7 +95,7 @@
 "Assets/CookingLife/Scripts/Sfx.cs": "d47d7e2f04fb248d94f3a40bc8ea34b3833c9f71",
 "Assets/CookingLife/Scripts/ShopGUI.cs": "fbc420af52085bbdba63300fcd4efa4d4021220c",
 "Assets/CookingLife/Scripts/ShopLv.cs": "79a52d2a9fc3f7f8ea0a0583bd81c1d0df3e7804",
-"Assets/CookingLife/Scripts/ShopLvGUI.cs": "e531ac41ca68cc7365cca9c35cb0f8d27a59a72f",
+"Assets/CookingLife/Scripts/ShopLvGUI.cs": "f5737793e0f1506cc732be85b84dff28ae803c6a",
 "Assets/CookingLife/Scripts/ShopNextGUI.cs": "394cabb843ce3b59bf41fc3142da95a8b1ebd8af",
 "Assets/CookingLife/Scripts/Showcase.cs": "e2c686f139128aaf2b3bbd811e238b5e39bed599",
 "Assets/CookingLife/Scripts/ShowcaseGUI.cs": "50a4bf20947f75f5b94273aa1e3bd78283d16a49",
@@ -5359,6 +5359,6 @@
 "Assets/Resources/CookingLife/img/title/hero.png": "5266c1e7d56b1a4bbd43a3941a508c1a52994628",
 "Assets/Resources/CookingLife/img/title/laurel.png": "45766b9766e8f1fc854d27107fff892000653e9d",
 "Assets/Resources/CookingLife/img/title/spark.png": "864ab6dabecd32b395fc5db06f1f87f4e6135a1f",
-"Assets/Resources/CookingLife/version.txt": "4e6df2a34b947c916ff9c695290cb8ee4707f67d"
+"Assets/Resources/CookingLife/version.txt": "63f72fc4a536645d1fefd6e9a4c3f31211a3ab40"
 }
 }

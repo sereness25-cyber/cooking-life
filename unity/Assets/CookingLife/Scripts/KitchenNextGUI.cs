@@ -42,7 +42,7 @@ namespace CookingLife
             }
             if (S.rest.open && S.rest.cust.Count > 0) { var c = S.rest.cust[0]; return (1, $"{c.name}の注文：{c.order.text.Replace("「", "").Replace("」", "")}", "使う食材を、冷蔵庫から出しましょう。", S.guide == null ? "レシピを選ぶ" : null, "recipes", false); }
             if (S.guide != null) return (1, "食材を出そう", "レシピガイドの材料を、冷蔵庫から出します。", null, "board", false);
-            return (1, "何を作るか決めよう", "まずレシピを選ぼう。レシピを選ぶと、食材を出して作れるようになり、手順も案内します。", "レシピを選ぶ", "recipes", false);
+            return (1, "何を作るか決めよう", "冷蔵庫から食材を出すと、まな板にのります。作りたい料理があれば、レシピを選ぶと手順を案内します。", "レシピを選ぶ", "recipes", false);
         }
 
         float Kt3Next(State S, float x, float y, float w)
