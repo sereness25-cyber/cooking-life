@@ -457,8 +457,8 @@ toss = function () {
 };
 const _panStir = panStir; panStir = function (drev) { _panStir(drev); for (const p of K().pan.pieces) if (p.ing === 'tofu' || p.comp.tofu > p.w * .5) p.broken = (p.broken || 0) + drev * .35; };
 const _potStir = potStir; potStir = function (drev) { _potStir(drev); for (const p of K().pot.pieces) if (p.ing === 'tofu' || p.comp.tofu > p.w * .5) p.broken = (p.broken || 0) + drev * .25; };
-// 研いだ量で、炊き上がりの出来が変わる（数値は仮）。研がない 0.7 → 3回で 1（いちばんおいしい）。研ぎすぎると米が割れて少し下がる
-function rinseQ(r) { r = r || 0; if (r < 2.5) return .7 + .3 * r / 2.5; if (r <= 4.5) return 1; return Math.max(.85, 1 - (r - 4.5) * .05); }
+// 研いだ量で、炊き上がりの出来が変わる（数値は仮）。研がない 0.4 → 3回で 1（いちばんおいしい）。研ぎすぎると米が割れて少し下がる
+function rinseQ(r) { r = r || 0; if (r < 2.5) return .4 + .6 * r / 2.5; if (r <= 4.5) return 1; return Math.max(.85, 1 - (r - 4.5) * .05); }
 function rinseWord(r) { r = r || 0; return r < .5 ? '研いでいないので、ぬかのにおいが残ります' : r < 1.5 ? '少しだけ研げています' : r < 2.5 ? 'もう少しでよく研げます' : r <= 4.5 ? 'よく研げています' : '研ぎすぎて、米が少し割れています'; }
 const _bowlMix = bowlMix;
 bowlMix = function (drev, speed, kn, dist) {

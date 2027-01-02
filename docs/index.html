@@ -779,7 +779,7 @@ img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 </div>
 <div id="modal" hidden></div>
 <div id="toast"></div>
-<script>var CL_VER='0.83.6';</script>
+<script>var CL_VER='0.83.7';</script>
 <script>
 'use strict';
 /* =========================================================
@@ -4749,6 +4749,14 @@ const SPRITE_EXTRA = {
   ue_hoikoro: "spr/ue_hoikoro.webp?60bdc070",
   ue_happosai: "spr/ue_happosai.webp?aed77bf7",
   ue_kakuni: "spr/ue_kakuni.webp?2454740c",
+  ue_chukasoup: "spr/ue_chukasoup.webp?321d9cfc",
+  ue_tenshinhan: "spr/ue_tenshinhan.webp?a2818d51",
+  ue_kanitama: "spr/ue_kanitama.webp?cfd32ddf",
+  ue_tantanmen: "spr/ue_tantanmen.webp?11c90104",
+  ue_ankakesoba: "spr/ue_ankakesoba.webp?6fb33e1b",
+  ue_jajamen: "spr/ue_jajamen.webp?8d8e6c87",
+  ue_kaisenankake: "spr/ue_kaisenankake.webp?dc0cd0aa",
+  ue_fukahiresoup: "spr/ue_fukahiresoup.webp?dd613f0d",
   up_loin: "spr/up_loin.webp?ed34f56d",
   up_fillet: "spr/up_fillet.webp?a7e28746",
   up_bara: "spr/up_bara.webp?68819d76",
@@ -6375,8 +6383,8 @@ toss = function () {
 };
 const _panStir = panStir; panStir = function (drev) { _panStir(drev); for (const p of K().pan.pieces) if (p.ing === 'tofu' || p.comp.tofu > p.w * .5) p.broken = (p.broken || 0) + drev * .35; };
 const _potStir = potStir; potStir = function (drev) { _potStir(drev); for (const p of K().pot.pieces) if (p.ing === 'tofu' || p.comp.tofu > p.w * .5) p.broken = (p.broken || 0) + drev * .25; };
-// 研いだ量で、炊き上がりの出来が変わる（数値は仮）。研がない 0.7 → 3回で 1（いちばんおいしい）。研ぎすぎると米が割れて少し下がる
-function rinseQ(r) { r = r || 0; if (r < 2.5) return .7 + .3 * r / 2.5; if (r <= 4.5) return 1; return Math.max(.85, 1 - (r - 4.5) * .05); }
+// 研いだ量で、炊き上がりの出来が変わる（数値は仮）。研がない 0.4 → 3回で 1（いちばんおいしい）。研ぎすぎると米が割れて少し下がる
+function rinseQ(r) { r = r || 0; if (r < 2.5) return .4 + .6 * r / 2.5; if (r <= 4.5) return 1; return Math.max(.85, 1 - (r - 4.5) * .05); }
 function rinseWord(r) { r = r || 0; return r < .5 ? '研いでいないので、ぬかのにおいが残ります' : r < 1.5 ? '少しだけ研げています' : r < 2.5 ? 'もう少しでよく研げます' : r <= 4.5 ? 'よく研げています' : '研ぎすぎて、米が少し割れています'; }
 const _bowlMix = bowlMix;
 bowlMix = function (drev, speed, kn, dist) {
